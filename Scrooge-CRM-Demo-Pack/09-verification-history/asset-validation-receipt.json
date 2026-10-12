@@ -1,0 +1,77 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "file": "01-client-documents/CL-2026-0204-Amelia-Tan/01-passport.png",
+      "provider": "TESSERACT_LOCAL",
+      "actualText": "SYNTHETIC DEMO - NOT VALID\nFICTIONAL PASSPORT SPECIMEN\nFirst name: Amelia\nLast name: Tan\nAddress: 24 Demo Crescent\nCity: Singapore\nState: Singapore\nPostal code: 018888\nCountry: Singapore\nPassport number: DEMO-0204\nDate of birth: 1990-04-15\nExpiry date: 2030-12-31\nFictional training evidence. No real bank or issuer.\nOCR extracts text; staff must review. This is not identity proof.",
+      "sha256": "c2a271e271aab840dd897e4c4032e2c5e3eaa8ecc404a3a3edf20d4310550428"
+    },
+    {
+      "file": "01-client-documents/CL-2026-0204-Amelia-Tan/02-proof-of-address.jpg",
+      "provider": "TESSERACT_LOCAL",
+      "actualText": "SYNTHETIC DEMO - NOT VALID\nFICTIONAL ADDRESS PROOF\nFirst name: Amelia\nLast name: Tan\nAddress: 24 Demo Crescent\nCity: Singapore\nState: Singapore\nPostal code: 018888\nCountry: Singapore\nStatement date: 2026-10-01\nIssuer: Example Utilities Training\nAmount due: SGD 120.00\nFictional training evidence. No real bank or issuer.\nOCR extracts text; staff must review. This is not identity proof.",
+      "sha256": "d6e6f634ee2e5ee42a667a430c4506574c2c49e6645ba942a2240e1df93011b3"
+    },
+    {
+      "file": "01-client-documents/CL-2026-0204-Amelia-Tan/03-bank-statement.pdf",
+      "provider": "TESSERACT_LOCAL",
+      "actualText": "SYNTHETIC DEMO - NOT VALID\nFICTIONAL BANK STATEMENT\nFirst name: Amelia\nLast name: Tan\nAddress: 24 Demo Crescent\nCity: Singapore\nState: Singapore\nPostal code: 018888\nCountry: Singapore\nInstitution: Training Bank (not a real bank)\nStatement date: 2026-10-08\nClosing balance: SGD 25000.00\nSource of funds: Employment salary\nFictional training evidence. No real bank or issuer.\nOCR extracts text; staff must review. This is not identity proof.",
+      "sha256": "e4f7be9eb8a8543484a557d229b45fd67a625dc332e5c1a558b197a0eb6b6674"
+    },
+    {
+      "file": "02-discrepancy-and-failures/amelia-conflicting-address.png",
+      "provider": "TESSERACT_LOCAL",
+      "actualText": "SYNTHETIC DEMO - NOT VALID\nCONFLICTING ADDRESS - REVIEW DEMO\nFirst name: Amelia\nLast name: Tan\nAddress: 99 Conflicting Road\nCity: Singapore\nState: Singapore\nPostal code: 099999\nCountry: Singapore\nSource of funds: Gift from relative\nConflict intentional; do not approve blindly\nFictional training evidence. No real bank or issuer.\nOCR extracts text; staff must review. This is not identity proof.",
+      "sha256": "8e791bda6a81714c8e78aed310edcf6484e57655dce89bc98bc86d7ae1886636"
+    }
+  ],
+  "audioCheck": {
+    "file": "03-voice-memos/amelia-client-request.webm",
+    "provider": "FASTER_WHISPER_LOCAL",
+    "transcribedText": "This is Amelia Tan, a fictional client. Please send my application update by October 12th, 2026. I am concerned about the timeline.",
+    "transcriptSegments": [
+      {
+        "startSeconds": 0.0,
+        "endSeconds": 2.96,
+        "text": "This is Amelia Tan, a fictional client."
+      },
+      {
+        "startSeconds": 2.96,
+        "endSeconds": 8.84,
+        "text": "Please send my application update by October 12th, 2026."
+      },
+      {
+        "startSeconds": 8.84,
+        "endSeconds": 11.0,
+        "text": "I am concerned about the timeline."
+      }
+    ],
+    "language": "en",
+    "durationSeconds": 11.78,
+    "model": "small",
+    "notice": "Real CPU speech recognition; Agent must inspect errors. No speaker identification or cloud call."
+  },
+  "audioFiles": [
+    {
+      "file": "03-meeting-audio/amelia-onboarding-meeting.wav",
+      "durationSeconds": 54.15
+    },
+    {
+      "file": "03-meeting-audio/daniel-document-follow-up.wav",
+      "durationSeconds": 23.2
+    },
+    {
+      "file": "03-voice-memos/amelia-client-request.wav",
+      "durationSeconds": 11.77
+    },
+    {
+      "file": "03-voice-memos/lucas-ambiguous-follow-up.wav",
+      "durationSeconds": 12.21
+    },
+    {
+      "file": "03-voice-memos/priya-agent-meeting-notes.wav",
+      "durationSeconds": 14.38
+    }
+  ]
+}

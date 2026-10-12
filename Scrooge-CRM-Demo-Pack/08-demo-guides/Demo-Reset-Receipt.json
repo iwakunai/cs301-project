@@ -1,0 +1,56 @@
+{
+  "target": "scrooge-bank-crm-local",
+  "resetScope": "local runtime SQL, private uploaded objects, Mailpit messages",
+  "preserved": "Whisper/Ollama model volumes and source demo assets",
+  "beforeWorkerStart": {
+    "records": [
+      {
+        "kind": "client",
+        "count": 4
+      },
+      {
+        "kind": "account",
+        "count": 2
+      },
+      {
+        "kind": "user",
+        "count": 4
+      }
+    ],
+    "sessions": 0,
+    "jobs": 0,
+    "uploads": 0,
+    "auditEvents": 0,
+    "objects": 0
+  },
+  "health": {
+    "status": "ok",
+    "environment": "local",
+    "database": "postgresql",
+    "providers": {
+      "ocr": "TESSERACT_LOCAL",
+      "audio": "FASTER_WHISPER_LOCAL",
+      "ai": "OLLAMA_LOCAL"
+    },
+    "awsReady": false
+  },
+  "timestamp": "2026-10-08T11:54:17Z",
+  "afterRestartVerification": {
+    "allFourClientsUnverifiedInactive": true,
+    "interactionSources": 0,
+    "approvedInteractions": 0,
+    "aiProposals": 0,
+    "tasks": 0,
+    "onboarding": 0,
+    "ocr": 0,
+    "kyc": 0,
+    "decisions": 0,
+    "reminders": 0,
+    "uploads": 0,
+    "scheduledSyntheticImportCompleted": true,
+    "modelCachesPreserved": true,
+    "browserFreshSarahLogin": "PASS",
+    "browserAmeliaEmptyInteractionTimeline": "PASS",
+    "screenshot": "local-acceptance/screenshots/23-full-reset-empty-interactions.jpg"
+  }
+}

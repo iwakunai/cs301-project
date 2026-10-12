@@ -1,0 +1,199 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IMPLEMENTATION-ISSUE-REGISTER</title><style>body{font:17px/1.65 system-ui;color:#1e2b43;max-width:1120px;margin:35px auto;padding:0 24px}h1{font-size:34px;line-height:1.2}h2{margin-top:40px;border-bottom:1px solid #dbe2ec;padding-bottom:8px}h3{margin-top:26px}a{color:#2054ae}table{border-collapse:collapse;width:100%;font-size:15px;display:block;overflow:auto;margin:22px 0}td,th{border:1px solid #d3ddea;padding:11px;vertical-align:top;min-width:130px}th{background:#eef3fa;text-align:left}code{background:#f2f4f7;padding:2px 5px;overflow-wrap:anywhere}pre{background:#f2f4f7;padding:18px;overflow:auto}nav{padding:16px;background:#eef3fa;border-radius:10px}img{max-width:100%}</style><body><nav><a href="../INDEX.html">Demo inputs and recordings</a> · <a href="PROJECT-DEMO-PLAN-15-MINUTES.html">15-minute plan</a> · <a href="INPUTS-AND-KYC-TEST-MATRIX.html">KYC test matrix</a> · <a href="AWS-MIGRATION.html">AWS migration</a></nav><h1>Implementation issue register</h1>
+<p>8 October 2026, code-versus-architecture checkpoint. Severity is delivery/requirement impact, not a claim of an exploited production incident. <strong>Open</strong> means concrete behavior or acceptance remains missing; a local adapter is not inherently an architecture defect. Read <a href="ARCHITECTURE-IMPLEMENTATION-CHECKPOINT.html">the checkpoint</a> for sources and evidence limits.</p>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Module / source contract</th>
+<th>Issue and requirement impact</th>
+<th>Severity</th>
+<th>Exact proposed next fix</th>
+<th>Status / acceptance evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>IMP01</td>
+<td><code>media.py</code>/F5 original brief</td>
+<td>Earlier mapper lacked typed DOB/nationality/expiry/employment/financial/ownership extraction. Now bounded schemas and exact source lineage exist; extraction accuracy still needs representative evaluation</td>
+<td>HIGH</td>
+<td>Bounded candidate schemas with money+currency/date/ownership/source fields; original quotes/boxes/version; no automatic approval; representative multi-document tests</td>
+<td>LOCAL IMPLEMENTED: bounded typed extraction; actual Daniel4-original/14-fact receipt. Accuracy/authenticity remain separate gates</td>
+</tr>
+<tr>
+<td>IMP02</td>
+<td><code>features.onboarding</code>/SOW-SOF scope</td>
+<td>Earlier fixed identity/address checklist now has source-specific requirements and structured amounts/currency/ownership declarations</td>
+<td>HIGH</td>
+<td>Versioned selected-source declarations; expected evidence rules per bounded source category; compatible currency/value comparisons and finding dispositions</td>
+<td>LOCAL IMPLEMENTED:6structured source categories and typed currency/period comparisons; scoped tests/runtime receipt</td>
+</tr>
+<tr>
+<td>IMP03</td>
+<td><code>features.assessment</code>/F6 original brief</td>
+<td>Earlier identity/completeness score replaced by versioned six-factor determinations linked to current profile/evidence and bounded configurable intervals</td>
+<td>HIGH</td>
+<td>Confirmed typed risk inputs + versioned configurable policy/factor explanations; tests for missing/stale/discrepancy/override; no inventedbank policy</td>
+<td>LOCAL IMPLEMENTED:6explicit factors/current fingerprint/configured intervals; actual contact/HOLD/response receipt. Bank policy approval not claimed</td>
+</tr>
+<tr>
+<td>IMP04</td>
+<td><code>ai.py</code>/F4 full proposal categories</td>
+<td>Long meeting quotes grounded but many commitments labelledREQUEST, speakers mixed, no proposed tasks; direct receipt not full AI approval test</td>
+<td>HIGH</td>
+<td>Case-quality corpus across channels/speakers, prompt/provider comparison, attributionambiguity and grounded date/taskdraft UI; actualHTTPqueue→proposal→approval receipt</td>
+<td>OPEN quality gate; manualapproval guards implemented</td>
+</tr>
+<tr>
+<td>IMP05</td>
+<td><code>imports.process</code>/boundedprocessor diagram</td>
+<td>One local transaction handles at most 1,000 rows; no full multi-batch durable checkpoint stage</td>
+<td>MEDIUM</td>
+<td>Saved run offset, lease and batch receipt and idempotent bounded resume/rejectdownload; crash during a batch tests</td>
+<td>OPEN; current source validation/idempotency tested</td>
+</tr>
+<tr>
+<td>IMP06</td>
+<td><code>db.py</code>/AuroraData API</td>
+<td>Direct pooled SQL notData API; query/JSON/result/transaction semantics cannot migrate by URL</td>
+<td>HIGH cloud gate</td>
+<td>Repository inventory/versioned migrations; realData APIparameter/resultadapter and rollback/ambiguity/payload tests</td>
+<td>OPEN; localpool/readscope working</td>
+</tr>
+<tr>
+<td>IMP07</td>
+<td><code>worker.py</code>/PublisherSQS</td>
+<td>Local outbox PUBLISHED marker has noSendMessage acknowledgement; no SQS visibility, partial-batch, DLQ or event adapter</td>
+<td>HIGH cloud gate</td>
+<td>Stable envelopes, actual publication acknowledgement, consumer receipts, partial failures, replay and concurrency alarms</td>
+<td>OPEN; local jobs/leases useful semantics only</td>
+</tr>
+<tr>
+<td>IMP08</td>
+<td><code>main.py</code>/CognitoLambdaIaC</td>
+<td>AWS startup guard, Uvicorn image, local cookies/credentials; no SAM/CDK/Terraform resources or real handlers</td>
+<td>HIGH cloud gate</td>
+<td>Keep fail-closed until genuine cloud adapter; tested HTTP/SQS/Scheduler envelopes, one IaC owner, Lambda Linux packaging</td>
+<td>OPEN; deliberate local guard is correct</td>
+</tr>
+<tr>
+<td>IMP09</td>
+<td><code>storage.py</code>/S3KMSPII</td>
+<td>Private volume/hash/auth is notbank encryption/S3 version/Object Lock; regex minimization incomplete</td>
+<td>HIGH cloud gate</td>
+<td>Cloud exact-version/KMS policies/retention/capabilities; synthetic PII leakage cases and original access/log redaction</td>
+<td>OPEN cloud/security acceptance; local owner/hash guards working</td>
+</tr>
+<tr>
+<td>IMP10</td>
+<td>notifications/F6 feedback</td>
+<td>Mailpit acceptance/manual responses not deduplicated SES delivery/bounce/complaint feedback; contact qualification policy needs cloud agreement</td>
+<td>MEDIUM</td>
+<td>Correlated feedback adapter and controlled-time UNKNOWN/bounce/HOLD/response tests; never blind resend</td>
+<td>OPEN; acceptance versus response guard tested</td>
+</tr>
+<tr>
+<td>IMP11</td>
+<td>audit/protectedsink</td>
+<td>Local digest files do nottamper-protect againsthost admin; pre-accepted read/auth facts can be lost</td>
+<td>HIGH cloud gate</td>
+<td>Separate capture/writer IAM/receipt, exact S3 versions, protected cleanup role; outage/capture-loss scope receipts</td>
+<td>OPEN cloud assurance; independent post-outcome semantics tested</td>
+</tr>
+<tr>
+<td>IMP12</td>
+<td>NFRload/recovery/budget</td>
+<td>Ten-second read load plus small isolated restore not full rendered five-second/mixed load/HA/RPO/paid budget</td>
+<td>HIGH acceptance gate</td>
+<td>Sustained mixed workload/browser measurements, full synthetic restore, then AWS failover/PITR; reprice current usage, Weeks 5–12, USD400, zero Free Tier</td>
+<td>OPEN; narrow actual receipts retained</td>
+</tr>
+<tr>
+<td>IMP13</td>
+<td>Thirteen document types/demo</td>
+<td>New payslip/wealth/UHNW categories must carry consistent DTO/upload/channel metadata; do not claim automatic authenticity/financial extraction</td>
+<td>MEDIUM</td>
+<td>Keep enum aligned; test all types direct/channel; document narrow mapper; reuse existing pipeline</td>
+<td>Local 13 options/build/chat check PASS; exhaustive category-specific extraction covered by IMP01</td>
+</tr>
+<tr>
+<td>IMP14</td>
+<td>Reviewaccountability/docs</td>
+<td>Historical fixture-only/no-application notes can mislead; dossiers do not prove all-role approval</td>
+<td>MEDIUM</td>
+<td>Keep dated current scope/checkpoint/migration/evidence rules; explicit actual review assignments andremaining gates</td>
+<td>Current checkpoint provided; ongoingmaintenance required</td>
+</tr>
+</tbody></table>
+<p>IMP01–03 have bounded local implementations; IMP04–05 and wider evidence/quality evaluation remain before claiming complete innovation acceptance. IMP06–11 are explicit migration/deployment gates: local preparation can be built, but AWS guarantees require actual AWS tests. IMP12 remains an acceptance requirement, not a documentation exercise. No blocker is resolved merely by creating more mock documents or more Lambda functions.</p>
+<h2>Additional integration findings</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Finding</th>
+<th>Current disposition / next evidence</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>INT01</td>
+<td>Admin projection exposed financial approved evidence facts</td>
+<td>Fixed filtered client detail/list projection; owner keeps permitted facts; scoped tests</td>
+</tr>
+<tr>
+<td>INT02</td>
+<td>Import audit omitted safe row counts/rejections/timestamps, error strings could contain raw data</td>
+<td>Fixed numeric/allowlisted metadata, SERVICE revisions and independent post-commit repair; scoped actual PG/HTTP checks</td>
+</tr>
+<tr>
+<td>INT03</td>
+<td>New channel/direct evidence could enter an approved closed review</td>
+<td>Shared registration/final-byte guard and exact-channel replay dedupe fixed; closed incoming documents visibly refuse pending explicit reopen</td>
+</tr>
+<tr>
+<td>INT04</td>
+<td>Approval missed accepted documents without an OCR result</td>
+<td>FIXED; every accepted cycle original requires persisted hash/version-bound extraction; late results fenced;51SQLite/17PG scoped checks</td>
+</tr>
+<tr>
+<td>INT05</td>
+<td>F5 evidence approval also implicitly performed F2 verification</td>
+<td>Preserve F2 state and use explicit manual verification; no new feature/resource</td>
+</tr>
+<tr>
+<td>INT06</td>
+<td>Undated suggestions and saved tasks lacked usable removal/edit history</td>
+<td>Persisted dismiss suggestions and saved Edit/Dismiss/Restore implemented; browser exercised with linked actual task</td>
+</tr>
+<tr>
+<td>INT07</td>
+<td>Start/Restore silently enabled reminders</td>
+<td>Preserve preference; restore does not opt into alerts, explicit Edit required</td>
+</tr>
+<tr>
+<td>INT08</td>
+<td>KYC current read showed old confirmed band after input change</td>
+<td>Read-only current projection invalidates stale confirmation without changing stored history</td>
+</tr>
+<tr>
+<td>INT09</td>
+<td>KYC completion left due-cycle task pending; obsolete predicted date could refuse valid completion</td>
+<td>Close exact linked cycle task; server calculates completion-day next date; FIXED; controlled lifecycle tests</td>
+</tr>
+<tr>
+<td>INT10</td>
+<td>Scheduled expiry lacked retained audit context</td>
+<td>SERVICE context/revisions plus independent post-commit capture/repair; FIXED; scoped expiry/worker repair and rollback tests</td>
+</tr>
+<tr>
+<td>INT11</td>
+<td>Directory risk filter still selects stored compatibility/stale band</td>
+<td>OPEN UX/query gate; displayed badge correctly says awaiting review, but filtering must use a current confirmed-risk projection without unbounded N+1 scans</td>
+</tr>
+<tr>
+<td>INT12</td>
+<td>Audit pagination totals/offset do not consistently represent filtered results</td>
+<td>OPEN; actual filtered metadata visible, but accurate filtered paging remains a query/UI task</td>
+</tr>
+</tbody></table>
+<p>These fixed/scoped items do not imply all project requirements are accepted. Use current test receipts and explicit remaining gates.</p>
+</body></html>

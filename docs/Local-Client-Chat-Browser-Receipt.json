@@ -1,0 +1,18 @@
+{
+  "passed": true,
+  "timestamp": "2026-10-07T19:10:03.119Z",
+  "scope": [
+    "actual authenticated Agent A",
+    "matched Daniel sender",
+    "real text intake",
+    "genuine WebM attachment intake",
+    "real JPEG attachment intake",
+    "13 unique evidence categories",
+    "accepted source IDs visible"
+  ],
+  "pageErrors": [],
+  "submittedMessages": 3,
+  "submittedVoiceFiles": 1,
+  "submittedImageFiles": 1,
+  "externalWhatsAppConnected": false
+}

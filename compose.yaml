@@ -1,0 +1,94 @@
+name: scrooge-bank-crm-local
+services:
+  postgres:
+    image: postgres:16.13-alpine
+    environment:
+      POSTGRES_DB: crm
+      POSTGRES_USER: crm
+      POSTGRES_PASSWORD: local-docker-only
+    ports: ["127.0.0.1:5438:5432"]
+    volumes: ["postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U crm -d crm"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./backend
+    environment: &backend-env
+      APP_ENV: local
+      SEED_PROFILE: demo
+      DATABASE_URL: postgresql://crm:local-docker-only@postgres:5432/crm
+      OBJECT_ROOT: /data/objects
+      SOURCE_URL: http://source:8001
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      LOCAL_CHANNEL_SECRET: synthetic-local-channel-secret-301-only
+      LOCAL_MOCK_DISPATCH_KEY: synthetic-local-api-dispatch-key-301-only
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+      MODEL_CACHE: /data/models
+      MEDIA_OFFLINE: ${MEDIA_OFFLINE:-0}
+      AI_PROVIDER: OLLAMA_LOCAL
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+      DAILY_IMPORT_ENABLED: "1"
+      DAILY_IMPORT_HOUR_SINGAPORE: "2"
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["objects:/data/objects"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    depends_on:
+      postgres: {condition: service_healthy}
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *backend-env
+      WORKER_LANE: general
+      WORKER_KINDS: NOTIFICATION,STAFF_RECOVERY,IMPORT,AUDIT,REMINDER,KYC_REVIEW
+      PG_POOL_SIZE: "4"
+    volumes: ["objects:/data/objects", "models:/data/models"]
+    depends_on:
+      api: {condition: service_healthy}
+      source: {condition: service_started}
+      mailpit: {condition: service_started}
+  worker-media:
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *backend-env
+      WORKER_LANE: media
+      WORKER_KINDS: AI,DOCUMENT,AUDIO
+      PG_POOL_SIZE: "4"
+    volumes: ["objects:/data/objects", "models:/data/models"]
+    depends_on:
+      api: {condition: service_healthy}
+      ollama: {condition: service_started}
+  source:
+    build: ./backend
+    command: ["uvicorn", "app.source:app", "--host", "0.0.0.0", "--port", "8001", "--no-access-log"]
+    environment:
+      SEED_PROFILE: demo
+      SOURCE_PUBLIC_URL: http://source:8001
+      CRM_INGRESS_URL: http://api:8000
+      LOCAL_CHANNEL_SECRET: synthetic-local-channel-secret-301-only
+      LOCAL_MOCK_DISPATCH_KEY: synthetic-local-api-dispatch-key-301-only
+    ports: ["127.0.0.1:8001:8001"]
+  mailpit:
+    image: axllent/mailpit:v1.29.4
+    ports: ["127.0.0.1:8025:8025", "127.0.0.1:1025:1025"]
+  ollama:
+    image: ollama/ollama:0.40.0
+    volumes: ["ollama_models:/root/.ollama"]
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:3000:80"]
+    depends_on: [api]
+volumes:
+  postgres:
+  objects:
+  models:
+  ollama_models:

@@ -1,0 +1,653 @@
+{
+  "passed": true,
+  "checks": [
+    {
+      "file": "01-client-documents/CL-2026-0204-Amelia-Tan/01-passport.png",
+      "provider": "TESSERACT_LOCAL",
+      "actualText": "SYNTHETIC SPECIMEN \u2014 NOT VALID\nPASSPORT\nBIODATA PAGE\nFIRST NAME Amelia\nLAST NAME Tan\nPASSPORT NUMBER DPDEMO-0204\nDATE OF BIRTH 1990-04-15\nISSUE DATE 2025-01-01\nEXPIRY DATE 2030-12-31\nISSUING AUTHORITY Meridia Demo Registry\nCRM RESIDENCE TEST DATA\nAddress 24 Demo Crescent | Postal code 018888\nCity Singapore Country Singapore\nState Singapore\nMACHINE-READABLE ZONE OMITTED \u2014 DEMO ONLY\nTRAINING ONLY \u00ab NOT A TRAVEL DOCUMENT",
+      "candidates": [
+        {
+          "fieldKey": "firstName",
+          "fieldLabel": "FIRST NAME",
+          "extractedValue": "Amelia",
+          "currentApprovedValue": "Amelia",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 416,
+            "top": 269,
+            "width": 384,
+            "height": 26
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 416, 'top': 269, 'width': 384, 'height': 26}",
+          "sourceQuote": "FIRST NAME Amelia",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "ddaf5bf6a02dd4ea1e968058ce863b6832619776c6c6731b0e0828fe5adb5a5c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "lastName",
+          "fieldLabel": "LAST NAME",
+          "extractedValue": "Tan",
+          "currentApprovedValue": "Tan",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 416,
+            "top": 325,
+            "width": 336,
+            "height": 24
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 416, 'top': 325, 'width': 336, 'height': 24}",
+          "sourceQuote": "LAST NAME Tan",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "ddaf5bf6a02dd4ea1e968058ce863b6832619776c6c6731b0e0828fe5adb5a5c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "address",
+          "fieldLabel": "Address",
+          "extractedValue": "24 Demo Crescent",
+          "currentApprovedValue": "24 Demo Crescent",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 79,
+            "top": 739,
+            "width": 1062,
+            "height": 25
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 79, 'top': 739, 'width': 1062, 'height': 25}",
+          "sourceQuote": "Address 24 Demo Crescent | Postal code 018888",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "ddaf5bf6a02dd4ea1e968058ce863b6832619776c6c6731b0e0828fe5adb5a5c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "postalCode",
+          "fieldLabel": "Postal code",
+          "extractedValue": "018888",
+          "currentApprovedValue": "018888",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 79,
+            "top": 739,
+            "width": 1062,
+            "height": 25
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 79, 'top': 739, 'width': 1062, 'height': 25}",
+          "sourceQuote": "Address 24 Demo Crescent | Postal code 018888",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "ddaf5bf6a02dd4ea1e968058ce863b6832619776c6c6731b0e0828fe5adb5a5c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "city",
+          "fieldLabel": "City",
+          "extractedValue": "Singapore",
+          "currentApprovedValue": "Singapore",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 80,
+            "top": 781,
+            "width": 1100,
+            "height": 38
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 80, 'top': 781, 'width': 1100, 'height': 38}",
+          "sourceQuote": "City Singapore Country Singapore",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "ddaf5bf6a02dd4ea1e968058ce863b6832619776c6c6731b0e0828fe5adb5a5c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "country",
+          "fieldLabel": "Country",
+          "extractedValue": "Singapore",
+          "currentApprovedValue": "Singapore",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 80,
+            "top": 781,
+            "width": 1100,
+            "height": 38
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 80, 'top': 781, 'width': 1100, 'height': 38}",
+          "sourceQuote": "City Singapore Country Singapore",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "ddaf5bf6a02dd4ea1e968058ce863b6832619776c6c6731b0e0828fe5adb5a5c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "state",
+          "fieldLabel": "State",
+          "extractedValue": "Singapore",
+          "currentApprovedValue": "Singapore",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 80,
+            "top": 827,
+            "width": 326,
+            "height": 28
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 80, 'top': 827, 'width': 326, 'height': 28}",
+          "sourceQuote": "State Singapore",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "ddaf5bf6a02dd4ea1e968058ce863b6832619776c6c6731b0e0828fe5adb5a5c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        }
+      ],
+      "sourceSha256": "ddaf5bf6a02dd4ea1e968058ce863b6832619776c6c6731b0e0828fe5adb5a5c",
+      "mappedFields": [
+        "firstName",
+        "lastName",
+        "address",
+        "postalCode",
+        "city",
+        "country",
+        "state"
+      ],
+      "generator": "built-in image generation",
+      "fictionalIssuingCountry": "Republic of Meridia"
+    },
+    {
+      "file": "01-client-documents/CL-2026-0205-Daniel-Lim/01-passport.png",
+      "provider": "TESSERACT_LOCAL",
+      "actualText": "SYNTHETIC SPECIMEN \u2014 NOT VALID\n9 PEOPLE\n3842 REPUBLIC OF MERIDIA foo\nPROGRESS\nPASSPORT =z\nFIRST NAME ig\nDaniel | CRM RESIDENCE TEST DATA\nLAST NAME\nLim ADDRESS 52 Example Avenue\nPASSPORT NUMBER\nDEMO-0205\nDATE OF BIRTH STATE Singapore\n1990-04-15\nISSUE DATE\n2025-01-01 COUNTRY Singapore\nCITY Singapore\nPOSTAL CODE 028888\nEXPIRY DATE\n2030-12-31\nISSUING AUTHORITY\nMeridia Demo Registry\nMACHHNE-READABLE ZONE OMITTED \u2014 DEMO ONLY\nTRAINING ONLY \u00a2 NOT A TRAVEL DOCUMENT",
+      "candidates": [
+        {
+          "fieldKey": "firstName",
+          "fieldLabel": "FIRST NAME",
+          "extractedValue": "ig",
+          "currentApprovedValue": "Daniel",
+          "confidencePercent": 74.1,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 484,
+            "top": 284,
+            "width": 497,
+            "height": 17
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 484, 'top': 284, 'width': 497, 'height': 17}",
+          "sourceQuote": "FIRST NAME ig",
+          "isMismatch": true,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "9ddd3be233bb323a15c9c91142f16b6cec9646c0b410148ae47dc255057cfcc3",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "address",
+          "fieldLabel": "ADDRESS",
+          "extractedValue": "52 Example Avenue",
+          "currentApprovedValue": "52 Example Avenue",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 490,
+            "top": 383,
+            "width": 944,
+            "height": 33
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 490, 'top': 383, 'width': 944, 'height': 33}",
+          "sourceQuote": "Lim ADDRESS 52 Example Avenue",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "9ddd3be233bb323a15c9c91142f16b6cec9646c0b410148ae47dc255057cfcc3",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "state",
+          "fieldLabel": "STATE",
+          "extractedValue": "Singapore",
+          "currentApprovedValue": "Singapore",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 489,
+            "top": 512,
+            "width": 824,
+            "height": 30
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 489, 'top': 512, 'width': 824, 'height': 30}",
+          "sourceQuote": "DATE OF BIRTH STATE Singapore",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "9ddd3be233bb323a15c9c91142f16b6cec9646c0b410148ae47dc255057cfcc3",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "country",
+          "fieldLabel": "COUNTRY",
+          "extractedValue": "Singapore",
+          "currentApprovedValue": "Singapore",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 491,
+            "top": 639,
+            "width": 822,
+            "height": 31
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 491, 'top': 639, 'width': 822, 'height': 31}",
+          "sourceQuote": "2025-01-01 COUNTRY Singapore",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "9ddd3be233bb323a15c9c91142f16b6cec9646c0b410148ae47dc255057cfcc3",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "city",
+          "fieldLabel": "CITY",
+          "extractedValue": "Singapore",
+          "currentApprovedValue": "Singapore",
+          "confidencePercent": 72.4,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 1000,
+            "top": 447,
+            "width": 313,
+            "height": 29
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 1000, 'top': 447, 'width': 313, 'height': 29}",
+          "sourceQuote": "CITY Singapore",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "9ddd3be233bb323a15c9c91142f16b6cec9646c0b410148ae47dc255057cfcc3",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "postalCode",
+          "fieldLabel": "POSTAL CODE",
+          "extractedValue": "028888",
+          "currentApprovedValue": "028888",
+          "confidencePercent": 2.1,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 1001,
+            "top": 578,
+            "width": 278,
+            "height": 22
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 1001, 'top': 578, 'width': 278, 'height': 22}",
+          "sourceQuote": "POSTAL CODE 028888",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "9ddd3be233bb323a15c9c91142f16b6cec9646c0b410148ae47dc255057cfcc3",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        }
+      ],
+      "sourceSha256": "9ddd3be233bb323a15c9c91142f16b6cec9646c0b410148ae47dc255057cfcc3",
+      "mappedFields": [
+        "firstName",
+        "address",
+        "state",
+        "country",
+        "city",
+        "postalCode"
+      ],
+      "generator": "built-in image generation",
+      "fictionalIssuingCountry": "Republic of Meridia"
+    },
+    {
+      "file": "01-client-documents/CL-2026-0206-Priya-Raman/01-passport.png",
+      "provider": "TESSERACT_LOCAL",
+      "actualText": "SYNTHETIC SPECIMEN \u2014 NOT VALID\n| FIRST NAME Priya | CRM RESIDENCE TEST DATA\n| LAST NAME Raman Address 8 Test Gardens\n| PASSPORT NUMBER DEMO-0206 City Singapore\n| DATE OF BIRTH 1990-04-15 State Singapore\n| ISSUE DATE 2025-01-01 Postalcode 038888\nEXPIRY DATE 2030-12-31 Country Singapore\nISSUING AUTHORITY Meridia Demo Registry\nNT LA REPUBLIC OF | PASSPORT ae\n=Y< MERIDIA PASSPOR es\n\u2014\u2014 MACHINE-READABLE ZONE OMITTED \u2014 DEMO ONLY \u2014\u2014\nTRAINING ONLY \u00a2 NOT A TRAVEL DOCUMENT",
+      "candidates": [
+        {
+          "fieldKey": "firstName",
+          "fieldLabel": "FIRST NAME",
+          "extractedValue": "Priya | CRM RESIDENCE TEST DATA",
+          "currentApprovedValue": "Priya",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 395,
+            "top": 301,
+            "width": 1043,
+            "height": 30
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 395, 'top': 301, 'width': 1043, 'height': 30}",
+          "sourceQuote": "| FIRST NAME Priya | CRM RESIDENCE TEST DATA",
+          "isMismatch": true,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "f4604824c1ed718fb16806be8da4939067f6f34182543ab94e238d25262f214c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "lastName",
+          "fieldLabel": "LAST NAME",
+          "extractedValue": "Raman",
+          "currentApprovedValue": "Raman",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 395,
+            "top": 319,
+            "width": 1012,
+            "height": 75
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 395, 'top': 319, 'width': 1012, 'height': 75}",
+          "sourceQuote": "| LAST NAME Raman Address 8 Test Gardens",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "f4604824c1ed718fb16806be8da4939067f6f34182543ab94e238d25262f214c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "address",
+          "fieldLabel": "Address",
+          "extractedValue": "8 Test Gardens",
+          "currentApprovedValue": "8 Test Gardens",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 395,
+            "top": 319,
+            "width": 1012,
+            "height": 75
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 395, 'top': 319, 'width': 1012, 'height': 75}",
+          "sourceQuote": "| LAST NAME Raman Address 8 Test Gardens",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "f4604824c1ed718fb16806be8da4939067f6f34182543ab94e238d25262f214c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "city",
+          "fieldLabel": "City",
+          "extractedValue": "Singapore",
+          "currentApprovedValue": "Singapore",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 395,
+            "top": 421,
+            "width": 955,
+            "height": 56
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 395, 'top': 421, 'width': 955, 'height': 56}",
+          "sourceQuote": "| PASSPORT NUMBER DEMO-0206 City Singapore",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "f4604824c1ed718fb16806be8da4939067f6f34182543ab94e238d25262f214c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "state",
+          "fieldLabel": "State",
+          "extractedValue": "Singapore",
+          "currentApprovedValue": "Singapore",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 367,
+            "top": 484,
+            "width": 983,
+            "height": 53
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 367, 'top': 484, 'width': 983, 'height': 53}",
+          "sourceQuote": "| DATE OF BIRTH 1990-04-15 State Singapore",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "f4604824c1ed718fb16806be8da4939067f6f34182543ab94e238d25262f214c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "country",
+          "fieldLabel": "Country",
+          "extractedValue": "Singapore",
+          "currentApprovedValue": "Singapore",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 420,
+            "top": 635,
+            "width": 930,
+            "height": 38
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 420, 'top': 635, 'width': 930, 'height': 38}",
+          "sourceQuote": "EXPIRY DATE 2030-12-31 Country Singapore",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "f4604824c1ed718fb16806be8da4939067f6f34182543ab94e238d25262f214c",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        }
+      ],
+      "sourceSha256": "f4604824c1ed718fb16806be8da4939067f6f34182543ab94e238d25262f214c",
+      "mappedFields": [
+        "firstName",
+        "lastName",
+        "address",
+        "city",
+        "state",
+        "country"
+      ],
+      "generator": "built-in image generation",
+      "fictionalIssuingCountry": "Republic of Meridia"
+    },
+    {
+      "file": "01-client-documents/CL-2026-0207-Lucas-Wong/01-passport.png",
+      "provider": "TESSERACT_LOCAL",
+      "actualText": "SYNTHETIC SPECIMEN \u2014 NOT VALID\ne342 REPUBLIC OF MERIDIA ee\nPASSPORT\nFIRST NAME Lucas CRM RESIDENCE TEST DATA\nLAST NAME Wong Address 16 Sample Lane\nPASSPORT NUMBER 1 DEMO-0207 City Singapore |\nDATE OF BIRTH 1990-04-15 State Singapore |\nISSUE DATE 2025-01-01 Postal code 048888 |\nEXPIRY DATE Zosetas Country Singapore\nISSUING AUTHORITY Meridia Demo Registry\nMACHINE-READABLE ZONE OMITTED \u2014 DEMO ONLY\nTRAINING ONLY \u00ab NOT A TRAVEL DOCUMENT",
+      "candidates": [
+        {
+          "fieldKey": "firstName",
+          "fieldLabel": "FIRST NAME",
+          "extractedValue": "Lucas CRM RESIDENCE TEST DATA",
+          "currentApprovedValue": "Lucas",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 422,
+            "top": 327,
+            "width": 1045,
+            "height": 30
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 422, 'top': 327, 'width': 1045, 'height': 30}",
+          "sourceQuote": "FIRST NAME Lucas CRM RESIDENCE TEST DATA",
+          "isMismatch": true,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "88ffe3105db9bd991b4bb8e45bc93fbf32dd5f8c2cbf5578aec49870a68f378a",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "lastName",
+          "fieldLabel": "LAST NAME",
+          "extractedValue": "Wong",
+          "currentApprovedValue": "Wong",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 421,
+            "top": 389,
+            "width": 1029,
+            "height": 44
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 421, 'top': 389, 'width': 1029, 'height': 44}",
+          "sourceQuote": "LAST NAME Wong Address 16 Sample Lane",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "88ffe3105db9bd991b4bb8e45bc93fbf32dd5f8c2cbf5578aec49870a68f378a",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "address",
+          "fieldLabel": "Address",
+          "extractedValue": "16 Sample Lane",
+          "currentApprovedValue": "16 Sample Lane",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 421,
+            "top": 389,
+            "width": 1029,
+            "height": 44
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 421, 'top': 389, 'width': 1029, 'height': 44}",
+          "sourceQuote": "LAST NAME Wong Address 16 Sample Lane",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "88ffe3105db9bd991b4bb8e45bc93fbf32dd5f8c2cbf5578aec49870a68f378a",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "city",
+          "fieldLabel": "City",
+          "extractedValue": "Singapore",
+          "currentApprovedValue": "Singapore",
+          "confidencePercent": 79.6,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 423,
+            "top": 449,
+            "width": 1102,
+            "height": 49
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 423, 'top': 449, 'width': 1102, 'height': 49}",
+          "sourceQuote": "PASSPORT NUMBER 1 DEMO-0207 City Singapore |",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "88ffe3105db9bd991b4bb8e45bc93fbf32dd5f8c2cbf5578aec49870a68f378a",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "state",
+          "fieldLabel": "State",
+          "extractedValue": "Singapore",
+          "currentApprovedValue": "Singapore",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 423,
+            "top": 504,
+            "width": 1102,
+            "height": 61
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 423, 'top': 504, 'width': 1102, 'height': 61}",
+          "sourceQuote": "DATE OF BIRTH 1990-04-15 State Singapore |",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "88ffe3105db9bd991b4bb8e45bc93fbf32dd5f8c2cbf5578aec49870a68f378a",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "postalCode",
+          "fieldLabel": "Postal code",
+          "extractedValue": "048888",
+          "currentApprovedValue": "048888",
+          "confidencePercent": 80,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 423,
+            "top": 568,
+            "width": 1102,
+            "height": 59
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 423, 'top': 568, 'width': 1102, 'height': 59}",
+          "sourceQuote": "ISSUE DATE 2025-01-01 Postal code 048888 |",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "88ffe3105db9bd991b4bb8e45bc93fbf32dd5f8c2cbf5578aec49870a68f378a",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        },
+        {
+          "fieldKey": "country",
+          "fieldLabel": "Country",
+          "extractedValue": "Singapore",
+          "currentApprovedValue": "Singapore",
+          "confidencePercent": 77.2,
+          "pageNumber": 1,
+          "boundingBox": {
+            "left": 423,
+            "top": 632,
+            "width": 943,
+            "height": 70
+          },
+          "boundingBoxLabel": "OCR source-line pixels: {'left': 423, 'top': 632, 'width': 943, 'height': 70}",
+          "sourceQuote": "EXPIRY DATE Zosetas Country Singapore",
+          "isMismatch": false,
+          "isLowConfidence": true,
+          "disposition": "PENDING_REVIEW",
+          "sourceSha256": "88ffe3105db9bd991b4bb8e45bc93fbf32dd5f8c2cbf5578aec49870a68f378a",
+          "sourceVersion": 1,
+          "fixtureOnly": false
+        }
+      ],
+      "sourceSha256": "88ffe3105db9bd991b4bb8e45bc93fbf32dd5f8c2cbf5578aec49870a68f378a",
+      "mappedFields": [
+        "firstName",
+        "lastName",
+        "address",
+        "city",
+        "state",
+        "postalCode",
+        "country"
+      ],
+      "generator": "built-in image generation",
+      "fictionalIssuingCountry": "Republic of Meridia"
+    }
+  ],
+  "scope": "four new original PNG scans; format conversion; explicit-label review candidates",
+  "notice": "No travel validity or bank verification; portrait/background noise and layout candidates require human review."
+}

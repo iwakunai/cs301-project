@@ -1,0 +1,72 @@
+{
+  "date": "2026-10-08",
+  "syntheticOnly": true,
+  "awsCalls": false,
+  "scope": "Primary-agent actual in-app-browser operation; selected live workflows, not all mocks/full project acceptance",
+  "clientIds": [
+    "CL-2026-0204",
+    "296b0d94-e34f-4590-8fbe-1355f7120222"
+  ],
+  "checks": [
+    {
+      "case": "Login rejects bad credentials; valid published local password/TOTP accepted",
+      "result": "PASS"
+    },
+    {
+      "case": "Underage client creation refuses; valid adult profile creates UNVERIFIED/INACTIVE",
+      "result": "PASS"
+    },
+    {
+      "case": "Account opening blocked before manual verification; stale ledger closure disabled",
+      "result": "PASS"
+    },
+    {
+      "case": "Manual client verification does not imply a confirmed risk band",
+      "result": "PASS"
+    },
+    {
+      "case": "Unknown F6 factors unconfirmed; premature completion refuses",
+      "result": "PASS"
+    },
+    {
+      "case": "Actual four-minute meeting upload; no draft before transcription; real Whisper result",
+      "result": "PASS"
+    },
+    {
+      "case": "Actual Ollama draft requires human semantic correction",
+      "result": "PARTIAL",
+      "qualityApproved": false
+    },
+    {
+      "case": "Dismiss four undated suggestions; explicitly date/edit one action; approval saves linked interaction/task",
+      "result": "PASS",
+      "sourceId": "9d701b16-be74-4bcc-8f72-05ddb42ab5a2",
+      "interactionId": "INT-c4cdd1cd18dd42db832e368aeb5e3b02",
+      "taskId": "TASK-a92e0aa0a3d44df99d13a7502051c3df"
+    },
+    {
+      "case": "Saved task Edit/Dismiss/history/Restore works; rebuilt Start/Restore keep reminders off",
+      "result": "PASS",
+      "finalTaskStatus": "IN_PROGRESS",
+      "remindersEnabled": false
+    },
+    {
+      "case": "Admin actual import and protected metadata render counts/timestamps without monetary data",
+      "result": "PASS",
+      "importRunId": "18d562ab-25d6-4eb9-a7e6-3f092853ba5d",
+      "accepted": 2,
+      "rejected": 0
+    },
+    {
+      "case": "Rebuilt completed KYC controls disabled; approved4-original source checklist readable",
+      "result": "PASS",
+      "clientId": "CL-2026-0205",
+      "scope": "Read-only current view; historical original approval/completion, no new due-cycle executed"
+    },
+    {
+      "case": "Final F5 label separates evidence approval from Manual Verification; closed Register disabled and original inspection available",
+      "result": "PASS",
+      "scope": "Read-only actual rendered view after final build"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "name": "CS301 Staff CRM",
+  "description": "Role-governed staff CRM providing Client 360, KYC risk reviews, interactions with grounded AI assistance, evidence OCR review, and protected audit controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

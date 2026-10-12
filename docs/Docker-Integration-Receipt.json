@@ -1,0 +1,16 @@
+{
+  "checkedDate": "2026-10-07",
+  "scope": [
+    "Docker PostgreSQL health",
+    "real admin password/TOTP",
+    "HTTP mock-source manifest/hash",
+    "actual import worker completion",
+    "Admin monetary denial",
+    "independent audit capture",
+    "API/worker restart retains staff session/client count/import state"
+  ],
+  "importRunId": "d5040e12-8d93-4842-8ad4-f00f57a67cca",
+  "acceptedRows": 5,
+  "awsCalls": false,
+  "passed": true
+}

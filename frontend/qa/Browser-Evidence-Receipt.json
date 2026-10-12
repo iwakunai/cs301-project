@@ -1,0 +1,12 @@
+{
+  "checkedAt": "2026-10-07T13:42:48.786Z",
+  "clientId": "b09c5a02-7e58-4e53-9311-c66a31dd93d2",
+  "pageErrors": [],
+  "scope": [
+    "persisted account read",
+    "task view",
+    "KYC view",
+    "actual selected PNG upload bytes",
+    "durable extraction fixture completion"
+  ]
+}

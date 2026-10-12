@@ -1,0 +1,71 @@
+{
+  "timestamp": "2026-10-08T11:45:30.817470+00:00",
+  "scope": "F6 lifecycle corrections and isolated local regression; no live login, reset, OCR job or AWS calls",
+  "syntheticOnly": true,
+  "awsCalls": false,
+  "liveDataMutated": false,
+  "architectureResourceAllocationChanged": false,
+  "backend": {
+    "command": "python -m pytest tests/test_kyc_lifecycle_completion.py tests/test_features.py tests/test_risk.py tests/test_review_read_projection.py tests/test_delivery.py -q",
+    "sqlite": {
+      "passed": 76,
+      "exitCode": 0,
+      "durationSeconds": 6.34
+    },
+    "postgresql": {
+      "passed": 76,
+      "exitCode": 0,
+      "durationSeconds": 19.87,
+      "database": "Local Docker PostgreSQL through127.0.0.1:5438; disposable per-test schemas"
+    },
+    "warning": "Existing Starlette TestClient/httpx deprecation warning"
+  },
+  "frontend": {
+    "command": "docker build --target build -t scrooge-f6-frontend-check frontend",
+    "typescriptAndVite": "PASS",
+    "calendarCommand": "docker run --rm -e TZ=<timezone> scrooge-f6-frontend-check node tests/kyc-calendar-check.cjs",
+    "calendarChecksPassed": 24,
+    "hostTimezones": [
+      "UTC",
+      "America/Los_Angeles",
+      "Asia/Singapore"
+    ],
+    "boundaries": [
+      "Singapore midnight on either UTC day",
+      "Leap-day rollover",
+      "Configured interval override"
+    ],
+    "independentRenderedReview": false,
+    "finalSharedAuditHeadingIncludedInThisBuild": false
+  },
+  "correctedDefects": [
+    "Specific active periodic review task and cycle linked; closure/reminder suppression atomic with review/history",
+    "Delayed completion uses server-calculated next date; obsolete submitted date cannot block completion",
+    "Trusted expiry/KYC/contact paths retain SERVICE revision context and independent post-commit capture/repair",
+    "GET stale confirmation projection without writes; pending date, Singapore calendar, modal-readable errors, closed controls and neutral contact captions"
+  ],
+  "newRegressionCases": [
+    "Unrelated same-title task untouched",
+    "Wrong cycle link rejected without completing review",
+    "Late review write conflict rolls task closure back",
+    "Completion after earlier predicted date recalculates next cycle",
+    "Expiry audit immediately captures committed SERVICE source",
+    "Audit outage preserves business expiry and repairs original source exactly once",
+    "KYC worker task/review source revisions survive audit outage",
+    "Failed pre-commit sweep does not publish rolled-back revision as success"
+  ],
+  "remainingGates": [
+    "Root rendered browser review after final frontend build",
+    "Real Scheduler/SQS/SES/IAM/Data API/security/recovery/load acceptance",
+    "Historical pre-correction tasks require explicit review; no guessed title linkage"
+  ],
+  "sourceSha256": {
+    "backend/app/features.py": "e73a7d12a97b5f415468453db1d7745d6393662a8fc951825cc1bc469eed73f0",
+    "backend/app/worker.py": "dbad385f3e1b2034c5e1a3407d748e4b3c395148f677fc0bcaea3225942338f9",
+    "frontend/src/features/kyc/KycTab.tsx": "55ed8b12fb9dad6c76cc1d53db5f038de4743c1cf377e04b34e6109279cb7064",
+    "backend/tests/test_features.py": "cdddc81a13eda64bfc5e512c7bac9d7e7e380fa0fd779357bba920eb6811a9b9",
+    "backend/tests/test_kyc_lifecycle_completion.py": "e9e79424d5e1111aeb068e374805a2367412381015bbf46386cf8ce767620119",
+    "backend/tests/test_review_read_projection.py": "069a94b0de3b910876aa09ada4113d5e55efbbda1e04e403fc6628313db88bb9",
+    "frontend/tests/kyc-calendar-check.cjs": "95b140a11f50476af71810827005c061e40f59eac776ffa8bbb220e8c2e0bc01"
+  }
+}

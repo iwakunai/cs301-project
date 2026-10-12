@@ -1,0 +1,292 @@
+import React, { useState, useEffect } from 'react';
+import { useApi } from '../../api';
+import { FollowUpTask, TaskStatus } from '../../types';
+import { StatusBadge, Modal, Alert } from '../../components/UI';
+import {
+  CheckSquare,
+  Clock,
+  Bell,
+  CheckCircle2,
+  Plus,
+  Pencil,
+  Loader2,
+  RefreshCw,
+  AlertCircle,
+  Info
+} from 'lucide-react';
+
+interface FollowUpTasksTabProps {
+  clientId: string;
+}
+
+export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) => {
+  const api = useApi();
+
+  const [tasks, setTasks] = useState<FollowUpTask[]>([]);
+  const [reminders, setReminders] = useState<Array<{ id: string; taskId: string; title: string; status: string; createdAt: string; notice: string }>>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
+  const [showSuppressed, setShowSuppressed] = useState<boolean>(false);
+
+  // Create Task Modal
+  const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
+  const [editingTask, setEditingTask] = useState<FollowUpTask | null>(null);
+  const [form, setForm] = useState({
+    title: '',
+    description: '',
+    priority: 'MEDIUM' as 'LOW' | 'MEDIUM' | 'HIGH',
+    dueDate: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+    inAppReminderEnabled: true
+  });
+  const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+  const fetchTasks = async () => {
+    setIsLoading(true);
+    setErrorMessage(null);
+    try {
+      const [data, delivered] = await Promise.all([api.listFollowUpTasks(clientId), api.listReminders(clientId)]);
+      setTasks(data);
+      setReminders(delivered);
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to fetch tasks.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchTasks();
+  }, [clientId]);
+
+  const handleUpdateStatus = async (taskId: string, newStatus: TaskStatus) => {
+    const task = tasks.find(item => item.id === taskId);
+    if (!task) { setErrorMessage('Refresh tasks before changing this task.'); return; }
+    setUpdatingTaskId(taskId);
+    setErrorMessage(null);
+    try {
+      const keepRemindersOff = ['COMPLETED', 'CANCELLED'].includes(newStatus) ||
+        ['COMPLETED', 'CANCELLED'].includes(task.status);
+      await api.updateFollowUpTask(clientId, taskId, {
+        status: newStatus,
+        inAppReminderEnabled: keepRemindersOff ? false : task.inAppReminderEnabled
+      }, task.version || 1);
+      await fetchTasks();
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to update task status.');
+    } finally {
+      setUpdatingTaskId(null);
+    }
+  };
+
+  const handleCreateTask = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    setErrorMessage(null);
+    try {
+      const fields = {
+        title: form.title,
+        description: form.description,
+        priority: form.priority,
+        dueDate: form.dueDate,
+        inAppReminderEnabled: form.inAppReminderEnabled,
+      };
+      if (editingTask) {
+        await api.updateFollowUpTask(clientId, editingTask.id, fields, editingTask.version || 1);
+      } else {
+        await api.createFollowUpTask(clientId, { ...fields,
+        status: 'PENDING',
+        reminderNotice: form.inAppReminderEnabled
+          ? `Enabled for due-date dispatch on ${form.dueDate}; in-app staff only.`
+          : 'Reminders disabled'
+        });
+      }
+      setIsCreateOpen(false);
+      setEditingTask(null);
+      setForm({
+        title: '',
+        description: '',
+        priority: 'MEDIUM',
+        dueDate: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+        inAppReminderEnabled: true
+      });
+      fetchTasks();
+    } catch (err: any) {
+      setErrorMessage(err.message || 'Failed to create task.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Filter tasks based on suppression toggle
+  const visibleTasks = tasks.filter((t) => {
+    if (showSuppressed) return true;
+    return t.status !== 'COMPLETED' && t.status !== 'CANCELLED';
+  });
+  const visibleReminders = reminders.filter(reminder => showSuppressed ||
+    !tasks.some(task => task.id === reminder.taskId && ['COMPLETED', 'CANCELLED'].includes(task.status)));
+
+  const openEdit = (task: FollowUpTask) => {
+    setEditingTask(task);
+    setForm({title:task.title, description:task.description, priority:task.priority,
+      dueDate:task.dueDate, inAppReminderEnabled:task.inAppReminderEnabled});
+    setErrorMessage(null);
+    setIsCreateOpen(true);
+  };
+
+  return (
+    <div className="space-y-6">
+      <header className="task-page-heading">
+        <div>
+          <p className="task-eyebrow">RELATIONSHIP WORKSPACE</p>
+          <h2 className="text-xl font-semibold text-neutral-900">Follow-up tasks</h2>
+          <p className="mt-1 text-sm text-neutral-500">Keep track of the next step for this client.</p>
+        </div>
+        <button onClick={() => {
+          setEditingTask(null); setErrorMessage(null);
+          setForm({title:'',description:'',priority:'MEDIUM',dueDate:new Date(Date.now()+7*86400000).toISOString().split('T')[0],inAppReminderEnabled:true});
+          setIsCreateOpen(true);
+        }} className="task-button task-button-primary"><Plus size={17} />Create task</button>
+      </header>
+
+      {errorMessage && <Alert type="error" title="Task could not be updated" onDismiss={() => setErrorMessage(null)}>{errorMessage}</Alert>}
+
+      <div className="task-toolbar">
+        <label className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
+          <input type="checkbox" checked={showSuppressed} onChange={e => setShowSuppressed(e.target.checked)} />
+          Show completed &amp; dismissed
+        </label>
+        <button onClick={fetchTasks} disabled={isLoading || !!updatingTaskId} className="task-button task-button-secondary"><RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />Refresh</button>
+      </div>
+
+      <div className="task-reminder-note">
+        <Info size={18} className="shrink-0 mt-0.5" />
+        <div><p>Reminders notify staff in this workspace. They never message the client.</p>
+          <details className="mt-1"><summary className="cursor-pointer text-sm font-medium text-neutral-600">How reminders and history work</summary>
+            <p className="mt-2 text-sm leading-relaxed">Enabled reminders wait for the due date; delivered means the worker saved a notification. Completing or dismissing stops reminders. Restore keeps them off until you enable them using Edit.</p>
+          </details>
+        </div>
+      </div>
+
+      <section aria-label="Client follow-up tasks" aria-busy={isLoading} className="space-y-4">
+        {isLoading ? <div role="status" className="task-empty"><Loader2 size={24} className="animate-spin text-blue-600" /><p>Loading tasks…</p></div> : !visibleTasks.length ? <div className="task-empty"><CheckSquare size={28} className="text-neutral-400" /><h3 className="font-semibold text-neutral-800">{tasks.length ? 'No active tasks' : 'No follow-up tasks yet'}</h3><p className="text-sm text-neutral-500">{tasks.length ? 'Show completed and dismissed tasks to view history.' : 'Create a task here or approve a follow-up from Interactions & AI.'}</p></div> : visibleTasks.map(t => {
+          const closed = ['COMPLETED', 'CANCELLED'].includes(t.status);
+          const delivered = reminders.some(reminder => reminder.id === `reminder:${t.id}:${t.version || 1}`);
+          const busy = updatingTaskId === t.id;
+          return <article key={t.id} aria-label={`Task: ${t.title}`} className={`task-card ${closed ? 'task-card-closed' : ''}`}>
+            <div className="task-card-body">
+              <div className="flex flex-wrap gap-2 items-center mb-3"><StatusBadge status={t.status === 'CANCELLED' ? 'DISMISSED' : t.status} variant={t.status === 'COMPLETED' ? 'success' : t.status === 'IN_PROGRESS' ? 'warning' : closed ? 'neutral' : 'info'} /><span className={`task-priority ${t.priority === 'HIGH' ? 'text-rose-700' : 'text-neutral-500'}`}>{t.priority.toLowerCase()} priority</span></div>
+              <h3 className="task-title">{t.title}</h3>
+              <p className="task-description">{t.description}</p>
+              <div className="task-metadata"><span><Clock size={16} />Due {new Intl.DateTimeFormat('en-SG', {day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Singapore'}).format(new Date(`${t.dueDate}T00:00:00+08:00`))}</span><span><Bell size={16} />{!t.inAppReminderEnabled ? 'Reminders off' : delivered ? 'Delivered in-app' : 'Reminder scheduled'}</span></div>
+              <details className="task-reference"><summary>Task reference</summary><p>{t.id}</p></details>
+            </div>
+            <footer className="task-actions" aria-label={`Actions for ${t.title}`}>
+              <div className="task-progress-actions">
+                {t.status === 'PENDING' && <button disabled={!!updatingTaskId} onClick={() => handleUpdateStatus(t.id, 'IN_PROGRESS')} className="task-button task-button-secondary"><Clock size={16} />Start task</button>}
+                {!closed && <button disabled={!!updatingTaskId} onClick={() => handleUpdateStatus(t.id, 'COMPLETED')} className="task-button task-button-primary">{busy ? <Loader2 size={16} className="animate-spin" /> : <CheckCircle2 size={16} />}Complete</button>}
+                {closed && <button disabled={!!updatingTaskId} onClick={() => handleUpdateStatus(t.id, 'PENDING')} className="task-button task-button-secondary">{busy && <Loader2 size={16} className="animate-spin" />}Restore task</button>}
+              </div>
+              {!closed && <div className="task-manage-actions"><button disabled={!!updatingTaskId} onClick={() => openEdit(t)} className="task-button task-button-quiet"><Pencil size={16} />Edit</button><button disabled={!!updatingTaskId} onClick={() => handleUpdateStatus(t.id, 'CANCELLED')} className="task-button task-button-quiet">Dismiss task</button></div>}
+            </footer>
+          </article>;
+        })}
+      </section>
+
+      {visibleReminders.length > 0 && <section className="bg-white border border-neutral-200 rounded-xl p-5 space-y-3"><h3 className="font-semibold text-sm">Delivered staff reminders</h3>{visibleReminders.map(reminder => <div key={reminder.id} className="border-b border-neutral-100 pb-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-3"><strong>{reminder.title}</strong><StatusBadge status={reminder.status} variant="info" /></div><p className="text-xs text-neutral-500 mt-1">{reminder.createdAt.replace('T', ' ').slice(0, 16)} · {reminder.notice}</p></div>)}</section>}
+      {/* Create Task Modal */}
+      <Modal
+        isOpen={isCreateOpen}
+        onClose={() => setIsCreateOpen(false)}
+        title={editingTask ? 'Edit Follow-Up Task' : 'Create Follow-Up Task'}
+        description={editingTask ? 'Change the action, date, priority or reminder settings.' : 'Adds an actionable item to the client relationship workspace.'}
+      >
+        <form onSubmit={handleCreateTask} className="space-y-4">
+          {errorMessage && <Alert type="error" title="Task could not be saved">{errorMessage}</Alert>}
+          <div>
+            <label className="block text-sm font-semibold text-neutral-700 mb-1">Task Title</label>
+            <input aria-label="Task Title"
+              type="text"
+              required
+              maxLength={200}
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              placeholder="e.g. Forward revised mandate form"
+              className="w-full text-sm border border-neutral-300 rounded-lg px-3 py-2 focus:outline-hidden focus:ring-1 focus:ring-neutral-900"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-semibold text-neutral-700 mb-1">Task Description</label>
+            <textarea aria-label="Task Description"
+              rows={3}
+              maxLength={4000}
+              required
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              placeholder="Describe concrete deliverables and staff instructions..."
+              className="w-full text-sm border border-neutral-300 rounded-lg p-3 focus:outline-hidden focus:ring-1 focus:ring-neutral-900"
+            />
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-semibold text-neutral-700 mb-1">Priority</label>
+              <select aria-label="Priority"
+                value={form.priority}
+                onChange={(e) => setForm({ ...form, priority: e.target.value as any })}
+                className="w-full text-sm border border-neutral-300 rounded-lg px-3 py-2 bg-white focus:outline-hidden focus:ring-1 focus:ring-neutral-900"
+              >
+                <option value="LOW">Low</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HIGH">High</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-semibold text-neutral-700 mb-1">Due Date</label>
+              <input aria-label="Due Date"
+                type="date"
+                required
+                value={form.dueDate}
+                onChange={(e) => setForm({ ...form, dueDate: e.target.value })}
+                className="w-full text-sm border border-neutral-300 rounded-lg px-3 py-2 focus:outline-hidden focus:ring-1 focus:ring-neutral-900"
+              />
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 pt-2">
+            <input
+              type="checkbox"
+              id="reminder-check"
+              checked={form.inAppReminderEnabled}
+              onChange={(e) => setForm({ ...form, inAppReminderEnabled: e.target.checked })}
+              className="rounded border-neutral-300 text-neutral-900 focus:ring-0"
+            />
+            <label htmlFor="reminder-check" className="text-sm text-neutral-700 font-medium cursor-pointer">
+              Enable in-app staff workspace reminder (Staff notice only)
+            </label>
+          </div>
+
+          <div className="dialog-actions flex justify-end gap-2 pt-4 border-t border-neutral-100">
+            <button
+              type="button"
+              onClick={() => setIsCreateOpen(false)}
+              className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSubmitting}
+              className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs disabled:opacity-50"
+            >
+              {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+              Save Task
+            </button>
+          </div>
+        </form>
+      </Modal>
+    </div>
+  );
+};

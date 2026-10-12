@@ -1,0 +1,36 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEMO-DATA-RESET</title><style>body{font:17px/1.65 system-ui;color:#1e2b43;max-width:1120px;margin:35px auto;padding:0 24px}h1{font-size:34px;line-height:1.2}h2{margin-top:40px;border-bottom:1px solid #dbe2ec;padding-bottom:8px}h3{margin-top:26px}a{color:#2054ae}table{border-collapse:collapse;width:100%;font-size:15px;display:block;overflow:auto;margin:22px 0}td,th{border:1px solid #d3ddea;padding:11px;vertical-align:top;min-width:130px}th{background:#eef3fa;text-align:left}code{background:#f2f4f7;padding:2px 5px;overflow-wrap:anywhere}pre{background:#f2f4f7;padding:18px;overflow:auto}nav{padding:16px;background:#eef3fa;border-radius:10px}img{max-width:100%}</style><body><nav><a href="../INDEX.html">Demo inputs and recordings</a> · <a href="PROJECT-DEMO-PLAN-15-MINUTES.html">15-minute plan</a> · <a href="INPUTS-AND-KYC-TEST-MATRIX.html">KYC test matrix</a> · <a href="AWS-MIGRATION.html">AWS migration</a></nav><h1>Clean local demonstration data — 8 October 2026</h1>
+<p>The local runtime was wiped and restarted with four coherent synthetic clients, four existing staff fixture identities and two explicitly stale zero-balance demo accounts. Old client records, uploaded private objects, sessions, credentials, password-reset tokens, jobs, audit events, revisions and Mailpit messages were cleared. The same known staff logins were regenerated. Whisper/Ollama downloaded model volumes were preserved; no AWS resources or unrelated Docker projects were touched.</p>
+<p>Compose now selects <code>SEED_PROFILE=demo</code>: <code>backend/fixtures/demo-seed.json</code> and <code>demo-source.json</code>. Historical <code>seed.json</code>/<code>source.json</code> remain solely as regression-test fixtures; they are not loaded by the running Compose demo. Onboarding, OCR, interactions, AI proposals, tasks and KYC decisions begin empty. Upload the supplied demo originals and perform the workflows to produce real local provider results and audit events.</p>
+<table>
+<thead>
+<tr>
+<th>Client</th>
+<th>Assigned Agent</th>
+<th>Starting purpose</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>CL-2026-0204 Amelia Tan</td>
+<td>Sarah Jenkins</td>
+<td>Unverified profile; account import and fresh meeting/AI review</td>
+</tr>
+<tr>
+<td>CL-2026-0205 Daniel Lim</td>
+<td>Tan Wei Ming</td>
+<td>Unverified profile; evidence, separate manual verification and KYC</td>
+</tr>
+<tr>
+<td>CL-2026-0206 Priya Raman</td>
+<td>Sarah Jenkins</td>
+<td>Unverified; fresh onboarding/evidence/verification</td>
+</tr>
+<tr>
+<td>CL-2026-0207 Lucas Wong</td>
+<td>Tan Wei Ming</td>
+<td>Unverified; contradiction and rejection examples</td>
+</tr>
+</tbody></table>
+<p>All four clean-seed clients start UNVERIFIED/INACTIVE with risk awaiting review. Later genuine uploaded/approved rehearsal outcomes are retained until an explicit reset. The two seeded accounts become fresh only after a real local import. Imported money and transactions are synthetic source data, never bank data.</p>
+<p>Run <code>python scripts/reset-demo-data.py</code> to print the verified target without resetting. Run <code>python scripts/reset-demo-data.py --execute-local-reset</code> to intentionally repeat this destructive LOCAL reset. It verifies the Compose project, local database URL, object root and known SQL table allowlist; stops writers; rebuilds the demo seed; clears only the private object root; removes Mailpit messages; reseeds and restarts. Close the browser or log out before resetting; old sessions become invalid and any existing browser screen needs refresh.</p>
+<p><code>Demo-Reset-Receipt.json</code> records actual before-worker counts and live Agent login/client-list/logout verification. Background schedules and later demo actions legitimately create new jobs/audits after the reset; zero initial counts are a point-in-time receipt, not a promise that workers leave the database empty.</p>
+</body></html>

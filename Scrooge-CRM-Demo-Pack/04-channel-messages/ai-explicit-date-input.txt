@@ -1,0 +1,1 @@
+Client concern: I am worried about the application timeline. Client request: Please send my application update by 2026-10-12. Agent commitment: I will review the bank statement by 2026-10-12. Client commitment: I will send a payslip by 2026-10-13. Ambiguous request: Please call me next week.

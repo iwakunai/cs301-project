@@ -1,0 +1,70 @@
+{
+  "timestamp": "2026-10-08T05:15:09.032935+00:00",
+  "scope": "isolated actual HTTP/Core and controlled source/audit fault cases",
+  "database": "disposable SQLite, not live PostgreSQL",
+  "ui": "not inspected by this script",
+  "cases": [
+    {
+      "case": "staff_lifecycle",
+      "status": "PASS",
+      "details": {
+        "operations": "Root create/update/disable Administrator; wrong responsibility/root mutation/stale version denied"
+      },
+      "seconds": 0.86
+    },
+    {
+      "case": "departure_reassignment",
+      "status": "PASS",
+      "details": {
+        "reassigned": 3,
+        "sessionsRevoked": true
+      },
+      "seconds": 0.515
+    },
+    {
+      "case": "client_validation",
+      "status": "PASS",
+      "details": {
+        "validatedCases": 7,
+        "newClientInactive": true
+      },
+      "seconds": 0.547
+    },
+    {
+      "case": "account_lifecycle",
+      "status": "PASS",
+      "details": {
+        "steps": "unverified denial \u2192 manual verify \u2192 account \u2192 stale/nonzero denial \u2192 controlled fresh zero \u2192 closure \u2192 retained soft deletion",
+        "controlledSourceBalanceInjection": true
+      },
+      "seconds": 0.641
+    },
+    {
+      "case": "source_integrity",
+      "status": "PASS",
+      "details": {
+        "hashSizeURLFailuresRejected": true,
+        "httpTransport": "controlled server responses; not live source"
+      },
+      "seconds": 0.391
+    },
+    {
+      "case": "audit_import_requirements",
+      "status": "PASS",
+      "details": {
+        "protectedImportMetadata": true
+      },
+      "seconds": 0.375
+    },
+    {
+      "case": "audit_actual_import_worker",
+      "status": "PASS",
+      "details": {
+        "workerPath": "queued IMPORT \u2192 real tick \u2192 domain commit \u2192 independent protected audit",
+        "sourceTransport": "controlled fixture bytes",
+        "acceptedCount": 5
+      },
+      "seconds": 0.421
+    }
+  ]
+}

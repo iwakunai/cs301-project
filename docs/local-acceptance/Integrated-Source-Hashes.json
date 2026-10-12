@@ -1,0 +1,61 @@
+{
+  "scope": "Current integrated implementation source after scoped160-test run; hashes do not certify cloud acceptance",
+  "files": [
+    {
+      "path": "backend/app/features.py",
+      "sha256": "e73a7d12a97b5f415468453db1d7745d6393662a8fc951825cc1bc469eed73f0"
+    },
+    {
+      "path": "backend/app/storage.py",
+      "sha256": "5dddc8b835bc13e765d4e67ab391453f0652a68f11e5575cc236824ff64ad3e0"
+    },
+    {
+      "path": "backend/app/worker.py",
+      "sha256": "dbad385f3e1b2034c5e1a3407d748e4b3c395148f677fc0bcaea3225942338f9"
+    },
+    {
+      "path": "backend/app/audit.py",
+      "sha256": "8e92b0ff88e9c9d4555cb27b3185455064f475c1ee66d4b798dda4ef1c07db6b"
+    },
+    {
+      "path": "backend/app/core.py",
+      "sha256": "0e951a6133027eb2df958e26bb8e9d56f10e7a91a4bb9df38cc77b60e53fc546"
+    },
+    {
+      "path": "backend/app/risk.py",
+      "sha256": "5e09063b531501d27749d67d67679ee39fd7e4e409064c9f39ede61407cd4e45"
+    },
+    {
+      "path": "backend/app/media.py",
+      "sha256": "ac0791a61e2df464ea672cf6fb911d25a0c49c126e6757eb192555876e8b82c7"
+    },
+    {
+      "path": "backend/app/reconciliation.py",
+      "sha256": "ed2e4be719421a238e89aeeb4e1917ab6ea04734f0b6fa06a4ce478fba95461e"
+    },
+    {
+      "path": "backend/app/ai.py",
+      "sha256": "f40cfdaa69bc809cbc3b4fec45ba2a94c529f92b1a72266c7d8f8c408a91a4c5"
+    },
+    {
+      "path": "frontend/src/features/interactions/FollowUpTasksTab.tsx",
+      "sha256": "6d1b3313454cf2dea9552968bd9455d26ff412247e05befe6cd46bfbf33df460"
+    },
+    {
+      "path": "frontend/src/features/interactions/AiProposalReview.tsx",
+      "sha256": "3b1dc9d0c2b89da21fed74e4d8974fcc4ff89a4600bc5133547f47127bdb9a0b"
+    },
+    {
+      "path": "frontend/src/features/kyc/KycTab.tsx",
+      "sha256": "55ed8b12fb9dad6c76cc1d53db5f038de4743c1cf377e04b34e6109279cb7064"
+    },
+    {
+      "path": "frontend/src/features/audit/AuditViewer.tsx",
+      "sha256": "366aee1d041fd0e5eb2044fcd414f99c05d702643ea377220f28cee8c28f2307"
+    },
+    {
+      "path": "compose.yaml",
+      "sha256": "1234bda335ef2991cf4856a3d46efb668ad6e4db9cd5363a493b1e042ce807ab"
+    }
+  ]
+}

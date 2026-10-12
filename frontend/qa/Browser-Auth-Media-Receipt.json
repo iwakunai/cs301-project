@@ -1,0 +1,20 @@
+{
+  "checkedAt": "2026-10-07T14:38:00.576Z",
+  "passed": true,
+  "pageErrors": [],
+  "scope": [
+    "real Admin login",
+    "synthetic staff provision",
+    "versioned staff name edit",
+    "actual worker Mailpit recovery",
+    "password reset HTTP and used-token rejection",
+    "synthetic staff disabled",
+    "fake-device actual MediaRecorder bytes and local preview",
+    "recording cancellation"
+  ],
+  "limitations": [
+    "microphone fake browser device; no real person recorded",
+    "recorded preview cancelled rather than uploaded; offline inference tested separately",
+    "no cloud authentication claim"
+  ]
+}

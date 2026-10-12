@@ -1,0 +1,21 @@
+{
+  "checkedAt": "2026-10-07T14:38:34.806Z",
+  "passed": true,
+  "clientId": "56eefd31-ebb3-419a-a12d-db5c556e3df5",
+  "candidatesReviewed": 12,
+  "pageErrors": [],
+  "scope": [
+    "actual structured declarations HTTP save",
+    "two actual uploaded PNGs",
+    "real local OCR text and candidates",
+    "per-candidate identity decisions with reasons",
+    "original access issuance",
+    "whole review approval",
+    "explicit new cycle and cleared drafts"
+  ],
+  "limitations": [
+    "synthetic documents only",
+    "does not verify legal authenticity or fraud",
+    "no AWS provider or security acceptance"
+  ]
+}
