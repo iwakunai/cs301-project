@@ -163,7 +163,7 @@ def test_email_acceptance_is_not_response_and_does_not_anchor_deadline(api):
     assert not review["isDeadlineAnchored"]
     response = api.put("/api/v1/clients/client-1/kyc/complete", json={
         "expectedVersion": review["reviewVersion"], "confirmedBand": "LOW",
-        "nextReviewDate": (date.today() + timedelta(days=180)).isoformat(), "evidenceNotes": "Synthetic result"})
+        "nextReviewDate": (datetime.now(timezone(timedelta(hours=8))).date() + timedelta(days=180)).isoformat(), "evidenceNotes": "Synthetic result"})
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "ACTUAL_RESPONSE_REQUIRED"
 
@@ -183,7 +183,7 @@ def test_first_human_contact_anchors_once_and_hold_blocks_completion(api):
     review = response.json()
     response = api.put("/api/v1/clients/client-1/kyc/complete", json={
         "expectedVersion": review["reviewVersion"], "confirmedBand": "LOW", "evidenceNotes": "Actual synthetic response",
-        "nextReviewDate": (date.today() + timedelta(days=180)).isoformat()})
+        "nextReviewDate": (datetime.now(timezone(timedelta(hours=8))).date() + timedelta(days=180)).isoformat()})
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "CANNOT_COMPLETE_ON_HOLD"
 
@@ -245,7 +245,7 @@ def test_registered_bytes_candidates_require_explicit_human_acceptance(api, monk
         assert client["verificationStatus"] == "VERIFIED"
         assert len(records.list_records(conn, "decision", client_id="client-1")) == 1
     review = api.get("/api/v1/clients/client-1/kyc").json()
-    next_date = (date.today() + timedelta(days=180)).isoformat()
+    next_date = (datetime.now(timezone(timedelta(hours=8))).date() + timedelta(days=180)).isoformat()
     review = determine_risk(api, review)
     confirmed = api.put("/api/v1/clients/client-1/kyc/confirm-risk", json={
         "expectedVersion": review["reviewVersion"], "confirmedBand": "LOW", "reason": "Synthetic identity and address reviewed", "nextReviewDate": next_date})
@@ -386,7 +386,7 @@ def determine_risk(api, review=None, **changes):
 def risk_confirmation(review, **changes):
     return {"expectedVersion": review["reviewVersion"], "confirmedBand": "LOW",
             "reason": "I reviewed the stated current synthetic factors",
-            "nextReviewDate": (date.today() + timedelta(days=180)).isoformat(), **changes}
+            "nextReviewDate": (datetime.now(timezone(timedelta(hours=8))).date() + timedelta(days=180)).isoformat(), **changes}
 
 
 def test_risk_confirmation_cannot_turn_unknown_into_verified_false(api):
@@ -440,7 +440,7 @@ def test_risk_http_policy_date_guard_and_self_write_rebase(api):
     response = api.put("/api/v1/clients/client-1/kyc/confirm-risk", json=wrong_date)
     assert response.status_code == 422
     assert response.json()["detail"]["code"] == "REVIEW_DATE_POLICY"
-    body = risk_confirmation(review, confirmedBand="HIGH", nextReviewDate=(date.today() + timedelta(days=30)).isoformat())
+    body = risk_confirmation(review, confirmedBand="HIGH", nextReviewDate=(datetime.now(timezone(timedelta(hours=8))).date() + timedelta(days=30)).isoformat())
     response = api.put("/api/v1/clients/client-1/kyc/confirm-risk", json=body)
     assert response.status_code == 200, response.text
     confirmed = response.json()
