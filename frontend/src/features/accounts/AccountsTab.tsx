@@ -2,16 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
 import { AccountType, BankAccount } from '../../types';
-import { DataTable, StatusBadge, Modal, Alert } from '../../components/UI';
+import { DataTable, StatusBadge, Modal, Alert, SectionHeader, Skeleton } from '../../components/UI';
 import {
   Building2,
   Lock,
-  XCircle,
   AlertTriangle,
   RefreshCw,
   Loader2,
-  Calendar,
-  CheckCircle2,
   Info
 } from 'lucide-react';
 
@@ -110,6 +107,16 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
         </Alert>
       )}
 
+      <SectionHeader title="Accounts" description="Account records and the latest imported ledger balance for this relationship." actions={<><button onClick={fetchAccounts} disabled={isLoading} className="task-button task-button-secondary"><RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />Refresh</button><button className="task-button task-button-primary" disabled={!clientVerified} title={clientVerified ? 'Open account' : 'Verify identity in Overview first'} onClick={() => setIsCreateOpen(true)}><Building2 size={16} />Open account</button></>} />
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {[
+          { label: 'Linked accounts', value: accounts.length, note: 'Includes closed account records' },
+          { label: 'Active accounts', value: accounts.filter(account => account.status === 'ACTIVE').length, note: 'Current account lifecycle status' },
+          { label: 'Stale balance snapshots', value: accounts.filter(account => account.isStaleSnapshot).length, note: 'Await an updated source ledger' }
+        ].map(item => <div key={item.label} className="bg-white border border-neutral-200 rounded-lg p-4"><p className="text-sm text-neutral-500">{item.label}</p>{isLoading ? <Skeleton className="h-7 w-12 my-2" /> : <p className="text-2xl tabular-nums font-semibold text-neutral-900 mt-2">{item.value}</p>}<p className="text-xs text-neutral-500 mt-1">{item.note}</p></div>)}
+      </div>
+
       {/* Contract Policy Callout */}
       <div className="p-3.5 bg-neutral-100/60 border border-neutral-200 rounded-lg text-sm text-neutral-600 flex items-start gap-2.5">
         <Info className="w-4 h-4 text-neutral-500 shrink-0 mt-0.5" />
@@ -121,9 +128,10 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3"><div><h3 className="text-lg font-semibold">Bank accounts</h3><p className="text-sm text-neutral-500">Current account status and ledger snapshots.</p></div><button className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold" disabled={!clientVerified} title={clientVerified ? 'Open account' : 'Verify identity in Overview first'} onClick={() => setIsCreateOpen(true)}>Open account</button></div>
       <Modal isOpen={isCreateOpen} onClose={() => setIsCreateOpen(false)} title="Open a bank account" description="Create the account record. This CRM does not initiate transfers or deposit money.">
         <form onSubmit={createAccount} className="space-y-4">
+          {errorMessage && <Alert type="error" title="Account not opened">{errorMessage}</Alert>}
+          <SectionHeader title="Account setup" description="Select the product, currency and servicing branch. The deposit is a declaration, not a movement of funds." />
           <label className="block text-sm">Account type<select className="mt-1 w-full rounded-lg border border-neutral-300 p-3" value={accountForm.accountType} onChange={event => setAccountForm({...accountForm,accountType:event.target.value as AccountType})}>{['CHECKING','HIGH_YIELD_SAVINGS','BUSINESS_OPERATING','MULTI_CURRENCY'].map(type => <option key={type} value={type}>{type.replaceAll('_',' ')}</option>)}</select></label>
           <label className="block text-sm">Currency<select className="mt-1 w-full rounded-lg border border-neutral-300 p-3" value={accountForm.currency} onChange={event => setAccountForm({...accountForm,currency:event.target.value})}>{['SGD','USD','EUR','GBP'].map(currency => <option key={currency}>{currency}</option>)}</select></label>
           <label className="block text-sm">Branch<input className="mt-1 w-full rounded-lg border border-neutral-300 p-3" required value={accountForm.branch} onChange={event => setAccountForm({...accountForm,branch:event.target.value})} /></label>
@@ -144,7 +152,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
         ]}
         isLoading={isLoading}
         isEmpty={accounts.length === 0}
-        emptyMessage="No bank accounts registered for this client."
+        emptyMessage={errorMessage ? 'Accounts could not be retrieved. Refresh to try again.' : 'No bank accounts registered for this client.'}
       >
         {accounts.map((acc) => {
           const isZeroBalance = /^-?0+(?:\.0+)?$/.test(acc.balanceDecimal);
@@ -157,7 +165,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
                 <div className="text-sm text-neutral-600 font-medium mt-0.5">
                   {acc.accountType.replace(/_/g, ' ')}
                 </div>
-                <div className="text-sm text-neutral-400 font-sans mt-0.5">{acc.id}</div>
+                <details className="text-xs text-neutral-500 mt-1"><summary className="cursor-pointer">Account reference</summary><p className="break-all mt-1">{acc.id}</p></details>
               </td>
               <td className="py-3.5 px-4">
                 <StatusBadge
@@ -170,7 +178,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
                   {acc.balanceFormatted}
                 </div>
                 <div className="text-sm text-neutral-400 font-sans">
-                  Initial Deposit: {acc.initialDepositDecimal} {acc.currency}
+                  Declared initial deposit: {acc.initialDepositDecimal} {acc.currency}
                 </div>
               </td>
               <td className="py-3.5 px-4 text-sm text-neutral-600">
@@ -185,7 +193,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
                   </span>
                 ) : (
                   <span className="font-sans text-sm text-neutral-500">
-                    Reconciled {acc.snapshotTimestamp.slice(0, 10)}
+                    {acc.snapshotTimestamp ? `Reconciled ${acc.snapshotTimestamp.slice(0, 10)}` : 'Snapshot not recorded'}
                   </span>
                 )}
               </td>
@@ -195,6 +203,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
                     <button
                       onClick={() => onSelectAccountForTransactions(acc.id)}
                       className="px-2.5 py-1 text-sm font-medium text-neutral-700 border border-neutral-200 rounded hover:bg-neutral-100 transition-colors"
+                      aria-label={`Transactions for account ${acc.accountNumber}`}
                     >
                       Transactions
                     </button>
@@ -207,7 +216,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
                         setAccountToClose(acc);
                         setCloseReason('');
                       }}
-                      className="px-2.5 py-1 text-sm font-medium text-rose-600 hover:text-rose-800 hover:bg-rose-50 border border-rose-200 rounded transition-colors"
+                      className="px-2.5 py-1 text-sm font-medium text-rose-600 hover:text-rose-800 hover:bg-rose-50 border border-rose-200 rounded transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       Close Account
                     </button>
@@ -224,9 +233,10 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
         isOpen={!!accountToClose}
         onClose={() => setAccountToClose(null)}
         title={`Close Account: ${accountToClose?.accountNumber}`}
-        description="Authoritative backend guard verifies fresh balance equals exactly 0.00 before closing."
+        description="Closure is checked against the current account version and a fresh, exactly zero ledger balance."
       >
         <div className="space-y-4">
+          {errorMessage && <Alert type="error" title="Account not closed">{errorMessage}</Alert>}
           <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg text-sm space-y-2">
             <div className="flex justify-between">
               <span className="text-neutral-500">Account Type:</span>
@@ -244,7 +254,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
             </div>
           </div>
 
-          {accountToClose?.balanceDecimal !== '0.00' && (
+          {accountToClose && !/^-?0+(?:\.0+)?$/.test(accountToClose.balanceDecimal) && (
             <Alert type="warning" title="Non-Zero Balance Warning">
               This account currently has a balance of {accountToClose?.balanceFormatted}. The Core API guard will reject closure unless balance is transferred to zero.
             </Alert>

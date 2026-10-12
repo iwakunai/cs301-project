@@ -4,9 +4,15 @@
 
 This is the first application implementation using the supplied TypeScript frontend and the selected Python modular backend. It is **local-only and synthetic-data-only**. No AWS resources have been created. Read [the migration plan](docs/AWS-MIGRATION.md) before assuming a container can be uploaded unchanged to Lambda.
 
+## Frontend redesign proposal — 13 October 2026
+
+The `srikar` working branch redesigns the existing staff CRM: role-specific navigation, a commitment-led dashboard, Client 360, accounts/transactions, staff operations, imports/audit, interaction proposals, evidence and KYC review. The navy/warm/emerald design system, responsive layouts, shared dialogs/feedback and lazy-loaded feature sections preserve the real backend integration and guarded decisions. See [design decisions and researched references](docs/frontend-redesign/Design-and-Research.md) and [the scoped mascot review](docs/frontend-redesign/Mascot-Review.md). Test evidence remains in its separate dated receipts; the redesign is proposed until reviewed and merged.
+
+The default frontend build uses an original bank monogram. User-supplied character artwork is available only in explicit local demo mode: follow [the frontend setup](frontend/README.md) to prepare ignored local derivatives and run `dev:demo` or `build:demo`. Original artwork, generated local derivatives and browser/runtime records are not source-controlled. Icons8 attribution is included in demo views; commercial character permission remains unresolved. This frontend change creates no AWS resources and does not establish cloud, provider, performance or banking acceptance.
+
 ## Start here
 
-Team repositories: [application](https://github.com/kweeyf/Scrooge-Bank-CRM) and [shared wiki](https://github.com/kweeyf/CS301LLMWIKI). Read [team setup and the linked PR workflow](docs/TEAM-DEVELOPMENT.md), then give your assistant the wiki's START-A-CHAT.md prompt. Application changes and affected wiki knowledge use separate linked PRs; another teammate reviews them. During initial import, use the `setup/local-first-application` branch until its PR merges into main. Demo files are included; model downloads and runtime state are not.
+Team repositories: [application](https://github.com/kweeyf/Scrooge-Bank-CRM) and [shared wiki](https://github.com/kweeyf/CS301LLMWIKI). Read [team setup and the linked PR workflow](docs/TEAM-DEVELOPMENT.md), then give your assistant the wiki's START-A-CHAT.md prompt. Application changes and affected wiki knowledge use separate linked PRs; another teammate reviews them. Current CRM updates use the user's `srikar` branch. Synthetic banking demo inputs are included; user-supplied character originals, model downloads and runtime state are not.
 
 Read [the role and tab walkthrough](docs/ROLE-AND-TAB-WALKTHROUGH.md) for Agent/Admin/Root responsibilities and why Accounts differs from Transactions. The latest [UI review](docs/local-acceptance/Role-UI-Review.md) records actual three-role browser checks and remaining limits.
 

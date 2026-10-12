@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { AssetAttribution, BrandSignature, MotionToggle } from '../brand/Brand';
+import { ClientFinder } from './ClientFinder';
 import { useAuth } from '../auth/AuthContext';
 import { Users, Shield, FileSpreadsheet, LogOut, FolderOpen, Layers, Landmark, ChevronRight, Menu, X } from 'lucide-react';
 
@@ -17,31 +19,36 @@ export const workspaceRoutes = (role: string | null) => role === 'AGENT'
 
 export const Layout: React.FC<LayoutProps> = ({ currentRoute, onRouteChange, breadcrumbs = [], children }) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [signOutError, setSignOutError] = useState('');
+  const [signingOut, setSigningOut] = useState(false);
   const { currentUser, role, signOut } = useAuth();
   const routes = workspaceRoutes(role);
   const roleLabel = role === 'AGENT' ? 'Relationship manager' : role === 'ADMIN' ? 'Operations admin' : 'Root administrator';
   const initials = currentUser?.name.split(' ').map(part => part[0]).slice(0, 2).join('');
+  const leave = async () => { setSigningOut(true); setSignOutError(''); try { await signOut(); } catch { setSignOutError('Sign out did not complete. Check your connection and try again.'); } finally { setSigningOut(false); } };
 
   return <div className="workspace-shell">
-    <a className="skip-link" href="#workspace-main">Skip to main content</a>
+    <a className="skip-link" href="#workspace-main" onClick={event => { event.preventDefault(); const main = document.getElementById('workspace-main'); main?.focus(); main?.scrollIntoView({ block: 'start' }); }}>Skip to main content</a>
     <aside className="workspace-sidebar">
-      <div className="workspace-brand"><span className="brand-mark"><Landmark size={22} /></span><div><strong>Scrooge</strong><span>Global Bank · CRM</span></div><button className="mobile-menu-button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? <X size={22} /> : <Menu size={22} />}</button></div>
+      <div className="workspace-brand"><a href={role === 'AGENT' ? '#dashboard' : '#staff'} aria-label="Scrooge Global Bank workspace"><BrandSignature compact /></a><button className="mobile-menu-button" aria-label={menuOpen ? 'Close navigation' : 'Open navigation'} aria-expanded={menuOpen} aria-controls="workspace-navigation" onClick={() => setMenuOpen(open => !open)}>{menuOpen ? <X size={22} /> : <Menu size={22} />}</button></div>
       <nav id="workspace-navigation" aria-label="Workspace navigation" className={menuOpen ? 'mobile-navigation-open' : ''}>
-        <p className="nav-heading">WORKSPACE</p>
+        <p className="nav-heading">{role === 'AGENT' ? 'RELATIONSHIPS' : 'ADMINISTRATION'}</p>
         {routes.map(({ route, label, icon: Icon }) => {
           const active = route === 'clients' ? currentRoute.startsWith('client') : currentRoute === route;
           return <button key={route} aria-current={active ? 'page' : undefined} onClick={() => { onRouteChange(route); setMenuOpen(false); }} className={`nav-item ${active ? 'nav-item-active' : ''}`}><Icon size={19} /><span>{label}</span>{active && <ChevronRight size={15} className="ml-auto" />}</button>;
         })}
         {role === 'ROOT' && <p className="root-boundary">Root manages administrator accounts. Client and monetary workflows are restricted.</p>}
       </nav>
-      <div className="sidebar-environment"><span className="environment-dot" /><strong>Local workspace</strong><span>Synthetic data only</span></div>
+      <div className="sidebar-footer"><div className="sidebar-environment"><span className="environment-dot" /><strong>Demo workspace</strong><span>Synthetic data only</span></div><MotionToggle /><AssetAttribution /></div>
     </aside>
     <div className="workspace-content">
       <header className="workspace-header">
         <nav aria-label="Breadcrumb" className="workspace-breadcrumbs"><span className="breadcrumb-home">Workspace</span>{breadcrumbs.map((crumb, index) => <React.Fragment key={index}><ChevronRight size={14} />{crumb.route ? <button onClick={() => onRouteChange(crumb.route!)}>{crumb.label}</button> : <span>{crumb.label}</span>}</React.Fragment>)}</nav>
-        <div className="workspace-user"><span className="user-avatar" aria-hidden="true">{initials}</span><div className="user-detail"><strong>{currentUser?.name}</strong><span>{roleLabel}</span></div><button onClick={() => signOut().catch(() => window.alert('Sign out failed. Please retry while the server is available.'))} className="sign-out-button" aria-label="Sign out" title="Sign out"><LogOut size={17} /><span>Sign Out</span></button></div>
+        {role !== 'ROOT' && <ClientFinder onNavigate={onRouteChange} />}
+        <div className="workspace-user"><span className="user-avatar" aria-hidden="true">{initials}</span><div className="user-detail"><strong>{currentUser?.name}</strong><span>{roleLabel}</span></div><button disabled={signingOut} onClick={leave} className="sign-out-button" aria-label="Sign out" title="Sign out"><LogOut size={17} /><span>{signingOut ? 'Signing out…' : 'Sign Out'}</span></button></div>
       </header>
-      <main id="workspace-main" className="workspace-main space-y-6">{children}</main>
+      <main id="workspace-main" tabIndex={-1} className="workspace-main space-y-6">{signOutError && <p className="login-error" role="alert">{signOutError}</p>}{children}</main>
+      <footer className="workspace-footer"><span>Scrooge Global Bank · Staff workspace</span><MotionToggle /><AssetAttribution /></footer>
     </div>
   </div>;
 };

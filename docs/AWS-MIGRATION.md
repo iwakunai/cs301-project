@@ -7,6 +7,14 @@ The aim is to keep the feature rules and frontend while replacing local identity
 
 ## Current local implementation: what actually moves
 
+### Frontend redesign proposal — 13 October 2026
+
+The `srikar` frontend working branch updates the existing staff SPA, including role navigation, Client 360, proposal/evidence/KYC presentation, shared accessible feedback, local brand assets and lazy-loaded routes/sections. This is a frontend-only proposal: API endpoints/DTO meanings, backend source, schema, authentication and session logic, role/current-owner enforcement, versions, human decisions, audit semantics, workers, schedules and resource allocations are unchanged. No cloud deployment was performed or authorized.
+
+The default build uses the original geometric bank monogram and emits no user-supplied character derivatives. Explicit `dev:demo`/`build:demo` modes serve/bundle files prepared by `frontend/scripts/prepare-mascot.py` in the ignored `frontend/.local-mascot` directory. Original Downloads artwork and browser/runtime records are excluded from source control. This local demo setup is not a licensed commercial asset package; Icons8 attribution does not resolve underlying character rights. Use the default monogram configuration for the migration artifact unless a separately approved licensed asset set replaces it.
+
+The existing migration target remains an S3/CloudFront-hosted SPA with deployed API configuration and a real Cognito adapter. Local Vite demo middleware is development tooling, not a new AWS API, worker, bucket or runtime identity service. Preserve the current frontend's authorization-aware navigation while retaining authoritative server checks. Existing Cognito, IAM, Data API, S3/KMS/Object Lock, provider, load, failover and measured-cost gates remain outstanding. UI tests or screenshots do not satisfy them. See [design rationale](frontend-redesign/Design-and-Research.md) and the separate dated verification receipts for actual evidence.
+
 ### Role UI and directory corrections — 9 October 2026
 
 The frontend now uses one shared role route map for navigation and explicit denied/not-found screens. Agent owns the seven client sections; Admin gets read-only client overview and operational audit/import screens; Root gets Admin management. Preserve both this UX and the server's exclusive role/current-owner enforcement when replacing local sessions with Cognito. Role UI guards do not replace backend authorization.

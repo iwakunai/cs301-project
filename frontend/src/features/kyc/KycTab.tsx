@@ -1,15 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { useApi } from '../../api';
-import { useAuth } from '../../auth/AuthContext';
+import '../onboarding/review-workspace.css';
 import {
   KycReviewWorkspace,
   RiskBand,
   RiskInputKey,
   RiskInputValues,
-  ContactChannel,
-  KycContactAttempt
+  ContactChannel
 } from '../../types';
-import { DataTable, StatusBadge, Modal, Alert } from '../../components/UI';
+import { DataTable, StatusBadge, Modal, Alert, PageHeader, SectionHeader, EmptyState, Skeleton } from '../../components/UI';
 import {
   ShieldAlert,
   CheckCircle2,
@@ -46,7 +45,7 @@ interface KycTabProps {
 
 export const KycTab: React.FC<KycTabProps> = ({ clientId }) => {
   const api = useApi();
-  const { role } = useAuth();
+
 
   const [workspace, setWorkspace] = useState<KycReviewWorkspace | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -249,406 +248,104 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId }) => {
   };
 
   if (isLoading && !workspace) {
-    return (
-      <div className="p-12 text-center text-neutral-500 flex flex-col items-center justify-center gap-2">
-        <Loader2 className="w-6 h-6 animate-spin text-neutral-400" />
-        <p className="text-sm">Loading KYC workspace...</p>
-      </div>
-    );
+    return <div className="review-workspace" aria-busy="true" aria-label="Loading KYC review"><Skeleton className="h-24" /><div className="grid sm:grid-cols-4 gap-4">{[1,2,3,4].map(item => <Skeleton key={item} className="h-24" />)}</div><Skeleton className="h-96" /></div>;
   }
+  if (!workspace) return <div className="review-workspace">
+    {errorMessage && <Alert type="error" title="KYC review unavailable">{errorMessage}</Alert>}
+    <EmptyState title="KYC workspace could not be loaded" description="Try again to retrieve current review, risk and contact records." action={<button className="review-button review-button-primary" onClick={fetchWorkspace}>Try again</button>} />
+  </div>;
 
-  const risk = workspace?.riskAssessment;
-  const isHold = workspace?.isOnHold;
+  const risk = workspace.riskAssessment;
+  const isHold = workspace.isOnHold;
+  const completed = workspace.reviewStatus === 'COMPLETED';
+  const reviewedFactorCount = riskFields.filter(([key]) => typeof factorValues[key] === 'boolean').length;
+  const responseRecorded = workspace.contactAttempts.some(attempt => attempt.clientResponded);
   const modalOpen = isConfirmRiskOpen || isContactOpen || isResponseOpen || isHoldOpen || isResolveHoldOpen || isCompleteOpen;
-  const modalError = errorMessage ? <Alert type="error" title="KYC Lifecycle Guard" onDismiss={() => setErrorMessage(null)}>{errorMessage}</Alert> : null;
+  const modalError = errorMessage ? <Alert type="error" title="KYC review needs attention" onDismiss={() => setErrorMessage(null)}>{errorMessage}</Alert> : null;
+  const factorPoints: Record<RiskInputKey, number> = { pepIndicator: 3, highRiskGeography: 2, complexOwnership: 2, multipleWealthSources: 1, materialUnresolvedDiscrepancy: 2, missingImportantEvidence: 1 };
+  const factorHints: Record<RiskInputKey, string> = {
+    pepIndicator: 'Record your determination from reviewed information.',
+    highRiskGeography: 'Do not infer risk merely from nationality or residence.',
+    complexOwnership: 'Review the ownership structure and supporting evidence.',
+    multipleWealthSources: 'Consider the reviewed source categories and complexity.',
+    materialUnresolvedDiscrepancy: 'Judge materiality; an OCR mismatch alone is insufficient.',
+    missingImportantEvidence: 'Missing mandatory checklist evidence remains a risk input.'
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Notifications */}
-      {errorMessage && !modalOpen && (
-        <Alert type="error" title="KYC Lifecycle Guard" onDismiss={() => setErrorMessage(null)}>
-          {errorMessage}
-        </Alert>
-      )}
-      {successNotice && (
-        <Alert type="success" title="Success" onDismiss={() => setSuccessNotice(null)}>
-          {successNotice}
-        </Alert>
-      )}
+    <div className="review-workspace">
+      <PageHeader eyebrow="Ongoing client due diligence" title="Risk & KYC review" description="Review six explicit factors, confirm risk and document contact separately from a client response."
+        actions={<button className="review-button" onClick={fetchWorkspace} disabled={isLoading}><RefreshCw className={isLoading ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} />Refresh review</button>}>
+        <div className="flex flex-wrap items-center gap-3 text-sm"><StatusBadge status={workspace.reviewStatus} variant={completed ? 'success' : isHold || workspace.reviewStatus === 'EXPIRED' ? 'danger' : 'warning'} /><span className="text-neutral-500">Version {workspace.reviewVersion} · current review</span></div>
+      </PageHeader>
+      {errorMessage && !modalOpen && <Alert type="error" title="KYC review needs attention" onDismiss={() => setErrorMessage(null)}>{errorMessage}</Alert>}
+      {successNotice && <Alert type="success" title="Review updated" onDismiss={() => setSuccessNotice(null)}>{successNotice}</Alert>}
 
-      {/* Contract Policy Callout */}
-      <div className="p-3.5 bg-neutral-100/60 border border-neutral-200 rounded-lg text-sm text-neutral-600 flex items-start gap-2.5">
-        <Info className="w-4 h-4 text-neutral-500 shrink-0 mt-0.5" />
-        <div className="space-y-1">
-          <p className="font-semibold text-neutral-800">How this review works</p>
-          <p>
-            Risk calculations are deterministic and explainable (no non-transparent fraud AI).
-            Sending a notification is not a client response. The first qualifying contact anchors the response deadline once;
-            retries do not extend it. Review completion requires documented evidence.
-          </p>
-        </div>
+      <div className="review-milestones" aria-label="Saved review milestones">
+        <div className={`review-milestone ${!risk.isProvisional ? 'is-complete' : ''}`}><ShieldAlert className="review-milestone-icon w-5 h-5" /><div><h3>Factor determinations</h3><p>{risk.isProvisional ? 'Current inputs need review' : 'Saved inputs assessed by policy'}</p></div></div>
+        <div className={`review-milestone ${risk.isConfirmedByStaff ? 'is-complete' : ''}`}><CheckCircle2 className="review-milestone-icon w-5 h-5" /><div><h3>Risk confirmation</h3><p>{risk.isConfirmedByStaff ? `Confirmed: ${risk.confirmedBand || risk.suggestedBand}` : 'Awaiting explicit staff decision'}</p></div></div>
+        <div className={`review-milestone ${responseRecorded ? 'is-complete' : ''}`}><Mail className="review-milestone-icon w-5 h-5" /><div><h3>Actual client response</h3><p>{responseRecorded ? 'Response evidence recorded' : 'A sent message is not a response'}</p></div></div>
+        <div className={`review-milestone ${completed ? 'is-complete' : ''}`}><FileCheck className="review-milestone-icon w-5 h-5" /><div><h3>Formal completion</h3><p>{completed ? 'Saved completion in history' : isHold ? 'On HOLD · reasoned release required' : 'Explicit completion still required'}</p></div></div>
       </div>
 
-      {/* Top Banner: Status, Deadline, Hold Controls */}
-      <div className="bg-white border border-neutral-200 rounded-lg p-5 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-100 pb-3">
-          <div className="flex items-center gap-3">
-            <h2 className="text-base font-semibold text-neutral-900 tracking-tight">
-              Periodic KYC Review Workspace
-            </h2>
-            <StatusBadge
-              status={workspace?.reviewStatus || 'IN_REVIEW'}
-              variant={
-                workspace?.reviewStatus === 'COMPLETED'
-                  ? 'success'
-                  : workspace?.reviewStatus === 'ON_HOLD'
-                  ? 'danger'
-                  : 'warning'
-              }
-            />
-          </div>
-
-          <div className="flex items-center gap-2">
-            {!isHold ? (
-              <button
-              onClick={() => { setErrorMessage(null); setIsHoldOpen(true); }}
-              disabled={workspace?.reviewStatus === 'COMPLETED'}
-                className="px-3 py-1.5 border border-amber-300 bg-amber-50 text-amber-900 rounded-lg text-sm font-medium hover:bg-amber-100 flex items-center gap-1.5 transition-colors"
-              >
-                <PauseCircle className="w-3.5 h-3.5" />
-                <span>Place on HOLD</span>
-              </button>
-            ) : (
-              <button
-                onClick={() => { setErrorMessage(null); setIsResolveHoldOpen(true); }}
-                className="px-3 py-1.5 border border-emerald-300 bg-emerald-50 text-emerald-900 rounded-lg text-sm font-semibold hover:bg-emerald-100 flex items-center gap-1.5 transition-colors"
-              >
-                <PlayCircle className="w-3.5 h-3.5" />
-                <span>Resolve HOLD</span>
-              </button>
-            )}
-
-            <button
-              onClick={() => { setErrorMessage(null); setIsCompleteOpen(true); }}
-              disabled={isHold || workspace?.reviewStatus === 'COMPLETED'}
-              className="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5 transition-colors shadow-xs"
-            >
-              <FileCheck className="w-3.5 h-3.5" />
-              <span>Complete Review</span>
-            </button>
-          </div>
+      <section className="review-panel">
+        <SectionHeader title="Current review" description="The first qualifying contact anchors the response deadline once. Retries and HOLD do not extend it."
+          actions={<div className="flex flex-wrap gap-2">{!isHold ? <button onClick={() => { setErrorMessage(null); setIsHoldOpen(true); }} disabled={completed} className="review-button"><PauseCircle className="w-4 h-4" />Place on HOLD</button> : <button onClick={() => { setErrorMessage(null); setIsResolveHoldOpen(true); }} className="review-button"><PlayCircle className="w-4 h-4" />Resolve HOLD</button>}<button onClick={() => { setErrorMessage(null); setIsCompleteOpen(true); }} disabled={isHold || completed} className="review-button review-button-primary"><FileCheck className="w-4 h-4" />Complete review</button></div>} />
+        <div className="grid sm:grid-cols-3 gap-5">
+          <div className="review-definition"><span>Response deadline</span><p>{workspace.responseDeadlineDate || 'Awaiting qualifying contact'}</p><small className="review-help">{workspace.isDeadlineAnchored ? 'Anchored once · original deadline preserved' : 'No response deadline anchored yet'}</small></div>
+          <div className="review-definition"><span>Next periodic review</span><p>{risk.isProvisional ? 'Pending current factor review' : risk.isConfirmedByStaff ? risk.nextReviewDate : 'Pending Agent confirmation'}</p><small className="review-help">Calculated from the confirmed band and policy interval</small></div>
+          <div className="review-definition"><span>Review state</span><p>{isHold ? 'On HOLD' : workspace.reviewStatus.replaceAll('_', ' ')}</p><small className="review-help">{isHold ? workspace.holdReason : completed ? 'This review cycle has been completed' : 'Completion requires current evidence and risk checks'}</small></div>
         </div>
-
-        {/* Workspace Metadata Strip */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm font-sans">
-          <div className="p-3 bg-neutral-50 rounded border border-neutral-200">
-            <span className="text-neutral-500 block mb-1">Response Deadline:</span>
-            <span className="font-bold text-neutral-900">
-              {workspace?.responseDeadlineDate || 'Not Anchored (Awaiting qualifying contact)'}
-            </span>
-            {workspace?.isDeadlineAnchored && (
-              <span className="text-sm text-neutral-500 block mt-0.5">
-                Anchored once on first qualifying contact
-              </span>
-            )}
-          </div>
-
-          <div className="p-3 bg-neutral-50 rounded border border-neutral-200">
-            <span className="text-neutral-500 block mb-1">Current Review Version:</span>
-            <span className="font-bold text-neutral-900">v{workspace?.reviewVersion}</span>
-            <span className="text-sm text-neutral-500 block mt-0.5">Refresh after another Agent changes this review</span>
-          </div>
-
-          <div className="p-3 bg-neutral-50 rounded border border-neutral-200">
-            <span className="text-neutral-500 block mb-1">Hold Status:</span>
-            <span className={isHold ? 'font-bold text-rose-700' : 'text-emerald-700 font-semibold'}>
-              {isHold ? `ON HOLD: ${workspace?.holdReason}` : 'Active (Normal flow)'}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Deterministic Risk Suggestion Panel */}
-      <div className="bg-white border border-neutral-200 rounded-lg p-5 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-100 pb-3">
-          <div>
-            <h3 className="text-sm font-semibold text-neutral-900 tracking-tight">
-              Deterministic Policy Risk Assessment
-            </h3>
-            <p className="text-sm text-neutral-500 mt-0.5">
-              Prototype Policy: <span className="font-sans">{risk?.policyVersion}</span>
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleProposeRisk}
-              disabled={workspace?.reviewStatus === 'COMPLETED'}
-              className="px-2.5 py-1 text-sm border border-neutral-300 rounded hover:bg-neutral-50 flex items-center gap-1 transition-colors"
-            >
-              <RefreshCw className="w-3 h-3" />
-              <span>Recalculate Factors</span>
-            </button>
-
-            <button
-              onClick={() => { setErrorMessage(null); setNextReviewDate(policyDate(targetRiskBand, risk?.intervalDays)); setIsConfirmRiskOpen(true); }}
-              disabled={risk?.isProvisional || workspace?.reviewStatus === 'COMPLETED'}
-              className="px-3 py-1 bg-blue-600 text-white rounded text-sm font-semibold hover:bg-blue-700 transition-colors shadow-xs"
-            >
-              {risk?.isConfirmedByStaff ? 'Re-confirm / Override' : 'Confirm Risk Classification'}
-            </button>
-          </div>
-        </div>
-
-        {/* Risk Score & Band Callout */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm font-sans">
-          <div className="p-3.5 bg-neutral-50 rounded border border-neutral-200">
-            <span className="text-neutral-500 block mb-1">Calculated Score</span>
-            <span className="text-xl font-bold tabular-nums text-neutral-900">
-              {risk?.calculatedScore} known points
-              <span className="block text-sm font-normal mt-1">{risk?.isProvisional ? 'Incomplete inputs — classification pending' : '0–1 Low · 2–4 Medium · 5+ High'}</span>
-            </span>
-          </div>
-
-          <div className="p-3.5 bg-neutral-50 rounded border border-neutral-200">
-            <span className="text-neutral-500 block mb-1">Policy Suggested Band</span>
-            <div className="mt-1">
-              <StatusBadge
-                status={risk?.isProvisional ? 'AWAITING FACTORS' : risk?.suggestedBand || 'AWAITING REVIEW'}
-                variant={
-                  risk?.isProvisional ? 'neutral' : risk?.suggestedBand === 'LOW'
-                    ? 'success'
-                    : risk?.suggestedBand === 'MEDIUM'
-                    ? 'warning'
-                    : 'danger'
-                }
-              />
-            </div>
-          </div>
-
-          <div className="p-3.5 bg-neutral-50 rounded border border-neutral-200">
-            <span className="text-neutral-500 block mb-1">Staff Confirmed Band</span>
-            <div className="mt-1">
-              {risk?.isConfirmedByStaff ? (
-                <StatusBadge
-                  status={risk.confirmedBand || risk.suggestedBand}
-                  variant={
-                    (risk.confirmedBand || risk.suggestedBand) === 'LOW'
-                      ? 'success'
-                      : (risk.confirmedBand || risk.suggestedBand) === 'MEDIUM'
-                      ? 'warning'
-                      : 'danger'
-                  }
-                />
-              ) : (
-                <span className="text-neutral-400">Awaiting Agent Confirmation</span>
-              )}
-            </div>
-          </div>
-
-          <div className="p-3.5 bg-neutral-50 rounded border border-neutral-200">
-            <span className="text-neutral-500 block mb-1">Next Periodic Review Date</span>
-            <span className="font-bold text-neutral-900 text-sm">
-              {risk?.isProvisional ? 'Pending current factor review' : risk?.isConfirmedByStaff ? risk.nextReviewDate : 'Pending Agent confirmation'}
-            </span>
-          </div>
-        </div>
-
-        {risk?.confirmationReason && (
-          <div className="p-3 bg-neutral-50 rounded border border-neutral-200 text-sm space-y-1">
-            <span className="font-semibold text-neutral-700 block">
-              Staff Confirmation / Override Justification:
-            </span>
-            <p className="text-neutral-800 leading-relaxed italic">{risk.confirmationReason}</p>
-            <span className="text-sm text-neutral-400 font-sans block">
-              Confirmed by {risk.confirmedByStaffName} on {risk.confirmedAt?.slice(0, 10)}
-            </span>
-          </div>
-        )}
-
-        {/* Contributing Risk Factors Breakdown */}
-        <div className="space-y-2 pt-2">
-          <span className="text-sm font-semibold text-neutral-700 block">
-            Contributing Deterministic Factors ({risk?.factors.length})
-          </span>
-          <div className="divide-y divide-neutral-100 border border-neutral-200 rounded-lg overflow-hidden bg-white text-sm">
-            {risk?.factors.map((f, idx) => (
-              <div key={idx} className="p-3 flex items-center justify-between gap-4">
-                <div>
-                  <div className="font-semibold text-neutral-900">{f.description}</div>
-                  <div className="text-sm text-neutral-400 font-sans mt-0.5">{f.factorCode}</div>
-                </div>
-                <div className="flex items-center gap-3 font-sans">
-                  <span
-                    className={`font-semibold ${
-                      f.impact === 'HIGH'
-                        ? 'text-rose-700'
-                        : f.impact === 'MEDIUM'
-                        ? 'text-amber-700'
-                        : 'text-neutral-600'
-                    }`}
-                  >
-                    {f.impact} impact
-                  </span>
-                  <span className="tabular-nums font-bold text-neutral-800">
-                    +{f.scoreContribution} pts
-                  </span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      <section className="bg-white border border-neutral-200 rounded-lg p-5 space-y-4">
-        <h3 className="font-semibold">Review risk factors</h3>
-        <p className="text-sm text-neutral-600">Use the current approved client information and supporting evidence. Unknown is not No. These are human determinations for a synthetic prototype, not automated screening. Missing mandatory evidence cannot be overridden by selecting No.</p>
-        {risk?.missingOrStaleInputs.length ? <Alert type="warning" title="Inputs need review"><ul>{risk.missingOrStaleInputs.map((text, i) => <li key={i}>{text}</li>)}</ul></Alert> : null}
-        <div className="grid sm:grid-cols-2 gap-4">{riskFields.map(([key, label]) => (
-          <label key={key} className="text-sm font-medium">{label}
-            <select aria-label={label} value={factorValues[key] === undefined ? '' : String(factorValues[key])}
-              disabled={workspace?.reviewStatus === 'COMPLETED'}
-              onChange={e => setFactorValues(current => ({ ...current, [key]: e.target.value === '' ? undefined : e.target.value === 'true' }))}
-              className="block w-full border border-neutral-300 rounded-lg p-2 mt-1">
-              <option value="">Unknown / not reviewed</option><option value="false">No — reviewed</option><option value="true">Yes — reviewed</option>
-            </select>
-          </label>
-        ))}</div>
-        <label className="block text-sm font-medium">Factor evidence notes
-          <textarea aria-label="Factor evidence notes" disabled={workspace?.reviewStatus === 'COMPLETED'} value={factorNotes} onChange={e => setFactorNotes(e.target.value)} className="block w-full border border-neutral-300 rounded-lg p-3 mt-1" rows={3} />
-        </label>
-        <button onClick={handleSaveFactors} disabled={savingFactors || factorNotes.trim().length < 5 || riskFields.some(([key]) => typeof factorValues[key] !== 'boolean') || workspace?.reviewStatus === 'COMPLETED'} className="px-4 py-2 bg-blue-600 text-white rounded-lg disabled:opacity-40">{savingFactors ? 'Saving factors…' : 'Save reviewed factors'}</button>
       </section>
 
-      {/* Explicit Contact Workflow & Response Tracking */}
-      <div className="bg-white border border-neutral-200 rounded-lg p-5 shadow-2xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-100 pb-3">
-          <div>
-            <h3 className="text-sm font-semibold text-neutral-900 tracking-tight">
-              Customer Contact Attempts &amp; Response Evidence
-            </h3>
-            <p className="text-sm text-neutral-500 mt-0.5">
-              Tracks local email acceptance and human contact evidence separately from an actual client response. AWS SES feedback is not yet integrated.
-            </p>
-          </div>
+      <section className="review-panel">
+        <SectionHeader title="1. Review the six risk factors" description="Use current approved client information and evidence. Unknown is not No; these human determinations are not automated screening."
+          actions={<span className="review-count">{reviewedFactorCount} of 6 selected · form values</span>} />
+        {risk.missingOrStaleInputs.length > 0 && <Alert type="warning" title="Saved inputs need review"><ul className="list-disc pl-4 space-y-1">{risk.missingOrStaleInputs.map((text, index) => <li key={index}>{text}</li>)}</ul></Alert>}
+        <div className="review-factor-grid mt-4">{riskFields.map(([key, label]) => <div key={key} className="review-factor">
+          <div className="review-factor-head"><label htmlFor={`risk-factor-${key}`} className="review-label">{label}</label><span>+{factorPoints[key]} pts if Yes</span></div>
+          <p className="review-help" id={`risk-factor-hint-${key}`}>{factorHints[key]}</p>
+          <label className="review-label"><select id={`risk-factor-${key}`} aria-label={label} aria-describedby={`risk-factor-hint-${key}`} value={factorValues[key] === undefined ? '' : String(factorValues[key])} disabled={completed} onChange={event => setFactorValues(current => ({ ...current, [key]: event.target.value === '' ? undefined : event.target.value === 'true' }))}>
+            <option value="">Unknown / not reviewed</option><option value="false">No — reviewed</option><option value="true">Yes — reviewed</option>
+          </select></label>
+        </div>)}</div>
+        <div className="mt-4"><label className="review-label">Factor evidence notes<textarea aria-label="Factor evidence notes" disabled={completed} value={factorNotes} onChange={event => setFactorNotes(event.target.value)} rows={3} placeholder="Record the approved information and evidence used for these determinations." /></label></div>
+        <div className="flex flex-wrap items-center gap-3 mt-4"><button onClick={handleSaveFactors} disabled={savingFactors || factorNotes.trim().length < 5 || riskFields.some(([key]) => typeof factorValues[key] !== 'boolean') || completed} className="review-button review-button-primary">{savingFactors && <Loader2 className="w-4 h-4 animate-spin" />}{savingFactors ? 'Saving factors…' : 'Save reviewed factors'}</button><p className="review-help">Choose all six values and add at least 5 characters of evidence notes. Saving does not confirm risk.</p></div>
+      </section>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => { setErrorMessage(null); setIsResponseOpen(true); }}
-              disabled={workspace?.reviewStatus === 'COMPLETED'}
-              className="px-3 py-1.5 border border-emerald-300 bg-emerald-50 text-emerald-900 rounded-lg text-sm font-semibold hover:bg-emerald-100 flex items-center gap-1.5 transition-colors"
-            >
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Record Client Response</span>
-            </button>
-
-            <button
-              onClick={() => { setErrorMessage(null); setIsContactOpen(true); }}
-              disabled={workspace?.reviewStatus === 'COMPLETED'}
-              className="px-3 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 flex items-center gap-1.5 transition-colors shadow-xs"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span>Record Contact Attempt</span>
-            </button>
-          </div>
+      <section className="review-panel">
+        <SectionHeader title="2. Review the policy suggestion" description={`Explainable prototype policy · ${risk.policyVersion}. The suggestion remains separate from your confirmed classification.`}
+          actions={<div className="flex flex-wrap gap-2"><button onClick={handleProposeRisk} disabled={completed} className="review-button"><RefreshCw className="w-4 h-4" />Recalculate suggestion</button><button onClick={() => { setErrorMessage(null); setNextReviewDate(policyDate(targetRiskBand, risk.intervalDays)); setIsConfirmRiskOpen(true); }} disabled={risk.isProvisional || completed} className="review-button review-button-primary">{risk.isConfirmedByStaff ? 'Re-confirm / override' : 'Confirm risk classification'}</button></div>} />
+        <div className="review-metrics">
+          <div><span>Known factor score</span><strong>{risk.calculatedScore}<span className="text-sm font-normal text-neutral-500"> / {risk.scoreMaximum ?? 11}</span></strong><small>{risk.isProvisional ? 'Incomplete · unknown factors remain' : '0–1 Low · 2–4 Medium · 5+ High'}</small></div>
+          <div><span>Policy suggestion</span><StatusBadge status={risk.isProvisional ? 'AWAITING FACTORS' : risk.suggestedBand} variant={risk.isProvisional ? 'neutral' : risk.suggestedBand === 'LOW' ? 'success' : risk.suggestedBand === 'MEDIUM' ? 'warning' : 'danger'} /><small>{risk.isProvisional ? 'Provisional · confirmation unavailable' : 'Requires an explicit staff decision'}</small></div>
+          <div><span>Staff-confirmed band</span>{risk.isConfirmedByStaff ? <StatusBadge status={risk.confirmedBand || risk.suggestedBand} variant={(risk.confirmedBand || risk.suggestedBand) === 'LOW' ? 'success' : (risk.confirmedBand || risk.suggestedBand) === 'MEDIUM' ? 'warning' : 'danger'} /> : <p className="text-sm text-neutral-500">Awaiting confirmation</p>}<small>Human confirmation or reasoned override</small></div>
+          <div><span>Next review date</span><p className="text-sm font-semibold">{risk.isProvisional ? 'Awaiting current factors' : risk.isConfirmedByStaff ? risk.nextReviewDate : 'Awaiting confirmation'}</p><small>Policy calendar: Singapore</small></div>
         </div>
+        {risk.confirmationReason && <div className="review-history mt-4"><span className="text-xs font-semibold text-neutral-500">Saved staff confirmation / override</span><p className="text-sm leading-relaxed mt-2">{risk.confirmationReason}</p><p className="review-help mt-2">{risk.confirmedByStaffName} · {risk.confirmedAt?.slice(0,10)}</p></div>}
+        <details className="review-disclosure mt-5"><summary>Contributing factors ({risk.factors.length})</summary><div className="divide-y divide-neutral-200 mt-3">{risk.factors.map((factor, index) => <div key={index} className="py-3 flex items-start justify-between gap-4"><div><p className="text-sm font-medium">{factor.description}</p><p className="review-help">{factor.factorCode} · {factor.impact.toLowerCase()} impact</p></div><span className="text-sm font-semibold tabular-nums whitespace-nowrap">+{factor.scoreContribution} pts</span></div>)}</div></details>
+      </section>
 
-        {/* Contact Attempts Table */}
-        <DataTable
-          columns={[
-            { key: 'date', label: 'Attempt Date & Staff' },
-            { key: 'channel', label: 'Channel & Target' },
-            { key: 'status', label: 'Contact / Email Outcome' },
-            { key: 'deadline', label: 'Anchored Deadline' },
-            { key: 'response', label: 'Actual Client Response', align: 'right' }
-          ]}
-          isLoading={false}
-          isEmpty={workspace?.contactAttempts.length === 0}
-          emptyMessage="No contact attempts recorded yet. Initiate contact to anchor response deadline."
-        >
-          {workspace?.contactAttempts.map((c) => (
-            <tr key={c.id} className="hover:bg-neutral-50/70 transition-colors">
-              <td className="py-3 px-4 text-sm font-sans">
-                <div className="font-semibold text-neutral-800">{c.attemptedAt.slice(0, 10)}</div>
-                <div className="text-neutral-500 mt-0.5">{c.initiatedByStaffName}</div>
-              </td>
-              <td className="py-3 px-4 text-sm">
-                <div className="font-semibold text-neutral-900 font-sans">{c.channel}</div>
-                <div className="text-neutral-500 font-sans text-sm mt-0.5">{c.targetAddressOrNumber}</div>
-              </td>
-              <td className="py-3 px-4 text-sm">
-                <StatusBadge
-                  status={c.deliveryStatus}
-                  variant={
-                    c.deliveryStatus === 'DELIVERED'
-                      ? 'success'
-                      : c.deliveryStatus === 'ACCEPTED'
-                      ? 'info'
-                      : 'danger'
-                  }
-                />
-                <div className="text-sm text-neutral-500 font-sans mt-0.5">{c.deliveryFeedbackNote}</div>
-              </td>
-              <td className="py-3 px-4 text-sm font-sans">
-                {c.qualifiesDeadlineAnchor ? (
-                  <span className="font-semibold text-emerald-800">
-                    Anchored: {c.deadlineAnchorDate}
-                  </span>
-                ) : (
-                  <span className="text-neutral-400">Did not anchor deadline</span>
-                )}
-              </td>
-              <td className="py-3 px-4 text-right text-sm">
-                {c.clientResponded ? (
-                  <div>
-                    <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold font-sans text-sm">
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      Response Verified
-                    </span>
-                    <div className="text-sm text-neutral-500 italic mt-0.5">
-                      {c.clientResponseEvidence}
-                    </div>
-                  </div>
-                ) : (
-                  <span className="text-neutral-400 font-sans text-sm">Awaiting Response</span>
-                )}
-              </td>
-            </tr>
-          ))}
+      <section className="review-panel">
+        <SectionHeader title="3. Contact & response evidence" description="Contact attempts, message delivery and an actual client response are separate records. Local email acceptance is not evidence of reading or responding."
+          actions={<div className="flex flex-wrap gap-2"><button onClick={() => { setErrorMessage(null); setIsResponseOpen(true); }} disabled={completed} className="review-button"><CheckCircle2 className="w-4 h-4" />Record client response</button><button onClick={() => { setErrorMessage(null); setIsContactOpen(true); }} disabled={completed} className="review-button review-button-primary"><Send className="w-4 h-4" />Record contact attempt</button></div>} />
+        <DataTable columns={[{ key: 'date', label: 'Attempt & staff' }, { key: 'channel', label: 'Channel & target' }, { key: 'status', label: 'Contact / email outcome' }, { key: 'deadline', label: 'Deadline anchor' }, { key: 'response', label: 'Actual client response' }]} isLoading={false} isEmpty={workspace.contactAttempts.length === 0} emptyMessage="No contact attempts recorded. Record actual contact to begin the response workflow.">
+          {workspace.contactAttempts.map(attempt => <tr key={attempt.id}>
+            <td className="py-3 px-4 text-sm"><p className="font-medium">{attempt.attemptedAt.slice(0,10)}</p><p className="review-help">{attempt.initiatedByStaffName}</p></td>
+            <td className="py-3 px-4 text-sm"><p className="font-medium">{attempt.channel.replaceAll('_', ' ')}</p><p className="review-help break-all">{attempt.targetAddressOrNumber}</p></td>
+            <td className="py-3 px-4 text-sm"><StatusBadge status={attempt.deliveryStatus} variant={attempt.deliveryStatus === 'DELIVERED' ? 'success' : attempt.deliveryStatus === 'ACCEPTED' ? 'info' : ['FAILED', 'BOUNCED'].includes(attempt.deliveryStatus) ? 'danger' : 'neutral'} /><p className="review-help mt-1">{attempt.deliveryFeedbackNote}</p></td>
+            <td className="py-3 px-4 text-sm">{attempt.qualifiesDeadlineAnchor ? <><p className="font-medium text-emerald-800">{attempt.deadlineAnchorDate}</p><p className="review-help">Qualifying contact</p></> : <p className="review-help">Did not anchor deadline</p>}</td>
+            <td className="py-3 px-4 text-sm">{attempt.clientResponded ? <><span className="inline-flex items-center gap-1 text-emerald-700 font-medium"><CheckCircle2 className="w-4 h-4" />Response recorded</span><p className="review-help mt-1">{attempt.clientResponseEvidence}</p></> : <p className="review-help">Awaiting actual response</p>}</td>
+          </tr>)}
         </DataTable>
-      </div>
+      </section>
 
-      {/* Completion History */}
-      <div className="bg-white border border-neutral-200 rounded-lg p-5 shadow-2xs space-y-4">
-        <div>
-          <h3 className="text-sm font-semibold text-neutral-900">Archived Review Completion History</h3>
-          <p className="text-sm text-neutral-500 mt-0.5">Historical periodic review cycles completed by staff.</p>
-        </div>
+      <div className="review-policy-note"><Info className="w-5 h-5 shrink-0" /><p><strong>Evidence and completion stay explicit.</strong> Existing approved onboarding evidence can support periodic review. Completion checks current client verification, approved evidence, confirmed risk, an actual response and resolution of HOLD.</p></div>
 
-        <div className="space-y-2">
-          {workspace?.completionHistory.length === 0 ? (
-            <p className="text-sm text-neutral-500 p-4 bg-neutral-50 rounded border border-neutral-200 text-center">
-              No historical review cycles completed for this client.
-            </p>
-          ) : (
-            workspace?.completionHistory.map((h, i) => (
-              <div key={i} className="p-3 bg-neutral-50 rounded border border-neutral-200 text-sm space-y-1">
-                <div className="flex items-center justify-between">
-                  <span className="font-semibold text-neutral-900">
-                    Completed by {h.completedByStaffName} on {h.completedAt.slice(0, 10)}
-                  </span>
-                  <StatusBadge status={`Risk: ${h.confirmedRiskBand}`} variant="success" />
-                </div>
-                <p className="text-neutral-700">{h.evidenceNotes}</p>
-                <div className="text-sm text-neutral-400 font-sans">
-                  Scheduled Next Cycle: {h.nextReviewDate}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
-
+      <section className="review-panel">
+        <SectionHeader title="Completed review history" description="Saved staff decisions from earlier completed cycles." />
+        {workspace.completionHistory.length === 0 ? <EmptyState title="No completed review cycles" description="Formal completion appears here after the current review passes its evidence and lifecycle checks." /> : <div className="space-y-3">{workspace.completionHistory.map((history, index) => <div key={index} className="review-history"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{history.completedByStaffName} · {history.completedAt.slice(0,10)}</p><StatusBadge status={`Confirmed: ${history.confirmedRiskBand}`} variant="neutral" /></div><p className="text-sm leading-relaxed mt-2">{history.evidenceNotes}</p><p className="review-help mt-2">Next scheduled cycle · {history.nextReviewDate}</p></div>)}</div>}
+      </section>
       {/* Risk Confirmation / Override Modal */}
       <Modal
         isOpen={isConfirmRiskOpen}

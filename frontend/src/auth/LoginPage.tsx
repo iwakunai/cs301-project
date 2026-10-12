@@ -1,5 +1,6 @@
 import { useState, FormEvent } from 'react';
-import { ArrowRight, ShieldCheck, LockKeyhole, Landmark, Loader2, Users, FileCheck, CheckCircle2 } from 'lucide-react';
+import { ArrowRight, ShieldCheck, LockKeyhole, Loader2, Eye, EyeOff } from 'lucide-react';
+import { AssetAttribution, BrandSignature, Mascot, MotionToggle } from '../brand/Brand';
 import { useAuth } from './AuthContext';
 import { request } from '../api/httpClient';
 
@@ -33,6 +34,7 @@ export function LoginPage() {
   const [totp, setTotp] = useState('');
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   async function submit(event: FormEvent) {
     event.preventDefault(); setPending(true); setError('');
     try { await signIn(email, password, totp); }
@@ -41,12 +43,12 @@ export function LoginPage() {
   }
   return <div className="login-shell">
     <section className="login-story">
-      <a className="login-brand" href="#login"><span className="brand-mark"><Landmark size={24} /></span><span>Scrooge<span>GLOBAL BANK</span></span></a>
-      <div className="login-story-content"><p className="eyebrow">THE RELATIONSHIP WORKSPACE</p><h1>More clarity.<br />Better relationships.</h1>
-        <p>Your clients, conversations and next steps, together in one thoughtfully connected workspace.</p>
-        <div className="login-workspace-preview" aria-hidden="true"><div className="preview-heading"><span className="preview-avatar"><Users size={20} /></span><div><strong>Client 360</strong><span>A complete relationship view</span></div><span className="preview-status">Verified</span></div><div className="preview-sections"><span>Overview</span><span>Interactions</span><span>Documents</span></div><div className="preview-action"><span className="preview-action-icon"><FileCheck size={19} /></span><div><strong>Evidence ready for review</strong><span>You stay in control of every decision.</span></div><CheckCircle2 size={18} /></div></div>
+      <a className="login-brand" href="#login" aria-label="Scrooge Global Bank"><BrandSignature /></a>
+      <div className="login-story-content"><p className="eyebrow">THE RELATIONSHIP WORKSPACE</p><h1>Relationships,<br />well looked after.</h1>
+        <p>A clear view of your clients. A considered next step. One connected workspace for the people behind every relationship.</p>
+        <div className="login-mascot-panel"><Mascot name="money" /><p>Great relationships begin<br />with attention to detail.</p></div>
         <div className="login-value"><ShieldCheck size={18} /><span>Staff access protected by multi-factor authentication</span></div>
-      </div><p className="login-footer"><span className="environment-dot" />LOCAL DEVELOPMENT · SYNTHETIC DATA ONLY</p>
+      </div><div><p className="login-footer"><span className="environment-dot" />LOCAL DEVELOPMENT · SYNTHETIC DATA ONLY</p><AssetAttribution /></div>
     </section>
     <main className="login-form-wrap"><div className="login-form-card">
       <div className="login-lock"><LockKeyhole size={24} /></div><p className="eyebrow">WELCOME BACK</p><h2>Sign in to your workspace</h2>
@@ -55,11 +57,11 @@ export function LoginPage() {
       {error && <p className="login-error" role="alert">{error}</p>}
       <form onSubmit={submit}>
         <label htmlFor="staff-email">Staff email</label><input id="staff-email" type="email" autoComplete="username" required value={email} onChange={event => setEmail(event.target.value)} placeholder="you@staff.scroogebank.internal" />
-        <label htmlFor="staff-password">Password</label><input id="staff-password" type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} />
+        <label htmlFor="staff-password">Password</label><div className="login-password-control"><input id="staff-password" type={showPassword ? 'text' : 'password'} autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} /><button type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? 'Hide password' : 'Show password'} aria-pressed={showPassword}>{showPassword ? <EyeOff size={18} /> : <Eye size={18} />}</button></div>
         <label htmlFor="staff-totp">Authenticator code</label><input id="staff-totp" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required value={totp} onChange={event => setTotp(event.target.value.replace(/\D/g, ''))} placeholder="000000" /><span className="login-code-help">Enter the current 6-digit code from your authenticator app.</span>
         <button type="submit" disabled={pending}>{pending ? <Loader2 size={18} className="animate-spin" /> : <ArrowRight size={18} />}<span>{pending ? 'Signing in…' : 'Sign in securely'}</span></button>
       </form>
-      <p className="login-development-note">Local development authentication. AWS Cognito integration is a separate migration step.</p>
+      <p className="login-trust-note"><ShieldCheck size={16} /><span>Authorized staff only. Your current role and client assignments govern access.</span></p><MotionToggle />
     </div></main>
   </div>;
 }

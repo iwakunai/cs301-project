@@ -7,10 +7,14 @@
     "node": ">=22.12.0"
   },
   "scripts": {
-    "dev": "vite --port=3000 --host=0.0.0.0",
+    "dev": "vite --port=3000 --host=127.0.0.1",
+    "dev:demo": "vite --port=3000 --host=127.0.0.1 --mode demo",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port=3000 --host=0.0.0.0",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "build:demo": "tsc --noEmit && vite build --mode demo",
+    "test:e2e": "playwright test",
+    "test:calendar": "node tests/kyc-calendar-check.cjs"
   },
   "dependencies": {
     "lucide-react": "0.546.0",
@@ -18,11 +22,13 @@
     "react-dom": "19.3.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.13.0",
+    "@playwright/test": "^1.64.0",
     "@tailwindcss/vite": "4.3.3",
-    "@vitejs/plugin-react": "5.2.0",
     "@types/node": "22.14.0",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "5.2.0",
     "tailwindcss": "4.3.3",
     "typescript": "5.9.3",
     "vite": "7.3.7"

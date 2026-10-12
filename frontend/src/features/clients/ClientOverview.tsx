@@ -1,30 +1,29 @@
 import React, { useState } from 'react';
 import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
-import { ClientProfile, Gender } from '../../types';
-import { StatusBadge, Alert, Modal } from '../../components/UI';
+import { ClientProfile } from '../../types';
+import { StatusBadge, Alert, Modal, SectionHeader } from '../../components/UI';
 import {
   UserCheck,
   Trash2,
   Edit3,
   Save,
   X,
-  AlertTriangle,
-  Loader2,
-  ShieldCheck,
-  CheckCircle2
+  Loader2
 } from 'lucide-react';
 
 interface ClientOverviewProps {
   client: ClientProfile;
   onClientUpdated: (updated: ClientProfile) => void;
   onClientDeleted: () => void;
+  onNavigate?: (tab: string) => void;
 }
 
 export const ClientOverview: React.FC<ClientOverviewProps> = ({
   client,
   onClientUpdated,
-  onClientDeleted
+  onClientDeleted,
+  onNavigate
 }) => {
   const api = useApi();
   const { role } = useAuth();
@@ -72,7 +71,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
         client.version
       );
       setIsEditing(false);
-      setSuccessMessage('Client profile successfully updated (version incremented).');
+      setSuccessMessage('Client profile updated. The latest record is now displayed.');
       onClientUpdated(updated);
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to save client changes.');
@@ -117,25 +116,33 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
     <div className="space-y-6">
       {/* Alert Notices */}
       {errorMessage && (
-        <Alert type="error" title="Client Profile Guard" onDismiss={() => setErrorMessage(null)}>
+        <Alert type="error" title="Client action could not be completed" onDismiss={() => setErrorMessage(null)}>
           {errorMessage}
         </Alert>
       )}
       {successMessage && (
-        <Alert type="success" title="Committed to Core API" onDismiss={() => setSuccessMessage(null)}>
+        <Alert type="success" title="Client record saved" onDismiss={() => setSuccessMessage(null)}>
           {successMessage}
         </Alert>
       )}
 
+      {isAgent && onNavigate && <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        {[
+          { tab: 'interactions', title: 'Prepare your conversation', description: 'Review approved interactions and capture a new note.', action: 'Open interactions' },
+          { tab: 'evidence', title: 'Check supporting evidence', description: 'Client declarations, original documents and reviewed facts.', action: 'Review documents' },
+          { tab: 'tasks', title: 'Keep the next commitment', description: 'Follow-up actions, due dates and completion status.', action: 'Open follow-ups' }
+        ].map(item => <button key={item.tab} onClick={() => onNavigate(item.tab)} className="bg-white border border-neutral-200 rounded-lg p-5 text-left hover:border-emerald-700 transition-colors"><h2 className="font-semibold text-sm text-neutral-900">{item.title}</h2><p className="text-sm text-neutral-500 mt-2 leading-relaxed">{item.description}</p><span className="inline-block text-xs font-semibold text-emerald-800 mt-4">{item.action} →</span></button>)}
+      </div>}
+
       {/* Main Profile Card */}
-      <div className="bg-white border border-neutral-200 rounded-lg p-6 shadow-2xs space-y-6">
+      <form onSubmit={handleSaveProfile} className="bg-white border border-neutral-200 rounded-lg p-6 shadow-2xs space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-100 pb-4">
           <div>
             <h2 className="text-base font-semibold text-neutral-900 tracking-tight">
-              Personal Identification &amp; Domicile Record
+              Client profile
             </h2>
             <p className="text-sm text-neutral-500 mt-0.5">
-              Authoritative client entity record · Domicile prototype: Singapore
+              {isEditing ? 'Update the approved contact and address details. All changes use the current record version.' : 'Approved personal, contact and address details.'}
             </p>
           </div>
 
@@ -144,34 +151,28 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
               {!isEditing ? (
                 <>
                   <button
-                    onClick={() => setIsEditing(true)}
+                    type="button"
+                    onClick={() => { setForm({ firstName: client.firstName, lastName: client.lastName, phone: client.phone, email: client.email, address: client.address, city: client.city, postalCode: client.postalCode }); setIsEditing(true); setErrorMessage(null); }}
                     className="px-3 py-1.5 border border-neutral-300 rounded-lg text-sm font-medium text-neutral-700 hover:bg-neutral-50 flex items-center gap-1.5 transition-colors"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    Edit Fields
+                    Edit profile
                   </button>
                   {client.verificationStatus !== 'VERIFIED' && (
                     <button
+                      type="button"
                       onClick={() => setIsVerifyOpen(true)}
                       className="px-3 py-1.5 bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-lg text-sm font-medium hover:bg-emerald-100 flex items-center gap-1.5 transition-colors"
                     >
                       <UserCheck className="w-3.5 h-3.5" />
-                      Manual Verification
-                    </button>
-                  )}
-                  {client.status !== 'DELETED' && (
-                    <button
-                      onClick={() => setIsDeleteOpen(true)}
-                      className="px-3 py-1.5 text-rose-600 hover:text-rose-800 hover:bg-rose-50 border border-rose-200 rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors"
-                    >
-                      <Trash2 className="w-3.5 h-3.5" />
-                      Soft Delete
+                      Verify identity
                     </button>
                   )}
                 </>
               ) : (
                 <>
                   <button
+                    type="button"
                     onClick={() => setIsEditing(false)}
                     className="px-3 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors flex items-center gap-1"
                   >
@@ -179,7 +180,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
                     Cancel
                   </button>
                   <button
-                    onClick={handleSaveProfile}
+                    type="submit"
                     disabled={isSaving}
                     className="px-3.5 py-1.5 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 flex items-center gap-1.5 transition-colors shadow-xs disabled:opacity-50"
                   >
@@ -196,6 +197,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-sm">
           {/* Column 1: Identity */}
           <div className="space-y-4">
+            <h3 className="text-xs uppercase tracking-widest font-semibold text-emerald-800 border-b border-neutral-100 pb-3">Personal details</h3>
             <div>
               <span className="text-sm font-semibold text-neutral-500 block">Client ID (System Generated)</span>
               <span className="font-sans text-sm font-semibold text-neutral-900">{client.id}</span>
@@ -205,6 +207,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
               <span className="text-sm font-semibold text-neutral-500 block">First Name</span>
               {isEditing ? (
                 <input
+                  aria-label="First name"
                   type="text"
                   value={form.firstName}
                   onChange={(e) => setForm({ ...form, firstName: e.target.value })}
@@ -219,6 +222,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
               <span className="text-sm font-semibold text-neutral-500 block">Last Name</span>
               {isEditing ? (
                 <input
+                  aria-label="Last name"
                   type="text"
                   value={form.lastName}
                   onChange={(e) => setForm({ ...form, lastName: e.target.value })}
@@ -239,10 +243,12 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
 
           {/* Column 2: Contact Information */}
           <div className="space-y-4">
+            <h3 className="text-xs uppercase tracking-widest font-semibold text-emerald-800 border-b border-neutral-100 pb-3">Contact &amp; relationship</h3>
             <div>
               <span className="text-sm font-semibold text-neutral-500 block">Primary Email</span>
               {isEditing ? (
                 <input
+                  aria-label="Primary email"
                   type="email"
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
@@ -257,6 +263,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
               <span className="text-sm font-semibold text-neutral-500 block">Mobile Phone</span>
               {isEditing ? (
                 <input
+                  aria-label="Mobile phone"
                   type="tel"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
@@ -281,10 +288,12 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
 
           {/* Column 3: Address & Verification */}
           <div className="space-y-4">
+            <h3 className="text-xs uppercase tracking-widest font-semibold text-emerald-800 border-b border-neutral-100 pb-3">Address &amp; identity</h3>
             <div>
               <span className="text-sm font-semibold text-neutral-500 block">Residential Address</span>
               {isEditing ? (
                 <textarea
+                  aria-label="Residential address"
                   rows={2}
                   value={form.address}
                   onChange={(e) => setForm({ ...form, address: e.target.value })}
@@ -300,12 +309,14 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
               {isEditing ? (
                 <div className="grid grid-cols-2 gap-2 mt-1">
                   <input
+                    aria-label="City"
                     type="text"
                     value={form.city}
                     onChange={(e) => setForm({ ...form, city: e.target.value })}
                     className="text-sm border border-neutral-300 rounded px-2 py-1"
                   />
                   <input
+                    aria-label="Postal code"
                     type="text"
                     value={form.postalCode}
                     onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
@@ -336,14 +347,16 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
             </div>
 
             <div>
-              <span className="text-sm font-semibold text-neutral-500 block">Onboarding Timestamp</span>
+              <span className="text-sm font-semibold text-neutral-500 block">Relationship created</span>
               <span className="font-sans text-sm text-neutral-500">
-                {client.createdAt ? client.createdAt.slice(0, 10) : '2026-02-10'}
+                {client.createdAt ? client.createdAt.slice(0, 10) : 'Not recorded'}
               </span>
             </div>
           </div>
         </div>
-      </div>
+      </form>
+
+      {isAgent && client.status !== 'DELETED' && <details className="bg-white border border-neutral-200 rounded-lg p-5"><summary className="text-sm font-semibold text-neutral-600 cursor-pointer">Client record lifecycle</summary><div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-4"><p className="text-sm text-neutral-500 max-w-xl">Soft deletion retains the record history. All linked accounts must be closed with zero balances before this action is permitted.</p><button onClick={() => setIsDeleteOpen(true)} className="task-button task-button-secondary text-rose-700"><Trash2 size={16} />Soft delete client</button></div></details>}
 
       {/* Manual Verification Modal */}
       <Modal
@@ -353,6 +366,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
         description="Records an explicit agent manual verification decision. This is captured independently in the audit log."
       >
         <div className="space-y-4">
+          {errorMessage && <Alert type="error" title="Identity verification not recorded">{errorMessage}</Alert>}
           <Alert type="info">
             Manual verification should only be executed after inspecting physical proof of identity or primary government records.
           </Alert>
@@ -394,9 +408,10 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
         isOpen={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}
         title="Soft Delete Client Record"
-        description="Preserves client revision history in PostgreSQL while setting status to DELETED."
+        description="Marks this client as deleted while preserving the record and revision history."
       >
         <div className="space-y-4">
+          {errorMessage && <Alert type="error" title="Client record not deleted">{errorMessage}</Alert>}
           <Alert type="warning" title="Strict Financial Guard">
             Client soft deletion requires that ALL associated bank accounts are closed and hold zero balances. If the client holds any positive non-zero balance, the Core API will block this action.
           </Alert>
