@@ -32,7 +32,7 @@ def main():
             continue
         if path.stat().st_size > 45 * 1024 * 1024:
             errors.append(name + ': oversized file; review separately')
-        if path.suffix.lower() in TEXT_SUFFIXES or path.name == 'Dockerfile':
+        if path.suffix.lower() in TEXT_SUFFIXES or path.name in {'Dockerfile', '.env.example'}:
             content = path.read_text(encoding='utf-8-sig', errors='replace')
             for rule, pattern in PATTERNS.items():
                 for match in pattern.finditer(content):

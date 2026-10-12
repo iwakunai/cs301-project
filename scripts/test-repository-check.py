@@ -43,6 +43,12 @@ class RepositoryCheck(unittest.TestCase):
         self.assertIn('aws-key', output)
         self.assertNotIn(value, output)
 
+    def test_example_file_is_also_scanned(self):
+        value = 'AK' + 'IA' + 'R' * 16
+        failed, output = self.check_file('.env.example', 'AWS_ACCESS_KEY_ID=' + value)
+        self.assertTrue(failed)
+        self.assertNotIn(value, output)
+
 
 if __name__ == '__main__':
     unittest.main()

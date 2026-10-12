@@ -48,3 +48,5 @@ Compose's local database password, channel keys and README staff/TOTP values are
 ## Review enforcement
 
 PR templates and agent instructions define the team process. Server enforcement depends on the actual GitHub branch protection/ruleset configuration and account plan. Check repository Settings; do not claim protection just because this document exists. Require another teammate's approval and passing checks where supported. Initial bootstrap metadata is the only main initialization; application import and subsequent work use PRs.
+
+Actual setup result on 13 October 2026: GitHub's API returned HTTP 403 for main protection in both private repos, requiring GitHub Pro or public visibility. Both remain private. The written review process applies, but GitHub currently permits authorized maintainers to bypass it. Do not claim server-enforced PR review until protection is actually enabled and verified.
