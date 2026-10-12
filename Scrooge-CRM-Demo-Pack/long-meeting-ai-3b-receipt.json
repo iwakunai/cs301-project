@@ -1,0 +1,203 @@
+{
+  "passed": true,
+  "scope": "actual qwen2.5:3b over actual Whisper transcript; guarded partial output, not HTTP approval",
+  "elapsedSeconds": 36.03,
+  "result": {
+    "proposedSummary": "Concern: I'm a bit concerned about the timeline.\nConcern: The main thing is your current address.\nRequest: I've got the latest utility bill on my laptop. I'll send that over after this call.\nRequest: I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?\nRequest: I'll check what evidence is needed for the sources you've declared and let you know if something's missing.\nUnattributed Commitment: I'll compare the new bill with what you've told me.\nUnattributed Commitment: I'll send you a progress update by Monday, October 12th.\nUnattributed Commitment: I'll check what evidence is needed for the sources you've declared and let you know if something's missing.\nUnattributed Commitment: I'll make a note that you're sending the payslip by then.\nDeadline: October 13th works.\nDeadline: I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?\nDeadline: I'll send you a progress update by Monday, October 12th.\nAmbiguity: I won't use the old bill to change your address.\nAmbiguity: I'll compare the new bill with what you've told me.",
+    "sourceEvidenceQuotes": [
+      "I'm a bit concerned about the timeline.",
+      "The main thing is your current address.",
+      "I've got the latest utility bill on my laptop. I'll send that over after this call.",
+      "I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?",
+      "I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+      "I'll compare the new bill with what you've told me.",
+      "I'll send you a progress update by Monday, October 12th.",
+      "I'll make a note that you're sending the payslip by then.",
+      "October 13th works.",
+      "I won't use the old bill to change your address."
+    ],
+    "proposedClientFields": {},
+    "proposedFollowUpTasks": [],
+    "proposedUndatedTasks": [
+      {
+        "title": "I've got the latest utility bill on my laptop. I'll send that over after this call.",
+        "description": "I've got the latest utility bill on my laptop. I'll send that over after this call.",
+        "sourceQuote": "I've got the latest utility bill on my laptop. I'll send that over after this call.",
+        "sourceCategory": "REQUEST",
+        "speaker": "UNKNOWN",
+        "deadlineText": null,
+        "clarificationRequired": [
+          "Agent must confirm the action, responsible person and due date: I've got the latest utility bill on my laptop. I'll send that over after this call."
+        ]
+      },
+      {
+        "title": "I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?",
+        "description": "I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?",
+        "sourceQuote": "I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?",
+        "sourceCategory": "REQUEST",
+        "speaker": "UNKNOWN",
+        "deadlineText": "I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?",
+        "clarificationRequired": [
+          "Agent must confirm the action, responsible person and due date: I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?"
+        ]
+      },
+      {
+        "title": "I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+        "description": "I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+        "sourceQuote": "I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+        "sourceCategory": "REQUEST",
+        "speaker": "UNKNOWN",
+        "deadlineText": null,
+        "clarificationRequired": [
+          "Agent must confirm the action, responsible person and due date: I'll check what evidence is needed for the sources you've declared and let you know if something's missing."
+        ]
+      },
+      {
+        "title": "I'll compare the new bill with what you've told me.",
+        "description": "I'll compare the new bill with what you've told me.",
+        "sourceQuote": "I'll compare the new bill with what you've told me.",
+        "sourceCategory": "UNATTRIBUTED_COMMITMENT",
+        "speaker": "UNKNOWN",
+        "deadlineText": null,
+        "clarificationRequired": [
+          "Agent must confirm the action, responsible person and due date: I'll compare the new bill with what you've told me."
+        ]
+      },
+      {
+        "title": "I'll send you a progress update by Monday, October 12th.",
+        "description": "I'll send you a progress update by Monday, October 12th.",
+        "sourceQuote": "I'll send you a progress update by Monday, October 12th.",
+        "sourceCategory": "UNATTRIBUTED_COMMITMENT",
+        "speaker": "UNKNOWN",
+        "deadlineText": "I'll send you a progress update by Monday, October 12th.",
+        "clarificationRequired": [
+          "Agent must confirm the action, responsible person and due date: I'll send you a progress update by Monday, October 12th."
+        ]
+      },
+      {
+        "title": "I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+        "description": "I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+        "sourceQuote": "I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+        "sourceCategory": "UNATTRIBUTED_COMMITMENT",
+        "speaker": "UNKNOWN",
+        "deadlineText": null,
+        "clarificationRequired": [
+          "Agent must confirm the action, responsible person and due date: I'll check what evidence is needed for the sources you've declared and let you know if something's missing."
+        ]
+      },
+      {
+        "title": "I'll make a note that you're sending the payslip by then.",
+        "description": "I'll make a note that you're sending the payslip by then.",
+        "sourceQuote": "I'll make a note that you're sending the payslip by then.",
+        "sourceCategory": "UNATTRIBUTED_COMMITMENT",
+        "speaker": "UNKNOWN",
+        "deadlineText": null,
+        "clarificationRequired": [
+          "Agent must confirm the action, responsible person and due date: I'll make a note that you're sending the payslip by then."
+        ]
+      }
+    ],
+    "structuredFacts": [
+      {
+        "category": "CONCERN",
+        "quote": "I'm a bit concerned about the timeline.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "CONCERN",
+        "quote": "The main thing is your current address.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "REQUEST",
+        "quote": "I've got the latest utility bill on my laptop. I'll send that over after this call.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "REQUEST",
+        "quote": "I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "REQUEST",
+        "quote": "I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "UNATTRIBUTED_COMMITMENT",
+        "quote": "I'll compare the new bill with what you've told me.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "UNATTRIBUTED_COMMITMENT",
+        "quote": "I'll send you a progress update by Monday, October 12th.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "UNATTRIBUTED_COMMITMENT",
+        "quote": "I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "UNATTRIBUTED_COMMITMENT",
+        "quote": "I'll make a note that you're sending the payslip by then.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "DEADLINE",
+        "quote": "October 13th works.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "DEADLINE",
+        "quote": "I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "DEADLINE",
+        "quote": "I'll send you a progress update by Monday, October 12th.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "AMBIGUITY",
+        "quote": "I won't use the old bill to change your address.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "AMBIGUITY",
+        "quote": "I'll compare the new bill with what you've told me.",
+        "speaker": "UNKNOWN"
+      }
+    ],
+    "ambiguities": [
+      "I won't use the old bill to change your address.",
+      "I'll compare the new bill with what you've told me.",
+      "The model returned 5 unsupported quotes. These were omitted; review the source for missed or incorrect information before approval.",
+      "Confirm who requested or promised this action: I've got the latest utility bill on my laptop. I'll send that over after this call.",
+      "Confirm who requested or promised this action: I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?",
+      "Clarify the absolute date: I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?",
+      "Confirm who requested or promised this action: I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+      "Confirm who requested or promised this action: I'll compare the new bill with what you've told me.",
+      "Confirm who requested or promised this action: I'll send you a progress update by Monday, October 12th.",
+      "Clarify the absolute date: I'll send you a progress update by Monday, October 12th.",
+      "Confirm who requested or promised this action: I'll make a note that you're sending the payslip by then.",
+      "Clarify the absolute date: October 13th works.",
+      "Agent must confirm the action, responsible person and due date: I've got the latest utility bill on my laptop. I'll send that over after this call.",
+      "Agent must confirm the action, responsible person and due date: I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?",
+      "Agent must confirm the action, responsible person and due date: I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+      "Agent must confirm the action, responsible person and due date: I'll compare the new bill with what you've told me.",
+      "Agent must confirm the action, responsible person and due date: I'll send you a progress update by Monday, October 12th.",
+      "Agent must confirm the action, responsible person and due date: I'll make a note that you're sending the payslip by then."
+    ],
+    "provider": "OLLAMA_LOCAL",
+    "model": "qwen2.5:3b",
+    "inputSha256": "ccb221415b625e2aa5358dd62b38ec7690922ff200e8759794ba75c38f418c50",
+    "unsupportedQuoteCount": 5,
+    "maskingNotice": "Known profile fields and identifier patterns were masked before the local model. This is minimization, not complete anonymization. All output requires Agent review."
+  },
+  "inferencePassed": true,
+  "semanticQualityApproved": false,
+  "reviewStatus": "PARTIAL_REQUIRES_AGENT_CORRECTION",
+  "notice": "Historical actual provider trial. Grounded output is not semantic-quality acceptance or HTTP approval. Remaining category errors require human correction; no fabricated model result was substituted.",
+  "transcriptSha256": "eb15854db5e3a4a237b5b010112e76544185997a41a7e1f66ea01f05cd336a65"
+}

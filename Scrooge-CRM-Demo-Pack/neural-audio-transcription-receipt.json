@@ -1,0 +1,71 @@
+{
+  "provider": "FASTER_WHISPER_LOCAL",
+  "generatedAt": "2026-10-08T12:08:08.547653+00:00",
+  "syntheticOnly": true,
+  "awsCalls": false,
+  "referenceTranscriptSubstituted": false,
+  "scope": "Actual local recognized text for five regenerated December 2026 synthetic recordings; month/year presence only, not complete date/category/diarization acceptance",
+  "passed": true,
+  "checks": [
+    {
+      "file": "03-meeting-audio/amelia-onboarding-meeting.webm",
+      "provider": "FASTER_WHISPER_LOCAL",
+      "model": "small",
+      "sourceSha256": "c65f48701dbb9b7ab962d2f0bed2298cd773463f4bc652ed8fc0a87cdccb766a",
+      "durationSeconds": 265.31,
+      "elapsedSeconds": 31.17,
+      "decemberRecognized": true,
+      "explicit2026Recognized": true,
+      "actualTranscript": "Hi, Amelia. Good to see you again. How's your week going? Have you got a few minutes to go through the application together? Hi, Sarah. Yes, of course. It's been a busy week, but I'm glad we could find a time. I've been wondering where things stand. We've received your passport and the bank statement you sent over. I haven't completed the review yet. There are a couple of things I'd like to check with you first. Okay, I'm a bit concerned about the timeline. I'd hoped to have everything sorted this month. Is there anything holding it up that I can help with? The main thing is your current address. Your profile says 24Democrescent, but one of the utility bills says 99 Conflicting Road. Which one should we be using? 24Democrescent is the right one. I moved earlier this year. I think that older bill was still in the folder, and I attached it without checking. That explains it. I won't use the old bill to change your address. Could you send a recent bill showing Democrescent so I can check the address and the issue day? Yes, I've got the latest utility bill on my laptop. I'll send that over after this call. The postcode is 018888 if you need to check it. Femmes, I'll compare the new bill with what you've told me. We also need your latest payslip. This statement is useful, but it doesn't give us the employment details by itself. Right. I work, for example, software. My basic salary is $6,000 a month with a $500 allowance. After the deduction, my take-home pay is $5,600. And the money you're putting into this account comes from that employment income? I want to make sure I've understood the source of the funds rather than just assuming it from the statement. Yes, it comes from my salary and the savings I've built up. I'm not transferring a gift or proceeds from a property sale. The $25,000 on that statement is part of those savings. That's helpful. Wealth Declaration, you've listed salary savings as well. Does that include money in other accounts and investments rather than only this checking account? Exactly. The total is across my savings and a small investment portfolio. I don't mean that all of it is sitting in that one account. Let me know if you need another statement for any of it. I'll check what evidence is needed for the sources you've declared and let you know if something's missing. For now, please send the recent address bill and the November pay slip. I can send the bill today. I'll need to download the payslip from the employee portal. Could I get it to you by Tuesday, December 15th, 2026? Yes, December 15th, 2026 works. I'll make a note that you're sending the payslip by then. If you run into a problem getting it, just let me know rather than sending an older one. We'll do. Also, I'm a little nervous about sending personal documents around. Is there a way to send them through the application instead of attaching everything to a long email thread? You can use the upload option for the documents we need. Please only send the relevant pages. I'll review the originals and the details we've extracted before anything is approved. That sounds better. I'd appreciate a quick update, even if the review isn't finished yet. Otherwise, I keep checking my inbox and wondering whether I've missed something. Of course. I'll send you a progress update by Monday, December 14th, 2026. That'll cover what's received, anything still missing, and the next step. I won't promise approval before the review is done. Thanks, Sarah. Could we also have a short call next week, maybe Tuesday afternoon? Once I've sent the payslip, I'm usually free at after three. Tuesday afternoon might work. But let me check my calendar before we settle on a time. I'll confirm the date and time in the update so we don't end up with two different expectations. Great. So I'll send the new utility bill today and the payslip by December 15th, 2026. You'll give me an update on December 14th, 2026, and confirm whether we can speak on Tuesday. That's right. I'll also check the address discrepancy and the funding evidence and let you know if we need anything else. Thanks for walking through it with me. No problem. for explaining it. I feel much clearer about what happens next. A look out for your message on Monday. Speak soon.",
+      "passed": true
+    },
+    {
+      "file": "03-meeting-audio/daniel-document-follow-up.webm",
+      "provider": "FASTER_WHISPER_LOCAL",
+      "model": "small",
+      "sourceSha256": "1dfe8b3679bb3c340a1193bb25fa6a835b1414eb37bbacaa98bca6e8f59d24cb",
+      "durationSeconds": 35.49,
+      "elapsedSeconds": 7.29,
+      "decemberRecognized": true,
+      "explicit2026Recognized": true,
+      "actualTranscript": "Hi Daniel, thanks for sending your documents. No problem, did you have a chance to look at them? Yes, the address on your bill doesn't match what we have on file. Oh, I moved last month. I think I sent you the old bill. Could you send a recent one with your new address? Sure, I'll send it over on Tuesday, December 15th, 2026. Vems, I'll check it when it comes in and give you a call. Sounds good, I'm free on Wednesday, December 16, 2026, after three.",
+      "passed": true
+    },
+    {
+      "file": "03-voice-memos/amelia-client-request.webm",
+      "provider": "FASTER_WHISPER_LOCAL",
+      "model": "small",
+      "sourceSha256": "5acac1a9bc40fbec9b3c9ab50ebe9b3c2afcae0e5617e5fb05170895225560a8",
+      "durationSeconds": 15.32,
+      "elapsedSeconds": 4.94,
+      "decemberRecognized": true,
+      "explicit2026Recognized": true,
+      "actualTranscript": "Hi Sarah, any update on my application? Could you get back to me by Monday, December 14th, 2026? I'll send my payslip on Tuesday, December 15th, 2026.",
+      "passed": true
+    },
+    {
+      "file": "03-voice-memos/lucas-ambiguous-follow-up.webm",
+      "provider": "FASTER_WHISPER_LOCAL",
+      "model": "small",
+      "sourceSha256": "bbf66f243a3933a63f2aeff844ea790e86d421a995a402c7f54982d695805121",
+      "durationSeconds": 10.56,
+      "elapsedSeconds": 4.33,
+      "decemberRecognized": true,
+      "explicit2026Recognized": true,
+      "actualTranscript": "Hey, why me? Could you give me a call after December 15th, 2026? I'm not sure which documents you still need from me.",
+      "passed": true
+    },
+    {
+      "file": "03-voice-memos/priya-agent-meeting-notes.webm",
+      "provider": "FASTER_WHISPER_LOCAL",
+      "model": "small",
+      "sourceSha256": "71894a8a8718ff4b66ad7058a8cbdcdf2927317550569d7cb5ada852c27d1eb3",
+      "durationSeconds": 8.0,
+      "elapsedSeconds": 3.98,
+      "decemberRecognized": true,
+      "explicit2026Recognized": true,
+      "actualTranscript": "I spoke with Priya on December 10th, 2026. Her funds come from her salary. I still need to check her address proof and payslip.",
+      "passed": true
+    }
+  ]
+}

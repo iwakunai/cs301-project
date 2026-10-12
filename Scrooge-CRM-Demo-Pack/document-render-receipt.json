@@ -1,0 +1,111 @@
+{
+  "passed": true,
+  "engine": "Chromium native HTML/PDF",
+  "documents": [
+    {
+      "file": "02-proof-of-address",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "03-bank-statement",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "04-payslip",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "05-source-of-wealth",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "06-incorporation",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "02-proof-of-address",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "03-bank-statement",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "04-payslip",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "05-source-of-wealth",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "06-incorporation",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "02-proof-of-address",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "03-bank-statement",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "04-payslip",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "05-source-of-wealth",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "06-incorporation",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "02-proof-of-address",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "03-bank-statement",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "04-payslip",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "05-source-of-wealth",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "06-incorporation",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    },
+    {
+      "file": "amelia-conflicting-address",
+      "renderedHeight": 1123,
+      "singleA4Page": true
+    }
+  ]
+}

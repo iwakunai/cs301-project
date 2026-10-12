@@ -1,0 +1,14 @@
+{
+  "dateSingapore": "2026-10-08",
+  "command": "python -m pytest tests/test_core_acceptance_regressions.py -q",
+  "database": "disposable SQLite test stores; not live demo",
+  "result": "2 failed, 2 passed, 1 TestClient deprecation warning in 2.35s",
+  "cases": [
+    {"name": "test_admin_profile_detail_excludes_approved_financial_facts", "status": "FAIL", "observed": "HTTP 200 returned approvedOnboardingFacts to Admin, including synthetic financial facts"},
+    {"name": "test_admin_profile_list_excludes_approved_financial_facts", "status": "FAIL", "observed": "HTTP 200 client list returned approvedOnboardingFacts to Admin"},
+    {"name": "test_current_owner_retains_approved_financial_facts", "status": "PASS"},
+    {"name": "test_other_agent_cannot_read_financial_profile", "status": "PASS"}
+  ],
+  "productionFilesChangedByReviewer": false,
+  "screenshots": "These are HTTP test observations, not browser screenshot evidence"
+}

@@ -1,0 +1,116 @@
+{
+  "elapsedSeconds": 34.04,
+  "diagnostic": {
+    "model": "qwen2.5:3b",
+    "facts": [
+      {
+        "category": "CONCERN",
+        "quote": "[CLIENT] I'm nervous about sending personal documents.",
+        "speaker": "UNKNOWN",
+        "grounded": false
+      },
+      {
+        "category": "CONCERN",
+        "quote": "I've been wondering where things stand.",
+        "speaker": "UNKNOWN",
+        "grounded": true
+      },
+      {
+        "category": "CONCERN",
+        "quote": "I'd hoped to have everything sorted this month.",
+        "speaker": "UNKNOWN",
+        "grounded": true
+      },
+      {
+        "category": "REQUEST",
+        "quote": "Could I get that to you by Tuesday, October 13th?",
+        "speaker": "UNKNOWN",
+        "grounded": true
+      },
+      {
+        "category": "REQUEST",
+        "quote": "Could we also have a short call next week, maybe Tuesday afternoon?",
+        "speaker": "UNKNOWN",
+        "grounded": false
+      },
+      {
+        "category": "AGENT_COMMITMENT",
+        "quote": "I'll send you a progress update by Monday, October 12th.",
+        "speaker": "AGENT",
+        "grounded": true
+      },
+      {
+        "category": "AGENT_COMMITMENT",
+        "quote": "I'll compare the new bill with what you've told me.",
+        "speaker": "AGENT",
+        "grounded": true
+      },
+      {
+        "category": "AGENT_COMMITMENT",
+        "quote": "I'll review the originals and the details we've extracted before anything is approved.",
+        "speaker": "AGENT",
+        "grounded": true
+      },
+      {
+        "category": "CLIENT_COMMITMENT",
+        "quote": "I'll send you the recent address bill and the September payslip.",
+        "speaker": "CLIENT",
+        "grounded": false
+      },
+      {
+        "category": "CLIENT_COMMITMENT",
+        "quote": "I'll make a note that you're sending the payslip by then.",
+        "speaker": "CLIENT",
+        "grounded": true
+      },
+      {
+        "category": "CLIENT_COMMITMENT",
+        "quote": "I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+        "speaker": "CLIENT",
+        "grounded": true
+      },
+      {
+        "category": "UNATTRIBUTED_COMMITMENT",
+        "quote": "I'll compare the new bill with what you've told me.",
+        "speaker": "UNKNOWN",
+        "grounded": true
+      },
+      {
+        "category": "UNATTRIBUTED_COMMITMENT",
+        "quote": "I'll send you a progress update by Monday, October 12th.",
+        "speaker": "UNKNOWN",
+        "grounded": true
+      },
+      {
+        "category": "UNATTRIBUTED_COMMITMENT",
+        "quote": "I'll check what evidence is needed for the sources you've declared and let you know if something's missing.",
+        "speaker": "UNKNOWN",
+        "grounded": true
+      },
+      {
+        "category": "DEADLINE",
+        "quote": "Could I get that to you by Tuesday, October 13th?",
+        "speaker": "UNKNOWN",
+        "grounded": true
+      },
+      {
+        "category": "DEADLINE",
+        "quote": "I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th?",
+        "speaker": "UNKNOWN",
+        "grounded": true
+      },
+      {
+        "category": "DEADLINE",
+        "quote": "I'll send you a progress update by Monday, October 12th.",
+        "speaker": "UNKNOWN",
+        "grounded": true
+      },
+      {
+        "category": "AMBIGUITY",
+        "quote": "Tuesday afternoon might work, but let me check my calendar.",
+        "speaker": "UNKNOWN",
+        "grounded": false
+      }
+    ]
+  }
+}

@@ -1,0 +1,233 @@
+{
+  "reviewDate": "2026-10-09",
+  "createdAt": "2026-10-09T01:34:41.9632530+08:00",
+  "scope": "Current local role UI/read navigation and scoped backend regressions",
+  "reviewer": "Primary integrator; no independent agent sign-off for this pass",
+  "roles": [
+    "AGENT",
+    "ADMIN",
+    "ROOT"
+  ],
+  "backendTests": {
+    "result": "PASS",
+    "passed": 40,
+    "warning": "Existing Starlette/httpx deprecation",
+    "durationSeconds": 20.72,
+    "files": [
+      "test_security.py",
+      "test_core_acceptance_regressions.py",
+      "test_local_extensions.py",
+      "test_task_lifecycle.py"
+    ],
+    "isolatedFromRunningDemo": true
+  },
+  "frontendBuild": {
+    "result": "PASS",
+    "commands": [
+      "tsc --noEmit",
+      "vite build"
+    ],
+    "javascript": "index-De2jUmFi.js",
+    "css": "index-D9eCLklH.css",
+    "viteSeconds": 3.68
+  },
+  "browser": {
+    "allSevenAgentSectionsInspected": true,
+    "adminStaffSearchAndDialogs": "PASS (open/cancel only)",
+    "rootAdminForms": "PASS (open/cancel only)",
+    "protectedRootCard": "PASS",
+    "roleDenials": [
+      "AGENT staff",
+      "ADMIN client accounts",
+      "ROOT clients",
+      "ROOT audit"
+    ],
+    "auditNextPageFirstIds": [
+      "26e2c596-56ef-4aca-a0d5-3114721f79b8",
+      "d701e85c-c141-4085-98e5-0ea5decf2178"
+    ],
+    "auditEntityFilter": "USER results; first page reset",
+    "confirmedLowFilter": "No results; all four demo profiles are unconfirmed",
+    "mobileWidths": [
+      390,
+      320
+    ],
+    "mobileTransactionOverflow": {
+      "beforeViewport": 390,
+      "beforeScrollWidth": 454,
+      "afterViewport": 390,
+      "afterScrollWidth": 375,
+      "narrowViewport": 320,
+      "narrowScrollWidth": 305
+    },
+    "restoredRole": "AGENT Sarah Jenkins",
+    "restoredUrl": "http://localhost:3000/#client/CL-2026-0204/overview",
+    "viewportOverrideReset": true
+  },
+  "runtime": {
+    "imagesRebuilt": [
+      "frontend",
+      "api",
+      "worker",
+      "worker-media"
+    ],
+    "volumesReset": false,
+    "businessMutationsSubmitted": false,
+    "readAndAuthenticationAuditActivity": true,
+    "awsChanges": false
+  },
+  "limitations": [
+    "Not full project-requirements certification",
+    "No fresh provider OCR/AI/KYC workflow acceptance",
+    "No live staff provisioning/deactivation/recovery submissions in demo",
+    "No physical-device or full accessibility certification",
+    "Risk filter load/projection acceptance open",
+    "Audit offset pagination may shift with new events",
+    "Local last-sign-in metadata not persisted",
+    "No AWS IAM/Cognito/Data API/performance/failover/cost acceptance"
+  ],
+  "sourceHashes": [
+    {
+      "path": "frontend/src/App.tsx",
+      "sha256": "af8c582dbfa18e9de91d0ef538f7d3e8ff1dc4a011d868448a1e4912473e5f80"
+    },
+    {
+      "path": "frontend/src/components/Layout.tsx",
+      "sha256": "2665cbafc1f6791122906ba86e830af4957c6bfd62fcb8891714059885f8331d"
+    },
+    {
+      "path": "frontend/src/features/clients/ClientDetailShell.tsx",
+      "sha256": "b6a88dccd9948bf5cfc5b344d2dab98e2e237a20867b303e5df1ad5df9734db9"
+    },
+    {
+      "path": "frontend/src/features/clients/ClientList.tsx",
+      "sha256": "318d64d93fc8ff0f4dd37986265dc10c9775e83e61b3893a078d4f81d716927a"
+    },
+    {
+      "path": "frontend/src/features/users/StaffManagement.tsx",
+      "sha256": "ad596aed3d0fb0b684cf44a47f2c917059f109d95b9285538166e95db2863536"
+    },
+    {
+      "path": "frontend/src/features/audit/AuditViewer.tsx",
+      "sha256": "e75fd05f0066afbf67e393a0e4a6f01c258b484ed2d5707ec8bc913861d5d6a6"
+    },
+    {
+      "path": "frontend/src/features/transactions/ImportRunsView.tsx",
+      "sha256": "da4d6e7c706b2f0f1fc88d3d948f5424e53457fefa97663a50905369bdfc618b"
+    },
+    {
+      "path": "frontend/src/features/transactions/TransactionsTab.tsx",
+      "sha256": "84a8736028f34d16f187e5b42e387e4481aadfff9da04e7d542eb0254c865f7b"
+    },
+    {
+      "path": "frontend/src/index.css",
+      "sha256": "0c53ce80ff1c0d60ece9778f6b7199524ddb5346188c485b6b1a3a146f83e331"
+    },
+    {
+      "path": "backend/app/core.py",
+      "sha256": "564fc3401b7a1561ebcab9e89b221c105f1b66074a4dc9e2b2cdd23f0bea2731"
+    },
+    {
+      "path": "backend/tests/test_core_acceptance_regressions.py",
+      "sha256": "6e125b6b31280fae55de5c32b691d6887e7a08ac15e643d726e56b246fcf4b31"
+    }
+  ],
+  "screenshots": [
+    {
+      "path": "screenshots/36-agent-overview-tabs.png",
+      "sha256": "b391abc798e710a59df6d67b54d51f71a655e9d650387bfaf22bf03c0634a688"
+    },
+    {
+      "path": "screenshots/37-agent-accounts.png",
+      "sha256": "d8f07434d41a93973fc9f5f86bbe6ce5527de59d023f7feba9edda6ae36e1474"
+    },
+    {
+      "path": "screenshots/38-agent-transactions.png",
+      "sha256": "59345d46084b5e9d825dca172165c8e80b9118da689bb01ac0b56a47868d2d75"
+    },
+    {
+      "path": "screenshots/39-agent-interactions.png",
+      "sha256": "bf621f023f34d76ad7094324f28c1dde8e406fcca05255dbbe2fceaec7105324"
+    },
+    {
+      "path": "screenshots/40-agent-documents.png",
+      "sha256": "01d74238091259b2b56de982e3d550c726b3b68f422040e1214422829f2d2dc9"
+    },
+    {
+      "path": "screenshots/41-agent-kyc.png",
+      "sha256": "f12e9837b76324c0aea3a7b852f82f847083f483b67bdc156035d0423dd570b6"
+    },
+    {
+      "path": "screenshots/42-agent-tasks.png",
+      "sha256": "ffabc39373b7acc547194c41c93cd983a3ab94f6d756e074af8ca4dd5204f28c"
+    },
+    {
+      "path": "screenshots/43-agent-role-denial.png",
+      "sha256": "2f5ef8a16f07ccfebbcf69c37bb9b5c31c5cdff25b08e7ab2beadcf12c58ebcf"
+    },
+    {
+      "path": "screenshots/44-admin-staff-desktop.png",
+      "sha256": "3d6771a34980d8924070aeea4fd77f278887cc64c2e11b2576605b85bec136b6"
+    },
+    {
+      "path": "screenshots/45-admin-readonly-overview.png",
+      "sha256": "6ad7d758da8fa25cddad14a2c3aeb4b3b252cf97a1aaee8422e2c8fad5870964"
+    },
+    {
+      "path": "screenshots/46-admin-financial-denial.png",
+      "sha256": "0bc82dba4dccf4076106f50e8be89aeecf89142158316ea2622caf8e9c62cc1a"
+    },
+    {
+      "path": "screenshots/47-admin-audit-pagination.png",
+      "sha256": "18518d3e334f39413a3ff682babee7d0b4cdd0ac8a2bf19b16d3573f196c44ec"
+    },
+    {
+      "path": "screenshots/48-admin-audit-mobile.png",
+      "sha256": "d3209300e0cf3009486aef8da64f24531c756d36c5b671488637c0674096692c"
+    },
+    {
+      "path": "screenshots/49-admin-staff-mobile.png",
+      "sha256": "1c44f9bf4ab5124f0ff013326295501fa297fa48a94a2f8dc3a1116baaa1225a"
+    },
+    {
+      "path": "screenshots/50-admin-handover-mobile.png",
+      "sha256": "3e5cf7717fffaa6dbc346a280a8d72d2addd5a2591236373367a9bf6ed39cd50"
+    },
+    {
+      "path": "screenshots/51-admin-data-imports.png",
+      "sha256": "c86847b1967960e5378ee4feebe3cb57b50af87ab2b3cb3a7c2d5b6a509daaa4"
+    },
+    {
+      "path": "screenshots/52-root-staff-desktop.png",
+      "sha256": "63a9006ca2f7990e8598d231563b521fedecd3c0fdd08fad9e75150a48ff113f"
+    },
+    {
+      "path": "screenshots/53-root-staff-mobile.png",
+      "sha256": "8adb92b93fa8fd54bf286f8838d10c7ca0f7610af522f239a6be25093dca6fbf"
+    },
+    {
+      "path": "screenshots/54-root-client-denial.png",
+      "sha256": "4771f219a4020069b9810f375a509b322f8fc94f7dc3f897bdc5a4e7685268ba"
+    },
+    {
+      "path": "screenshots/55-root-admin-deactivation-review.png",
+      "sha256": "ad46e288536f24ecb64e009f171144753184aa37f5f57582f668069a92b93f47"
+    },
+    {
+      "path": "screenshots/56-agent-dashboard.png",
+      "sha256": "8247f2f455ec42c09fb2a2cbffaef33907be67f2ba386bcff383fe3d224258d9"
+    },
+    {
+      "path": "screenshots/57-agent-transactions-mobile.png",
+      "sha256": "53e2848b0bb102b6101192f607665e73fb0fe8114e3959e6014cdb713910a38e"
+    },
+    {
+      "path": "screenshots/58-agent-transactions-mobile-fixed.png",
+      "sha256": "e21d4abc602bf25bb63fa5c7a148b99501782d9d5d3fe0d958e145ded53fe1c2"
+    },
+    {
+      "path": "screenshots/59-agent-transaction-filters-mobile.png",
+      "sha256": "74e515781443505cecc7283bce041aef6508d1fd5c6f12c2d1c7aa78e4707a6f"
+    }
+  ]
+}

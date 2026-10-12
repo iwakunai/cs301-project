@@ -1,0 +1,143 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ARCHITECTURE-IMPLEMENTATION-CHECKPOINT</title><style>body{font:17px/1.65 system-ui;color:#1e2b43;max-width:1120px;margin:35px auto;padding:0 24px}h1{font-size:34px;line-height:1.2}h2{margin-top:40px;border-bottom:1px solid #dbe2ec;padding-bottom:8px}h3{margin-top:26px}a{color:#2054ae}table{border-collapse:collapse;width:100%;font-size:15px;display:block;overflow:auto;margin:22px 0}td,th{border:1px solid #d3ddea;padding:11px;vertical-align:top;min-width:130px}th{background:#eef3fa;text-align:left}code{background:#f2f4f7;padding:2px 5px;overflow-wrap:anywhere}pre{background:#f2f4f7;padding:18px;overflow:auto}nav{padding:16px;background:#eef3fa;border-radius:10px}img{max-width:100%}</style><body><nav><a href="../INDEX.html">Demo inputs and recordings</a> · <a href="PROJECT-DEMO-PLAN-15-MINUTES.html">15-minute plan</a> · <a href="INPUTS-AND-KYC-TEST-MATRIX.html">KYC test matrix</a> · <a href="AWS-MIGRATION.html">AWS migration</a></nav><h1>Architecture → implementation checkpoint</h1>
+<h2>Latest runtime reset — 8 October 2026, 11:54 UTC</h2>
+<p>At the user&#39;s explicit “do it” instruction, the full local reset completed. The4demo clients are now UNVERIFIED/INACTIVE; uploaded originals, interactions, AI proposals, tasks, OCR/onboarding/KYC/decision/reminder state were cleared. Downloaded Whisper/Ollama model caches, code and demo inputs were preserved. A fresh scheduled synthetic import populated2transactions; this is expected. Fresh Sarah login and Amelia&#39;s empty Interactions &amp; AI sources / approved timeline0 were visually verified. Current receipt: canonicalapp docs/Demo-Reset-Receipt.json; screenshot docs/local-acceptance/screenshots/23-full-reset-empty-interactions.jpg. Earlier Daniel/Amelia completed workflow receipts/screenshots are now historical execution evidence, not live prepared outcomes. No AWS reset/deletion occurred.</p>
+<p>8 October 2026, current integrated local implementation. This supersedes earlier same-day statements that typed F5 evidence and six-factor risk inputs were absent. Local code exists; AWS deployment does not. The Option2 diagram/resource allocation is unchanged.</p>
+<h2>Actual source and evidence scope</h2>
+<p>The primary agent and feature/Core/migration reviewers inspected the Python/TypeScript implementation, scoped tests, Docker build output and actual runtime receipts. The primary agent operated the visible local application and captured real screenshots. Reviewer checks are attributed by scope; not every historical named role independently approved the result. Files contain explicit context; they do not install tools or transfer hidden agent state.</p>
+<h2>Current implementation</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Current local behavior</th>
+<th>Remaining qualification</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>F1</td>
+<td>Staff hierarchy, local password/TOTP sessions, active-role controls, disable/reassignment and recovery</td>
+<td>Cognito/cloud events and policy/IAM acceptance not built</td>
+</tr>
+<tr>
+<td>F2</td>
+<td>Versioned owner-protected client/account CRUD and separate manual verification</td>
+<td>Full requirement/load acceptance and real cloud runtime remain; no money movement</td>
+</tr>
+<tr>
+<td>F3</td>
+<td>Independent HTTP source, manifest/hash/bytes, bounded≤1000-row import, numeric processing/rejection audit metadata</td>
+<td>Durable multi-batch checkpoints and cloud source/repair adapters remain</td>
+</tr>
+<tr>
+<td>F4 input</td>
+<td>Notes, synthetic MIME/signed mock WhatsApp and real audio upload/Whisper → normalized source</td>
+<td>Local chat is not live Meta/SES receipt; transcription does not diarize</td>
+</tr>
+<tr>
+<td>F4 AI/tasks</td>
+<td>Grounded drafts, human edit/clarify/dismiss/approve; saved task edit/dismiss/history/restore; internal reminders</td>
+<td>Actual Qwen3b misclassifies some commitments/speakers; semantic quality remains unapproved</td>
+</tr>
+<tr>
+<td>F5</td>
+<td>13categories; typed source-lined candidates; six selected wealth-source checklists; money/currency/period comparisons; original-based human decisions</td>
+<td>Not authenticity/wealth/sanctions certification; actual OCR still needs corrections</td>
+</tr>
+<tr>
+<td>F6</td>
+<td>Six explicit factor inputs, versioned policy/fingerprint, configurable dates, confirmation/contact/response/HOLD/reuse/history</td>
+<td>Project assumptions are not bank-approved policy; live due-cycle/cloud assurance not complete</td>
+</tr>
+<tr>
+<td>Shared</td>
+<td>PostgreSQL records/revisions, durable local jobs, independent post-outcome audit repair, private originals and Mailpit</td>
+<td>These are local substitutes, not DataAPI/SQS/S3KMS/ObjectLock/SES guarantees</td>
+</tr>
+</tbody></table>
+<p>Clean seed clients are UNVERIFIED/INACTIVE with risk awaiting review. Stored compatibility MEDIUM is not a confirmed result. Amelia&#39;s actual approved meeting task does not verify her identity. Daniel&#39;s prepared evidence/KYC state resulted from actual original uploads and explicit test decisions under the earlier combined evidence/verification command—not fabricated seed success. The newest command now preserves F2 state and requires the separate Manual Verification workflow. Historical receipts describe the versions they exercised.</p>
+<h2>All21 target functions are still accounted for</h2>
+<p>This map describes code reuse and missing deployment adapters, <strong>not21 functions already defined or deployed</strong>. The eight local containers are frontend, API, PostgreSQL, general worker, media worker, independent source, Mailpit and Ollama. Two worker lanes locally are a deliberate development arrangement; they do not merge the final per-function permission/event boundaries.</p>
+<table>
+<thead>
+<tr>
+<th>Target function(s)</th>
+<th>Local responsibility represented by</th>
+<th>Remaining AWS work</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Core API</td>
+<td><code>main.py</code>, <code>core.py</code>, <code>features.py</code>, auth/storage/import routers</td>
+<td>HTTP envelope adapter, validated Cognito context; trusted lifecycle repair entry; one deployment for ordinary CRUD</td>
+</tr>
+<tr>
+<td>Publisher</td>
+<td><code>jobs.py</code>, local <code>worker.claim()</code> outbox behavior</td>
+<td>Actual SendMessage acceptance/publication, destination routing, prompt wakes and scheduled repair</td>
+</tr>
+<tr>
+<td>Audit Capture/Reconciler</td>
+<td><code>audit.py</code>, independent capture/repair calls</td>
+<td>Separate invocation/event contract and scoped permissions</td>
+</tr>
+<tr>
+<td>Manifest</td>
+<td><code>source.py</code> manifest route</td>
+<td>Separate source API AWS_IAM, Lambda and scoped private source S3 URL</td>
+</tr>
+<tr>
+<td>Import Fetch/repair + Import Processor</td>
+<td><code>imports.py</code>, IMPORT worker</td>
+<td>Distinct fetch/process event adapters and bounded persisted checkpoints</td>
+</tr>
+<tr>
+<td>Email Adapter + signed WhatsApp Adapter</td>
+<td><code>features.py</code> MIME/webhook, <code>channel_demo.py</code> protected synthetic sender</td>
+<td>SES receipt event; selected legitimate channel adapter; signatures/aliases/dedupe permissions</td>
+</tr>
+<tr>
+<td>Transcribe Start + Transcript Result</td>
+<td>AUDIO job + <code>media.py</code> and fenced source persistence</td>
+<td>ProviderSTARTING/start receipt, immutable processing key, callbacks/result recovery; no long request waiting</td>
+</tr>
+<tr>
+<td>AI Worker</td>
+<td>AI job, <code>ai.py</code> and proposal persistence</td>
+<td>Bedrock adapter/evaluation, IAM/model region/cost limits</td>
+</tr>
+<tr>
+<td>Due Reminder + Reminder Worker</td>
+<td>Local sweeps + REMINDER job</td>
+<td>Trusted schedules, SQS invocation and stale/task/owner checks</td>
+</tr>
+<tr>
+<td>Document Start + Document Result</td>
+<td>DOCUMENT job, OCR/reconciliation</td>
+<td>Textract token/start receipt, SNS/SQS completion, all-page results and scheduled recovery</td>
+</tr>
+<tr>
+<td>KYC DueSweep + KYC Worker</td>
+<td>F6 sweep + KYC_REVIEW job</td>
+<td>Trusted Scheduler/SQS modes and version/policy checks</td>
+</tr>
+<tr>
+<td>Notification Worker + SES Feedback Worker</td>
+<td>SMTP worker; manual response route is <strong>not</strong> feedback worker</td>
+<td>SES send/provider message identity and actual deduplicated feedback adapter</td>
+</tr>
+<tr>
+<td>AuthAudit</td>
+<td>Local auth/session capture</td>
+<td>Real allowlisted provider event/checkpoint adapter, independent capture</td>
+</tr>
+<tr>
+<td>Audit Writer</td>
+<td>AUDIT job and digest file</td>
+<td>Conditional protected S3 PUT + exact-version receipt and permissions</td>
+</tr>
+</tbody></table>
+<p>The fixed target also retains11physical buckets,29queues,two APIs,ten schedules and Aurora writer/reader. Thirteen document categories do not create thirteen pipelines/functions. This checkpoint does not reprice or alter the fixed allocation. Updating a resource count requires architecture/manifest/cost review.</p>
+<h2>Acceptance and next work</h2>
+<p>Read TEST-EVIDENCE.md and local-acceptance/Review.html for exact current execution scopes. Actual tests prove selected guards, original processing and workflow transitions; they do not prove every mock file, complete semantic AI quality or every browser/role requirement. The latest integration found and corrected pending-document evidence approval, separate F2 verification, stale-risk read projection, task/reminder preference and KYC lifecycle/audit issues; source/version-specific results remain recorded.</p>
+<p>Open priorities: representative AI quality corpus; large-import checkpoints; risk-directory filtering of unconfirmed/stale stored bands; sustained mixed workload and rendered latency; full recovery/PII leakage; genuine cloud adapters/handlers/IaC/security/cost/teardown verification. Budget remains USD400 Weeks5–12 with zero Free Tier/credits and must be remeasured for current usage. Follow AWS-MIGRATION.md. No AWS deployment or destructive cloud cleanup occurred.</p>
+</body></html>

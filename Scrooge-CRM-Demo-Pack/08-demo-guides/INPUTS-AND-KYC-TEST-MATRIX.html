@@ -1,0 +1,252 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>INPUTS-AND-KYC-TEST-MATRIX</title><style>body{font:17px/1.65 system-ui;color:#1e2b43;max-width:1120px;margin:35px auto;padding:0 24px}h1{font-size:34px;line-height:1.2}h2{margin-top:40px;border-bottom:1px solid #dbe2ec;padding-bottom:8px}h3{margin-top:26px}a{color:#2054ae}table{border-collapse:collapse;width:100%;font-size:15px;display:block;overflow:auto;margin:22px 0}td,th{border:1px solid #d3ddea;padding:11px;vertical-align:top;min-width:130px}th{background:#eef3fa;text-align:left}code{background:#f2f4f7;padding:2px 5px;overflow-wrap:anywhere}pre{background:#f2f4f7;padding:18px;overflow:auto}nav{padding:16px;background:#eef3fa;border-radius:10px}img{max-width:100%}</style><body><nav><a href="../INDEX.html">Demo inputs and recordings</a> · <a href="PROJECT-DEMO-PLAN-15-MINUTES.html">15-minute plan</a> · <a href="INPUTS-AND-KYC-TEST-MATRIX.html">KYC test matrix</a> · <a href="AWS-MIGRATION.html">AWS migration</a></nav><h1>Inputs, KYC findings and safe demo expectations</h1>
+<p>Reviewed 8 October 2026 against <code>backend/app/features.py</code>, <code>media.py</code>, <code>reconciliation.py</code>, the channel/source/worker paths, and the full selected F4–F6 brief. <strong>Expected outcomes below are code-based cases, not a claim every row has been executed.</strong> Review <a href="TEST-EVIDENCE.html">test evidence</a> for actual receipts.</p>
+<h2>What the application consumes</h2>
+<table>
+<thead>
+<tr>
+<th>Input</th>
+<th>Where to use it</th>
+<th>What it actually becomes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Passport or identity card + proof of address, PNG/JPEG/PDF/TIFF</td>
+<td>Owning Agent → Evidence; matching category</td>
+<td>Private registered original → real OCR → profile candidates with quote/page/box/confidence; mandatory checklist</td>
+</tr>
+<tr>
+<td>Bank statement, payslip, source-of-wealth declaration and UHNW supporting documents</td>
+<td>Evidence with exact category</td>
+<td>Registered supporting evidence and recognized text; not automatically verified financial facts</td>
+</tr>
+<tr>
+<td>Source-of-funds/source-of-wealth text and supported declared profile fields</td>
+<td>Evidence declarations</td>
+<td>Recorded human declarations, deterministic comparison findings</td>
+</tr>
+<tr>
+<td>Voice WAV/WebM/Ogg or microphone recording</td>
+<td>Interactions/audio</td>
+<td>Private original → actual Whisper transcript → normalized source → optional AI proposal</td>
+</tr>
+<tr>
+<td>Manual note, synthetic email or signed mock WhatsApp</td>
+<td>Interactions/channel sender</td>
+<td>Normalized source, stable message identity, dedupe; allowed attachments reuse evidence/audio pipeline</td>
+</tr>
+<tr>
+<td>Independent manifest/export</td>
+<td>Admin import, completed date</td>
+<td>Verified source bytes → account snapshots/transactions; reference JSON is not a browser arbitrary-import feature</td>
+</tr>
+<tr>
+<td>Candidate/proposal/risk/contact/response decisions</td>
+<td>Current owning Agent workflow</td>
+<td>Authoritative versioned human decisions, tasks/review/history and separate audit</td>
+</tr>
+</tbody></table>
+<p>Thirteen accepted document categories: <code>IDENTITY_CARD</code>, <code>PASSPORT</code>, <code>PROOF_OF_ADDRESS</code>, <code>BANK_STATEMENT</code>, <code>INCORPORATION_DOC</code>, <code>PAYSLIP</code>, <code>SOURCE_OF_WEALTH_DECLARATION</code>, <code>BROKERAGE_STATEMENT</code>, <code>PROPERTY_SALE_DOC</code>, <code>BUSINESS_OWNERSHIP_DOC</code>, <code>COMPANY_FINANCIAL_STATEMENT</code>, <code>INHERITANCE_GIFT_DOC</code>, <code>EMPLOYER_LETTER</code>. Categories are routing metadata, not authenticity detectors or a complete bank evidence policy. They reuse the same storage/recognition pipeline; no additional Lambda is implied.</p>
+<p><code>Scrooge-CRM-Demo-Pack/01-client-documents/&lt;client-ID-name&gt;/</code> contains each client&#39;s passport, address proof, bank statement, payslip, wealth declaration and incorporation sample. Use only the matching client&#39;s folder. Upload <code>04-payslip.png</code> as PAYSLIP and <code>05-source-of-wealth.png</code> as SOURCE_OF_WEALTH_DECLARATION; do not call them bank statements to get past a selector.</p>
+<h2>Good, bad and boundary cases</h2>
+<table>
+<thead>
+<tr>
+<th>Selected case / input</th>
+<th>Actual finding or refusal</th>
+<th>Expected allowed/blocking behavior</th>
+<th>Human role</th>
+<th>Status/evidence scope</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Priya&#39;s matching passport/address PNGs + complete declarations</td>
+<td>Candidates may match; confidence depends on real OCR</td>
+<td>Upload/recognition alone does not verify; explicit disposition of all candidates permits approval if remaining guards pass</td>
+<td>Owning Sarah inspects originals and decides</td>
+<td>Implemented; execute this client-specific rehearsal</td>
+</tr>
+<tr>
+<td>Passport omitted or proof of address omitted</td>
+<td><code>MISSING_EVIDENCE</code></td>
+<td>Approval blocked422</td>
+<td>Owner obtains missing original</td>
+<td>Implemented checklist/approval guard</td>
+</tr>
+<tr>
+<td>No declared source of funds or wealth</td>
+<td><code>MISSING_SOURCEOFFUNDS</code> / <code>MISSING_SOURCEOFWEALTH</code>; approval <code>INCOMPLETE_DECLARATIONS</code> if submitted but empty</td>
+<td>Approval blocked until both nonblank declarations exist</td>
+<td>Owner records actual synthetic declaration</td>
+<td>Implemented; naming reflects current code</td>
+</tr>
+<tr>
+<td>Amelia normal address + <code>02-discrepancy-and-failures/amelia-conflicting-address.png</code></td>
+<td><code>CANDIDATE_MISMATCH</code>; multiple distinct values also <code>CONFLICTING_DOCUMENT_VALUES</code></td>
+<td>Accepting inconsistent same-field candidates blocks with <code>CONFLICTING_CANDIDATES</code>; reject/correct independently</td>
+<td>Sarah explains current vs old address and candidate reasons</td>
+<td>Implemented deterministic review, not fraud certification</td>
+</tr>
+<tr>
+<td>OCR candidate confidence below85%</td>
+<td><code>LOW_CONFIDENCE</code> when not also mismatch; mismatch flag otherwise and low-confidence boolean retained</td>
+<td>Candidate remains <code>PENDING_REVIEW</code>; explicit accept/reject/correct required. Colon-free/vertical labelled layouts are capped conservatively at80%; repeated labelled values also require inspection. Low confidence is not an automatic rejection</td>
+<td>Owner compares quote/box to original</td>
+<td>Implemented; no supplied image guarantees this confidence; use actual observed provider result</td>
+</tr>
+<tr>
+<td>Duplicate exact document bytes registered as separate evidence IDs</td>
+<td><code>DUPLICATE_DOCUMENT_BYTES</code> via matching source SHA-256 across active jobs</td>
+<td>Surface duplicate-original finding; it is not proof of two independent supporting documents or automatic fraud. No approximate-text-match promise</td>
+<td>Owner inspects originals/dispositions</td>
+<td>Implemented deterministic flag; use final test receipt after validation</td>
+</tr>
+<tr>
+<td>Blank/unreadable labelled profile extraction</td>
+<td>May yield no mapped candidates; no approved-profile value is fabricated</td>
+<td>Do not infer authenticity or complete extraction from zero candidates; inspect original</td>
+<td>Owner</td>
+<td>Bounded typed mapper; extraction accuracy still depends on originals/provider</td>
+</tr>
+<tr>
+<td>Declaration <code>Employment salary</code>, document labelled <code>Source of funds: Property sale</code></td>
+<td><code>DECLARATION_SOURCE_MISMATCH</code></td>
+<td>Finding requires explanation; it is not independently an automatic blocking fraud score. Review acknowledgement records finding codes</td>
+<td>Owner resolves/dispositions with reason</td>
+<td>Structured source-category evidence and typed comparisons implemented; explicit label comparison remains one finding</td>
+</tr>
+<tr>
+<td>Lucas ownership/company financials; Daniel brokerage/employer letter; Priya estate distribution; Amelia property sale in <code>07-uhnw-scenarios/</code></td>
+<td>Typed financial/date/ownership candidates and raw OCR/supporting evidence</td>
+<td>Human inspection allowed; no automatic net-worth/inheritance/property authenticity calculation</td>
+<td>Relevant owner</td>
+<td>Bounded typed extraction/reconciliation implemented; exhaustive financial extraction and evidence legitimacy checks remain outside current acceptance</td>
+</tr>
+<tr>
+<td><code>corrupt-document.png</code> or <code>corrupt-recording.webm</code></td>
+<td>Format/decoder failure</td>
+<td>No fabricated successful candidate/transcript; job/error path visible</td>
+<td>Owner corrects input</td>
+<td>Implemented validation/provider failure; not antivirus</td>
+</tr>
+<tr>
+<td>Job processing completes after owner/profile/evidence version changes</td>
+<td>Current-owner/source/version fencing</td>
+<td>Stale result cannot silently replace current state</td>
+<td>Current owner retries/reviews safely</td>
+<td>Implemented guards; specific race receipt must be recorded</td>
+</tr>
+<tr>
+<td>Another Agent opens Amelia; Admin asks for monetary/evidence/AI payload</td>
+<td>Authorization denial</td>
+<td>No private original/money leak</td>
+<td>Owner or permitted operational role only</td>
+<td>Implemented role/owner guards, distinct from cloud IAM</td>
+</tr>
+<tr>
+<td>Same signed/channel message ID + same payload</td>
+<td>Existing normalized source returned</td>
+<td>No duplicate interaction/evidence job</td>
+<td>Owner</td>
+<td>Implemented dedupe; changed bytes with same identity409 conflict</td>
+</tr>
+<tr>
+<td>Lucas ambiguous voice memo: tomorrow/next week</td>
+<td>Actual transcript/model may expose ambiguity; relative date has no safely invented calendar deadline</td>
+<td>Agent must clarify; only approved task creates authoritative action</td>
+<td>Wei Ming</td>
+<td>Grounding/date safeguards implemented; model recall/quality still needs case evaluation</td>
+</tr>
+<tr>
+<td>New proposal/recognition pending or failed</td>
+<td>Pending/error status, no authoritative promotion</td>
+<td>Human may use manual interaction; no fake success fallback</td>
+<td>Owner</td>
+<td>Actual provider async behavior implemented</td>
+</tr>
+<tr>
+<td>All six factors explicitly determined/current; zero or one known point</td>
+<td>LOW0–1, nonprovisional only when provenance/evidence/profile are current</td>
+<td>Staff still confirms the proposal; no automatic compliance decision</td>
+<td>Owner</td>
+<td>Current risk-policy tests and Daniel HTTP receipt</td>
+</tr>
+<tr>
+<td>Known risk factors produce2–4 points</td>
+<td>MEDIUM; default90-day interval</td>
+<td>Reasons, evidence links and current confirmation required</td>
+<td>Owner</td>
+<td>Controlled policy tests, not live sanctions screening</td>
+</tr>
+<tr>
+<td>Known risk factors produce5+ points</td>
+<td>HIGH; default30-day interval</td>
+<td>Current staff decision/override reason; no automated adverse client decision</td>
+<td>Owner</td>
+<td>Controlled policy tests</td>
+</tr>
+<tr>
+<td>Any factor unknown, stale or unverified profile</td>
+<td>Provisional proposal / missing input reasons</td>
+<td>Cannot confirm a supposedly complete LOW assessment</td>
+<td>Owner</td>
+<td>Scoped risk tests and actual unknown-input refusal</td>
+</tr>
+<tr>
+<td>Confirm risk, then edit client, then complete</td>
+<td><code>STALE_RISK_INPUT</code></td>
+<td>Recalculate and reconfirm before completion</td>
+<td>Owner</td>
+<td>Implemented optimistic-version guard</td>
+</tr>
+<tr>
+<td>Email accepted by Mailpit, no recorded actual response</td>
+<td><code>ACTUAL_RESPONSE_REQUIRED</code> at completion</td>
+<td>Acceptance/contact does not mean client response</td>
+<td>Owner records response linked to attempt</td>
+<td>Implemented; local mailbox is not SES delivery feedback</td>
+</tr>
+<tr>
+<td>Review on HOLD</td>
+<td><code>CANNOT_COMPLETE_ON_HOLD</code></td>
+<td>Resolve with reason before completion</td>
+<td>Owner</td>
+<td>Explicit HOLD/resolve implemented; adverse document does not automatically invoke HOLD</td>
+</tr>
+<tr>
+<td>Response exists, but no approved evidence/current verification</td>
+<td><code>APPROVED_EVIDENCE_REQUIRED</code></td>
+<td>Completion blocked</td>
+<td>Owner</td>
+<td>Implemented evidence reuse guard</td>
+</tr>
+<tr>
+<td>Confirmed current risk + approved evidence + actual response + no HOLD</td>
+<td>Completed review/history/next date</td>
+<td>Completion allowed under owner/version guards</td>
+<td>Owner</td>
+<td>Implemented; rehearse actual joined workflow</td>
+</tr>
+<tr>
+<td>First qualifying contact then repeat attempts</td>
+<td>One saved deadline14 days after qualifying date</td>
+<td>Retry cannot extend anchor; local email ACCEPTED may anchor, phone/in-person requires evidence</td>
+<td>Owner</td>
+<td>Implemented prototype semantics; real delivery qualification needs cloud policy</td>
+</tr>
+<tr>
+<td>PEP/sanctions, beneficial ownership, financial fraud, document forgery, expired identity/date checks</td>
+<td>No supported automated rule asserted</td>
+<td>Do not promise automatic detection/rejection; person reviews supporting documents</td>
+<td>Owner</td>
+<td><strong>Gap</strong>, not concealed by category labels or model output</td>
+</tr>
+</tbody></table>
+<h2>Interpreting the algorithm correctly</h2>
+<p>F5 reconciliation explains typed discrepancies or missing evidence. F6 uses policy <code>LOCAL-PROTOTYPE-2026.2</code>: PEP3, high-risk geography2, complex ownership2, multiple wealth sources1, material unresolved discrepancy2 and missing important evidence1. LOW0–1/MEDIUM2–4/HIGH5+ (maximum11). Defaults LOW180/MEDIUM90/HIGH30 and response14 days are configurable bounded project assumptions. Explicit boolean factors require Agent notes and current profile/evidence/input provenance; unknown is not false. The code does not independently screen sanctions/PEP lists or certify document authenticity.</p>
+<p>F5 categories now drive required supporting evidence for employment, investment, property sale, business ownership, inheritance/gift and other sources. Typed candidates preserve original quote/page/box/hash, currency and income period. Compatible declaration amounts can produce mismatch findings; USD is not silently converted to SGD, monthly is not silently annualized, net is not silently treated as gross. Actual Daniel four-original OCR→14 approved facts is documented in F5-Runtime-Acceptance-Receipt.json. Remaining imperfect passport date/name OCR needs explicit human correction.</p>
+<p>F5 approvals require mandatory registered originals/completed jobs, submitted nonblank declarations and decisions for every candidate. It waits for every accepted current-cycle document to have completed extraction, checks accepted candidates agree and validates typed values. It preserves F2 verification state; use the separate manual-verification command. Mismatch/low-confidence findings support review; their mere presence is not universally a hard stop after justified human disposition. Reopening creates a new review cycle and excludes old evidence from the new checklist while preserving history.</p>
+<p>No real NRIC field is required by the clarified project scope. Identity-card evidence must remain synthetic; category support does not authorize collecting real identifiers. Raw voice/documents remain sensitive even when AI prompt text is minimized. AWS migration must separately establish Cognito/IAM/KMS/S3/provider permissions and residency.</p>
+<h2>December 2026 audio and optional follow-ups</h2>
+<p>Use regenerated files under <code>Scrooge-CRM-Demo-Pack/03-voice-memos</code> and <code>03-meeting-audio</code>. Amelia’s progress update is 14 December 2026; the payslip is 15 December 2026. These are new synthetic future-dated inputs, not edits to already uploaded originals. Real Whisper receipts bind the revised bytes. Model omissions/category mistakes still require Agent review.</p>
+<p>Demonstrate an explicit date recommendation, change it, then save only useful tasks. Demonstrate dismissal without entering any date and approval with zero tasks. A generic remark such as “I’ve been wondering where things stand” must not become a task; relative/tentative/multiple/invalid dates remain unresolved. Any assumed capture year is displayed for verification, never a verified meeting year.</p>
+</body></html>

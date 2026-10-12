@@ -1,0 +1,357 @@
+import hashlib
+import json
+import re
+import uuid
+from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal, InvalidOperation
+from typing import Literal
+from fastapi import APIRouter, Depends, Header, Query
+from pydantic import BaseModel, ConfigDict, Field
+from . import db, jobs, records
+from .auth import current_user, password_hash, LOCAL_PASSWORD, LOCAL_TOTP
+from .errors import fail
+
+router = APIRouter(prefix="/api/v1", tags=["Core"])
+
+
+def authorize_client(c, actor, client_id, write=False, money=False):
+    if write and c.postgres:
+        c.execute("SELECT id FROM records WHERE kind='client' AND id=? FOR UPDATE", (client_id,)).fetchone()
+    client = records.load(c, "client", client_id)
+    if actor["role"] == "ROOT" or (actor["role"] == "ADMIN" and (write or money)):
+        fail(403, "FORBIDDEN_ROLE", "Your role cannot perform this client operation.")
+    if actor["role"] == "AGENT" and client["assignedAgentId"] != actor["id"]:
+        fail(403, "FORBIDDEN_OWNERSHIP", "This client is not assigned to you.")
+    if write and client["status"] == "DELETED":
+        fail(409, "CLIENT_DELETED", "A deleted client cannot be changed.")
+    return client
+
+
+def version(record, expected):
+    if record.get("version", record.get("reviewVersion")) != expected:
+        fail(409, "VERSION_CONFLICT", "This record changed. Refresh and review your input.")
+
+
+def staff_target(actor, target):
+    permitted = "ADMIN" if actor["role"] == "ROOT" else "AGENT" if actor["role"] == "ADMIN" else None
+    if target["role"] != permitted:
+        fail(403, "FORBIDDEN_ROLE", "Root manages Administrators; Administrators manage Agents.")
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class UserCreate(Strict):
+    name: str = Field(min_length=2, max_length=100)
+    email: str = Field(pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$", max_length=254)
+    role: Literal["ADMIN", "AGENT"]
+
+
+class UserPatch(Strict):
+    name: str | None = Field(default=None, min_length=2, max_length=100)
+    expectedVersion: int = Field(ge=1)
+
+
+class Departure(Strict):
+    reassignToUserId: str | None = None
+    reason: str = Field(min_length=5, max_length=500)
+    expectedVersion: int = Field(ge=1)
+
+
+class ClientCreate(Strict):
+    firstName: str = Field(min_length=2, max_length=50)
+    lastName: str = Field(min_length=2, max_length=50)
+    dateOfBirth: date
+    gender: Literal["Male", "Female", "Non-binary", "Prefer not to say"]
+    email: str = Field(pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$", max_length=254)
+    phone: str = Field(pattern=r"^\+?[0-9]{10,15}$")
+    address: str = Field(min_length=5, max_length=100)
+    city: str = Field(min_length=2, max_length=50)
+    state: str = Field(min_length=2, max_length=50)
+    country: str = Field(min_length=2, max_length=50)
+    postalCode: str = Field(min_length=4, max_length=10)
+
+
+class ClientPatch(Strict):
+    expectedVersion: int = Field(ge=1)
+    firstName: str | None = Field(default=None,min_length=2,max_length=50)
+    lastName: str | None = Field(default=None,min_length=2,max_length=50)
+    dateOfBirth: date | None = None
+    gender: Literal["Male", "Female", "Non-binary", "Prefer not to say"] | None = None
+    email: str | None = Field(default=None,pattern=r"^[^\s@]+@[^\s@]+\.[^\s@]+$",max_length=254)
+    phone: str | None = Field(default=None,pattern=r"^\+?[0-9]{10,15}$")
+    address: str | None = Field(default=None,min_length=5,max_length=100)
+    city: str | None = Field(default=None,min_length=2,max_length=50)
+    state: str | None = Field(default=None,min_length=2,max_length=50)
+    country: str | None = Field(default=None,min_length=2,max_length=50)
+    postalCode: str | None = Field(default=None,min_length=4,max_length=10)
+
+
+class ReasonVersion(Strict):
+    reason: str | None = Field(default=None,min_length=5,max_length=1000)
+    notes: str | None = Field(default=None,min_length=5,max_length=1000)
+    expectedVersion: int = Field(ge=1)
+
+
+def validated_profile(data):
+    candidate = ClientCreate.model_validate(data)
+    today, born = date.today(), candidate.dateOfBirth
+    age = today.year-born.year-((today.month,today.day)<(born.month,born.day))
+    if not 18 <= age <= 100:
+        fail(422, "INVALID_AGE", "Client must be between 18 and 100 years old.")
+    if not all(re.fullmatch(r"[A-Za-z\s]+", n) for n in (candidate.firstName,candidate.lastName)):
+        fail(422,"INVALID_NAME","Names must contain letters and spaces for this course prototype.")
+    if candidate.country.lower() == "singapore" and not re.fullmatch(r"\d{6}", candidate.postalCode):
+        fail(422,"INVALID_POSTAL_CODE","Singapore postal codes contain six digits.")
+    result=candidate.model_dump(mode="json")
+    result["phone"]="+"+result["phone"].lstrip("+")
+    result["email"]=result["email"].lower()
+    return result
+
+
+def page(items, page=1, size=20):
+    start=(page-1)*size
+    return {"items":items[start:start+size],"total":len(items),"page":page,"pageSize":size,"hasMore":start+size<len(items)}
+
+
+@router.post("/session-events")
+def session_event(actor=Depends(current_user)):
+    return {"acknowledged":True}
+
+
+@router.get("/users")
+def users(role: str | None = None, actor=Depends(current_user)):
+    if actor["role"] == "AGENT": fail(403,"FORBIDDEN_ROLE","Staff management is restricted.")
+    with db.tx() as c:
+        permitted = {"ROOT","ADMIN"} if actor["role"]=="ROOT" else {"AGENT"}
+        staff = [u for u in records.list_records(c,"user") if u["role"] in permitted and (not role or u["role"]==role)]
+        if actor["role"] == "ADMIN":
+            counts = {}
+            for client in records.list_records(c, "client"):
+                if client["status"] != "DELETED":
+                    owner = client["assignedAgentId"]
+                    counts[owner] = counts.get(owner, 0) + 1
+            staff = [{**u, "assignedClientCount": counts.get(u["id"], 0)} for u in staff]
+        return staff
+
+
+@router.post("/users",status_code=201)
+def provision(data: UserCreate, actor=Depends(current_user)):
+    staff_target(actor,data.model_dump())
+    with db.tx() as c:
+        if c.execute("SELECT user_id FROM credentials WHERE email=?",(data.email.lower(),)).fetchone():
+            fail(409,"DUPLICATE_EMAIL","A staff account already uses that email.")
+        user={**data.model_dump(),"id":str(uuid.uuid4()),"email":data.email.lower(),"version":1,"status":"ACTIVE","lastLoginAt":"Never","createdAt":records.now(),"updatedAt":records.now(),"assignedClientCount":0}
+        records.save(c,"user",user)
+        c.execute("INSERT INTO credentials(user_id,email,password_hash,totp_secret) VALUES(?,?,?,?)",(user["id"],user["email"],password_hash(LOCAL_PASSWORD),LOCAL_TOTP))
+    return user
+
+
+@router.patch("/users/{id}")
+def update_user(id: str,data: UserPatch,actor=Depends(current_user)):
+    with db.tx() as c:
+        user=records.load(c,"user",id);staff_target(actor,user);version(user,data.expectedVersion)
+        user.update(data.model_dump(exclude_none=True,exclude={"expectedVersion"}));user["updatedAt"]=records.now()
+        return records.save(c,"user",user,expected=data.expectedVersion)
+
+
+@router.post("/users/{id}/disable")
+def departure(id: str,data: Departure,actor=Depends(current_user)):
+    with db.tx() as c:
+        user=records.load(c,"user",id);staff_target(actor,user);version(user,data.expectedVersion)
+        clients=[cl for cl in records.list_records(c,"client") if cl["assignedAgentId"]==id and cl["status"]!="DELETED"]
+        if clients:
+            if not data.reassignToUserId or data.reassignToUserId==id:
+                fail(422,"REASSIGN_REQUIRED","Select a different active Agent before departure.")
+            target=records.load(c,"user",data.reassignToUserId)
+            if target["role"]!="AGENT" or target["status"]!="ACTIVE": fail(422,"INVALID_TARGET","Select an active Agent.")
+            for cl in clients:
+                cl.update(assignedAgentId=target["id"],assignedAgentName=target["name"],updatedAt=records.now())
+                records.save(c,"client",cl,owner_id=target["id"],expected=cl["version"])
+        user.update(status="DISABLED",updatedAt=records.now(),assignedClientCount=0)
+        records.save(c,"user",user,expected=data.expectedVersion)
+        c.execute("DELETE FROM sessions WHERE user_id=?",(id,))
+    return {"success":True,"reassignedCount":len(clients)}
+
+
+@router.post("/users/{id}/password-recovery")
+def password_recovery(id: str,actor=Depends(current_user)):
+    from . import staff_recovery
+    with db.tx() as c:
+        target=records.load(c,"user",id);staff_target(actor,target)
+        if target["status"]!="ACTIVE":fail(409,"STAFF_DISABLED","Recovery is unavailable for disabled staff.")
+        return staff_recovery.request(c,target)
+
+
+@router.get("/clients")
+def clients(search: str="",status: str|None=None,riskBand: str|None=None,page: int=Query(1,ge=1),pageSize: int=Query(20,ge=1,le=100),actor=Depends(current_user)):
+    if actor["role"]=="ROOT": fail(403,"FORBIDDEN_ROLE","Root has no client portfolio.")
+    with db.tx() as c:
+        where,args="kind='client'",[]
+        if actor["role"]=="AGENT":where+=" AND owner_id=?";args.append(actor["id"])
+        def field(key):return f"data::jsonb->>'{key}'" if c.postgres else f"json_extract(data,'$.{key}')"
+        for key,value in (("status",status),("riskBand",riskBand)):
+            if value:where+=f" AND {field(key)}=?";args.append(value)
+        if search:
+            term="%"+search.lower().replace("\\","\\\\").replace("%","\\%").replace("_","\\_")+"%"
+            where+=" AND ("+" OR ".join(f"LOWER({field(k)}) LIKE ? ESCAPE '\\'" for k in ("id","firstName","lastName","email"))+")"
+            args.extend([term]*4)
+        if riskBand:
+            # ponytail: evaluate scoped matching profiles before paging; a persisted
+            # risk projection/index replaces this scan if directory load demands it.
+            matching = [client_view(c, json.loads(r["data"]), actor) for r in
+                c.execute("SELECT data FROM records WHERE "+where+" ORDER BY id", args).fetchall()]
+            confirmed = [row for row in matching if row["riskConfirmed"]]
+            return {"items":confirmed[(page-1)*pageSize:page*pageSize],"total":len(confirmed),
+                "page":page,"pageSize":pageSize,"hasMore":page*pageSize<len(confirmed)}
+        total=c.execute("SELECT COUNT(*) AS total FROM records WHERE "+where,args).fetchone()["total"]
+        found=[json.loads(r["data"]) for r in c.execute("SELECT data FROM records WHERE "+where+" ORDER BY id LIMIT ? OFFSET ?",(*args,pageSize,(page-1)*pageSize)).fetchall()]
+        return {"items":[client_view(c, row, actor) for row in found],"total":total,"page":page,"pageSize":pageSize,"hasMore":page*pageSize<total}
+
+
+def client_view(conn, row, actor):
+    """A stored default band is never evidence of an Agent risk decision."""
+    from . import risk as risk_rules
+    record = conn.execute("SELECT data FROM records WHERE kind='kyc' AND id=?", (row["id"],)).fetchone()
+    review = json.loads(record["data"]) if record else {}
+    risk = review.get("riskAssessment", {})
+    approved = conn.execute("SELECT data FROM records WHERE kind='onboarding' AND id=?", (row["id"],)).fetchone()
+    evidence = json.loads(approved["data"]) if approved else {}
+    current = risk_rules.evaluate(row, review.get("riskInputs"), evidence) if risk.get("isConfirmedByStaff") else None
+    confirmed = bool(current and not current["isProvisional"]
+        and current["inputFingerprint"] == risk.get("inputFingerprint"))
+    projected = {**row, "riskConfirmed": confirmed, "riskStatus": "CONFIRMED" if confirmed else "AWAITING_REVIEW"}
+    if actor["role"] == "ADMIN":
+        projected.pop("approvedOnboardingFacts", None)
+    return projected
+
+
+@router.get("/clients/{id}")
+def client(id: str,actor=Depends(current_user)):
+    with db.tx() as c:return client_view(c, authorize_client(c,actor,id), actor)
+
+
+@router.post("/clients",status_code=201)
+def create_client(data: ClientCreate,idempotency_key: str|None=Header(None),actor=Depends(current_user)):
+    if actor["role"]!="AGENT":fail(403,"FORBIDDEN_ROLE","Only Agents create clients.")
+    fields=validated_profile(data.model_dump(mode="json"));fingerprint=hashlib.sha256(json.dumps(fields,sort_keys=True).encode()).hexdigest()
+    with db.tx() as c:
+        key=f"{actor['id']}:client:{idempotency_key}" if idempotency_key else None
+        existing=c.execute("SELECT * FROM idempotency WHERE id=?",(key,)).fetchone() if key else None
+        if existing:
+            if existing["fingerprint"]!=fingerprint:fail(409,"IDEMPOTENCY_CONFLICT","This key was used for different input.")
+            response=json.loads(existing["response"]);authorize_client(c,actor,response["id"],write=True);return response
+        if c.execute("SELECT id FROM client_identities WHERE email=?", (fields["email"],)).fetchone():
+            fail(409,"DUPLICATE_EMAIL","A retained client already uses this email.")
+        result={**fields,"id":str(uuid.uuid4()),"version":1,"assignedAgentId":actor["id"],"assignedAgentName":actor["name"],"status":"INACTIVE","verificationStatus":"UNVERIFIED","riskBand":"MEDIUM","createdAt":records.now(),"updatedAt":records.now()}
+        records.save(c,"client",result)
+        jobs.enqueue(c,"NOTIFICATION",result["id"],{"purpose":"CLIENT_CREATED","version":result["version"],"actorId":actor["id"]})
+        if key:c.execute("INSERT INTO idempotency(id,fingerprint,response) VALUES(?,?,?)",(key,fingerprint,json.dumps(result)))
+    return result
+
+
+@router.patch("/clients/{id}")
+def update_client(id: str,data: ClientPatch,actor=Depends(current_user)):
+    with db.tx() as c:
+        result=authorize_client(c,actor,id,write=True);version(result,data.expectedVersion)
+        changes=data.model_dump(mode="json",exclude_unset=True,exclude={"expectedVersion"})
+        if all(result.get(k)==v for k,v in changes.items()):
+            context=records.request_context.get()
+            if context is not None:context["noop"]=True
+            return result
+        profile={k:v for k,v in result.items() if k in ClientCreate.model_fields};profile.update(changes)
+        result.update(validated_profile(profile));result["updatedAt"]=records.now()
+        records.save(c,"client",result,expected=data.expectedVersion)
+        jobs.enqueue(c,"NOTIFICATION",id,{"purpose":"CLIENT_UPDATED","version":result["version"],"actorId":actor["id"]})
+    return result
+
+
+@router.post("/clients/{id}/verify")
+def verify(id: str,data: ReasonVersion,actor=Depends(current_user)):
+    if not(data.reason or data.notes):fail(422,"REASON_REQUIRED","Record the verification evidence/reason.")
+    with db.tx() as c:
+        result=authorize_client(c,actor,id,write=True);version(result,data.expectedVersion)
+        result.update(verificationStatus="VERIFIED",status="ACTIVE",updatedAt=records.now())
+        records.save(c,"client",result,expected=data.expectedVersion)
+        jobs.enqueue(c,"NOTIFICATION",id,{"purpose":"CLIENT_VERIFIED","version":result["version"],"actorId":actor["id"]})
+        return result
+
+
+@router.delete("/clients/{id}")
+def delete_client(id: str,data: ReasonVersion,actor=Depends(current_user)):
+    if not data.reason:fail(422,"REASON_REQUIRED","Deletion reason is required.")
+    with db.tx() as c:
+        result=authorize_client(c,actor,id,write=True);version(result,data.expectedVersion)
+        if any(a["status"]!="CLOSED" for a in records.list_records(c,"account",id)):
+            fail(422,"OPEN_ACCOUNTS","Close all client accounts before soft deletion.")
+        result.update(status="DELETED",updatedAt=records.now());records.save(c,"client",result,expected=data.expectedVersion)
+        jobs.enqueue(c,"NOTIFICATION",id,{"purpose":"CLIENT_DELETED","version":result["version"],"actorId":actor["id"]})
+    return {"success":True}
+
+
+class AccountCreate(Strict):
+    accountType: Literal["CHECKING","HIGH_YIELD_SAVINGS","BUSINESS_OPERATING","MULTI_CURRENCY"]
+    currency: Literal["SGD","USD","EUR","GBP"]
+    branch: str = Field(min_length=2,max_length=100)
+    initialDepositDecimal: str = Field(pattern=r"^\d{1,12}(\.\d{1,2})?$")
+
+
+@router.post("/clients/{id}/accounts",status_code=201)
+def create_account(id: str,data: AccountCreate,actor=Depends(current_user)):
+    with db.tx() as c:
+        cl=authorize_client(c,actor,id,write=True,money=True)
+        if cl["verificationStatus"]!="VERIFIED":fail(422,"VERIFY_FIRST","Manually verify this client before creating an account.")
+        result={**data.model_dump(),"id":str(uuid.uuid4()),"clientId":id,"version":1,"accountNumber":"SYN-"+secrets_number(),"status":"ACTIVE","balanceDecimal":"0.00","balanceFormatted":f"0.00 {data.currency}","openingDate":date.today().isoformat(),"snapshotTimestamp":records.now(),"isStaleSnapshot":True}
+        records.save(c,"account",result)
+        jobs.enqueue(c,"NOTIFICATION",id,{"purpose":"ACCOUNT_CREATED","version":cl["version"],"actorId":actor["id"]})
+    return result
+
+
+def secrets_number():return str(uuid.uuid4().int)[:12]
+
+
+@router.get("/clients/{id}/accounts")
+def accounts(id: str,actor=Depends(current_user)):
+    with db.tx() as c:authorize_client(c,actor,id,money=True);return records.list_records(c,"account",id)
+
+
+@router.get("/accounts/{id}")
+def account(id: str,actor=Depends(current_user)):
+    with db.tx() as c:
+        a=records.load(c,"account",id);authorize_client(c,actor,a["clientId"],money=True);return a
+
+
+@router.post("/accounts/{id}/close")
+def close_account(id: str,data: ReasonVersion,actor=Depends(current_user)):
+    if not data.reason:fail(422,"REASON_REQUIRED","Closing reason is required.")
+    with db.tx() as c:
+        a=records.load(c,"account",id);cl=authorize_client(c,actor,a["clientId"],write=True,money=True);version(a,data.expectedVersion)
+        timestamp=datetime.fromisoformat(a["snapshotTimestamp"].replace("Z","+00:00"))
+        if a.get("isStaleSnapshot",True) or datetime.now(timezone.utc)-timestamp>timedelta(hours=24):
+            fail(422,"STALE_BALANCE","A fresh authoritative import is required before closing.")
+        if Decimal(a["balanceDecimal"])!=0:fail(422,"NONZERO_BALANCE","The authoritative balance must be exactly zero.")
+        if any(t["accountId"]==id and t["status"]=="PENDING" for t in records.list_records(c,"transaction",a["clientId"])):
+            fail(422,"PENDING_TRANSACTIONS","Pending transactions prevent closing.")
+        a["status"]="CLOSED";records.save(c,"account",a,expected=data.expectedVersion)
+        jobs.enqueue(c,"NOTIFICATION",a["clientId"],{"purpose":"ACCOUNT_CLOSED","version":cl["version"],"actorId":actor["id"]})
+    return {"success":True,"message":"Account soft-closed; history retained."}
+
+
+@router.get("/accounts/{id}/transactions")
+def transactions(id: str,type: str|None=None,status: str|None=None,limit: int=Query(20,ge=1,le=100),cursor: str|None=None,actor=Depends(current_user)):
+    with db.tx() as c:
+        a=records.load(c,"account",id);authorize_client(c,actor,a["clientId"],money=True)
+        items=[t for t in records.list_records(c,"transaction",a["clientId"]) if t["accountId"]==id and (not type or t["type"]==type) and (not status or t["status"]==status)]
+        try:offset=int(cursor or "0")
+        except ValueError:fail(422,"INVALID_CURSOR","Invalid cursor.")
+        result=page(items,offset//limit+1,limit);result["nextCursor"]=str(offset+limit) if result["hasMore"] else None;return result
+
+
+@router.get("/jobs/{id}")
+def get_job(id: str,actor=Depends(current_user)):
+    with db.tx() as c:
+        job=jobs.get(c,id)
+        if job["client_id"]:authorize_client(c,actor,job["client_id"],money=True)
+        elif actor["role"]=="AGENT":fail(403,"FORBIDDEN_ROLE","Operational job access is restricted.")
+        return jobs.public(job)

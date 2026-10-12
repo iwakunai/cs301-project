@@ -1,0 +1,20 @@
+{
+  "date": "2026-10-09",
+  "syntheticOnly": true,
+  "reproduced": "Approval without feedback returns existing server guard, but old error was above viewport",
+  "changed": "frontend validation and error placement; distinct success notices",
+  "checks": [
+    "TypeScript/Vite Docker build passed",
+    "5 existing HTTP review tests passed",
+    "actual blank approval focuses comments and shows adjacent error",
+    "actual blank clarification shows clarification-specific error",
+    "typing sufficient text clears validation; temporary text cleared without submitting"
+  ],
+  "proposalId": "PROP-a44cb168ccf042f08ad3b5f614fc377b",
+  "proposalVersionUnchanged": 5,
+  "selectedTaskCountUnchanged": 1,
+  "liveDecisionCommitted": false,
+  "screenshot": "screenshots/28-approval-error-visible.jpg",
+  "backendChanged": false,
+  "awsChanged": false
+}

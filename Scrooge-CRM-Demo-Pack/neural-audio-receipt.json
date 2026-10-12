@@ -1,0 +1,85 @@
+{
+  "provider": "PIPER_LOCAL_NEURAL",
+  "piperVersion": "1.8.0",
+  "engineLicense": "GPL-3.0",
+  "engineSource": "https://github.com/OHF-Voice/piper1-gpl",
+  "syntheticOnly": true,
+  "gpuUsed": false,
+  "externalSpeechApi": false,
+  "audioUploadedExternally": false,
+  "listenedByAgent": false,
+  "voiceUsage": "Noncommercial student prototype. Ryan card states CC BY-NC-SA 4.0; LJ Speech card states public-domain dataset. Cards and model hashes supplied; no claim that every voice is suitable for commercial banking deployment.",
+  "voices": [
+    {
+      "role": "Agent",
+      "voice": "en_US-ryan-medium",
+      "modelUrl": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium/en_US-ryan-medium.onnx",
+      "modelCardUrl": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ryan/medium/MODEL_CARD",
+      "modelSha256": "abf4c274862564ed647ba0d2c47f8ee7c9b717d27bdad9219100eb310db4047a",
+      "modelBytes": 63201294,
+      "card": "# Model card for ryan (medium)\n\n* Language: en_US (English, United States)\n* Speakers: 1\n* Quality: medium\n* Samplerate: 22,050Hz\n\n## Dataset\n\n* URL: https://www.kaggle.com/datasets/roholazandie/ryanspeech\n* License: CC BY-NC-SA 4.0\n\n## Training\n\nFinetuned from U.S. English lessac voice (medium quality).\n"
+    },
+    {
+      "role": "Client",
+      "voice": "en_US-ljspeech-medium",
+      "modelUrl": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/en_US-ljspeech-medium.onnx",
+      "modelCardUrl": "https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/ljspeech/medium/MODEL_CARD",
+      "modelSha256": "6f52a751e2349abe7a76735eb09dc1875298c77ea2342ffd2fef79ff81b87f22",
+      "modelBytes": 63531379,
+      "card": "# Model card for ljspeech (medium)\n\n* Language: en_US (English, United States)\n* Speakers: 1\n* Quality: medium\n* Samplerate: 22,050Hz\n\n## Dataset\n\n* URL: https://keithito.com/LJ-Speech-Dataset/\n* License: public domain\n\n## Training\n\nSee: https://brycebeattie.com/files/tts/\n\nUS English female voice. Single speaker. Trained from scratch for 1000 epochs on medium quality settings using the LJ Speech dataset. I reencoded the recordings to a bit rate of 22500 Hz so it would match other voices released for Piper TTS.\n"
+    }
+  ],
+  "files": [
+    {
+      "wav": "03-meeting-audio/amelia-onboarding-meeting.wav",
+      "webm": "03-meeting-audio/amelia-onboarding-meeting.webm",
+      "durationSeconds": 265.31,
+      "speakerTurns": 26,
+      "sampleRate": 22050,
+      "sha256Wav": "1c3d9ec5ac03a2b35d1b706c1d61119f30b010d0ec2e6b3d900ae5fc8193e95f",
+      "sha256Webm": "c65f48701dbb9b7ab962d2f0bed2298cd773463f4bc652ed8fc0a87cdccb766a"
+    },
+    {
+      "wav": "03-meeting-audio/daniel-document-follow-up.wav",
+      "webm": "03-meeting-audio/daniel-document-follow-up.webm",
+      "durationSeconds": 35.49,
+      "speakerTurns": 8,
+      "sampleRate": 22050,
+      "sha256Wav": "73ac85824e3f24ddddc0114d66b52c67c2e70d089923ca6916d8f5a694556978",
+      "sha256Webm": "1dfe8b3679bb3c340a1193bb25fa6a835b1414eb37bbacaa98bca6e8f59d24cb"
+    },
+    {
+      "wav": "03-voice-memos/amelia-client-request.wav",
+      "webm": "03-voice-memos/amelia-client-request.webm",
+      "durationSeconds": 15.32,
+      "speakerTurns": 1,
+      "sampleRate": 22050,
+      "sha256Wav": "018f03964bb03e4862774a2d3430a81288d03ddda79d74386796ed179c168048",
+      "sha256Webm": "5acac1a9bc40fbec9b3c9ab50ebe9b3c2afcae0e5617e5fb05170895225560a8"
+    },
+    {
+      "wav": "03-voice-memos/lucas-ambiguous-follow-up.wav",
+      "webm": "03-voice-memos/lucas-ambiguous-follow-up.webm",
+      "durationSeconds": 10.56,
+      "speakerTurns": 1,
+      "sampleRate": 22050,
+      "sha256Wav": "f759d85f6c0047f3057190fb6932b37e4036f67f005e8a59861c779d0aabfbec",
+      "sha256Webm": "bbf66f243a3933a63f2aeff844ea790e86d421a995a402c7f54982d695805121"
+    },
+    {
+      "wav": "03-voice-memos/priya-agent-meeting-notes.wav",
+      "webm": "03-voice-memos/priya-agent-meeting-notes.webm",
+      "durationSeconds": 8.0,
+      "speakerTurns": 1,
+      "sampleRate": 22050,
+      "sha256Wav": "8e9e761bf261f8bcd43f4af80b706ddfa8c00e2c18a39ecd1aef4995b8e18a44",
+      "sha256Webm": "71894a8a8718ff4b66ad7058a8cbdcdf2927317550569d7cb5ada852c27d1eb3"
+    }
+  ],
+  "scenarioDates": {
+    "progressUpdate": "2026-12-14",
+    "payslipDue": "2026-12-15",
+    "tentativeDanielAvailability": "2026-12-16"
+  },
+  "scope": "Actual regenerated December 2026 synthetic audio bytes; reference scripts are separately labelled and never recognition evidence"
+}

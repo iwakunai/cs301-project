@@ -1,0 +1,58 @@
+[
+  {
+    "clientId": "CL-2026-0204",
+    "firstName": "Amelia",
+    "lastName": "Tan",
+    "address": "24 Demo Crescent",
+    "city": "Singapore",
+    "state": "Singapore",
+    "postalCode": "018888",
+    "country": "Singapore",
+    "owner": "sarah.jenkins",
+    "email": "amelia.tan@example.test",
+    "sourceOfFunds": "Employment salary",
+    "sourceOfWealth": "Salary savings"
+  },
+  {
+    "clientId": "CL-2026-0205",
+    "firstName": "Daniel",
+    "lastName": "Lim",
+    "address": "52 Example Avenue",
+    "city": "Singapore",
+    "state": "Singapore",
+    "postalCode": "028888",
+    "country": "Singapore",
+    "owner": "weiming.tan",
+    "email": "daniel.lim@example.test",
+    "sourceOfFunds": "Employment salary",
+    "sourceOfWealth": "Salary savings"
+  },
+  {
+    "clientId": "CL-2026-0206",
+    "firstName": "Priya",
+    "lastName": "Raman",
+    "address": "8 Test Gardens",
+    "city": "Singapore",
+    "state": "Singapore",
+    "postalCode": "038888",
+    "country": "Singapore",
+    "owner": "sarah.jenkins",
+    "email": "priya.raman@example.test",
+    "sourceOfFunds": "Employment salary",
+    "sourceOfWealth": "Salary savings"
+  },
+  {
+    "clientId": "CL-2026-0207",
+    "firstName": "Lucas",
+    "lastName": "Wong",
+    "address": "16 Sample Lane",
+    "city": "Singapore",
+    "state": "Singapore",
+    "postalCode": "048888",
+    "country": "Singapore",
+    "owner": "weiming.tan",
+    "email": "lucas.wong@example.test",
+    "sourceOfFunds": "Employment salary",
+    "sourceOfWealth": "Salary savings"
+  }
+]
