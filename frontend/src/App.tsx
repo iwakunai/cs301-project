@@ -1,4 +1,6 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { confirmWorkspaceLeave } from './components/draftGuard';
+import { clearDocumentHandoff, isDocumentHandoffTarget } from './components/files/fileHandoff';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { MotionProvider, BrandSignature, Mascot } from './brand/Brand';
 import { WorkspaceErrorBoundary } from './components/ErrorBoundary';
@@ -28,6 +30,10 @@ const AppContent: React.FC = () => {
   const [route, setRoute] = useState<string>('dashboard');
   const [activeClientId, setActiveClientId] = useState<string | null>(null);
   const [activeClientTab, setActiveClientTab] = useState<string>('overview');
+  const acceptedHash = useRef(window.location.hash);
+  const forcedLeave = useRef(false);
+  useEffect(() => { if (!session) clearDocumentHandoff(); }, [session]);
+  useEffect(() => { const leave = () => { forcedLeave.current = true; clearDocumentHandoff(); }; window.addEventListener('crm-ownership-lost', leave); return () => window.removeEventListener('crm-ownership-lost', leave); }, []);
 
   const parseHash = () => {
     const hash = window.location.hash.replace(/^#\/?/, '');
@@ -50,6 +56,13 @@ const AppContent: React.FC = () => {
 
   useEffect(() => {
     const handleHashChange = () => {
+      if (session && !forcedLeave.current && window.location.hash !== acceptedHash.current && !confirmWorkspaceLeave(isDocumentHandoffTarget(window.location.hash) ? 'Move the selected document to Documents? Other unsaved drafts in this workspace will be discarded.' : undefined)) {
+        clearDocumentHandoff();
+        window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${acceptedHash.current}`);
+        return;
+      }
+      acceptedHash.current = window.location.hash;
+      forcedLeave.current = false;
       const parsed = parseHash();
       if (parsed.page === 'client-detail' && parsed.clientId) {
         setRoute('client-detail');
@@ -65,7 +78,7 @@ const AppContent: React.FC = () => {
     handleHashChange();
 
     return () => window.removeEventListener('hashchange', handleHashChange);
-  }, [role]);
+  }, [role, session]);
 
   const navigateTo = (newRoute: string) => {
     window.location.hash = `#${newRoute}`;
@@ -140,7 +153,6 @@ const AppContent: React.FC = () => {
           clientId={activeClientId}
           activeTab={activeClientTab}
           onTabChange={(tab) => {
-            setActiveClientTab(tab);
             window.location.hash = `#client/${activeClientId}/${tab}`;
           }}
           onBackToList={() => navigateTo('clients')}

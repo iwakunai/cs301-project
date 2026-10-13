@@ -51,6 +51,8 @@ For the supplied Icons8 mark and money sticker, prepare the five user-supplied f
 
 ## Verification and AWS migration
 
+File selection and recording use shared controls. Direct document batches contain up to five originals with explicit categories; capture drafts stay only in the current client workspace. Upload recovery checks acceptance before retrying the same registration. See [the upload guide and dated evidence](../docs/upload-experience/README.md). Run `npm run test:uploads` for selection/acceptance/retry contracts.
+
 `npm run build` runs TypeScript checking and produces the static `dist` bundle. `npm run lint` checks types. Dependencies are pinned in package-lock.json. No browser GenAI keys, external font fetches or backend secrets are required.
 
 The HTTP domain contract remains the integration boundary. AWS migration builds this SPA to S3/CloudFront and replaces local auth with Cognito OAuth/PKCE. This Docker/Vite server is not deployed inside Lambda. Provider APIs remain backend-only. See the root implementation notes for cloud gates and repository/provider adapters.

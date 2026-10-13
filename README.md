@@ -6,6 +6,8 @@ This is the first application implementation using the supplied TypeScript front
 
 ## Staff frontend
 
+See [file selection and interaction capture](docs/upload-experience/README.md) for recording, previews, document batches, draft protection and upload recovery.
+
 The staff CRM provides role-specific navigation, a commitment-led dashboard, Client 360, accounts/transactions, staff operations, imports/audit, interaction proposals, evidence and KYC review. The navy/warm/emerald design system, responsive layouts, shared dialogs/feedback and lazy-loaded feature sections preserve the real backend integration and guarded decisions. See [design decisions and researched references](docs/frontend-redesign/Design-and-Research.md) and [the scoped mascot review](docs/frontend-redesign/Mascot-Review.md). See the [dated verification record](docs/frontend-redesign/Verification.md) for the tested code snapshot, results and remaining limitations.
 
 The default frontend build uses an original bank monogram. User-supplied character artwork is available only in explicit local demo mode: follow [the frontend setup](frontend/README.md) to prepare ignored local derivatives and run `dev:demo` or `build:demo`. Original artwork, reusable local derivatives and raw browser/session/runtime artifacts remain outside source control. [Selected synthetic screenshots](docs/frontend-redesign/screenshots/README.md) provide actual review evidence. Icons8 attribution is included in demo views; commercial character permission remains unresolved. This frontend change creates no AWS resources and does not establish cloud, provider, performance or banking acceptance.

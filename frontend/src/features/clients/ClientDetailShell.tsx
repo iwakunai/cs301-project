@@ -279,11 +279,11 @@ export const ClientDetailShell: React.FC<ClientDetailShellProps> = ({
         )}
 
         {displayedTab === 'interactions' && (
-          <InteractionsTab clientId={client.id} onClientChanged={refreshClientContext} />
+          <InteractionsTab key={client.id} clientName={`${client.lastName}, ${client.firstName}`} clientId={client.id} onClientChanged={refreshClientContext} />
         )}
 
         {displayedTab === 'evidence' && (
-          <EvidenceReviewTab clientId={client.id} onClientChanged={refreshClientContext} />
+          <EvidenceReviewTab key={client.id} clientName={`${client.lastName}, ${client.firstName}`} clientId={client.id} onClientChanged={refreshClientContext} />
         )}
 
         {displayedTab === 'kyc' && (

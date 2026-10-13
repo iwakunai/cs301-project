@@ -99,7 +99,10 @@ export const Modal: React.FC<{
   description?: string;
   children: React.ReactNode;
   maxWidth?: string;
-}> = ({ isOpen, onClose, title, description, children, maxWidth = 'max-w-xl' }) => {
+  unsavedChanges?: boolean;
+  busy?: boolean;
+  discardMessage?: string;
+}> = ({ isOpen, onClose, title, description, children, maxWidth = 'max-w-xl', unsavedChanges, busy = false, discardMessage = 'Discard the unsaved changes in this dialog?' }) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const dirty = useRef(false);
   const initialFields = useRef('');
@@ -108,9 +111,9 @@ export const Modal: React.FC<{
   const titleId = useId();
   const descriptionId = useId();
   const fields = () => JSON.stringify(Array.from(dialog.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input,textarea,select') || []).map(element => [element.id || element.name, element.value, 'checked' in element ? element.checked : null]));
-  const hasUnsavedChanges = () => dirty.current && fields() !== initialFields.current;
+  const hasUnsavedChanges = () => unsavedChanges ?? (dirty.current && fields() !== initialFields.current);
   const requestClose = () => {
-    if (!hasUnsavedChanges() || window.confirm('Discard the unsaved changes in this dialog?')) close.current();
+    if (!busy && (!hasUnsavedChanges() || window.confirm(discardMessage))) close.current();
   };
   useEffect(() => {
     if (!isOpen) return;
@@ -134,7 +137,7 @@ export const Modal: React.FC<{
       if (event.target === dialog.current && bounds && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) requestClose();
     }} onClickCapture={event => {
       const cancel = (event.target as Element).closest('button[data-dialog-cancel]');
-      if (cancel && hasUnsavedChanges() && !window.confirm('Discard the unsaved changes in this dialog?')) {
+      if (cancel && (busy || (hasUnsavedChanges() && !window.confirm(discardMessage)))) {
         event.preventDefault(); event.stopPropagation();
       }
     }} onChangeCapture={() => { dirty.current = true; }}
@@ -155,6 +158,7 @@ export const Modal: React.FC<{
               type="button"
               className="text-neutral-400 hover:text-neutral-700 p-1.5 rounded-lg hover:bg-neutral-100 transition-colors"
               aria-label="Close dialog"
+              disabled={busy}
             >
               <X className="w-5 h-5" />
             </button>

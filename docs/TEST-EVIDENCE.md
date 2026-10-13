@@ -1,4 +1,8 @@
-# Frontend redesign ? 13 October 2026
+# Upload and interaction capture — 13 October 2026
+
+Eight interaction/evidence/role/browser cases and eight upload/selection contract checks passed for the shared capture controls. Real local intake, OCR/transcription, human decisions and partial-invalid-original rejection remain genuine backend outcomes. Recording/permission/limit checks have explicitly synthetic or accelerated scope. See [the upload receipt and screenshots](upload-experience/README.md) for exact scope and remaining gaps; earlier redesign receipts below remain historical.
+
+# Frontend redesign — 13 October 2026
 
 The frontend code verified on 13 October 2026 preserves the real HTTP/auth/domain boundary. Final consolidated Chromium/component suite: 10 passed and one production-only case intentionally skipped; that case separately passed against the final default production preview. Real OCR/Ollama, source hashes, guarded and positive evidence/KYC completion, human-draft preservation, saved header consistency, version conflicts, role denials, five-viewports and scoped axe checks were exercised on isolated synthetic QA data. Unchanged isolated backend suite: 180 passed including native OCR. TypeScript/default/demo builds, calendar checks under three timezones, four repository-guard tests and Compose configuration passed. See [full dated verification and limits](frontend-redesign/Verification.md), [safe browser receipt](frontend-redesign/Browser-Receipt.json) and [actual selected screenshots](frontend-redesign/screenshots/README.md). No shared demo reset, backend/API/auth adapter change or AWS acceptance.
 
