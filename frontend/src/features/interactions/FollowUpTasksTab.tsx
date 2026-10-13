@@ -282,7 +282,7 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
           </div>
 
           <div className="dialog-actions flex justify-end gap-2 pt-4 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               type="button"
               onClick={() => setIsCreateOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"

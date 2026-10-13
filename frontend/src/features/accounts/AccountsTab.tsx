@@ -136,7 +136,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
           <label className="block text-sm">Currency<select className="mt-1 w-full rounded-lg border border-neutral-300 p-3" value={accountForm.currency} onChange={event => setAccountForm({...accountForm,currency:event.target.value})}>{['SGD','USD','EUR','GBP'].map(currency => <option key={currency}>{currency}</option>)}</select></label>
           <label className="block text-sm">Branch<input className="mt-1 w-full rounded-lg border border-neutral-300 p-3" required value={accountForm.branch} onChange={event => setAccountForm({...accountForm,branch:event.target.value})} /></label>
           <label className="block text-sm">Initial deposit declaration<input className="mt-1 w-full rounded-lg border border-neutral-300 p-3" required pattern="[0-9]+(\.[0-9]{1,2})?" inputMode="decimal" value={accountForm.initialDepositDecimal} onChange={event => setAccountForm({...accountForm,initialDepositDecimal:event.target.value})} /><span className="block mt-1 text-neutral-500 text-sm">Declaration only; funds are confirmed through the imported ledger.</span></label>
-          <div className="flex justify-end gap-2"><button type="button" onClick={() => setIsCreateOpen(false)} className="px-4 py-2 rounded-lg border">Cancel</button><button type="submit" disabled={creating} className="px-4 py-2 rounded-lg bg-blue-600 text-white disabled:opacity-50">{creating ? 'Opening…' : 'Open account'}</button></div>
+          <div className="flex justify-end gap-2"><button data-dialog-cancel type="button" onClick={() => setIsCreateOpen(false)} className="px-4 py-2 rounded-lg border">Cancel</button><button type="submit" disabled={creating} className="px-4 py-2 rounded-lg bg-blue-600 text-white disabled:opacity-50">{creating ? 'Opening…' : 'Open account'}</button></div>
         </form>
       </Modal>
       {!clientVerified && <Alert type="info">Verify this client’s identity in Overview before opening an account.</Alert>}
@@ -281,7 +281,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               onClick={() => setAccountToClose(null)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >

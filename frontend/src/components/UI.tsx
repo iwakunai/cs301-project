@@ -1,5 +1,4 @@
 import React, { useEffect, useRef, useId } from 'react';
-import { Mascot } from '../brand/Brand';
 import {
   AlertCircle,
   CheckCircle2,
@@ -8,6 +7,7 @@ import {
   HelpCircle,
   ChevronRight,
   Loader2,
+  FolderOpen,
   X
 } from 'lucide-react';
 
@@ -132,6 +132,11 @@ export const Modal: React.FC<{
     <dialog onCancel={event => { event.preventDefault(); requestClose(); }} onClick={event => {
       const bounds = dialog.current?.getBoundingClientRect();
       if (event.target === dialog.current && bounds && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) requestClose();
+    }} onClickCapture={event => {
+      const cancel = (event.target as Element).closest('button[data-dialog-cancel]');
+      if (cancel && hasUnsavedChanges() && !window.confirm('Discard the unsaved changes in this dialog?')) {
+        event.preventDefault(); event.stopPropagation();
+      }
     }} onChangeCapture={() => { dirty.current = true; }}
           ref={dialog}
           className={`crm-dialog w-full ${maxWidth} bg-white rounded-xl shadow-xl border border-neutral-200 p-6 space-y-5`}
@@ -257,7 +262,7 @@ export function SectionHeader({ title, description, actions }: { title: React.Re
 }
 
 export function EmptyState({ title, description, action, icon }: { title: string; description: React.ReactNode; action?: React.ReactNode; icon?: React.ReactNode }) {
-  return <div className="empty-state"><div className="empty-state-icon" aria-hidden="true">{icon || <Mascot name="money" />}</div><h3>{title}</h3><p>{description}</p>{action && <div className="empty-state-action">{action}</div>}</div>;
+  return <div className="empty-state"><div className="empty-state-icon" aria-hidden="true">{icon || <FolderOpen size={26} />}</div><h3>{title}</h3><p>{description}</p>{action && <div className="empty-state-action">{action}</div>}</div>;
 }
 
 export function Skeleton({ className = '' }: { className?: string }) { return <span className={`skeleton ${className}`} aria-hidden="true" />; }

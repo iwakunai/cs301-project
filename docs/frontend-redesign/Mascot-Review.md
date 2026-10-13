@@ -51,3 +51,7 @@ One concrete fallback layout issue was reported to the implementation owner: `.m
 This review covers the four named screenshots, the listed asset outputs/source receipts and the motion/fallback code. It does not certify every screen, every breakpoint, all animation states, missing-image recovery in a running browser, accessibility contrast metrics, CPU/GPU cost, commercial character permission or deployment readiness. The opaque vault/portfolio and celebration assets were inspected at their native decoded size but were not seen embedded in a rendered application screen. They should remain reserved until their actual placements receive equivalent review.
 
 User-supplied academic/demo provenance and Icons8 attribution are recorded. Neither establishes underlying character commercial permission. The separate original-monogram default remains appropriate until the required rights are resolved.
+
+## Implementation-owner follow-up ? 13 October 2026
+
+The initial findings above remain the independent review receipt. The owner subsequently added selected-frame indices and effective output alpha ranges to the preparation inventory, fixed the brand-icon fallback sizing override, and ran the missing-icon browser regression successfully. Exact attribution, finite playback, pause, reduced motion and offscreen waiting also passed component browser tests. See Verification.md and Asset-Inventory.json for current evidence; these later checks were performed by the implementation owner, not retroactively by this reviewer.

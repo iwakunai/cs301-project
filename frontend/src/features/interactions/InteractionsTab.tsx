@@ -34,8 +34,9 @@ import {
 } from 'lucide-react';
 interface InteractionsTabProps {
   clientId: string;
+  onClientChanged?: () => void;
 }
-export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId }) => {
+export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, onClientChanged }) => {
   const api = useApi();
   const { role } = useAuth();
   const [sources, setSources] = useState<InteractionSource[]>([]);
@@ -292,6 +293,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId }) =>
             setActiveProposal(null);
             setActiveSourceForProposal(null);
             setSuccessNotice({APPROVE: 'Proposal approved. The summary and selected follow-up tasks are saved.', REJECT: 'Proposal rejected. No approved interaction or follow-up tasks were created.', CLARIFY: 'Clarification requested. The draft remains unapproved and can be edited.'}[decision]);
+            if (decision === 'APPROVE') onClientChanged?.();
             fetchData();
           }}
           onClose={() => {
@@ -419,7 +421,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId }) =>
             />
           </div>
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               type="button"
               onClick={() => setIsNoteModalOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
@@ -465,7 +467,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId }) =>
           </div>
           {audioFile && <div className="space-y-2"><p className="text-sm text-neutral-600">Ready to upload: {audioFile.name} · {Math.ceil(audioFile.size / 1024)} KB</p>{audioPreviewUrl && <audio controls src={audioPreviewUrl} className="w-full" />}</div>}
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               type="button"
               onClick={() => setIsAudioModalOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"

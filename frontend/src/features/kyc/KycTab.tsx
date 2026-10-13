@@ -41,9 +41,10 @@ function policyDate(band: RiskBand, intervals?: Record<RiskBand, number>) {
 }
 interface KycTabProps {
   clientId: string;
+  onClientChanged?: () => void;
 }
 
-export const KycTab: React.FC<KycTabProps> = ({ clientId }) => {
+export const KycTab: React.FC<KycTabProps> = ({ clientId, onClientChanged }) => {
   const api = useApi();
 
 
@@ -150,6 +151,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId }) => {
       setIsConfirmRiskOpen(false);
       setRiskReason('');
       setSuccessNotice(`Risk classification confirmed as ${targetRiskBand}.`);
+      onClientChanged?.();
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to confirm risk assessment.');
     } finally {
@@ -240,6 +242,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId }) => {
       setIsCompleteOpen(false);
       setCompletionNotes('');
       setSuccessNotice('Periodic KYC Review cycle completed and archived to history.');
+      onClientChanged?.();
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to complete KYC review.');
     } finally {
@@ -394,7 +397,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId }) => {
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               onClick={() => setIsConfirmRiskOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >
@@ -451,7 +454,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId }) => {
 
           {contactChannel !== 'EMAIL' && <label className="block text-sm font-medium">Contact evidence<textarea required minLength={5} rows={3} value={contactEvidence} onChange={event => setContactEvidence(event.target.value)} className="w-full border border-neutral-300 rounded-lg p-3 mt-1" placeholder="Describe the actual call, visit or delivery evidence." /></label>}
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               type="button"
               onClick={() => setIsContactOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
@@ -495,7 +498,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId }) => {
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               onClick={() => setIsResponseOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >
@@ -537,7 +540,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId }) => {
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               onClick={() => setIsHoldOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >
@@ -579,7 +582,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId }) => {
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               onClick={() => setIsResolveHoldOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >
@@ -625,7 +628,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId }) => {
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               onClick={() => setIsCompleteOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >

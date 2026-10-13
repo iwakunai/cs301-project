@@ -1,0 +1,180 @@
+{
+  "scope": "Five cold browser contexts; local unthrottled preview login only; not field Core Web Vitals, INP, load or AWS acceptance",
+  "observations": [
+    {
+      "width": 1920,
+      "height": 1080,
+      "metrics": {
+        "largestContentfulPaintMs": 60,
+        "layoutShiftSum": 0,
+        "paints": [
+          {
+            "name": "first-paint",
+            "startTimeMs": 20
+          },
+          {
+            "name": "first-contentful-paint",
+            "startTimeMs": 60
+          }
+        ],
+        "resources": [
+          {
+            "name": "/assets/index-CUd0SHjW.js",
+            "durationMs": 8.600000143051147,
+            "encodedBodySize": 80556
+          },
+          {
+            "name": "/assets/index-tQ8fKyFN.css",
+            "durationMs": 4.8999998569488525,
+            "encodedBodySize": 13788
+          },
+          {
+            "name": "/api/v1/auth/session",
+            "durationMs": 3.299999952316284,
+            "encodedBodySize": 70
+          }
+        ]
+      }
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "metrics": {
+        "largestContentfulPaintMs": 60,
+        "layoutShiftSum": 0,
+        "paints": [
+          {
+            "name": "first-paint",
+            "startTimeMs": 36
+          },
+          {
+            "name": "first-contentful-paint",
+            "startTimeMs": 36
+          }
+        ],
+        "resources": [
+          {
+            "name": "/assets/index-tQ8fKyFN.css",
+            "durationMs": 4.400000095367432,
+            "encodedBodySize": 13788
+          },
+          {
+            "name": "/assets/index-CUd0SHjW.js",
+            "durationMs": 7.200000047683716,
+            "encodedBodySize": 80556
+          },
+          {
+            "name": "/api/v1/auth/session",
+            "durationMs": 3.5,
+            "encodedBodySize": 70
+          }
+        ]
+      }
+    },
+    {
+      "width": 1280,
+      "height": 800,
+      "metrics": {
+        "largestContentfulPaintMs": 64,
+        "layoutShiftSum": 0,
+        "paints": [
+          {
+            "name": "first-paint",
+            "startTimeMs": 20
+          },
+          {
+            "name": "first-contentful-paint",
+            "startTimeMs": 44
+          }
+        ],
+        "resources": [
+          {
+            "name": "/assets/index-CUd0SHjW.js",
+            "durationMs": 7.299999952316284,
+            "encodedBodySize": 80556
+          },
+          {
+            "name": "/assets/index-tQ8fKyFN.css",
+            "durationMs": 4.5,
+            "encodedBodySize": 13788
+          },
+          {
+            "name": "/api/v1/auth/session",
+            "durationMs": 7,
+            "encodedBodySize": 70
+          }
+        ]
+      }
+    },
+    {
+      "width": 768,
+      "height": 1024,
+      "metrics": {
+        "largestContentfulPaintMs": 60,
+        "layoutShiftSum": 0,
+        "paints": [
+          {
+            "name": "first-paint",
+            "startTimeMs": 40
+          },
+          {
+            "name": "first-contentful-paint",
+            "startTimeMs": 40
+          }
+        ],
+        "resources": [
+          {
+            "name": "/assets/index-CUd0SHjW.js",
+            "durationMs": 7.799999952316284,
+            "encodedBodySize": 80556
+          },
+          {
+            "name": "/assets/index-tQ8fKyFN.css",
+            "durationMs": 5.099999904632568,
+            "encodedBodySize": 13788
+          },
+          {
+            "name": "/api/v1/auth/session",
+            "durationMs": 3.3000001907348633,
+            "encodedBodySize": 70
+          }
+        ]
+      }
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "metrics": {
+        "largestContentfulPaintMs": 56,
+        "layoutShiftSum": 0,
+        "paints": [
+          {
+            "name": "first-paint",
+            "startTimeMs": 24
+          },
+          {
+            "name": "first-contentful-paint",
+            "startTimeMs": 56
+          }
+        ],
+        "resources": [
+          {
+            "name": "/assets/index-CUd0SHjW.js",
+            "durationMs": 7.300000190734863,
+            "encodedBodySize": 80556
+          },
+          {
+            "name": "/assets/index-tQ8fKyFN.css",
+            "durationMs": 4.200000047683716,
+            "encodedBodySize": 13788
+          },
+          {
+            "name": "/api/v1/auth/session",
+            "durationMs": 3.1000001430511475,
+            "encodedBodySize": 70
+          }
+        ]
+      }
+    }
+  ]
+}

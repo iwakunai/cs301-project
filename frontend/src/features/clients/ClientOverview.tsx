@@ -171,7 +171,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
                 </>
               ) : (
                 <>
-                  <button
+                  <button data-dialog-cancel
                     type="button"
                     onClick={() => setIsEditing(false)}
                     className="px-3 py-1.5 text-sm text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors flex items-center gap-1"
@@ -385,7 +385,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               onClick={() => setIsVerifyOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >
@@ -430,7 +430,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               onClick={() => setIsDeleteOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >

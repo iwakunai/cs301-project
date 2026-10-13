@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApi } from '../../api';
 import './review-workspace.css';
 import { WealthSourceEditor } from './WealthSourceEditor';
@@ -9,12 +9,14 @@ import { FileText, Upload, CheckCircle2, AlertTriangle, ExternalLink, Loader2, R
 interface EvidenceReviewTabProps {
 
   clientId: string;
+  onClientChanged?: () => void;
 
 }
 
-export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId }) => {
+export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, onClientChanged }) => {
 
   const api = useApi();
+  const fetchSequence = useRef(0);
 
 
 
@@ -91,7 +93,9 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId }
 
   const [isLoadingPreview, setIsLoadingPreview] = useState<boolean>(false);
 
-  const fetchReview = async () => {
+  const fetchReview = async (preserveDrafts = true) => {
+
+    const sequence = ++fetchSequence.current;
 
     setIsLoading(true);
 
@@ -101,7 +105,11 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId }
 
       const data = await api.getOnboardingReview(clientId);
 
+      if (sequence !== fetchSequence.current) return;
+
       setReview(data);
+
+      if (!preserveDrafts) {
 
       setDeclarationNotes(data.declarationNotes || '');
 
@@ -114,13 +122,16 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId }
 
       setCandidateDecisions({});
 
+      setDecisionNotes('');
+      }
+
     } catch (err: any) {
 
-      setErrorMessage(err.message || 'Failed to load onboarding evidence review.');
+      if (sequence === fetchSequence.current) setErrorMessage(err.message || 'Failed to load onboarding evidence review.');
 
     } finally {
 
-      setIsLoading(false);
+      if (sequence === fetchSequence.current) setIsLoading(false);
 
     }
 
@@ -128,7 +139,11 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId }
 
   useEffect(() => {
 
-    fetchReview();
+    setReview(null);
+    setCandidateDecisions({});
+    setDocumentJobId(null);
+    fetchReview(false);
+    return () => { fetchSequence.current += 1; };
 
   }, [clientId]);
 
@@ -136,9 +151,12 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId }
 
     if (!review?.activeOcrJobs.some(job => ['PENDING', 'RUNNING'].includes(job.status))) return;
 
-    const timer = window.setInterval(() => { api.getOnboardingReview(clientId).then(setReview).catch((err) => setErrorMessage(err.message)); }, 2000);
+    let cancelled = false;
+    const timer = window.setInterval(() => { api.getOnboardingReview(clientId).then(data => {
+      if (!cancelled) setReview(current => !current || data.reviewVersion >= current.reviewVersion ? data : current);
+    }).catch((err) => { if (!cancelled) setErrorMessage(err.message); }); }, 2000);
 
-    return () => window.clearInterval(timer);
+    return () => { cancelled = true; window.clearInterval(timer); };
 
   }, [clientId, review?.activeOcrJobs.map(job => `${job.jobId}:${job.status}`).join(',')]);
 
@@ -147,6 +165,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId }
     if (!documentJobId) return;
 
     let checks = 0;
+    let cancelled = false;
 
     const timer = window.setInterval(async () => {
 
@@ -155,16 +174,17 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId }
       try {
 
         const job = await api.getDocumentJob(clientId, documentJobId);
+        if (cancelled) return;
 
         if (['COMPLETED','PARTIAL'].includes(job.status)) { window.clearInterval(timer); setDocumentJobId(null); await fetchReview(); }
 
         if (job.status === 'FAILED') { window.clearInterval(timer); setDocumentJobId(null); setErrorMessage(job.errorMessage || 'Extraction failed. Inspect the original and request replacement evidence.'); }
 
-      } catch (error: any) { window.clearInterval(timer); setDocumentJobId(null); setErrorMessage(error.message || 'Extraction status could not be retrieved.'); }
+      } catch (error: any) { if (!cancelled) { window.clearInterval(timer); setDocumentJobId(null); setErrorMessage(error.message || 'Extraction status could not be retrieved.'); } }
 
     }, 2000);
 
-    return () => window.clearInterval(timer);
+    return () => { cancelled = true; window.clearInterval(timer); };
 
   }, [clientId, documentJobId]);
 
@@ -278,8 +298,9 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId }
       await api.decideOnboarding(clientId, decision, decisionNotes, {}, review.reviewVersion, client.version, decisions);
 
       setSuccessNotice(`Onboarding evidence disposition recorded as: ${decision}`);
+      onClientChanged?.();
 
-      fetchReview();
+      fetchReview(false);
 
     } catch (err: any) {
 
@@ -303,7 +324,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId }
 
   if (!review) return <div className="review-workspace">
     {errorMessage && <Alert type="error" title="Evidence review unavailable">{errorMessage}</Alert>}
-    <EmptyState title="Evidence review could not be loaded" description="Try again to retrieve the current review and its saved documents." action={<button className="review-button review-button-primary" onClick={fetchReview}>Try again</button>} />
+    <EmptyState title="Evidence review could not be loaded" description="Try again to retrieve the current review and its saved documents." action={<button className="review-button review-button-primary" onClick={() => fetchReview(false)}>Try again</button>} />
   </div>;
 
   const closed = ['APPROVED', 'REJECTED'].includes(review.status);
@@ -316,7 +337,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId }
 
   return <div className="review-workspace">
     <PageHeader eyebrow="Client due diligence" title="Evidence & onboarding" description="Collect declarations, inspect original documents and make an explicit review decision."
-      actions={<button className="review-button" onClick={fetchReview} disabled={isLoading || isUploading}><RefreshCw className={isLoading ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} />Refresh review</button>}>
+      actions={<button className="review-button" onClick={() => fetchReview()} disabled={isLoading || isUploading}><RefreshCw className={isLoading ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} />Refresh review</button>}>
       <div className="flex flex-wrap items-center gap-3 text-sm"><StatusBadge status={review.status} variant={review.status === 'APPROVED' ? 'success' : review.status === 'REJECTED' ? 'danger' : 'warning'} /><span className="text-neutral-500">Cycle {review.reviewCycle || 1} · version {review.reviewVersion}</span></div>
     </PageHeader>
 
@@ -440,7 +461,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId }
         <label className="review-upload-zone"><Upload className="w-7 h-7" /><span className="font-semibold text-sm">Choose an original document</span><span className="review-help">Use synthetic client evidence for this local demonstration.</span><input aria-label="Select document" type="file" required disabled={isUploading} accept="application/pdf,image/tiff,image/jpeg,image/png" onChange={event => setUploadFile(event.target.files?.[0] || null)} /></label>
         {uploadFile && <div className="review-definition"><span>Selected original</span><p className="break-all">{uploadFile.name}</p><small className="review-help">{(uploadFile.size / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })} KB · {uploadFile.type || 'Format checked when uploaded'}</small></div>}
         {isUploading && <div role="status"><div className="flex justify-between text-sm mb-2"><span>Uploading original…</span><span>{Math.round(uploadProgress)}%</span></div><progress className="review-progress" value={uploadProgress} max={100} aria-label="Original upload progress" /></div>}
-        <div className="flex justify-end gap-2 pt-4 border-t border-neutral-200"><button type="button" onClick={() => setIsUploadModalOpen(false)} disabled={isUploading} className="review-button">Cancel</button><button type="submit" disabled={isUploading || closed} className="review-button review-button-primary">{isUploading && <Loader2 className="w-4 h-4 animate-spin" />}Upload document</button></div>
+        <div className="flex justify-end gap-2 pt-4 border-t border-neutral-200"><button data-dialog-cancel type="button" onClick={() => setIsUploadModalOpen(false)} disabled={isUploading} className="review-button">Cancel</button><button type="submit" disabled={isUploading || closed} className="review-button review-button-primary">{isUploading && <Loader2 className="w-4 h-4 animate-spin" />}Upload document</button></div>
       </form>
     </Modal>
 

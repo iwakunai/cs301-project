@@ -1,0 +1,331 @@
+{
+  "assets": [
+    {
+      "file": "Scrooge Mcduck GIF.gif",
+      "sha256": "9f18a1e03f705cff3ee08319a0550479b63a56fa089742f2ebeaadc3c31a5077",
+      "sourceBytes": 1424777,
+      "dimensions": [
+        300,
+        200
+      ],
+      "frames": 32,
+      "durationsMs": [
+        70,
+        60,
+        70,
+        70,
+        60,
+        70,
+        70,
+        60,
+        70,
+        70,
+        60,
+        70,
+        70,
+        60,
+        70,
+        70,
+        60,
+        70,
+        70,
+        60,
+        70,
+        70,
+        60,
+        70,
+        70,
+        60,
+        70,
+        70,
+        60,
+        70,
+        70,
+        70
+      ],
+      "totalDurationMs": 2140,
+      "loop": 0,
+      "sourcePaletteTransparency": true,
+      "selectedFrameIndices": [
+        0
+      ],
+      "usage": "vault",
+      "rights": "User-supplied local academic/demo; commercial character permission unverified"
+    },
+    {
+      "file": "Scrooge Mcduck Trump GIF.gif",
+      "sha256": "94f3ea64f194418b241b7b3e67ed9bdefafeca26af4f57d428b61a8f713662d4",
+      "sourceBytes": 1243290,
+      "dimensions": [
+        250,
+        188
+      ],
+      "frames": 42,
+      "durationsMs": [
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150,
+        150
+      ],
+      "totalDurationMs": 6300,
+      "loop": 0,
+      "sourcePaletteTransparency": true,
+      "selectedFrameIndices": [
+        0
+      ],
+      "usage": "portfolio",
+      "rights": "User-supplied local academic/demo; commercial character permission unverified"
+    },
+    {
+      "file": "Scrooge Mcduck Money Sticker.gif",
+      "sha256": "347fa98286840c7bbc2c2e0989ccdcc8ee885759e76932a36d7ea4e8704980c9",
+      "sourceBytes": 20689,
+      "dimensions": [
+        178,
+        157
+      ],
+      "frames": 6,
+      "durationsMs": [
+        480,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "totalDurationMs": 980,
+      "loop": 0,
+      "sourcePaletteTransparency": true,
+      "selectedFrameIndices": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "usage": "money",
+      "rights": "User-supplied local academic/demo; commercial character permission unverified"
+    },
+    {
+      "file": "Level Up Sticker Sticker by Percolate Galactic.gif",
+      "sha256": "0758a380fd431e7d203d00ab8f1f80467f6f6c043fb8d932999984dfe2747968",
+      "sourceBytes": 337617,
+      "dimensions": [
+        393,
+        480
+      ],
+      "frames": 6,
+      "durationsMs": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "totalDurationMs": 600,
+      "loop": 0,
+      "sourcePaletteTransparency": true,
+      "selectedFrameIndices": [
+        0
+      ],
+      "usage": "celebration",
+      "rights": "User-supplied local academic/demo; commercial character permission unverified"
+    },
+    {
+      "file": "icons8-scrooge-mcduck-color.zip",
+      "canonicalEntry": "icons8-scrooge-mcduck-48.svg",
+      "sourceSha256": "461d7d95a4d606d8d58719454c5c3e7f2667bfff33dc5a65982277c38a75a667",
+      "sourceBytes": 12734,
+      "canonicalEntrySha256": "d01d6973915355e5c04acedefc0e161433bca56b6c72e4fedc1b17bfa5cb1d40",
+      "archiveEntries": [
+        "icons8-scrooge-mcduck-144.svg",
+        "icons8-scrooge-mcduck-96.svg",
+        "icons8-scrooge-mcduck-48.svg",
+        "icons8-scrooge-mcduck-240.svg"
+      ],
+      "dimensions": [
+        48,
+        48
+      ],
+      "frames": 1,
+      "source": "https://icons8.com/icon/g9WlUmKRlfva/scrooge-mcduck",
+      "attribution": "Scrooge Mcduck icon by Icons8",
+      "rights": "Attribution provided; underlying character commercial permission unverified"
+    }
+  ],
+  "outputs": [
+    {
+      "file": "celebration.webp",
+      "bytes": 65478,
+      "sha256": "fe8a31b9eae17e66d3251220e9a94df9f0a61a79bc7bc0bc647ed2014156fca8",
+      "dimensions": [
+        393,
+        480
+      ],
+      "effectiveAlphaRange": [
+        0,
+        255
+      ],
+      "hasTransparentPixels": true
+    },
+    {
+      "file": "icon.svg",
+      "bytes": 3044,
+      "sha256": "d01d6973915355e5c04acedefc0e161433bca56b6c72e4fedc1b17bfa5cb1d40"
+    },
+    {
+      "file": "money-0.webp",
+      "bytes": 2880,
+      "sha256": "48c3be9dd478cd775cf99341a32905eda50aba3f9800428705024a3548531997",
+      "dimensions": [
+        178,
+        157
+      ],
+      "effectiveAlphaRange": [
+        0,
+        255
+      ],
+      "hasTransparentPixels": true
+    },
+    {
+      "file": "money-1.webp",
+      "bytes": 3296,
+      "sha256": "3d9f56f77d5ca8ab1ea060fc228aece3663d3c04f51f65c803b7ad4452125981",
+      "dimensions": [
+        178,
+        157
+      ],
+      "effectiveAlphaRange": [
+        0,
+        255
+      ],
+      "hasTransparentPixels": true
+    },
+    {
+      "file": "money-2.webp",
+      "bytes": 3256,
+      "sha256": "d6614b0a3c2e48fb5ea545d2cce0a8b03e0768269ba339492634367cbadf2480",
+      "dimensions": [
+        178,
+        157
+      ],
+      "effectiveAlphaRange": [
+        0,
+        255
+      ],
+      "hasTransparentPixels": true
+    },
+    {
+      "file": "money-3.webp",
+      "bytes": 3268,
+      "sha256": "afe328c0817d960f60de8085ad5863fee7aaa30bc730bed805e9e3c0dbe00e6f",
+      "dimensions": [
+        178,
+        157
+      ],
+      "effectiveAlphaRange": [
+        0,
+        255
+      ],
+      "hasTransparentPixels": true
+    },
+    {
+      "file": "money-4.webp",
+      "bytes": 3276,
+      "sha256": "dbe496d72c9390fddf29aee00241ef786ca4c328cd94b0be22daea6707334584",
+      "dimensions": [
+        178,
+        157
+      ],
+      "effectiveAlphaRange": [
+        0,
+        255
+      ],
+      "hasTransparentPixels": true
+    },
+    {
+      "file": "money-5.webp",
+      "bytes": 3232,
+      "sha256": "4cdd3f2ba8391363133295e0d0d851252ecf127186edda3d30e3de564a9806f3",
+      "dimensions": [
+        178,
+        157
+      ],
+      "effectiveAlphaRange": [
+        0,
+        255
+      ],
+      "hasTransparentPixels": true
+    },
+    {
+      "file": "portfolio.webp",
+      "bytes": 30716,
+      "sha256": "cce5fdaa7ff87e92345e7d1f80cd08afdeba68f65af6ea4b611adfd1682c4a91",
+      "dimensions": [
+        250,
+        188
+      ],
+      "effectiveAlphaRange": [
+        255,
+        255
+      ],
+      "hasTransparentPixels": false
+    },
+    {
+      "file": "vault.webp",
+      "bytes": 42782,
+      "sha256": "cd0b6b9e0ff940ab2a49ef5e455bccbb313cb2c42fca7c216643bf3f1fc85c9e",
+      "dimensions": [
+        300,
+        200
+      ],
+      "effectiveAlphaRange": [
+        255,
+        255
+      ],
+      "hasTransparentPixels": false
+    }
+  ],
+  "demoOnly": true,
+  "originalsUnchanged": true
+}

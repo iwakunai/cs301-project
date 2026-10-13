@@ -26,17 +26,20 @@ def main():
             durations = []
             frame_count, size, loop = original.n_frames, original.size, original.info.get('loop')
             transparency = 'transparency' in original.info
+            selected_frames = []
             for frame in range(frame_count):
                 original.seek(frame)
                 durations.append(original.info.get('duration', 0))
                 # Original displayed frames are decoded; no invented animation.
                 if purpose == 'money' or frame == 0:
+                    selected_frames.append(frame)
                     name_out = f'{purpose}-{frame}.webp' if purpose == 'money' else f'{purpose}.webp'
                     original.convert('RGBA').save(target / name_out, 'WEBP', lossless=True)
             inventory.append({'file': name, 'sha256': hashlib.sha256(source.read_bytes()).hexdigest(),
                 'sourceBytes': source.stat().st_size, 'dimensions': size, 'frames': frame_count,
                 'durationsMs': durations, 'totalDurationMs': sum(durations), 'loop': loop,
-                'transparency': transparency, 'usage': purpose, 'rights': 'User-supplied local academic/demo; commercial character permission unverified'})
+                'sourcePaletteTransparency': transparency, 'selectedFrameIndices': selected_frames,
+                'usage': purpose, 'rights': 'User-supplied local academic/demo; commercial character permission unverified'})
     source = args.source_dir / 'icons8-scrooge-mcduck-color.zip'
     with zipfile.ZipFile(source) as archive:
         raw = archive.read('icons8-scrooge-mcduck-48.svg')
@@ -52,10 +55,23 @@ def main():
             raise ValueError('Unexpected icon viewBox')
         (target / 'icon.svg').write_bytes(raw)
         inventory.append({'file': source.name, 'canonicalEntry': 'icons8-scrooge-mcduck-48.svg',
-            'sha256': hashlib.sha256(raw).hexdigest(), 'dimensions': [48, 48], 'frames': 1,
+            'sourceSha256': hashlib.sha256(source.read_bytes()).hexdigest(), 'sourceBytes': source.stat().st_size,
+            'canonicalEntrySha256': hashlib.sha256(raw).hexdigest(), 'archiveEntries': archive.namelist(),
+            'dimensions': [48, 48], 'frames': 1,
             'source': 'https://icons8.com/icon/g9WlUmKRlfva/scrooge-mcduck',
             'attribution': 'Scrooge Mcduck icon by Icons8', 'rights': 'Attribution provided; underlying character commercial permission unverified'})
-    outputs = [{'file': f.name, 'bytes': f.stat().st_size} for f in sorted(target.iterdir()) if f.suffix in {'.svg', '.webp'}]
+    outputs = []
+    for file in sorted(target.iterdir()):
+        if file.suffix not in {'.svg', '.webp'}:
+            continue
+        metadata = {'file': file.name, 'bytes': file.stat().st_size,
+                    'sha256': hashlib.sha256(file.read_bytes()).hexdigest()}
+        if file.suffix == '.webp':
+            with Image.open(file) as decoded:
+                alpha = decoded.convert('RGBA').getchannel('A').getextrema()
+                metadata.update({'dimensions': decoded.size, 'effectiveAlphaRange': alpha,
+                                 'hasTransparentPixels': alpha[0] < 255})
+        outputs.append(metadata)
     report = {'assets': inventory, 'outputs': outputs, 'demoOnly': True, 'originalsUnchanged': True}
     (target / 'inventory.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     print(json.dumps({'assets': len(inventory), 'optimizedBytes': sum(f['bytes'] for f in outputs), 'demoOnly': True}))

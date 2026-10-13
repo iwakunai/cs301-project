@@ -21,14 +21,15 @@ async function signIn(page: Page, email: string) {
   await page.goto('/');
   await page.getByLabel('Staff email').fill(email);
   await page.getByLabel('Password',{ exact:true }).fill('LocalOnly!301');
-  await page.getByLabel('Authenticator code').fill(code());
-  const response = page.waitForResponse(response => response.url().endsWith('/auth/login') && response.request().method()==='POST');
-  await page.getByRole('button',{ name:'Sign in securely' }).click();
-  if ((await response).status()===401) {
-    // Repeated QA sessions respect the server's one-use TOTP policy.
-    await page.waitForTimeout(30_050-Date.now()%30_000);
+  for (let attempt=0;attempt<4;attempt++) {
     await page.getByLabel('Authenticator code').fill(code());
-    await page.getByRole('button',{ name:'Sign in securely' }).click();
+    const response = page.waitForResponse(response => response.url().endsWith('/auth/login') && response.request().method()==='POST');
+    await page.getByRole('button',{name:'Sign in securely'}).click();
+    const result=await response;
+    if (result.ok()) break;
+    expect([401,429]).toContain(result.status());
+    // Repeated QA sessions respect one-use TOTP and the unchanged login throttle.
+    if (attempt<3) await page.waitForTimeout(result.status()===429 ? 61_000 : 30_050-Date.now()%30_000);
   }
   await expect(page.locator('#workspace-main')).toBeVisible();
 }
@@ -80,11 +81,17 @@ test('Agent has usable client sections at five sizes and real search, forms and 
   if (baseline) return;
   await page.setViewportSize({width:1440,height:900}); await route(page,'clients');
   await page.getByLabel('Find a client',{exact:true}).fill('Amelia');
-  await expect(page.locator('#client-finder-results').getByText('Tan, Amelia',{exact:true})).toBeVisible();
+  await expect(page.locator('#client-finder-results').getByText('Tan, Amelia',{exact:true}).first()).toBeVisible();
   await page.locator('#client-finder-results button').first().focus(); await page.keyboard.press('Escape'); await expect(page.locator('#client-finder-results')).toHaveCount(0);
   const hash = new URL(page.url()).hash; await page.getByRole('link',{name:'Skip to main content'}).focus(); await page.keyboard.press('Enter'); expect(new URL(page.url()).hash).toBe(hash); await expect(page.locator('#workspace-main')).toBeFocused();
   await page.getByRole('button',{name:'Add client',exact:true}).click(); const dialog=page.getByRole('dialog');
   await expect(dialog).toBeVisible(); await accessibility(page,'create-dialog');
+  await dialog.getByLabel(/First Name/).fill('Changed');
+  page.once('dialog', confirmation => confirmation.dismiss()); await page.keyboard.press('Escape'); await expect(dialog).toBeVisible();
+  page.once('dialog', confirmation => confirmation.dismiss()); await dialog.getByRole('button',{name:'Cancel',exact:true}).click(); await expect(dialog).toBeVisible();
+  await dialog.getByLabel(/First Name/).fill(''); await page.keyboard.press('Escape'); await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'Add client',exact:true})).toBeFocused();
+  await page.getByRole('button',{name:'Add client',exact:true}).click();
   const stamp=Date.now();
   await dialog.getByLabel('First Name (2–50 alphabetic)').fill('Srikar'); await dialog.getByLabel('Last Name (2–50 alphabetic)').fill('Demo');
   await dialog.getByLabel('Date of Birth').fill('1990-04-15'); await dialog.getByLabel('Email address').fill(`srikar.${stamp}@synthetic.example`);
@@ -92,12 +99,12 @@ test('Agent has usable client sections at five sizes and real search, forms and 
   await dialog.getByRole('button',{name:'Save & Open Client 360'}).click(); await expect(dialog).toHaveCount(0);
   const clientId=new URL(page.url()).hash.split('/')[1]; expect(clientId).toBeTruthy();
   await capture(page,'created-client');
-  await page.getByRole('button',{name:'Manual Verification',exact:true}).click(); await page.getByLabel('Verification Notes & Evidence Reference (Mandatory)').fill('Reviewed synthetic identity originals during isolated QA.'); await page.getByRole('button',{name:'Confirm Verification'}).click(); await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button',{name:'Verify identity',exact:true}).click(); await page.getByLabel('Verification Notes & Evidence Reference (Mandatory)').fill('Reviewed synthetic identity originals during isolated QA.'); await page.getByRole('button',{name:'Confirm Verification'}).click(); await expect(page.getByRole('dialog')).toHaveCount(0);
   await route(page,`client/${clientId}/accounts`); await page.getByRole('button',{name:'Open account',exact:true}).click(); await page.getByRole('dialog').getByRole('button',{name:'Open account',exact:true}).click(); await expect(page.getByRole('dialog')).toHaveCount(0); await capture(page,'created-account');
   await route(page,`client/${clientId}/tasks`); await page.getByRole('button',{name:/Create task/i}).click(); const taskDialog=page.getByRole('dialog');
   await taskDialog.getByLabel('Task title').fill('Synthetic QA follow-up'); await taskDialog.getByLabel('Task description').fill('Call the fictional client after reviewing the current original.'); await taskDialog.getByLabel('Due date').fill('2026-12-15');
   await taskDialog.getByRole('button',{name:/Save|Create/}).click(); await expect(taskDialog).toHaveCount(0); await expect(page.getByText('Synthetic QA follow-up',{exact:true})).toBeVisible(); await capture(page,'saved-task');
-  await route(page,'client/CL-2026-0206/transactions'); await expect(page.getByText(/No accounts/)).toBeVisible();
+  await route(page,'client/CL-2026-0206/transactions'); await expect(page.getByRole('heading',{name:'No linked accounts'})).toBeVisible();
   await route(page,'audit'); await expect(page.getByRole('heading',{name:'This page is outside your role'})).toBeVisible();
   expect(errors).toEqual([]);
 });

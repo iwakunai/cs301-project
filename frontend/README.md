@@ -21,7 +21,15 @@ Seed staff emails:
 - Admin: marcus.lee@staff.scroogebank.internal
 - Root: jane.root@staff.scroogebank.internal
 
-## Current behaviour
+## Frontend redesign and supplied demo branding
+
+The `srikar` redesign uses a navy workspace, warm canvas, emerald actions, task-oriented dashboard, consistent client sections and role-specific navigation. Routes and inactive sections load on demand. See [design decisions](../docs/frontend-redesign/Design-and-Research.md) and [verification](../docs/frontend-redesign/Verification.md).
+
+For the supplied Icons8 mark and money sticker, prepare the five user-supplied files with `python scripts/prepare-mascot.py --source-dir 'YOUR_AUTHORIZED_SOURCE_FOLDER'`, then run `npm run dev:demo`. Demo branding displays the requested Icons8 attribution and provides pause/reduced-motion/static fallbacks. [Asset provenance](../docs/frontend-redesign/Asset-Provenance.md) documents exact frames, rights and preparation. Source artwork stays local and ignored. The normal build uses the original geometric monogram; `npm run build:demo` is an explicit local demo export.
+
+`npm run test:e2e` exercises the live synthetic QA stack; it creates synthetic records. Run against an isolated local environment, not production or a shared prepared demonstration. Browser artifacts stay under ignored `output/playwright/`. The production-only smoke check is explicitly enabled with `PRODUCTION_CHECK=1` and `FRONTEND_URL` pointing at a default production preview. The component fixture under `tests/fixtures/` is development test input and is absent from the production entry graph.
+
+## Existing integration behaviour
 
 - Role-aware workspace, client directory, Client 360, account opening/closing, transactions, ingestion status, interactions, manual/fixture proposal review, tasks, actual evidence uploads, onboarding and KYC review.
 - Server enforces permissions and current ownership. Browser navigation is not the authorization boundary.

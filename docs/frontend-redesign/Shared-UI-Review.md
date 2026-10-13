@@ -81,3 +81,7 @@ Process exit code: **0**. No test skips or pytest warnings were reported. Contai
 After the run, `git diff --quiet -- backend` returned exit code 0 and `git status --short -- backend` was empty. No backend code, fixtures, schemas or runtime records were modified. The backend suite was not repeated for later frontend-only source/CSS corrections.
 
 This is an isolated local regression receipt for existing backend behavior. It does not prove the redesigned browser workflows, real provider model quality, shared runtime persistence, load/performance, AWS deployment, IAM, Cognito, Data API, S3 protections, cloud failover, banking production acceptance or asset licensing.
+
+## Implementation-owner follow-up ? 13 October 2026
+
+Modal Cancel buttons now carry an explicit data-dialog-cancel marker. Shared capture handling allows the original parent handler only after the user accepts discarding changed DOM fields; rejection preserves the form. The generic snapshot still does not cover every non-field state such as microphone recordings. Initial focus follows visible DOM order. The final browser receipt records subsequent keyboard/Cancel/focus checks separately from this initial independent source review.

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
 import { ClientProfile } from '../../types';
-import { StatusBadge, Skeleton } from '../../components/UI';
+import { StatusBadge, Skeleton, Alert } from '../../components/UI';
 import {
   User,
   CreditCard,
@@ -44,6 +44,8 @@ export const ClientDetailShell: React.FC<ClientDetailShellProps> = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isForbiddenOwnership, setIsForbiddenOwnership] = useState<boolean>(false);
   const requestSequence = useRef(0);
+  const currentClientId = useRef(clientId);
+  currentClientId.current = clientId;
 
   // Cross-tab account selection for transactions view
   const [selectedAccountId, setSelectedAccountId] = useState<string | undefined>(undefined);
@@ -71,7 +73,23 @@ export const ClientDetailShell: React.FC<ClientDetailShellProps> = ({
 
   useEffect(() => {
     fetchClientData();
+    return () => { requestSequence.current += 1; };
   }, [clientId, role, activeTab]);
+
+  const refreshClientContext = async () => {
+    if (currentClientId.current !== clientId) return;
+    const sequence = requestSequence.current;
+    try {
+      const updated = await api.getClient(clientId);
+      if (sequence === requestSequence.current && currentClientId.current === clientId) {
+        setClient(updated); setErrorMessage(null);
+      }
+    } catch (error: any) {
+      if (sequence !== requestSequence.current || currentClientId.current !== clientId) return;
+      if (error.status === 403) setIsForbiddenOwnership(true);
+      setErrorMessage('The review decision was saved, but the client header could not be refreshed. Reopen Overview to retrieve the current profile.');
+    }
+  };
 
   useEffect(() => { setSelectedAccountId(undefined); }, [clientId]);
 
@@ -134,6 +152,7 @@ export const ClientDetailShell: React.FC<ClientDetailShellProps> = ({
   return (
     <div className="space-y-6">
       {/* Top Header Card: Shared Client Context Banner */}
+      {errorMessage && <Alert type="warning" title="Client context needs refresh">{errorMessage}</Alert>}
       <div className="client-context-card bg-white border border-neutral-200 rounded-lg p-4 shadow-2xs space-y-3">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex min-w-0 items-start gap-3">
@@ -260,15 +279,15 @@ export const ClientDetailShell: React.FC<ClientDetailShellProps> = ({
         )}
 
         {displayedTab === 'interactions' && (
-          <InteractionsTab clientId={client.id} />
+          <InteractionsTab clientId={client.id} onClientChanged={refreshClientContext} />
         )}
 
         {displayedTab === 'evidence' && (
-          <EvidenceReviewTab clientId={client.id} />
+          <EvidenceReviewTab clientId={client.id} onClientChanged={refreshClientContext} />
         )}
 
         {displayedTab === 'kyc' && (
-          <KycTab clientId={client.id} />
+          <KycTab clientId={client.id} onClientChanged={refreshClientContext} />
         )}
 
         {displayedTab === 'tasks' && (
