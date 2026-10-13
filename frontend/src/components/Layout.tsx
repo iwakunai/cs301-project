@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AssetAttribution, BrandSignature, MotionToggle } from '../brand/Brand';
 import { ClientFinder } from './ClientFinder';
 import { useAuth } from '../auth/AuthContext';
+import { confirmWorkspaceLeave } from './draftGuard';
 import { Users, Shield, FileSpreadsheet, LogOut, FolderOpen, Layers, Landmark, ChevronRight, Menu, X } from 'lucide-react';
 
 interface LayoutProps {
@@ -25,7 +26,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentRoute, onRouteChange, bre
   const routes = workspaceRoutes(role);
   const roleLabel = role === 'AGENT' ? 'Relationship manager' : role === 'ADMIN' ? 'Operations admin' : 'Root administrator';
   const initials = currentUser?.name.split(' ').map(part => part[0]).slice(0, 2).join('');
-  const leave = async () => { setSigningOut(true); setSignOutError(''); try { await signOut(); } catch { setSignOutError('Sign out did not complete. Check your connection and try again.'); } finally { setSigningOut(false); } };
+  const leave = async () => { if (!confirmWorkspaceLeave()) return; setSigningOut(true); setSignOutError(''); try { await signOut(); } catch { setSignOutError('Sign out did not complete. Check your connection and try again.'); } finally { setSigningOut(false); } };
 
   return <div className="workspace-shell">
     <a className="skip-link" href="#workspace-main" onClick={event => { event.preventDefault(); const main = document.getElementById('workspace-main'); main?.focus(); main?.scrollIntoView({ block: 'start' }); }}>Skip to main content</a>

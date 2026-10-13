@@ -85,8 +85,8 @@ test('human-reviewed exact originals approve evidence before a separately confir
   for (const [index, [category, name]] of files.entries()) {
     await page.getByRole('button', { name: 'Upload document', exact: true }).click();
     const upload = page.getByRole('dialog');
-    await upload.getByLabel('Document Category').selectOption(category);
     await upload.getByLabel('Select document').setInputFiles(join(documents, name));
+    await upload.getByLabel(`Document category for ${name}`).selectOption(category);
     await upload.getByRole('button', { name: 'Upload document', exact: true }).click();
     await expect(upload).toHaveCount(0);
     await expect.poll(async () => {

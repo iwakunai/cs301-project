@@ -1,0 +1,17 @@
+[
+  {
+    "file": "audio-desktop.png",
+    "sha256": "07b6e8fd7a8593682234d7b39ce4649b07c1a5b9f5d486c8105fd0c219602fb5",
+    "syntheticOnly": true
+  },
+  {
+    "file": "audio-mobile.png",
+    "sha256": "58b7a3b56f13931f0a99f57cb3309db7eca5684c202769e70bdc5f1f5190c166",
+    "syntheticOnly": true
+  },
+  {
+    "file": "documents-partial.png",
+    "sha256": "a2aa854185db45ff36c534f3dfa93ed4ae0f5627e815da392376cf12cd94705d",
+    "syntheticOnly": true
+  }
+]

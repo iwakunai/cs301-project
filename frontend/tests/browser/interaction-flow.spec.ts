@@ -47,12 +47,12 @@ async function screenshot(page: Page, filename: string) {
 }
 async function captureNote(page: Page, title: string, text: string) {
   await route(page, 'interactions');
-  await page.getByRole('button', { name: 'Capture note', exact: true }).click();
+  await page.getByRole('button', { name: 'Write a note', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Interaction Title').fill(title);
   await dialog.getByLabel('Interaction Notes & Summary').fill(text);
   const saved = page.waitForResponse(response => response.url().endsWith('/interaction-sources') && response.request().method() === 'POST');
-  await dialog.getByRole('button', { name: 'Save Source' }).click();
+  await dialog.getByRole('button', { name: 'Save note for review' }).click();
   expect((await saved).ok()).toBe(true);
   await expect(dialog).toHaveCount(0);
   await page.getByLabel('Search interaction sources').fill(title);

@@ -221,6 +221,8 @@ export type InteractionChannel = 'IN_PERSON' | 'PHONE_AUDIO' | 'EMAIL' | 'WHATSA
 
 
 export interface InteractionSource {
+  attachmentIds?: string[];
+  attachmentNotice?: string;
 
   id: string;
 

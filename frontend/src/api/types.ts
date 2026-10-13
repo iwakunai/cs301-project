@@ -66,7 +66,7 @@ export interface EvidenceUploadRegistration {
 export interface ApiClient {
   listOperationsJobs(): Promise<Array<{ jobId: string; kind: string; status: string; attempts: number; error?: string }>>;
   listReminders(clientId: string): Promise<Array<{ id: string; taskId: string; title: string; status: string; createdAt: string; notice: string }>>;
-  receiveChannelDemo(clientId: string, message: { channel: 'EMAIL' | 'WHATSAPP_MESSAGE'; title: string; text: string; attachments?: Array<{ fileName: string; mimeType: string; documentType: EvidenceDocumentType; dataBase64: string }> }): Promise<InteractionSource>;
+  receiveChannelDemo(clientId: string, message: { channel: 'EMAIL' | 'WHATSAPP_MESSAGE'; title: string; text: string; messageId?: string; attachments?: Array<{ fileName: string; mimeType: string; documentType: EvidenceDocumentType; dataBase64: string }> }): Promise<InteractionSource>;
   // Session & Staff (F1)
   listUsers(roleFilter?: UserRole): Promise<AppUser[]>;
   provisionUser(data: { name: string; email: string; role: UserRole }): Promise<AppUser>;

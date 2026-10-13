@@ -32,5 +32,8 @@ jobs:
       - name: Frontend types and build
         working-directory: frontend
         run: npm run build
+      - name: Upload and selection recovery contracts
+        working-directory: frontend
+        run: npm run test:uploads
       - name: Compose configuration
         run: docker compose config --quiet

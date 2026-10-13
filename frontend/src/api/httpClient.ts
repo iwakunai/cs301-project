@@ -26,7 +26,10 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
     if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('crm-session-expired'));
     const detail = data?.detail || data;
     if (detail?.code === 'STAFF_DISABLED') window.dispatchEvent(new Event('crm-session-expired'));
-    if (detail?.code === 'FORBIDDEN_OWNERSHIP' && location.hash.startsWith('#client/')) location.hash = '#clients';
+    if (detail?.code === 'FORBIDDEN_OWNERSHIP' && location.hash.startsWith('#client/')) {
+      window.dispatchEvent(new Event('crm-ownership-lost'));
+      location.hash = '#clients';
+    }
     const failure: ApiError = { status: response.status, code: detail?.code || 'REQUEST_FAILED',
       message: detail?.message || (typeof detail === 'string' ? detail : `Request failed (${response.status}).`),
       currentVersion: detail?.currentVersion, expectedVersion: detail?.expectedVersion };
@@ -102,6 +105,7 @@ function uploadFile(registration: EvidenceUploadRegistration, file: File, progre
   return new Promise((resolve, reject) => {
     const upload = new XMLHttpRequest();
     upload.open('PUT', registration.directUploadUrl);
+    upload.timeout = 120000;
     upload.withCredentials = new URL(registration.directUploadUrl, location.href).origin === location.origin;
     if (upload.withCredentials) {
       const csrf = document.cookie.split('; ').find(value => value.startsWith('csrf_token='))?.split('=')[1];
@@ -109,11 +113,22 @@ function uploadFile(registration: EvidenceUploadRegistration, file: File, progre
     }
     Object.entries(registration.requiredHeaders).forEach(([name, value]) => upload.setRequestHeader(name, value));
     upload.upload.onprogress = event => { if (event.lengthComputable) progress?.(Math.round(event.loaded / event.total * 100)); };
-    upload.onerror = () => reject({ message: 'Upload connection failed. Register a new upload and retry.' });
+    upload.onerror = () => reject({ status: 0, code: 'UPLOAD_NETWORK', message: 'Upload connection failed. Check whether the original was accepted before retrying.' });
+    upload.ontimeout = () => reject({ status: 0, code: 'UPLOAD_TIMEOUT', message: 'Upload response timed out. Check whether the original was accepted before retrying.' });
+    upload.onabort = () => reject({ status: 0, code: 'UPLOAD_NETWORK', message: 'The transfer was interrupted. Its acceptance is not confirmed.' });
     upload.onload = () => {
       let data; try { data = upload.responseText ? JSON.parse(upload.responseText) : null; } catch { data = null; }
       if (upload.status >= 200 && upload.status < 300) resolve(data);
-      else reject(data?.detail || data || { message: `Upload rejected (${upload.status}).` });
+      else {
+        if (upload.status === 401) window.dispatchEvent(new Event('crm-session-expired'));
+        const detail = data?.detail || data;
+        if (detail?.code === 'STAFF_DISABLED') window.dispatchEvent(new Event('crm-session-expired'));
+        if (detail?.code === 'FORBIDDEN_OWNERSHIP' && location.hash.startsWith('#client/')) {
+          window.dispatchEvent(new Event('crm-ownership-lost'));
+          location.hash = '#clients';
+        }
+        reject({ ...(data?.detail || data || {}), status: upload.status, code: upload.status >= 500 || upload.status === 0 ? 'UPLOAD_NETWORK' : data?.detail?.code || data?.code || 'UPLOAD_REJECTED', message: data?.detail?.message || data?.message || `Upload rejected (${upload.status}).` });
+      }
     };
     upload.send(file);
   });

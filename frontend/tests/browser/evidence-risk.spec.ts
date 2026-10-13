@@ -74,6 +74,7 @@ test('exact original OCR stays a human candidate; KYC milestones require saved d
   await page.getByRole('button', { name: 'Upload document', exact: true }).click();
   const upload = page.getByRole('dialog');
   await upload.getByLabel('Select document').setInputFiles(resolve('../Scrooge-CRM-Demo-Pack/01-client-documents/CL-2026-0204-Amelia-Tan/01-passport.png'));
+  await upload.getByLabel('Document category for 01-passport.png').selectOption('PASSPORT');
   await upload.getByRole('button', { name: 'Upload document', exact: true }).click();
   await expect(upload).toHaveCount(0);
   await expect.poll(async () => {

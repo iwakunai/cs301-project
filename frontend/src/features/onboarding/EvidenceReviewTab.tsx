@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApi } from '../../api';
 import './review-workspace.css';
 import { WealthSourceEditor } from './WealthSourceEditor';
+import { DocumentUploader } from './DocumentUploader';
 import { WealthSourceDeclaration, OnboardingReview, EvidenceDocumentType } from '../../types';
 import { StatusBadge, Modal, Alert, PageHeader, SectionHeader, EmptyState, Skeleton } from '../../components/UI';
 import { FileText, Upload, CheckCircle2, AlertTriangle, ExternalLink, Loader2, RefreshCw, Eye, Shield, FileCheck } from 'lucide-react';
@@ -10,10 +11,11 @@ interface EvidenceReviewTabProps {
 
   clientId: string;
   onClientChanged?: () => void;
+  clientName: string;
 
 }
 
-export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, onClientChanged }) => {
+export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, clientName, onClientChanged }) => {
 
   const api = useApi();
   const fetchSequence = useRef(0);
@@ -32,16 +34,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
 
   const [isUploadModalOpen, setIsUploadModalOpen] = useState<boolean>(false);
 
-  const [uploadDocType, setUploadDocType] = useState<EvidenceDocumentType>('PASSPORT');
-
-  const [uploadFile, setUploadFile] = useState<File | null>(null);
-
-  const [isUploading, setIsUploading] = useState<boolean>(false);
-
-  const [documentJobId, setDocumentJobId] = useState<string | null>(null);
-
-  const [uploadProgress, setUploadProgress] = useState<number>(0);
-
+  const [uploadDocType, setUploadDocType] = useState<EvidenceDocumentType | undefined>(undefined);
   const [declarationNotes, setDeclarationNotes] = useState('');
 
   const [sourceOfFunds, setSourceOfFunds] = useState('');
@@ -141,7 +134,6 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
 
     setReview(null);
     setCandidateDecisions({});
-    setDocumentJobId(null);
     fetchReview(false);
     return () => { fetchSequence.current += 1; };
 
@@ -159,95 +151,6 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
     return () => { cancelled = true; window.clearInterval(timer); };
 
   }, [clientId, review?.activeOcrJobs.map(job => `${job.jobId}:${job.status}`).join(',')]);
-
-  useEffect(() => {
-
-    if (!documentJobId) return;
-
-    let checks = 0;
-    let cancelled = false;
-
-    const timer = window.setInterval(async () => {
-
-      if (++checks > 150) { window.clearInterval(timer); setDocumentJobId(null); setErrorMessage('Extraction is still processing. Refresh later to check its saved result.'); return; }
-
-      try {
-
-        const job = await api.getDocumentJob(clientId, documentJobId);
-        if (cancelled) return;
-
-        if (['COMPLETED','PARTIAL'].includes(job.status)) { window.clearInterval(timer); setDocumentJobId(null); await fetchReview(); }
-
-        if (job.status === 'FAILED') { window.clearInterval(timer); setDocumentJobId(null); setErrorMessage(job.errorMessage || 'Extraction failed. Inspect the original and request replacement evidence.'); }
-
-      } catch (error: any) { if (!cancelled) { window.clearInterval(timer); setDocumentJobId(null); setErrorMessage(error.message || 'Extraction status could not be retrieved.'); } }
-
-    }, 2000);
-
-    return () => { cancelled = true; window.clearInterval(timer); };
-
-  }, [clientId, documentJobId]);
-
-  const handleRegisterAndUpload = async (e: React.FormEvent) => {
-
-    e.preventDefault();
-
-    if (['APPROVED', 'REJECTED'].includes(review?.status || '')) {
-      setErrorMessage('Open a new evidence review cycle before registering another document.');
-      return;
-    }
-
-    setIsUploading(true);
-
-    setErrorMessage(null);
-
-    setUploadProgress(10);
-
-    try {
-
-      if (!uploadFile) throw new Error('Choose a document first.');
-
-      // Step 1: Register evidence metadata and obtain scoped S3 capabilities
-
-      const registration = await api.registerEvidenceUpload(
-
-        clientId,
-
-        uploadDocType,
-
-        uploadFile.name,
-
-        uploadFile.size,
-
-        uploadFile.type || 'application/octet-stream'
-
-      );
-
-      // Step 2: Direct upload to storage with real progress tracking
-
-      await api.uploadFile(registration, uploadFile, (p) => setUploadProgress(p));
-
-      setDocumentJobId(registration.jobId);
-
-      setIsUploadModalOpen(false);
-
-      setSuccessNotice(`Document ${uploadFile.name} uploaded. Extraction is queued for human review.`);
-
-      fetchReview();
-
-    } catch (err: any) {
-
-      setErrorMessage(err.message || 'Evidence upload failed.');
-
-    } finally {
-
-      setIsUploading(false);
-
-      setUploadProgress(0);
-
-    }
-
-  };
 
   const handleInspectOriginal = async (evidenceId?: string) => {
 
@@ -333,17 +236,15 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
   const draftCount = Object.keys(candidateDecisions).length;
   const missingCount = review.evidenceChecklist.filter(item => item.isMandatory && !item.isSatisfied).length;
   const processingCount = review.activeOcrJobs.filter(job => ['PENDING', 'RUNNING'].includes(job.status)).length;
-  const uploadError = errorMessage ? <Alert type="error" title="Document upload needs attention" onDismiss={() => setErrorMessage(null)}>{errorMessage}</Alert> : null;
 
   return <div className="review-workspace">
     <PageHeader eyebrow="Client due diligence" title="Evidence & onboarding" description="Collect declarations, inspect original documents and make an explicit review decision."
-      actions={<button className="review-button" onClick={() => fetchReview()} disabled={isLoading || isUploading}><RefreshCw className={isLoading ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} />Refresh review</button>}>
+      actions={<div className="flex flex-wrap gap-2"><button className="review-button review-button-primary" disabled={closed} onClick={() => { setUploadDocType(undefined); setIsUploadModalOpen(true); }}><Upload size={16} />Upload documents</button><button className="review-button" onClick={() => fetchReview()} disabled={isLoading}><RefreshCw className={isLoading ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} />Refresh review</button></div>}>
       <div className="flex flex-wrap items-center gap-3 text-sm"><StatusBadge status={review.status} variant={review.status === 'APPROVED' ? 'success' : review.status === 'REJECTED' ? 'danger' : 'warning'} /><span className="text-neutral-500">Cycle {review.reviewCycle || 1} · version {review.reviewVersion}</span></div>
     </PageHeader>
 
     {errorMessage && !isUploadModalOpen && <Alert type="error" title="Evidence review needs attention" onDismiss={() => setErrorMessage(null)}>{errorMessage}</Alert>}
     {successNotice && <Alert type="success" title="Review updated" onDismiss={() => setSuccessNotice(null)}>{successNotice}</Alert>}
-    {documentJobId && <Alert type="info" title="Document saved · extraction queued">Processing continues in the background. Inspect the original while candidate values are prepared.</Alert>}
 
     <div className="review-metrics" aria-label="Evidence review summary">
       <div><span>Required evidence missing</span><strong>{missingCount}</strong><small>Based on this cycle's checklist</small></div>
@@ -376,11 +277,12 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
 
       <section className="review-panel">
         <SectionHeader title="2. Supporting evidence" description="Checklist requirements reflect the current declarations and prototype evidence rules."
-          actions={<button className="review-button review-button-primary" onClick={() => { setErrorMessage(null); setUploadFile(null); setIsUploadModalOpen(true); }} disabled={isUploading || closed} title={closed ? 'Open a new review cycle to add documents.' : undefined}><Upload className="w-4 h-4" />Upload document</button>} />
+          actions={<button className="review-button review-button-primary" onClick={() => { setErrorMessage(null); setUploadDocType(undefined); setIsUploadModalOpen(true); }} disabled={closed} title={closed ? 'Open a new review cycle to add documents.' : undefined}><Upload className="w-4 h-4" />Upload document</button>} />
         <div className="review-checklist">
           {review.evidenceChecklist.map((item, index) => <div key={`${item.type}-${index}`} className="review-checklist-item">
             <div className={item.isSatisfied ? 'review-check-icon is-complete' : 'review-check-icon'}>{item.isSatisfied ? <CheckCircle2 className="w-5 h-5" /> : <FileText className="w-5 h-5" />}</div>
             <div className="min-w-0 flex-1"><h4>{item.label}</h4><p>{item.isMandatory ? 'Required' : 'Supporting evidence'} · {item.isSatisfied ? 'Evidence present — inspect the original' : 'Awaiting evidence'}</p>{item.acceptedTypes?.length ? <span className="review-help">Accepted: {item.acceptedTypes.map(type => type.replaceAll('_', ' ').toLowerCase()).join(', ')}</span> : null}</div>
+            {!item.isSatisfied && !closed && <button className="review-button" onClick={() => { setUploadDocType(item.acceptedTypes?.length === 1 ? item.acceptedTypes[0] : undefined); setIsUploadModalOpen(true); }}><Upload size={14} />Add evidence</button>}
             {item.evidenceId && <button className="review-button" onClick={() => handleInspectOriginal(item.evidenceId)} disabled={isLoadingPreview}><Eye className="w-4 h-4" /><span>Original</span></button>}
           </div>)}
         </div>
@@ -451,19 +353,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
       </div>
     </section>}
 
-    <Modal isOpen={isUploadModalOpen} onClose={() => { if (!isUploading) setIsUploadModalOpen(false); }} title="Upload supporting evidence" description="Register an original document. Extracted information remains a candidate until your explicit review.">
-      <form onSubmit={handleRegisterAndUpload} className="review-workspace space-y-4">
-        {uploadError}
-        <Alert type="info" title="Supported original formats">PDF, TIFF, JPEG and PNG. Word documents (.doc, .docx) are rejected.</Alert>
-        <label className="review-label">Document category<select aria-label="Document Category" value={uploadDocType} disabled={isUploading} onChange={event => setUploadDocType(event.target.value as EvidenceDocumentType)}>
-          <option value="PASSPORT">Government photo ID · passport</option><option value="IDENTITY_CARD">National identity card</option><option value="PROOF_OF_ADDRESS">Proof of residential address</option><option value="INCORPORATION_DOC">Incorporation / registry certificate</option><option value="BANK_STATEMENT">External bank statement</option><option value="PAYSLIP">Payslip</option><option value="SOURCE_OF_WEALTH_DECLARATION">Source of wealth declaration</option><option value="BROKERAGE_STATEMENT">Brokerage statement</option><option value="PROPERTY_SALE_DOC">Property sale document</option><option value="BUSINESS_OWNERSHIP_DOC">Business ownership document</option><option value="COMPANY_FINANCIAL_STATEMENT">Company financial statement</option><option value="INHERITANCE_GIFT_DOC">Inheritance / gift document</option><option value="EMPLOYER_LETTER">Employer letter</option>
-        </select></label>
-        <label className="review-upload-zone"><Upload className="w-7 h-7" /><span className="font-semibold text-sm">Choose an original document</span><span className="review-help">Use synthetic client evidence for this local demonstration.</span><input aria-label="Select document" type="file" required disabled={isUploading} accept="application/pdf,image/tiff,image/jpeg,image/png" onChange={event => setUploadFile(event.target.files?.[0] || null)} /></label>
-        {uploadFile && <div className="review-definition"><span>Selected original</span><p className="break-all">{uploadFile.name}</p><small className="review-help">{(uploadFile.size / 1024).toLocaleString(undefined, { maximumFractionDigits: 1 })} KB · {uploadFile.type || 'Format checked when uploaded'}</small></div>}
-        {isUploading && <div role="status"><div className="flex justify-between text-sm mb-2"><span>Uploading original…</span><span>{Math.round(uploadProgress)}%</span></div><progress className="review-progress" value={uploadProgress} max={100} aria-label="Original upload progress" /></div>}
-        <div className="flex justify-end gap-2 pt-4 border-t border-neutral-200"><button data-dialog-cancel type="button" onClick={() => setIsUploadModalOpen(false)} disabled={isUploading} className="review-button">Cancel</button><button type="submit" disabled={isUploading || closed} className="review-button review-button-primary">{isUploading && <Loader2 className="w-4 h-4 animate-spin" />}Upload document</button></div>
-      </form>
-    </Modal>
+    <DocumentUploader key={clientId} clientId={clientId} clientName={clientName} open={isUploadModalOpen} onClose={() => setIsUploadModalOpen(false)} onRequestOpen={() => setIsUploadModalOpen(true)} closed={closed} suggestedCategory={uploadDocType} onSaved={(saved, failed) => { if (!saved) { setSuccessNotice(null); void fetchReview(); return; } setSuccessNotice(`${saved} original${saved === 1 ? '' : 's'} saved${failed ? `; ${failed} need attention` : ''}. Extraction remains queued for human review.`); void fetchReview(); }} />
 
     <Modal isOpen={!!selectedPreviewUrl} onClose={() => setSelectedPreviewUrl(null)} title="Inspect the original document" description="Compare the saved original with the candidate and its source location." maxWidth="max-w-2xl">
       <div className="review-workspace space-y-4">

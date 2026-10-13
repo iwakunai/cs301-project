@@ -14,7 +14,8 @@
     "lint": "tsc --noEmit",
     "build:demo": "tsc --noEmit && vite build --mode demo",
     "test:e2e": "playwright test",
-    "test:calendar": "node tests/kyc-calendar-check.cjs"
+    "test:calendar": "node tests/kyc-calendar-check.cjs",
+    "test:uploads": "node tests/upload-contract-check.cjs"
   },
   "dependencies": {
     "lucide-react": "0.546.0",
