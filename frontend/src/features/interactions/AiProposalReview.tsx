@@ -1,7 +1,8 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useApi } from '../../api';
 import { AiProposal, InteractionSource } from '../../types';
-import { Alert, Modal } from '../../components/UI';
+import { Alert, SectionHeader, StatusBadge } from '../../components/UI';
+import './workspace.css';
 import {
   Sparkles,
   CheckCircle2,
@@ -33,6 +34,13 @@ export const AiProposalReview: React.FC<AiProposalReviewProps> = ({
   onClose
 }) => {
   const api = useApi();
+  const reviewRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const previousFocus = document.activeElement as HTMLElement | null;
+    reviewRef.current?.focus({ preventScroll: true });
+    reviewRef.current?.scrollIntoView({ block: 'start', behavior: 'auto' });
+    return () => { if (previousFocus?.isConnected) previousFocus.focus({ preventScroll: true }); };
+  }, []);
 
   const [savedProposal, setSavedProposal] = useState(proposal);
   const [tasks, setTasks] = useState(proposal.proposedFollowUpTasks);
@@ -150,24 +158,20 @@ export const AiProposalReview: React.FC<AiProposalReviewProps> = ({
   };
 
   return (
-    <div className="ai-proposal-review bg-amber-50/40 border border-amber-200/90 rounded-xl p-5 space-y-5 shadow-xs">
+    <section ref={reviewRef} tabIndex={-1} className="ai-proposal-review interaction-review-panel" aria-label="AI proposal review">
       {/* Header */}
-      <div className="flex items-start justify-between gap-3 border-b border-amber-200/70 pb-3">
+      <div className="interaction-review-heading">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-md bg-amber-500 text-white flex items-center justify-center shadow-2xs">
-            <Sparkles className="w-4 h-4" />
+          <div className="interaction-review-icon">
+            <Sparkles className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <h3 className="text-sm font-bold text-neutral-900 tracking-tight">
-                Source extraction draft (v{proposalVersion})
-              </h3>
-              <span className="text-sm font-sans font-semibold bg-amber-200/80 text-amber-900 px-1.5 py-0.5 rounded">
-                DRAFT PROPOSAL — NOT APPROVED
-              </span>
+              <h3>Review interaction draft</h3>
+              <StatusBadge status="DRAFT · NOT APPROVED" variant="warning" />
             </div>
             <p className="text-sm text-neutral-600 mt-0.5">
-              Review every suggestion against source: <span className="font-semibold text-neutral-800">{source.title}</span>
+              {source.title} <span className="text-neutral-400">· Draft v{proposalVersion}</span>
             </p>
           </div>
         </div>
@@ -175,7 +179,8 @@ export const AiProposalReview: React.FC<AiProposalReviewProps> = ({
         <button
           aria-label="Close proposal review"
           onClick={onClose}
-          className="text-neutral-400 hover:text-neutral-700 p-1 rounded transition-colors"
+          disabled={isSubmitting}
+          className="interaction-close-button"
         >
           <X className="w-4 h-4" />
         </button>
@@ -188,18 +193,17 @@ export const AiProposalReview: React.FC<AiProposalReviewProps> = ({
       )}
 
       {/* Contract Policy Callout */}
-      <div className="p-3 bg-white/80 border border-amber-200 rounded-lg text-sm text-neutral-600 space-y-1">
-        <p className="font-semibold text-neutral-800">Human Disposition Requirement (Feature 4)</p>
-        <p>
-          AI-generated draft extractions remain strictly isolated from approved client relationship records.
-          Approved summaries and follow-up tasks require your explicit decision. Suggested profile changes remain proposals; edit the client profile separately after verification.
-        </p>
+      <div className="interaction-review-guidance">
+        <ShieldCheck size={20} aria-hidden="true" />
+        <div><strong>Your review controls what is saved</strong><p>Check the summary against the original source, select only useful follow-ups, then record a decision. Approval saves the summary and selected tasks. Profile notes remain unapplied.</p></div>
       </div>
 
+      <div className="interaction-review-comparison">
+      <div className="interaction-review-summary-column">
       {/* Proposed Summary */}
       <div className="bg-white p-4 rounded-lg border border-neutral-200 space-y-2">
         <div className="flex items-center justify-between">
-          <span className="text-sm font-semibold text-neutral-700">Proposed Relationship Summary</span>
+          <span className="text-sm font-semibold text-neutral-700">1. Review the proposed summary</span>
           {!isEditing ? (
             <button
               onClick={() => setIsEditing(true)}
@@ -232,47 +236,56 @@ export const AiProposalReview: React.FC<AiProposalReviewProps> = ({
 
         {isEditing ? (
           <textarea
+            aria-label="Proposed relationship summary"
             rows={3}
             value={summary}
             onChange={(e) => setSummary(e.target.value)}
             className="w-full text-sm border border-neutral-300 rounded p-2 focus:outline-hidden focus:ring-1 focus:ring-neutral-900"
           />
         ) : (
-          <p className="text-sm text-neutral-800 leading-relaxed">{summary}</p>
+          <p className="text-sm text-neutral-800 leading-relaxed whitespace-pre-wrap">{summary}</p>
         )}
       </div>
 
       {/* Grounded Source Evidence Quotes */}
-      {proposal.provider && <p className="text-xs text-neutral-500">Provider: {proposal.provider}. This is a draft requiring your review.</p>}
-      {proposal.structuredFacts?.length ? <section className="border border-neutral-200 rounded-lg p-4 space-y-3"><h4 className="text-sm font-semibold">Structured facts from the source</h4>{proposal.structuredFacts.map((fact, index) => <div key={index} className="text-sm"><strong className="text-neutral-700">{fact.category.replace(/_/g, ' ')}</strong><p className="mt-1 text-neutral-600">“{fact.quote}”</p></div>)}</section> : null}
+      {proposal.structuredFacts?.length ? <details className="interaction-structured-facts"><summary>Extracted source statements ({proposal.structuredFacts.length})</summary><div>{proposal.structuredFacts.map((fact, index) => <blockquote key={index}><header>{fact.category.replace(/_/g, ' ')}{fact.speaker && <span>Speaker: {fact.speaker.toLowerCase()}</span>}</header><p>“{fact.quote}”</p></blockquote>)}</div></details> : null}
       {proposal.ambiguities?.length ? <Alert type="warning" title="Clarify before approval"><ul className="list-disc pl-4 space-y-1">{proposal.ambiguities.map((item, index) => <li key={index}>{item}</li>)}</ul></Alert> : null}
-      <div className="space-y-2">
+      </div>
+      <aside className="interaction-evidence-column" aria-label="Source evidence for comparison">
+      <div className="space-y-3">
         <span className="text-sm font-semibold text-neutral-700 flex items-center gap-1">
           <Quote className="w-3.5 h-3.5 text-amber-600" />
-          Linked Source Evidence Quotes
+          Compare with source evidence
         </span>
         <div className="space-y-1.5">
           {proposal.sourceEvidenceQuotes.map((quote, idx) => (
-            <div
+            <blockquote
               key={idx}
-              className="p-2.5 bg-neutral-50/80 border border-neutral-200 rounded text-sm font-sans text-neutral-700 italic"
+              className="interaction-evidence-quote"
             >
               {quote}
-            </div>
+            </blockquote>
           ))}
         </div>
+        {!proposal.sourceEvidenceQuotes.length && <p className="text-sm text-neutral-500">No linked quotes were supplied. Review the saved source directly before deciding.</p>}
+        <details className="interaction-review-original"><summary>Read the saved original source</summary><p>{source.transcribedText || source.rawContent || 'No source text is available.'}</p></details>
+        <dl className="interaction-provenance"><div><dt>Source</dt><dd>{source.id} · v{source.version}</dd></div>{proposal.provider && <div><dt>Draft provider</dt><dd>{proposal.provider}</dd></div>}{source.sourceMetadata.audioFileName && <div><dt>Original recording</dt><dd>{source.sourceMetadata.audioFileName}</dd></div>}</dl>
+      </div>
+      </aside>
       </div>
 
       {/* Proposed Profile Field Candidates */}
-      <div className="bg-white p-4 rounded-lg border border-neutral-200 space-y-3">
-        <span className="text-sm font-semibold text-neutral-700 block">
+      <details className="interaction-profile-proposals" open={isEditing || undefined}>
+        <summary>
           Unapplied profile notes (not saved to the client)
-        </span>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        </summary>
+        <p className="text-sm text-neutral-500 mt-3">Verify these suggestions and edit the client profile separately. Approving this interaction does not apply them.</p>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm mt-3">
           <div>
             <span className="text-neutral-500 block mb-1">Proposed Mobile Number:</span>
             {isEditing ? (
               <input
+                aria-label="Proposed mobile number"
                 type="text"
                 value={proposedPhone}
                 onChange={(e) => setProposedPhone(e.target.value)}
@@ -288,6 +301,7 @@ export const AiProposalReview: React.FC<AiProposalReviewProps> = ({
             <span className="text-neutral-500 block mb-1">Proposed Residential Address:</span>
             {isEditing ? (
               <input
+                aria-label="Proposed residential address"
                 type="text"
                 value={proposedAddress}
                 onChange={(e) => setProposedAddress(e.target.value)}
@@ -300,13 +314,12 @@ export const AiProposalReview: React.FC<AiProposalReviewProps> = ({
             )}
           </div>
         </div>
-      </div>
+      </details>
 
       {/* Proposed Follow-up Tasks */}
       <div className="space-y-2">
-        <span className="text-sm font-semibold text-neutral-700 block">
-          Selected follow-up tasks ({tasks.length})
-        </span>
+        <SectionHeader title={`2. Selected follow-up tasks (${tasks.length})`} description="These task proposals will be created only if you approve this interaction." />
+        {!tasks.length && <div className="interaction-no-selected-tasks"><Calendar size={19} aria-hidden="true" /><p>No tasks selected. You can approve the summary on its own, or review an optional suggestion below.</p></div>}
         <div className="divide-y divide-neutral-200 border border-neutral-200 rounded-lg overflow-hidden bg-white">
           {tasks.map((t, idx) => (
             <div key={idx} className="p-3 text-sm space-y-1">
@@ -328,7 +341,7 @@ export const AiProposalReview: React.FC<AiProposalReviewProps> = ({
         </div>
       </div>
 
-      {savedProposal.proposedUndatedTasks?.length ? <section className="bg-white border border-amber-200 rounded-lg p-4 space-y-4">
+      {savedProposal.proposedUndatedTasks?.length ? <section className="interaction-optional-suggestions">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h4 className="font-semibold">Optional follow-up suggestions</h4>
           {(savedProposal.dismissedUndatedTaskQuotes?.length || 0) > 0 && <button type="button" aria-expanded={showDismissedSuggestions} onClick={() => setShowDismissedSuggestions(current => !current)} className="inline-flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600">
@@ -354,7 +367,7 @@ export const AiProposalReview: React.FC<AiProposalReviewProps> = ({
                 {suggestionUpdate?.quote === draft.sourceQuote && suggestionUpdate.dismiss ? 'Dismissing…' : 'Dismiss this'}
               </button>}
             </div>
-            {!dismissed && draft.title !== draft.sourceQuote && <blockquote className="text-neutral-600">“{draft.sourceQuote}”</blockquote>}
+            {!dismissed && <div className="interaction-suggestion-provenance"><span>{draft.sourceCategory.replace(/_/g, ' ')} · Speaker: {draft.speaker.toLowerCase()}</span><blockquote>“{draft.sourceQuote}”</blockquote></div>}
             {dismissed ? <div className="flex items-center justify-between gap-3 text-xs">
               <span className="inline-flex items-center gap-1.5 text-neutral-500"><EyeOff className="h-3.5 w-3.5" aria-hidden="true" />Dismissed{added ? ' · Selected task still remains; remove it using Edit Proposal.' : ' · Not selected as a task'}</span>
               <button type="button" disabled={isSubmitting || isEditing} onClick={() => dismissSuggestion(draft.sourceQuote, false)} className="inline-flex shrink-0 items-center gap-1.5 rounded px-2 py-1 font-medium text-blue-700 hover:bg-blue-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 disabled:opacity-40"><RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />Restore</button>
@@ -381,7 +394,8 @@ export const AiProposalReview: React.FC<AiProposalReviewProps> = ({
       </section> : null}
 
       {/* Feedback and decision errors stay beside the decision controls. */}
-      <div className="space-y-2">
+      <div className="interaction-review-comments space-y-2">
+        <h4 className="text-sm font-semibold text-neutral-900">3. Record your decision</h4>
         <label htmlFor="ai-review-comments" className="flex flex-wrap items-center gap-2 text-sm font-semibold text-neutral-700">
           Review comments
           {hasAmbiguities && <span className="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-900">Required for approval</span>}
@@ -406,7 +420,7 @@ export const AiProposalReview: React.FC<AiProposalReviewProps> = ({
 
       {/* Decision Action Buttons */}
       {isEditing && <p className="text-sm text-amber-800">Save or cancel your edits before recording a decision.</p>}
-      <div className="proposal-decision-actions flex flex-wrap items-center justify-end gap-2 pt-4 border-t border-amber-200">
+      <div className="proposal-decision-actions interaction-review-decisions">
         <button
           disabled={isSubmitting || isEditing}
           onClick={() => handleDecision('REJECT')}
@@ -431,9 +445,9 @@ export const AiProposalReview: React.FC<AiProposalReviewProps> = ({
           className="px-4 py-1.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs"
         >
           {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />}
-          <span>Approve Proposal &amp; Commit Records</span>
+          <span>Approve summary{tasks.length > 0 ? ` & ${tasks.length} task${tasks.length === 1 ? '' : 's'}` : ''}</span>
         </button>
       </div>
-    </div>
+    </section>
   );
 };

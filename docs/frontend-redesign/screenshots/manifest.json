@@ -1,0 +1,112 @@
+[
+  {
+    "file": "baseline-login-1440.png",
+    "dimensions": [
+      1440,
+      900
+    ],
+    "sha256": "3b2988c079a50cf495e80bf57920b876993e3f182c696661f8ee49ce3cb8caa7",
+    "source": "baseline b8f4c24",
+    "syntheticOnly": true
+  },
+  {
+    "file": "redesign-login-1440.png",
+    "dimensions": [
+      1440,
+      900
+    ],
+    "sha256": "eab04aff069c795ed4088b5dca8407fdb87af430f6c0f69d15b27a9fee02b8c8",
+    "source": "Verified frontend code snapshot bd6484c2c08286d4cecf7ba9bb73284bb0b47f16",
+    "syntheticOnly": true
+  },
+  {
+    "file": "redesign-login-390.png",
+    "dimensions": [
+      390,
+      975
+    ],
+    "sha256": "238cb8b309bd09a801ddcc5ce6e7d773c3396b2942eb27b7e2dfafdd26cdbd8d",
+    "source": "Verified frontend code snapshot bd6484c2c08286d4cecf7ba9bb73284bb0b47f16",
+    "syntheticOnly": true
+  },
+  {
+    "file": "baseline-dashboard-1440.png",
+    "dimensions": [
+      1440,
+      900
+    ],
+    "sha256": "9e5a5ccb28f0691ed4d84233648ecd33990c45e70d454b02551f4ee6f27c5a9d",
+    "source": "baseline b8f4c24",
+    "syntheticOnly": true
+  },
+  {
+    "file": "redesign-dashboard-1440.png",
+    "dimensions": [
+      1440,
+      1919
+    ],
+    "sha256": "9d4ddf017cb301f63211085afccbacfe900afc1df1ef9d4def5fc70e017d5aa5",
+    "source": "Verified frontend code snapshot bd6484c2c08286d4cecf7ba9bb73284bb0b47f16",
+    "syntheticOnly": true
+  },
+  {
+    "file": "redesign-interactions-1440.png",
+    "dimensions": [
+      1440,
+      2510
+    ],
+    "sha256": "fc746d80631c0744737690c4919bcb0017583031061a285cf0609310756b9fc4",
+    "source": "Verified frontend code snapshot bd6484c2c08286d4cecf7ba9bb73284bb0b47f16",
+    "syntheticOnly": true
+  },
+  {
+    "file": "redesign-evidence-1440.png",
+    "dimensions": [
+      1440,
+      3020
+    ],
+    "sha256": "f3d40a6a2039af82ddc91c3ff2b0bb899c685799df6a35a62c3c5e08c34c18c7",
+    "source": "Verified frontend code snapshot bd6484c2c08286d4cecf7ba9bb73284bb0b47f16",
+    "syntheticOnly": true
+  },
+  {
+    "file": "redesign-kyc-1440.png",
+    "dimensions": [
+      1440,
+      2983
+    ],
+    "sha256": "a910a27b25f0fc7ac5bde9d76cbbdd2bc9c37bcb326217bd6d8cf34ed7d06855",
+    "source": "Verified frontend code snapshot bd6484c2c08286d4cecf7ba9bb73284bb0b47f16",
+    "syntheticOnly": true
+  },
+  {
+    "file": "redesign-evidence-390.png",
+    "dimensions": [
+      390,
+      4309
+    ],
+    "sha256": "acd91eaecc30831908f3472e7bfc80dc7aeecdbb108e54f8553c2ea0be7e341b",
+    "source": "Verified frontend code snapshot bd6484c2c08286d4cecf7ba9bb73284bb0b47f16",
+    "syntheticOnly": true
+  },
+  {
+    "file": "redesign-admin-staff.png",
+    "dimensions": [
+      1440,
+      1112
+    ],
+    "sha256": "befc9b38974921520bab9642289e72ddfaaf05321c4cbd362e1ff4ec4fb750e6",
+    "source": "Verified frontend code snapshot bd6484c2c08286d4cecf7ba9bb73284bb0b47f16",
+    "syntheticOnly": true
+  },
+  {
+    "file": "redesign-root-staff-mobile.png",
+    "dimensions": [
+      390,
+      2051
+    ],
+    "sha256": "11b712a8f9d9dc284768445383fc455c78c1f7774e45248fd8a3e9b4652ea036",
+    "source": "Verified frontend code snapshot bd6484c2c08286d4cecf7ba9bb73284bb0b47f16",
+    "syntheticOnly": true
+  }
+]

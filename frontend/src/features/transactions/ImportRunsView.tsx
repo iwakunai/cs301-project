@@ -2,17 +2,12 @@ import React, { useState, useEffect } from 'react';
 import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
 import { ImportRunSummary } from '../../types';
-import { DataTable, StatusBadge, Modal, Alert } from '../../components/UI';
+import { DataTable, StatusBadge, Modal, Alert, PageHeader, SectionHeader, SegmentedControl, Skeleton } from '../../components/UI';
 import {
   FileSpreadsheet,
-  CheckCircle2,
-  AlertTriangle,
-  Clock,
   RefreshCw,
   Eye,
-  Info,
-  Layers,
-  ShieldCheck
+  Info
 } from 'lucide-react';
 
 export const ImportRunsView: React.FC = () => {
@@ -25,6 +20,7 @@ export const ImportRunsView: React.FC = () => {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [selectedRun, setSelectedRun] = useState<ImportRunSummary | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [view, setView] = useState('ALL');
 
   const fetchRuns = async () => {
     setIsLoading(true);
@@ -55,35 +51,36 @@ export const ImportRunsView: React.FC = () => {
     return () => clearInterval(timer);
   }, [runs.map(run => `${run.id}:${run.status}`).join(',')]);
 
+  const visibleRuns = runs.filter(run => view === 'ALL' || (view === 'PROCESSING' ? ['PENDING', 'RUNNING'].includes(run.status) : ['PARTIAL', 'FAILED'].includes(run.status) || run.rejectedCount > 0));
+  const runDetail = selectedRun ? runs.find(run => run.id === selectedRun.id) || selectedRun : null;
+
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-200 pb-4">
-        <div>
-          <h1 className="text-xl font-bold text-neutral-900 tracking-tight">
-            {role === 'AGENT' ? 'Your transaction imports' : 'Data imports'}
-          </h1>
-          <p className="text-sm text-neutral-500 mt-1">
-            {role === 'AGENT'
-              ? `Import results for clients currently assigned to ${currentUser?.name}.`
-              : 'Review import progress and rejected records. Financial data stays in the assigned client portfolio.'}
-          </p>
-        </div>
-
+      <PageHeader eyebrow="Banking operations" title={role === 'AGENT' ? 'Your transaction imports' : 'Data imports'} description={role === 'AGENT' ? `Import results for clients currently assigned to ${currentUser?.name || 'you'}.` : 'Monitor incoming banking exports and investigate records that need attention.'} actions={
         <button
           onClick={fetchRuns}
+          disabled={isLoading}
           className="px-3 py-1.5 border border-neutral-300 rounded-lg text-sm font-medium text-neutral-700 hover:bg-neutral-100 flex items-center gap-1.5 transition-colors self-start sm:self-auto"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           <span>Refresh</span>
         </button>
-      </div>
+      } />
 
       {errorMessage && (
         <Alert type="error" title="Import Discovery Error" onDismiss={() => setErrorMessage(null)}>
           {errorMessage}
+          <button onClick={fetchRuns} className="ml-2 underline font-semibold">Try again</button>
         </Alert>
       )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        {[
+          { label: 'Processing', value: runs.filter(run => ['PENDING', 'RUNNING'].includes(run.status)).length, note: 'Queued or currently running' },
+          { label: 'Completed', value: runs.filter(run => run.status === 'COMPLETED').length, note: 'Completed runs in this list' },
+          { label: 'Needs attention', value: runs.filter(run => ['PARTIAL', 'FAILED'].includes(run.status) || run.rejectedCount > 0).length, note: 'Failed, partial or rejected records' }
+        ].map(item => <div key={item.label} className="bg-white border border-neutral-200 rounded-lg p-4"><p className="text-sm text-neutral-500">{item.label}</p>{isLoading ? <Skeleton className="h-7 w-12 my-2" /> : <p className="text-2xl font-semibold tabular-nums text-neutral-900 mt-2">{item.value}</p>}<p className="text-xs text-neutral-500 mt-1">{item.note}</p></div>)}
+      </div>
 
       {/* Contract Explanatory Callout */}
       <div className="p-3.5 bg-neutral-100/60 border border-neutral-200 rounded-lg text-sm text-neutral-600 flex items-start gap-2.5">
@@ -92,14 +89,15 @@ export const ImportRunsView: React.FC = () => {
           <p className="font-semibold text-neutral-800">What you can see</p>
           <p>
             {role === 'AGENT'
-              ? 'Agents receive run IDs and counters computed ONLY from current-owned client rows. Whole-run totals and other clients’ rejection errors are strictly excluded.'
+              ? 'Counts and rejection details cover only clients currently assigned to you. They are not whole-run totals.'
               : 'Admins see operational progress and row counts without balances or raw customer evidence.'}
-            {' '}Imports run in the background. This local prototype uses workers; AWS migration replaces them with the planned Lambda processors.
+            {' '}Processing runs in the background; active runs refresh automatically.
           </p>
         </div>
       </div>
 
-      {role === 'ADMIN' && <form onSubmit={startImport} className="bg-white p-4 border border-neutral-200 rounded-xl flex flex-wrap items-end gap-3"><label className="text-sm font-medium">Synthetic source export date<input className="block border border-neutral-300 rounded-lg p-2 mt-1" type="date" required value={importDate} onChange={event => setImportDate(event.target.value)} /></label><button className="px-4 py-2 bg-blue-600 text-white rounded-lg text-sm disabled:opacity-50" disabled={startingImport} type="submit">{startingImport ? 'Queuing…' : 'Queue local import'}</button><p className="text-sm text-neutral-500">Runs against the separate synthetic source provider.</p></form>}
+      {role === 'ADMIN' && <section className="bg-white border border-neutral-200 rounded-lg p-5 space-y-4"><SectionHeader title="Start an import" description="Request a dated export from the separate synthetic banking source." /><form onSubmit={startImport} className="flex flex-wrap items-end gap-4"><label className="text-sm font-medium text-neutral-700">Synthetic source export date<input className="block border border-neutral-300 rounded-lg px-3 py-2.5 mt-2" type="date" required value={importDate} onChange={event => setImportDate(event.target.value)} /></label><button className="task-button task-button-primary" disabled={startingImport} type="submit"><FileSpreadsheet size={16} />{startingImport ? 'Queuing…' : 'Queue local import'}</button><p className="text-xs text-neutral-500 max-w-sm">Queueing requests processing. The run status below confirms its outcome.</p></form></section>}
+      <div className="flex flex-wrap items-center justify-between gap-3"><SectionHeader title="Import history" description="Counts describe the runs currently returned for your role." /><SegmentedControl value={view} onChange={setView} options={[{ value: 'ALL', label: 'All runs', count: runs.length }, { value: 'PROCESSING', label: 'Processing' }, { value: 'ATTENTION', label: 'Needs attention' }]} /></div>
       {/* Import Runs Table */}
       <DataTable
         columns={[
@@ -111,14 +109,14 @@ export const ImportRunsView: React.FC = () => {
           { key: 'actions', label: 'Details', align: 'right' }
         ]}
         isLoading={isLoading}
-        isEmpty={runs.length === 0}
-        emptyMessage="No import runs recorded in the current window."
+        isEmpty={visibleRuns.length === 0}
+        emptyMessage={errorMessage ? 'Import history could not be loaded. Refresh to try again.' : view === 'ALL' ? 'No import runs are available in this view.' : 'No returned runs match this status. Select All runs to see the complete returned list.'}
       >
-        {runs.map((run) => (
+        {visibleRuns.map((run) => (
           <tr key={run.id} className="hover:bg-neutral-50/70 transition-colors">
             <td className="py-3.5 px-4">
-              <div className="font-sans text-sm font-semibold text-neutral-900">{run.id}</div>
-              <div className="text-sm text-neutral-500 font-sans mt-0.5">{run.sourceFilename}</div>
+              <div className="font-sans text-sm font-semibold text-neutral-900 break-all">{run.sourceFilename}</div>
+              <details className="text-xs text-neutral-500 mt-1"><summary className="cursor-pointer">Run reference</summary><p className="break-all mt-1">{run.id}</p></details>
             </td>
             <td className="py-3.5 px-4">
               <StatusBadge
@@ -130,13 +128,13 @@ export const ImportRunsView: React.FC = () => {
                     ? 'info'
                     : run.status === 'PARTIAL'
                     ? 'warning'
-                    : 'danger'
+                    : run.status === 'PENDING' ? 'neutral' : 'danger'
                 }
               />
             </td>
             <td className="py-3.5 px-4">
               <div className="flex items-center gap-2">
-                <div className="w-24 bg-neutral-200 h-2 rounded-full overflow-hidden">
+                <div role="progressbar" aria-label={`Import progress: ${run.sourceFilename}`} aria-valuenow={run.progressPercent} aria-valuemin={0} aria-valuemax={100} className="w-24 bg-neutral-200 h-2 rounded-full overflow-hidden">
                   <div
                     className={`h-full ${
                       run.status === 'COMPLETED'
@@ -145,7 +143,7 @@ export const ImportRunsView: React.FC = () => {
                         ? 'bg-amber-500'
                         : 'bg-neutral-800'
                     }`}
-                    style={{ width: `${run.progressPercent}%` }}
+                    style={{ width: `${Math.max(0, Math.min(100, run.progressPercent))}%` }}
                   />
                 </div>
                 <span className="font-sans text-sm tabular-nums text-neutral-600">
@@ -166,6 +164,7 @@ export const ImportRunsView: React.FC = () => {
                   Ended: {run.completedAt.replace('T', ' ').slice(0, 16)}
                 </div>
               )}
+              {!run.completedAt && <p className="text-xs text-neutral-500 mt-1">{['PENDING', 'RUNNING'].includes(run.status) ? 'Awaiting completion' : 'Completion not recorded'}</p>}
             </td>
             <td className="py-3.5 px-4 text-right">
               <button
@@ -184,47 +183,48 @@ export const ImportRunsView: React.FC = () => {
       <Modal
         isOpen={!!selectedRun}
         onClose={() => setSelectedRun(null)}
-        title={`Import Run Details: ${selectedRun?.id}`}
-        description="Bounded projection of batch ingestion outcome."
+        title="Import run details"
+        description={role === 'AGENT' ? 'Processing results for your currently assigned client rows.' : 'Source export, processing results and reported exceptions.'}
       >
         <div className="space-y-4">
+          <p className="text-xs text-neutral-500 break-all">Run reference: {runDetail?.id}</p>
           <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-lg text-sm space-y-2">
             <div className="flex justify-between">
               <span className="text-neutral-500">Source Object:</span>
-              <span className="font-sans font-semibold text-neutral-800">{selectedRun?.sourceFilename}</span>
+              <span className="font-sans font-semibold text-neutral-800 break-all text-right">{runDetail?.sourceFilename}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-neutral-500">Ingestion Status:</span>
-              <span className="font-sans font-semibold text-neutral-800">{selectedRun?.status}</span>
+              <span className="font-sans font-semibold text-neutral-800">{runDetail?.status}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-neutral-500">Permitted Projection Total:</span>
-              <span className="font-sans font-semibold text-neutral-900">{selectedRun?.totalRecordsProcessed} records</span>
+              <span className="text-neutral-500">Records processed in your view:</span>
+              <span className="font-sans font-semibold text-neutral-900">{runDetail?.totalRecordsProcessed} records</span>
             </div>
             <div className="flex justify-between">
               <span className="text-neutral-500">Accepted Records:</span>
-              <span className="font-sans text-emerald-700 font-bold">{selectedRun?.acceptedCount}</span>
+              <span className="font-sans text-emerald-700 font-bold">{runDetail?.acceptedCount}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-neutral-500">Rejected / Quarantine:</span>
-              <span className="font-sans text-rose-700 font-bold">{selectedRun?.rejectedCount}</span>
+              <span className="font-sans text-rose-700 font-bold">{runDetail?.rejectedCount}</span>
             </div>
           </div>
 
-          {selectedRun?.failureReason && (
+          {runDetail?.failureReason && (
             <Alert type="warning" title="Ingestion Notice">
-              {selectedRun.failureReason}
+              {runDetail.failureReason}
             </Alert>
           )}
 
           {/* Rejection Details */}
           <div>
             <h4 className="text-sm font-semibold text-neutral-800 mb-2">
-              Permitted Rejection Details ({selectedRun?.rejectionDetails?.length || 0})
+              Reported rejection details ({runDetail?.rejectionDetails?.length || 0})
             </h4>
-            {selectedRun?.rejectionDetails && selectedRun.rejectionDetails.length > 0 ? (
+            {runDetail?.rejectionDetails && runDetail.rejectionDetails.length > 0 ? (
               <div className="border border-neutral-200 rounded-lg overflow-hidden divide-y divide-neutral-100 text-sm">
-                {selectedRun.rejectionDetails.map((rej, idx) => (
+                {runDetail.rejectionDetails.map((rej, idx) => (
                   <div key={idx} className="p-3 bg-white flex items-start justify-between gap-4">
                     <span className="font-sans font-semibold text-neutral-800">{rej.recordRef}</span>
                     <span className="text-neutral-600 text-right">{rej.reason}</span>
@@ -233,7 +233,7 @@ export const ImportRunsView: React.FC = () => {
               </div>
             ) : (
               <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg text-sm text-neutral-500 text-center">
-                No rejections in this permitted projection.
+                No rejection details are reported in your view.
               </div>
             )}
           </div>

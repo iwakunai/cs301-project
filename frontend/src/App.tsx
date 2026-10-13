@@ -1,12 +1,14 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { AuthProvider, useAuth } from './auth/AuthContext';
+import { MotionProvider, BrandSignature, Mascot } from './brand/Brand';
+import { WorkspaceErrorBoundary } from './components/ErrorBoundary';
 import { Layout, workspaceRoutes } from './components/Layout';
-import { RmDashboard } from './features/dashboard/RmDashboard';
-import { ClientList } from './features/clients/ClientList';
-import { ClientDetailShell } from './features/clients/ClientDetailShell';
-import { StaffManagement } from './features/users/StaffManagement';
-import { ImportRunsView } from './features/transactions/ImportRunsView';
-import { AuditViewer } from './features/audit/AuditViewer';
+const RmDashboard = lazy(() => import('./features/dashboard/RmDashboard').then(module => ({ default: module.RmDashboard })));
+const ClientList = lazy(() => import('./features/clients/ClientList').then(module => ({ default: module.ClientList })));
+const ClientDetailShell = lazy(() => import('./features/clients/ClientDetailShell').then(module => ({ default: module.ClientDetailShell })));
+const StaffManagement = lazy(() => import('./features/users/StaffManagement').then(module => ({ default: module.StaffManagement })));
+const ImportRunsView = lazy(() => import('./features/transactions/ImportRunsView').then(module => ({ default: module.ImportRunsView })));
+const AuditViewer = lazy(() => import('./features/audit/AuditViewer').then(module => ({ default: module.AuditViewer })));
 import { LoginPage, PasswordResetPage } from './auth/LoginPage';
 import { Lock, LogIn, Shield, Users, ArrowRight, Download } from 'lucide-react';
 
@@ -73,7 +75,7 @@ const AppContent: React.FC = () => {
     window.location.hash = `#client/${clientId}/${tab}`;
   };
 
-  if (isLoading) return <div className="min-h-screen flex items-center justify-center text-slate-600" role="status">Opening your secure workspace…</div>;
+  if (isLoading) return <div className="app-loading" role="status"><BrandSignature /><Mascot animate /><p>Opening your secure workspace…</p><span className="loading-track" aria-hidden="true" /></div>;
   if (route === 'reset-password') return <PasswordResetPage />;
   if (!session) return <LoginPage />;
 
@@ -156,8 +158,8 @@ const AppContent: React.FC = () => {
 
 export default function App() {
   return (
-    <AuthProvider>
-      <AppContent />
-    </AuthProvider>
+    <MotionProvider><WorkspaceErrorBoundary><AuthProvider>
+      <Suspense fallback={<div className="app-loading" role="status"><BrandSignature /><p>Loading workspace view…</p><span className="loading-track" aria-hidden="true" /></div>}><AppContent /></Suspense>
+    </AuthProvider></WorkspaceErrorBoundary></MotionProvider>
   );
 }

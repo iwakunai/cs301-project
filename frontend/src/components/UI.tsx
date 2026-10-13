@@ -7,6 +7,7 @@ import {
   HelpCircle,
   ChevronRight,
   Loader2,
+  FolderOpen,
   X
 } from 'lucide-react';
 
@@ -34,7 +35,7 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, variant = 'neu
 
   return (
     <span
-      className={`inline-flex shrink-0 items-center gap-1.5 font-medium border rounded-md font-sans ${variantStyles[variant]} ${sizeStyles[size]}`}
+      className={`status-badge inline-flex shrink-0 items-center gap-1.5 font-medium border rounded-md font-sans ${variantStyles[variant]} ${sizeStyles[size]}`}
     >
       <span className="w-1.5 h-1.5 rounded-full bg-current opacity-80" />
       {status.replace(/_/g, ' ')}
@@ -71,7 +72,7 @@ export const Alert: React.FC<{
   const current = styles[type];
 
   return (
-    <div role={type === 'error' ? 'alert' : 'status'} className={`p-3.5 border rounded-lg flex items-start gap-3 text-sm ${current.bg} transition-all`}>
+    <div role={type === 'error' ? 'alert' : 'status'} className={`feedback-message feedback-${type} p-3.5 border rounded-lg flex items-start gap-3 text-sm ${current.bg} transition-all`}>
       {current.icon}
       <div className="flex-1 space-y-1">
         {title && <p className="font-semibold">{title}</p>}
@@ -99,45 +100,59 @@ export const Modal: React.FC<{
   children: React.ReactNode;
   maxWidth?: string;
 }> = ({ isOpen, onClose, title, description, children, maxWidth = 'max-w-xl' }) => {
-  const dialog = useRef<HTMLDivElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const dirty = useRef(false);
+  const initialFields = useRef('');
+  const close = useRef(onClose);
+  close.current = onClose;
   const titleId = useId();
+  const descriptionId = useId();
+  const fields = () => JSON.stringify(Array.from(dialog.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input,textarea,select') || []).map(element => [element.id || element.name, element.value, 'checked' in element ? element.checked : null]));
+  const hasUnsavedChanges = () => dirty.current && fields() !== initialFields.current;
+  const requestClose = () => {
+    if (!hasUnsavedChanges() || window.confirm('Discard the unsaved changes in this dialog?')) close.current();
+  };
   useEffect(() => {
     if (!isOpen) return;
+    dirty.current = false;
     const previous = document.activeElement as HTMLElement | null;
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    dialog.current?.querySelector<HTMLElement>('button, input, textarea, select, a[href]')?.focus();
-    const handleKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
-      if (event.key !== 'Tab') return;
-      const elements = Array.from(dialog.current?.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), a[href]') || []);
-      const first = elements[0], last = elements[elements.length - 1];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
-    };
-    document.addEventListener('keydown', handleKey);
-    return () => { document.body.style.overflow = overflow; document.removeEventListener('keydown', handleKey); previous?.focus(); };
+    if (dialog.current && !dialog.current.open) dialog.current.showModal();
+    initialFields.current = fields();
+    const first = Array.from(dialog.current?.querySelectorAll<HTMLElement>('input:not(:disabled):not([type=hidden]), textarea:not(:disabled), select:not(:disabled), button:not(:disabled), a[href]') || []).find(element => element.getClientRects().length > 0);
+    first?.focus();
+    const warn = (event: BeforeUnloadEvent) => { if (hasUnsavedChanges()) { event.preventDefault(); event.returnValue = ''; } };
+    window.addEventListener('beforeunload', warn);
+    return () => { dialog.current?.close(); document.body.style.overflow = overflow; window.removeEventListener('beforeunload', warn); previous?.focus(); };
   }, [isOpen]);
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="fixed inset-0 bg-neutral-900/40 backdrop-blur-xs transition-opacity" onClick={onClose} />
-      <div className="flex min-h-full items-center justify-center p-4">
-        <div
+    <dialog onCancel={event => { event.preventDefault(); requestClose(); }} onClick={event => {
+      const bounds = dialog.current?.getBoundingClientRect();
+      if (event.target === dialog.current && bounds && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) requestClose();
+    }} onClickCapture={event => {
+      const cancel = (event.target as Element).closest('button[data-dialog-cancel]');
+      if (cancel && hasUnsavedChanges() && !window.confirm('Discard the unsaved changes in this dialog?')) {
+        event.preventDefault(); event.stopPropagation();
+      }
+    }} onChangeCapture={() => { dirty.current = true; }}
           ref={dialog}
-          className={`crm-dialog relative w-full ${maxWidth} bg-white rounded-xl shadow-xl border border-neutral-200 p-6 z-10 space-y-5 animate-in fade-in zoom-in-95 duration-150`}
+          className={`crm-dialog w-full ${maxWidth} bg-white rounded-xl shadow-xl border border-neutral-200 p-6 space-y-5`}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
+          aria-describedby={description ? descriptionId : undefined}
         >
           <div className="flex items-start justify-between border-b border-neutral-100 pb-3">
             <div>
               <h2 id={titleId} className="text-lg font-semibold text-neutral-900 tracking-tight">{title}</h2>
-              {description && <p className="text-sm text-neutral-500 mt-0.5">{description}</p>}
+              {description && <p id={descriptionId} className="text-sm text-neutral-500 mt-0.5">{description}</p>}
             </div>
             <button
-              onClick={onClose}
+              onClick={requestClose}
+              type="button"
               className="text-neutral-400 hover:text-neutral-700 p-1.5 rounded-lg hover:bg-neutral-100 transition-colors"
               aria-label="Close dialog"
             >
@@ -145,9 +160,7 @@ export const Modal: React.FC<{
             </button>
           </div>
           <div>{children}</div>
-        </div>
-      </div>
-    </div>
+    </dialog>
   );
 };
 
@@ -158,11 +171,13 @@ export const SegmentedControl: React.FC<{
   onChange: (value: string) => void;
 }> = ({ options, value, onChange }) => {
   return (
-    <div className="inline-flex items-center gap-1 p-1 bg-neutral-100/90 rounded-lg border border-neutral-200/80 text-sm">
+    <div className="segmented-control inline-flex items-center gap-1 p-1 bg-neutral-100/90 rounded-lg border border-neutral-200/80 text-sm" role="group" aria-label="View options">
       {options.map((opt) => {
         const active = opt.value === value;
         return (
           <button
+            type="button"
+            aria-pressed={active}
             key={opt.value}
             onClick={() => onChange(opt.value)}
             className={`px-3 py-1.5 font-medium rounded-md transition-colors whitespace-nowrap flex items-center gap-1.5 ${
@@ -201,6 +216,7 @@ export const DataTable: React.FC<{
             <tr className="border-b border-neutral-200 bg-neutral-50/80 text-neutral-600 text-sm font-semibold tracking-wide">
               {columns.map((col) => (
                 <th
+                  scope="col"
                   key={col.key}
                   className={`py-3 px-4 ${
                     col.align === 'right' ? 'text-right' : col.align === 'center' ? 'text-center' : 'text-left'
@@ -215,7 +231,7 @@ export const DataTable: React.FC<{
             {isLoading ? (
               <tr>
                 <td colSpan={columns.length} className="py-12 text-center text-neutral-500">
-                  <div className="flex flex-col items-center justify-center gap-2">
+                  <div className="flex flex-col items-center justify-center gap-2" role="status">
                     <Loader2 className="w-6 h-6 animate-spin text-neutral-400" />
                     <p className="text-sm">Retrieving authorized records...</p>
                   </div>
@@ -236,6 +252,20 @@ export const DataTable: React.FC<{
     </div>
   );
 };
+
+export function PageHeader({ eyebrow, title, description, actions, children }: { eyebrow?: string; title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode; children?: React.ReactNode }) {
+  return <header className="page-header"><div className="page-header-main"><div>{eyebrow && <p className="eyebrow">{eyebrow}</p>}<h1>{title}</h1>{description && <p className="page-description">{description}</p>}</div>{actions && <div className="page-actions">{actions}</div>}</div>{children}</header>;
+}
+
+export function SectionHeader({ title, description, actions }: { title: React.ReactNode; description?: React.ReactNode; actions?: React.ReactNode }) {
+  return <div className="section-header"><div><h2>{title}</h2>{description && <p>{description}</p>}</div>{actions && <div className="section-actions">{actions}</div>}</div>;
+}
+
+export function EmptyState({ title, description, action, icon }: { title: string; description: React.ReactNode; action?: React.ReactNode; icon?: React.ReactNode }) {
+  return <div className="empty-state"><div className="empty-state-icon" aria-hidden="true">{icon || <FolderOpen size={26} />}</div><h3>{title}</h3><p>{description}</p>{action && <div className="empty-state-action">{action}</div>}</div>;
+}
+
+export function Skeleton({ className = '' }: { className?: string }) { return <span className={`skeleton ${className}`} aria-hidden="true" />; }
 
 // Pagination Bar
 export const Pagination: React.FC<{

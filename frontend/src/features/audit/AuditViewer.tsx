@@ -2,22 +2,16 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
 import { AuditEvent, AuditAction } from '../../types';
-import { DataTable, StatusBadge, Pagination, Alert } from '../../components/UI';
+import { DataTable, StatusBadge, Pagination, Alert, PageHeader, SectionHeader } from '../../components/UI';
 import {
-  Shield,
-  Search,
-  Filter,
   Lock,
   RefreshCw,
-  Eye,
-  Calendar,
-  AlertTriangle,
   Info
 } from 'lucide-react';
 
 export const AuditViewer: React.FC = () => {
   const api = useApi();
-  const { role, currentUser } = useAuth();
+  const { role } = useAuth();
 
   const [events, setEvents] = useState<AuditEvent[]>([]);
   const [total, setTotal] = useState<number>(0);
@@ -31,6 +25,7 @@ export const AuditViewer: React.FC = () => {
   const [actorFilter, setActorFilter] = useState('');
   const [actorQuery, setActorQuery] = useState<string>('');
   const [actionFilter, setActionFilter] = useState<string>('ALL');
+  const [actionQuery, setActionQuery] = useState('');
   const [entityFilter, setEntityFilter] = useState<string>('ALL');
   const [outcomeFilter, setOutcomeFilter] = useState<string>('ALL');
 
@@ -79,32 +74,21 @@ export const AuditViewer: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-200 pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <Shield className="w-5 h-5 text-amber-600" />
-            <h1 className="text-xl font-bold text-neutral-900 tracking-tight">
-              Audit log
-            </h1>
-          </div>
-          <p className="text-sm text-neutral-500 mt-1">
-            Independent post-operation audit capture. Local SQL and files do not provide AWS Object Lock protection.
-          </p>
-        </div>
-
+      <PageHeader eyebrow="Operations · Protected records" title="Audit log" description="Review who performed an operation, which record was affected and how the operation concluded." actions={
         <button
           onClick={fetchAuditEvents}
+          disabled={isLoading}
           className="px-3 py-1.5 border border-neutral-300 rounded-lg text-sm font-medium text-neutral-700 hover:bg-neutral-100 flex items-center gap-1.5 transition-colors self-start sm:self-auto"
         >
           <RefreshCw className="w-3.5 h-3.5" />
-          <span>Refresh Audit Stream</span>
+          <span>Refresh records</span>
         </button>
-      </div>
+      } />
 
       {errorMessage && (
         <Alert type="error" title="Audit Query Error" onDismiss={() => setErrorMessage(null)}>
           {errorMessage}
+          <button onClick={fetchAuditEvents} className="underline font-semibold ml-2">Try again</button>
         </Alert>
       )}
 
@@ -112,25 +96,25 @@ export const AuditViewer: React.FC = () => {
       <div className="p-3.5 bg-neutral-100/60 border border-neutral-200 rounded-lg text-sm text-neutral-600 flex items-start gap-2.5">
         <Info className="w-4 h-4 text-neutral-500 shrink-0 mt-0.5" />
         <div className="space-y-1">
-          <p className="font-semibold text-neutral-800">Shared audit redaction</p>
+          <p className="font-semibold text-neutral-800">Protected operational history</p>
           <p>
-            Audit payloads exclude monetary balances and raw unredacted identity evidence.
-            Querying audit records independently emits an AUDIT_READ log entry to maintain chain-of-custody.
+            Records exclude balances and raw identity evidence. Access to this viewer is restricted to Operations Administrators, and every query is itself audited.
           </p>
         </div>
       </div>
 
       {/* Search and Filter Strip */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 border border-neutral-200 rounded-lg shadow-2xs">
-        <form onSubmit={e => {e.preventDefault(); setPage(1); setActorFilter(actorQuery.trim());}} className="audit-search flex flex-wrap items-center gap-2 flex-1 min-w-0 max-w-md">
-          <Search className="w-4 h-4 text-neutral-400" />
+        <form onSubmit={e => {e.preventDefault(); setPage(1); setActorFilter(actorQuery.trim()); setActionFilter(actionQuery.trim() || 'ALL'); if (page === 1 && actorFilter === actorQuery.trim() && actionFilter === (actionQuery.trim() || 'ALL')) fetchAuditEvents();}} className="audit-search flex flex-wrap items-end gap-3 flex-1 min-w-0">
+          <label className="min-w-0 flex-1 text-xs font-semibold text-neutral-500">Staff reference
           <input
             type="text"
             aria-label="Exact staff ID" placeholder="Exact staff ID (optional)"
             value={actorQuery}
             onChange={(e) => setActorQuery(e.target.value)}
-            className="min-w-0 flex-1 text-sm py-2.5 px-3 border border-neutral-300 rounded focus:outline-hidden focus:ring-1 focus:ring-neutral-900"
-          />
+            className="block mt-1.5 w-full min-w-0 text-sm py-2.5 px-3 border border-neutral-300 rounded focus:outline-hidden focus:ring-1 focus:ring-neutral-900"
+          /></label>
+          <label className="min-w-0 flex-1 text-xs font-semibold text-neutral-500">Exact action code<input aria-label="Exact audit action code" value={actionQuery} onChange={event => setActionQuery(event.target.value)} placeholder="e.g. CLIENT_UPDATED" className="block mt-1.5 w-full text-sm py-2.5 px-3 border border-neutral-300 rounded-lg" /></label>
           <button className="task-button task-button-secondary" type="submit">Search</button>
         </form>
 
@@ -144,12 +128,14 @@ export const AuditViewer: React.FC = () => {
             >
               <option value="ALL">All Entities</option>
               <option value="CLIENT">Client</option>
+              <option value="ACCOUNT">Account</option>
               <option value="USER">User / Staff</option>
               <option value="KYC_REVIEW">KYC Review</option>
               <option value="EVIDENCE">Evidence</option>
               <option value="AI_PROPOSAL">AI Proposal</option>
               <option value="IMPORT">Import run</option>
               <option value="JOB">Background job</option>
+              <option value="AUDIT_LOG">Audit access</option>
             </select>
           </div>
 
@@ -168,42 +154,45 @@ export const AuditViewer: React.FC = () => {
             </select>
           </div>
         </div>
+        {(actorFilter || actionFilter !== 'ALL' || entityFilter !== 'ALL' || outcomeFilter !== 'ALL') && <button className="task-button task-button-secondary" onClick={() => { setPage(1); setActorFilter(''); setActorQuery(''); setActionFilter('ALL'); setActionQuery(''); setEntityFilter('ALL'); setOutcomeFilter('ALL'); }}>Clear filters</button>}
       </div>
+
+      <SectionHeader title="Recorded operations" description={isLoading ? 'Retrieving protected audit records…' : `${total} matching records · newest first. Outcomes include denied, failed and conflicting requests.`} />
 
       {/* Audit Log Table */}
       <DataTable
         columns={[
-          { key: 'timestamp', label: 'Timestamp & Event ID' },
-          { key: 'actor', label: 'Actor Name & Role' },
-          { key: 'action', label: 'Audit Action Code' },
-          { key: 'entity', label: 'Target Entity' },
+          { key: 'timestamp', label: 'Recorded at' },
+          { key: 'actor', label: 'Staff member' },
+          { key: 'action', label: 'Operation' },
+          { key: 'entity', label: 'Affected record' },
           { key: 'outcome', label: 'Outcome' },
-          { key: 'summary', label: 'Sanitized Business Summary' }
+          { key: 'summary', label: 'Recorded summary' }
         ]}
         isLoading={isLoading}
         isEmpty={events.length === 0}
-        emptyMessage="No audit events matched query criteria."
+        emptyMessage={errorMessage ? 'Audit records could not be loaded. Refresh to try again.' : 'No audit records match these criteria. Try a different staff reference or clear the filters.'}
       >
         {events.map((ev) => (
           <tr key={ev.id} className="hover:bg-neutral-50/70 transition-colors">
-            <td className="py-3 px-4 font-mono text-sm">
+            <td className="py-4 px-4 tabular-nums text-sm">
               <div className="font-semibold text-neutral-900">{ev.timestamp.replace('T', ' ').slice(0, 19)}</div>
-              <div className="text-sm text-neutral-400 mt-0.5">{ev.id}</div>
+              <details className="text-xs text-neutral-500 mt-1"><summary className="cursor-pointer">Event reference</summary><p className="break-all mt-1">{ev.id}</p></details>
             </td>
-            <td className="py-3 px-4 text-sm font-mono">
+            <td className="py-4 px-4 text-sm">
               <div className="font-medium text-neutral-800">{ev.actorName}</div>
               <div className="text-sm text-neutral-500 mt-0.5">
-                {ev.actorRole} · {ev.ipAddress}
+                {ev.actorRole}
               </div>
+              <details className="text-xs text-neutral-500 mt-1"><summary className="cursor-pointer">Staff reference</summary><p className="break-all mt-1">{ev.actorUserId}</p><p className="mt-1">Source IP: {ev.ipAddress}</p></details>
             </td>
-            <td className="py-3 px-4 text-sm font-mono">
-              <span className="font-semibold text-neutral-800 bg-neutral-100 px-1.5 py-0.5 rounded border border-neutral-200">
-                {ev.action}
-              </span>
+            <td className="py-4 px-4 text-sm">
+              <span className="font-semibold text-neutral-800 capitalize">{ev.action.toLowerCase().replaceAll('_', ' ')}</span>
+              <details className="text-xs text-neutral-500 mt-1"><summary className="cursor-pointer">Action code</summary><p className="break-all mt-1">{ev.action}</p></details>
             </td>
-            <td className="py-3 px-4 text-sm font-mono text-neutral-600">
+            <td className="py-4 px-4 text-sm text-neutral-600">
               <div className="font-medium">{ev.entityType}</div>
-              <div className="text-sm text-neutral-400 mt-0.5">{ev.entityId}</div>
+              <details className="text-xs text-neutral-500 mt-1"><summary className="cursor-pointer">Record reference</summary><p className="break-all mt-1">{ev.entityId}</p></details>
             </td>
             <td className="py-3 px-4">
               <StatusBadge
@@ -243,9 +232,7 @@ export const AuditViewer: React.FC = () => {
 
       <p className="text-xs text-neutral-500">Newest records first. Each query is itself audited; new events can shift records between pages.</p>
       {/* Pagination */}
-      {total > pageSize && (
-        <Pagination page={page} total={total} pageSize={pageSize} onPageChange={setPage} />
-      )}
+      <Pagination page={page} total={total} pageSize={pageSize} onPageChange={setPage} />
     </div>
   );
 };

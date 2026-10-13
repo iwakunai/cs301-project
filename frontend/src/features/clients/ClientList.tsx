@@ -1,19 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
 import { ClientProfile, ClientStatus, RiskBand, Gender } from '../../types';
-import { DataTable, StatusBadge, Pagination, Modal, Alert, SegmentedControl } from '../../components/UI';
+import { DataTable, StatusBadge, Pagination, Modal, Alert, PageHeader, SectionHeader } from '../../components/UI';
 import {
   UserPlus,
   Search,
-  Filter,
   RefreshCw,
-  Eye,
-  CheckCircle2,
-  AlertTriangle,
-  Lock,
   ChevronRight,
-  Shield,
   Loader2
 } from 'lucide-react';
 
@@ -34,6 +28,8 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState<string>('');
+  const [appliedSearch, setAppliedSearch] = useState('');
+  const requestSequence = useRef(0);
   const [statusFilter, setStatusFilter] = useState<string>('ALL');
   const [riskFilter, setRiskFilter] = useState<string>('ALL');
 
@@ -42,7 +38,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
   const [form, setForm] = useState({
     firstName: '',
     lastName: '',
-    dateOfBirth: '1988-06-15',
+    dateOfBirth: '',
     gender: 'Male' as Gender,
     email: '',
     phone: '+65',
@@ -56,33 +52,36 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
 
   const fetchClients = async () => {
+    const sequence = ++requestSequence.current;
     setIsLoading(true);
     setErrorMessage(null);
     try {
       const res = await api.listClients({
-        search: searchQuery || undefined,
+        search: appliedSearch || undefined,
         status: statusFilter !== 'ALL' ? (statusFilter as ClientStatus) : undefined,
         riskBand: riskFilter !== 'ALL' ? (riskFilter as RiskBand) : undefined,
         page,
         pageSize
       });
+      if (sequence !== requestSequence.current) return;
       setClients(res.items);
       setTotal(res.total);
     } catch (err: any) {
-      setErrorMessage(err.message || 'Failed to load client directory.');
+      if (sequence === requestSequence.current) setErrorMessage(err.message || 'Failed to load client directory.');
     } finally {
-      setIsLoading(false);
+      if (sequence === requestSequence.current) setIsLoading(false);
     }
   };
 
   useEffect(() => {
     fetchClients();
-  }, [page, statusFilter, riskFilter, role]);
+  }, [page, statusFilter, riskFilter, appliedSearch, role]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setPage(1);
-    fetchClients();
+    setAppliedSearch(searchQuery.trim());
+    if (page === 1 && appliedSearch === searchQuery.trim()) fetchClients();
   };
 
   const handleCreateSubmit = async (e: React.FormEvent) => {
@@ -103,53 +102,44 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
 
   return (
     <div className="space-y-6">
-      {/* Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-neutral-200 pb-4">
-        <div>
-          <h1 className="text-xl font-bold text-neutral-900 tracking-tight">
-            {role === 'ADMIN' ? 'Client Directory (Read-Only Operational View)' : 'My Assigned Clients'}
-          </h1>
-          <p className="text-sm text-neutral-500 mt-1">
-            {role === 'ADMIN'
-              ? 'Operations Admin permission: Identity and status inspection permitted. Balances and monetary details excluded.'
-              : `Managing currently assigned accounts for ${currentUser?.name}.`}
-          </p>
-        </div>
-
+      <PageHeader eyebrow={role === 'ADMIN' ? 'Operations · Read-only directory' : 'Relationship management'} title={role === 'ADMIN' ? 'Client directory' : 'My clients'} description={role === 'ADMIN' ? 'Review client identity, relationship status and staff assignment.' : `Find a relationship, prepare for a conversation or start onboarding${currentUser?.name ? ` with ${currentUser.name}` : ''}.`} actions={<>
+        <button onClick={fetchClients} disabled={isLoading} className="task-button task-button-secondary"><RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />Refresh</button>
         {role === 'AGENT' && (
           <button
             onClick={() => setIsCreateOpen(true)}
             className="px-3.5 py-2 bg-blue-600 text-white rounded-lg text-sm font-semibold hover:bg-blue-700 flex items-center gap-1.5 transition-colors shadow-xs shrink-0"
           >
             <UserPlus className="w-3.5 h-3.5" />
-            Onboard New Client
+            Add client
           </button>
-        )}
-      </div>
+        )}</>} />
 
       {errorMessage && (
         <Alert type="error" title="Directory Access Error" onDismiss={() => setErrorMessage(null)}>
           {errorMessage}
+          <button className="ml-2 underline font-semibold" onClick={fetchClients}>Try again</button>
         </Alert>
       )}
 
       {/* Filter and Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 border border-neutral-200 rounded-lg shadow-2xs">
-        <form onSubmit={handleSearchSubmit} className="relative flex-1 min-w-0 w-full sm:min-w-[240px] max-w-md">
-          <Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+        <form onSubmit={handleSearchSubmit} className="flex items-center gap-2 flex-1 min-w-0 w-full sm:min-w-[240px] max-w-md">
+          <div className="relative min-w-0 flex-1"><Search className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
           <input
-            type="text"
-            placeholder="Search by Client ID, Name, or Email..."
+            type="search"
+            aria-label="Search clients by ID, name or email"
+            placeholder="Name, email or client reference"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full text-sm pl-9 pr-3 py-2 border border-neutral-300 rounded-md focus:outline-hidden focus:ring-1 focus:ring-neutral-900"
-          />
+          /></div><button className="task-button task-button-secondary" type="submit">Search</button>
         </form>
 
         <div className="flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-1.5 text-sm text-neutral-500 font-medium">
             <span>Status:</span>
             <select
+              aria-label="Client status"
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value);
@@ -167,6 +157,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
           <div className="flex items-center gap-1.5 text-sm text-neutral-500 font-medium">
             <span>Confirmed risk:</span>
             <select
+              aria-label="Confirmed client risk"
               value={riskFilter}
               onChange={(e) => {
                 setRiskFilter(e.target.value);
@@ -184,17 +175,21 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
           <button
             onClick={() => {
               setSearchQuery('');
+              setAppliedSearch('');
               setStatusFilter('ALL');
               setRiskFilter('ALL');
               setPage(1);
             }}
             className="p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded text-sm transition-colors"
             title="Reset Filters"
+            aria-label="Reset search and filters"
           >
             <RefreshCw className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
+
+      <SectionHeader title="Client relationships" description={isLoading ? 'Retrieving current records…' : `${total} matching ${total === 1 ? 'relationship' : 'relationships'}${appliedSearch ? ` for “${appliedSearch}”` : ''}. ${role === 'ADMIN' ? 'Identity and assignment access only.' : 'Your current staff assignment determines access.'}`} />
 
       {/* Client Records Table */}
       <DataTable
@@ -209,7 +204,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
         ]}
         isLoading={isLoading}
         isEmpty={clients.length === 0}
-        emptyMessage="No client records found matching search and ownership criteria."
+        emptyMessage={errorMessage ? 'The client directory could not be loaded. Try again using Refresh.' : appliedSearch || statusFilter !== 'ALL' || riskFilter !== 'ALL' ? 'No clients match these filters. Reset search and filters to see your directory.' : 'No clients are currently available in this directory.'}
       >
         {clients.map((c) => (
           <tr
@@ -218,7 +213,8 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
             className="hover:bg-neutral-50/80 cursor-pointer transition-colors group"
           >
             <td className="py-3.5 px-4 font-medium text-neutral-900">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-3">
+                <span aria-hidden="true" className="w-9 h-9 shrink-0 rounded-lg bg-emerald-50 text-emerald-800 inline-flex items-center justify-center font-semibold text-xs">{c.firstName.charAt(0)}{c.lastName.charAt(0)}</span>
                 <span className="font-semibold text-neutral-900 group-hover:text-blue-600 transition-colors">
                   {c.lastName}, {c.firstName}
                 </span>
@@ -263,6 +259,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
             </td>
             <td className="py-3.5 px-4 text-right">
               <button
+                aria-label={`Open Client 360 for ${c.firstName} ${c.lastName}`}
                 onClick={(e) => {
                   e.stopPropagation();
                   onSelectClient(c.id);
@@ -278,16 +275,14 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
       </DataTable>
 
       {/* Pagination Bar */}
-      {total > pageSize && (
-        <Pagination page={page} total={total} pageSize={pageSize} onPageChange={setPage} />
-      )}
+      <Pagination page={page} total={total} pageSize={pageSize} onPageChange={setPage} />
 
       {/* Onboard New Client Modal */}
       <Modal
         isOpen={isCreateOpen}
         onClose={() => setIsCreateOpen(false)}
-        title="Onboard New Client"
-        description="Creates client identity record. Client ID is system generated; server remains authoritative for unique validation."
+        title="Start a client relationship"
+        description="Create the profile first. The client remains inactive until identity verification is completed."
         maxWidth="max-w-2xl"
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4">
@@ -296,6 +291,8 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
               {formError}
             </Alert>
           )}
+
+          <SectionHeader title="01 · Personal details" description="Use the client's legal name and date of birth." />
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
@@ -354,10 +351,11 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
             </div>
           </div>
 
+          <SectionHeader title="02 · Contact details" description="Use the client's current contact information." />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-semibold text-neutral-700 mb-1">Corporate / Personal Email</label>
-              <input aria-label="Corporate / Personal Email"
+              <label className="block text-sm font-semibold text-neutral-700 mb-1">Email address</label>
+              <input aria-label="Email address"
                 type="email"
                 required
                 value={form.email}
@@ -381,6 +379,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
             </div>
           </div>
 
+          <SectionHeader title="03 · Residential address" description="Record the client's declared domicile." />
           <div>
             <label className="block text-sm font-semibold text-neutral-700 mb-1">
               Residential Address (5–100 characters)
@@ -437,7 +436,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               type="button"
               onClick={() => setIsCreateOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"

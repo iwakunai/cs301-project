@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useApi } from '../../api';
 import { FollowUpTask, TaskStatus } from '../../types';
-import { StatusBadge, Modal, Alert } from '../../components/UI';
+import { StatusBadge, Modal, Alert, PageHeader, SectionHeader, EmptyState, Skeleton } from '../../components/UI';
+import './workspace.css';
 import {
   CheckSquare,
   Clock,
@@ -12,7 +13,9 @@ import {
   Loader2,
   RefreshCw,
   AlertCircle,
-  Info
+  Info,
+  Search,
+  CalendarDays
 } from 'lucide-react';
 
 interface FollowUpTasksTabProps {
@@ -28,6 +31,14 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
   const [showSuppressed, setShowSuppressed] = useState<boolean>(false);
+  const [taskFilter, setTaskFilter] = useState<'all' | 'overdue' | 'today' | 'high'>('all');
+  const [taskSearch, setTaskSearch] = useState('');
+  const todayParts = new Intl.DateTimeFormat('en-SG', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Singapore' }).formatToParts(new Date());
+  const today = ['year', 'month', 'day'].map(part => todayParts.find(item => item.type === part)?.value).join('-');
+  const activeTasks = tasks.filter(task => !['COMPLETED', 'CANCELLED'].includes(task.status));
+  const overdueCount = activeTasks.filter(task => task.dueDate < today).length;
+  const todayCount = activeTasks.filter(task => task.dueDate === today).length;
+  const highCount = activeTasks.filter(task => task.priority === 'HIGH').length;
 
   // Create Task Modal
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
@@ -120,8 +131,12 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
 
   // Filter tasks based on suppression toggle
   const visibleTasks = tasks.filter((t) => {
-    if (showSuppressed) return true;
-    return t.status !== 'COMPLETED' && t.status !== 'CANCELLED';
+    const closed = ['COMPLETED', 'CANCELLED'].includes(t.status);
+    if (closed && !showSuppressed) return false;
+    if (taskFilter === 'overdue' && (closed || t.dueDate >= today)) return false;
+    if (taskFilter === 'today' && (closed || t.dueDate !== today)) return false;
+    if (taskFilter === 'high' && (closed || t.priority !== 'HIGH')) return false;
+    return `${t.title} ${t.description}`.toLowerCase().includes(taskSearch.toLowerCase());
   });
   const visibleReminders = reminders.filter(reminder => showSuppressed ||
     !tasks.some(task => task.id === reminder.taskId && ['COMPLETED', 'CANCELLED'].includes(task.status)));
@@ -135,22 +150,19 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
   };
 
   return (
-    <div className="space-y-6">
-      <header className="task-page-heading">
-        <div>
-          <p className="task-eyebrow">RELATIONSHIP WORKSPACE</p>
-          <h2 className="text-xl font-semibold text-neutral-900">Follow-up tasks</h2>
-          <p className="mt-1 text-sm text-neutral-500">Keep track of the next step for this client.</p>
-        </div>
-        <button onClick={() => {
+    <div className="interaction-task-workspace space-y-5">
+      <PageHeader eyebrow="Relationship workspace" title="Follow-up tasks" description="Turn client commitments into clear next steps, with dates and staff reminders." actions={<button onClick={() => {
           setEditingTask(null); setErrorMessage(null);
           setForm({title:'',description:'',priority:'MEDIUM',dueDate:new Date(Date.now()+7*86400000).toISOString().split('T')[0],inAppReminderEnabled:true});
           setIsCreateOpen(true);
-        }} className="task-button task-button-primary"><Plus size={17} />Create task</button>
-      </header>
+        }} className="task-button task-button-primary"><Plus size={17} />Create task</button>} />
 
       {errorMessage && <Alert type="error" title="Task could not be updated" onDismiss={() => setErrorMessage(null)}>{errorMessage}</Alert>}
 
+      <div className="interaction-task-filters">
+        <div className="interaction-filter-group" aria-label="Filter follow-up tasks">{([{value:'all',label:showSuppressed ? 'All tasks' : 'All active',count:showSuppressed ? tasks.length : activeTasks.length},{value:'overdue',label:'Overdue',count:overdueCount},{value:'today',label:'Due today',count:todayCount},{value:'high',label:'High priority',count:highCount}] as const).map(filter => <button key={filter.value} onClick={() => setTaskFilter(filter.value)} aria-pressed={taskFilter === filter.value}>{filter.label}<span>{filter.count}</span></button>)}</div>
+        <label className="interaction-search"><Search size={16} aria-hidden="true" /><input aria-label="Search follow-up tasks" value={taskSearch} onChange={event => setTaskSearch(event.target.value)} placeholder="Find a task" /></label>
+      </div>
       <div className="task-toolbar">
         <label className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
           <input type="checkbox" checked={showSuppressed} onChange={e => setShowSuppressed(e.target.checked)} />
@@ -168,17 +180,18 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
         </div>
       </div>
 
-      <section aria-label="Client follow-up tasks" aria-busy={isLoading} className="space-y-4">
-        {isLoading ? <div role="status" className="task-empty"><Loader2 size={24} className="animate-spin text-blue-600" /><p>Loading tasks…</p></div> : !visibleTasks.length ? <div className="task-empty"><CheckSquare size={28} className="text-neutral-400" /><h3 className="font-semibold text-neutral-800">{tasks.length ? 'No active tasks' : 'No follow-up tasks yet'}</h3><p className="text-sm text-neutral-500">{tasks.length ? 'Show completed and dismissed tasks to view history.' : 'Create a task here or approve a follow-up from Interactions & AI.'}</p></div> : visibleTasks.map(t => {
+      <section aria-label="Client follow-up tasks" aria-busy={isLoading} className="space-y-3">
+        <SectionHeader title={showSuppressed ? 'Tasks & history' : 'Active commitments'} description={`${visibleTasks.length} task${visibleTasks.length === 1 ? '' : 's'} in this view · Dates follow the Singapore calendar.`} />
+        {isLoading && !tasks.length ? <div role="status" aria-label="Loading tasks" className="space-y-3"><Skeleton className="w-full h-36" /><Skeleton className="w-full h-36" /></div> : !visibleTasks.length ? <EmptyState icon={<CheckSquare size={26} />} title={tasks.length ? 'No tasks in this view' : 'No follow-up tasks yet'} description={tasks.length ? 'Adjust your filters, clear the search or show completed and dismissed tasks.' : 'Create a commitment here or select a follow-up while reviewing an interaction draft.'} action={tasks.length ? <button className="task-button task-button-secondary" onClick={() => { setTaskFilter('all'); setTaskSearch(''); setShowSuppressed(true); }}>View all tasks &amp; history</button> : undefined} /> : visibleTasks.map(t => {
           const closed = ['COMPLETED', 'CANCELLED'].includes(t.status);
           const delivered = reminders.some(reminder => reminder.id === `reminder:${t.id}:${t.version || 1}`);
           const busy = updatingTaskId === t.id;
           return <article key={t.id} aria-label={`Task: ${t.title}`} className={`task-card ${closed ? 'task-card-closed' : ''}`}>
             <div className="task-card-body">
-              <div className="flex flex-wrap gap-2 items-center mb-3"><StatusBadge status={t.status === 'CANCELLED' ? 'DISMISSED' : t.status} variant={t.status === 'COMPLETED' ? 'success' : t.status === 'IN_PROGRESS' ? 'warning' : closed ? 'neutral' : 'info'} /><span className={`task-priority ${t.priority === 'HIGH' ? 'text-rose-700' : 'text-neutral-500'}`}>{t.priority.toLowerCase()} priority</span></div>
+              <div className="flex flex-wrap gap-2 items-center mb-3"><StatusBadge status={t.status === 'CANCELLED' ? 'DISMISSED' : t.status} variant={t.status === 'COMPLETED' ? 'success' : t.status === 'IN_PROGRESS' ? 'warning' : closed ? 'neutral' : 'info'} />{!closed && t.dueDate < today && <StatusBadge status="OVERDUE" variant="danger" />}<span className={`task-priority ${t.priority === 'HIGH' ? 'text-rose-700' : 'text-neutral-500'}`}>{t.priority.toLowerCase()} priority</span></div>
               <h3 className="task-title">{t.title}</h3>
               <p className="task-description">{t.description}</p>
-              <div className="task-metadata"><span><Clock size={16} />Due {new Intl.DateTimeFormat('en-SG', {day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Singapore'}).format(new Date(`${t.dueDate}T00:00:00+08:00`))}</span><span><Bell size={16} />{!t.inAppReminderEnabled ? 'Reminders off' : delivered ? 'Delivered in-app' : 'Reminder scheduled'}</span></div>
+              <div className="task-metadata"><span><CalendarDays size={16} />Due {new Intl.DateTimeFormat('en-SG', {day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Singapore'}).format(new Date(`${t.dueDate}T00:00:00+08:00`))}</span><span><Bell size={16} />{!t.inAppReminderEnabled ? 'Reminders off' : delivered ? 'Delivered in-app' : 'Reminder scheduled'}</span></div>
               <details className="task-reference"><summary>Task reference</summary><p>{t.id}</p></details>
             </div>
             <footer className="task-actions" aria-label={`Actions for ${t.title}`}>
@@ -193,7 +206,7 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
         })}
       </section>
 
-      {visibleReminders.length > 0 && <section className="bg-white border border-neutral-200 rounded-xl p-5 space-y-3"><h3 className="font-semibold text-sm">Delivered staff reminders</h3>{visibleReminders.map(reminder => <div key={reminder.id} className="border-b border-neutral-100 pb-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-3"><strong>{reminder.title}</strong><StatusBadge status={reminder.status} variant="info" /></div><p className="text-xs text-neutral-500 mt-1">{reminder.createdAt.replace('T', ' ').slice(0, 16)} · {reminder.notice}</p></div>)}</section>}
+      {visibleReminders.length > 0 && <details className="interaction-delivered-reminders"><summary><Bell size={16} aria-hidden="true" />Delivered staff reminders <span>{visibleReminders.length}</span></summary><div className="space-y-3">{visibleReminders.map(reminder => <article key={reminder.id} className="border-b border-neutral-100 pb-3 text-sm"><div className="flex flex-wrap items-center justify-between gap-3"><strong>{reminder.title}</strong><StatusBadge status={reminder.status} variant="info" /></div><p className="text-xs text-neutral-500 mt-1">{new Intl.DateTimeFormat('en-SG', {day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Singapore'}).format(new Date(reminder.createdAt))} · {reminder.notice}</p></article>)}</div></details>}
       {/* Create Task Modal */}
       <Modal
         isOpen={isCreateOpen}
@@ -269,7 +282,7 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
           </div>
 
           <div className="dialog-actions flex justify-end gap-2 pt-4 border-t border-neutral-100">
-            <button
+            <button data-dialog-cancel
               type="button"
               onClick={() => setIsCreateOpen(false)}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"

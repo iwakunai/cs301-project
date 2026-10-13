@@ -4,11 +4,17 @@
 
 This is the first application implementation using the supplied TypeScript frontend and the selected Python modular backend. It is **local-only and synthetic-data-only**. No AWS resources have been created. Read [the migration plan](docs/AWS-MIGRATION.md) before assuming a container can be uploaded unchanged to Lambda.
 
+## Staff frontend
+
+The staff CRM provides role-specific navigation, a commitment-led dashboard, Client 360, accounts/transactions, staff operations, imports/audit, interaction proposals, evidence and KYC review. The navy/warm/emerald design system, responsive layouts, shared dialogs/feedback and lazy-loaded feature sections preserve the real backend integration and guarded decisions. See [design decisions and researched references](docs/frontend-redesign/Design-and-Research.md) and [the scoped mascot review](docs/frontend-redesign/Mascot-Review.md). See the [dated verification record](docs/frontend-redesign/Verification.md) for the tested code snapshot, results and remaining limitations.
+
+The default frontend build uses an original bank monogram. User-supplied character artwork is available only in explicit local demo mode: follow [the frontend setup](frontend/README.md) to prepare ignored local derivatives and run `dev:demo` or `build:demo`. Original artwork, reusable local derivatives and raw browser/session/runtime artifacts remain outside source control. [Selected synthetic screenshots](docs/frontend-redesign/screenshots/README.md) provide actual review evidence. Icons8 attribution is included in demo views; commercial character permission remains unresolved. This frontend change creates no AWS resources and does not establish cloud, provider, performance or banking acceptance.
+
 ## Start here
 
-Team repositories: [application](https://github.com/kweeyf/Scrooge-Bank-CRM) and [shared wiki](https://github.com/kweeyf/CS301LLMWIKI). Read [team setup and the linked PR workflow](docs/TEAM-DEVELOPMENT.md), then give your assistant the wiki's START-A-CHAT.md prompt. Application changes and affected wiki knowledge use separate linked PRs; another teammate reviews them. During initial import, use the `setup/local-first-application` branch until its PR merges into main. Demo files are included; model downloads and runtime state are not.
+Team repositories: [application](https://github.com/kweeyf/Scrooge-Bank-CRM) and [shared wiki](https://github.com/kweeyf/CS301LLMWIKI). Read [team setup and the linked PR workflow](docs/TEAM-DEVELOPMENT.md), then give your assistant the wiki's START-A-CHAT.md prompt. Application changes and affected wiki knowledge use separate linked PRs; another teammate reviews them. Use a task branch and a reviewed pull request for application changes. Synthetic banking demo inputs are included; user-supplied character originals, model downloads and runtime state are not.
 
-Read [the role and tab walkthrough](docs/ROLE-AND-TAB-WALKTHROUGH.md) for Agent/Admin/Root responsibilities and why Accounts differs from Transactions. The latest [UI review](docs/local-acceptance/Role-UI-Review.md) records actual three-role browser checks and remaining limits.
+Read [the role and tab walkthrough](docs/ROLE-AND-TAB-WALKTHROUGH.md) for Agent/Admin/Root responsibilities and why Accounts differs from Transactions. The [13 October frontend verification](docs/frontend-redesign/Verification.md) records the redesign checks; the [9 October UI review](docs/local-acceptance/Role-UI-Review.md) preserves earlier three-role evidence.
 
 Install Docker Desktop with Linux containers, then open a terminal in this folder:
 
