@@ -2,7 +2,7 @@
 
 This is a scoped source review by the Feature 4 implementation agent of the lead agent's shared Modal, ClientFinder and skip-link changes. The reviewer authored Feature 4 and therefore does not claim an independent review of that feature's implementation. The screenshot observations below are an actual inspection of lead-agent browser captures, not a separate browser execution or a complete accessibility audit.
 
-Reviewed application branch: `srikar`; uncommitted working-tree changes against HEAD `b8f4c24a707d193ddc93d2bddce6b3e067ae95ef`. This report describes the inspected source state, not a merged-main release.
+Reviewed source: uncommitted frontend changes against baseline commit `b8f4c24a707d193ddc93d2bddce6b3e067ae95ef` on 13 October 2026. This report records the inspected source state at that date, not the current checkout or a later release.
 
 ## Shared source review
 

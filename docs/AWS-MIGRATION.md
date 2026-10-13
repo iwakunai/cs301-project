@@ -7,9 +7,9 @@ The aim is to keep the feature rules and frontend while replacing local identity
 
 ## Current local implementation: what actually moves
 
-### Frontend redesign proposal — 13 October 2026
+### Frontend build and local branding
 
-The `srikar` frontend working branch updates the existing staff SPA, including role navigation, Client 360, proposal/evidence/KYC presentation, shared accessible feedback, local brand assets and lazy-loaded routes/sections. This is a frontend-only proposal: API endpoints/DTO meanings, backend source, schema, authentication and session logic, role/current-owner enforcement, versions, human decisions, audit semantics, workers, schedules and resource allocations are unchanged. No cloud deployment was performed or authorized.
+The staff SPA includes role navigation, Client 360, proposal/evidence/KYC presentation, shared accessible feedback, local brand assets and lazy-loaded routes/sections. The frontend changes preserve the existing integration boundary: API endpoints/DTO meanings, backend source, schema, authentication and session logic, role/current-owner enforcement, versions, human decisions, audit semantics, workers, schedules and resource allocations are unchanged. No cloud deployment was performed or authorized.
 
 The default build uses the original geometric bank monogram and emits no user-supplied character derivatives. Explicit `dev:demo`/`build:demo` modes serve/bundle files prepared by `frontend/scripts/prepare-mascot.py` in the ignored `frontend/.local-mascot` directory. Original artwork and raw browser/session/runtime artifacts are excluded from source control; selected synthetic screenshots are explicit review evidence. This local demo setup is not a licensed commercial asset package; Icons8 attribution does not resolve underlying character rights. Use the default monogram configuration for the migration artifact unless a separately approved licensed asset set replaces it.
 

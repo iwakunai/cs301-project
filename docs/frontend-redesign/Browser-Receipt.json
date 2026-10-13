@@ -1,6 +1,5 @@
 {
   "date": "2026-10-13",
-  "branch": "srikar",
   "baseline": "b8f4c24a707d193ddc93d2bddce6b3e067ae95ef",
   "scope": "Local Chromium on isolated synthetic QA stack; genuine HTTP/OCR/Ollama. No AWS or production acceptance.",
   "consolidatedBrowser": {
@@ -138,5 +137,6 @@
     "passed": 1,
     "durationSeconds": 5.0,
     "separateDefaultArtifact": true
-  }
+  },
+  "verifiedCodeCommit": "bd6484c2c08286d4cecf7ba9bb73284bb0b47f16"
 }

@@ -1,6 +1,6 @@
 # Frontend redesign: decisions and research
 
-13 October 2026. Implemented on the `srikar` working branch; proposed until reviewed and merged. This change concerns the existing React frontend and its local verification/asset tooling. It does not change backend endpoints, schema, authentication, role permissions, ownership, version checks, workers, financial rules or AWS resource allocation.
+Design recorded on 13 October 2026. This document describes the existing React frontend and its local verification/asset tooling. It does not change backend endpoints, schema, authentication, role permissions, ownership, version checks, workers, financial rules or AWS resource allocation.
 
 ## Product and visual decisions
 

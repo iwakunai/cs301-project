@@ -1,6 +1,6 @@
 # Evidence and KYC browser receipt — 13 October 2026
 
-This is a bounded local browser regression receipt for the proposed `srikar` frontend. It was run against the preserved, isolated `scrooge-srikar-qa` Compose runtime and the genuine demo frontend at `http://localhost:3000`. No API responses, OCR results or authorization outcomes were mocked. No existing demo client was modified by this test: it created a uniquely addressed synthetic client through the UI. The checkout head at execution was `de7aca00b11035c3fdd79532a0f486647a4b449e`, with the remaining frontend working-tree changes under review.
+This is a bounded local browser regression receipt for the frontend code snapshot recorded below. It was run against the preserved, isolated `scrooge-srikar-qa` Compose runtime and the genuine demo frontend at `http://localhost:3000`. No API responses, OCR results or authorization outcomes were mocked. No existing demo client was modified by this test: it created a uniquely addressed synthetic client through the UI. The checkout head at execution was `de7aca00b11035c3fdd79532a0f486647a4b449e`, with the remaining frontend working-tree changes under review.
 
 Run from `frontend`:
 

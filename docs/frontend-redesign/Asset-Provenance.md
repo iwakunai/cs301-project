@@ -14,7 +14,7 @@ All ten prepared artwork files total **161,228 bytes**. This includes three rese
 
 ## Reproduce the local demo
 
-Install Pillow in the local Python environment if unavailable. From `frontend/`, run:
+Install Pillow in the local Python environment if unavailable. Start the backend services and free port 3000 using [the frontend setup guide](../../frontend/README.md). From `frontend/`, run:
 
 ```powershell
 python scripts/prepare-mascot.py --source-dir 'YOUR_AUTHORIZED_SOURCE_FOLDER'

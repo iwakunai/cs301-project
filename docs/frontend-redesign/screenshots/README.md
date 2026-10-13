@@ -1,6 +1,6 @@
 # Selected actual browser review evidence
 
-13 October 2026. These PNGs show only published or newly created synthetic local QA records. No credentials, session/browser state, signed original-access URLs or runtime databases are included. Baseline files are from main `b8f4c24`; redesign files are from the verified `srikar` working tree. [manifest.json](manifest.json) records dimensions and hashes.
+13 October 2026. These PNGs show only published or newly created synthetic local QA records. No credentials, session/browser state, signed original-access URLs or runtime databases are included. Baseline files are from commit `b8f4c24`; redesign files show the verified frontend code snapshot captured in commit `bd6484c2c08286d4cecf7ba9bb73284bb0b47f16`. [manifest.json](manifest.json) records dimensions and hashes.
 
 | Screen | Baseline | Redesign |
 |---|---|---|

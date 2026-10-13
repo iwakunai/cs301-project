@@ -1,6 +1,6 @@
 # Scoped independent brand and mascot review
 
-Reviewed on 13 October 2026 (Singapore time), on the shared `srikar` working tree. The reviewer implemented relationship/directory pages but did not author the brand component, motion controls, asset preparation or design-system stylesheet reviewed here. This is an independent review of those specific visual/asset decisions, not independent acceptance of the reviewer's own page implementation or a security audit.
+Reviewed on 13 October 2026 (Singapore time), against the frontend working-tree snapshot subsequently captured in commit `bd6484c2c08286d4cecf7ba9bb73284bb0b47f16`. The reviewer implemented relationship/directory pages but did not author the brand component, motion controls, asset preparation or design-system stylesheet reviewed here. This is an independent review of those specific visual/asset decisions, not independent acceptance of the reviewer's own page implementation or a security audit.
 
 ## Evidence actually inspected
 

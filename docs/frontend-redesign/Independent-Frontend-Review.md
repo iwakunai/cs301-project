@@ -2,7 +2,7 @@
 
 This is a scoped peer source review by the evidence/KYC implementation agent of work authored by the shell and interactions agents. The reviewer did not author the shell, authentication, client finder or Feature 4 changes. It is not a repository security audit, browser acceptance result or cloud acceptance claim.
 
-Reviewed checkout: `C:/solarc/wiki/Scrooge-Bank-CRM`, branch `srikar`, uncommitted working-tree changes against HEAD `b8f4c24a707d193ddc93d2bddce6b3e067ae95ef`.
+Reviewed source: uncommitted frontend changes against baseline commit `b8f4c24a707d193ddc93d2bddce6b3e067ae95ef` on 13 October 2026. This is a historical source review, not a statement about the current checkout or branch.
 
 ## Actual source scope
 

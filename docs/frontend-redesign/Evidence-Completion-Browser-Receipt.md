@@ -1,6 +1,6 @@
 # Positive evidence and KYC browser receipt — 13 October 2026
 
-The new `frontend/tests/browser/evidence-completion.spec.ts` exercises a positive, genuine local browser journey on the proposed `srikar` frontend. It uses the preserved isolated `scrooge-srikar-qa` services at `localhost:3000`, published synthetic documents and a uniquely addressed new QA client. Every mutation is a real UI command. No API response, worker result, authorization rule or prerequisite is mocked or bypassed.
+The new `frontend/tests/browser/evidence-completion.spec.ts` exercises a positive, genuine local browser journey on the frontend code snapshot recorded below. It uses the preserved isolated `scrooge-srikar-qa` services at `localhost:3000`, published synthetic documents and a uniquely addressed new QA client. Every mutation is a real UI command. No API response, worker result, authorization rule or prerequisite is mocked or bypassed.
 
 Run from `frontend`:
 

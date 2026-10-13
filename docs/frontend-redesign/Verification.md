@@ -1,6 +1,6 @@
 # Frontend redesign verification — 13 October 2026
 
-Implemented on `srikar`; proposed until another teammate reviews and merges. Baseline: application main `b8f4c24a707d193ddc93d2bddce6b3e067ae95ef`. The user's intermediate work is preserved as `de7aca00b11035c3fdd79532a0f486647a4b449e`; final verification used that commit plus the subsequent changes in this PR.
+This dated receipt records the frontend code captured in commit `bd6484c2c08286d4cecf7ba9bb73284bb0b47f16`, compared with baseline `b8f4c24a707d193ddc93d2bddce6b3e067ae95ef`. Execution began from checkpoint `de7aca00b11035c3fdd79532a0f486647a4b449e` plus the subsequent implementation changes. These historical results do not imply that every later checkout has been retested.
 
 ## Actual environment and results
 
@@ -17,7 +17,7 @@ Windows, Node 22.15.0, Playwright Chromium, localhost. Baseline source was expor
 | Repository guard | Tracked-file scan passed; all 4 guard tests passed. Path/common-key checks are not a comprehensive security or PII certification. |
 | Configuration and scope | Compose configuration and `git diff --check` passed. No changes under `backend/`, `frontend/src/api/`, `frontend/src/auth/AuthContext.tsx` or `architecture/` relative to baseline. |
 
-Browser screenshots use 1920 × 1080, 1440 × 900, 1280 × 800, 768 × 1024 and 390 × 844. The Agent journey captures dashboard, directory, overview, accounts, transactions, interactions, documents, KYC, follow-ups and imports at each size. Operations Admin and Root have separate desktop/mobile captures and real HTTP denial checks. Final primary redesign evidence contains 65 PNGs plus separate interaction/evidence journey screenshots. Full generated artifacts remain ignored under `frontend/output/playwright/`; [selected synthetic review screenshots](screenshots/README.md) are included in this PR.
+Browser screenshots use 1920 × 1080, 1440 × 900, 1280 × 800, 768 × 1024 and 390 × 844. The Agent journey captures dashboard, directory, overview, accounts, transactions, interactions, documents, KYC, follow-ups and imports at each size. Operations Admin and Root have separate desktop/mobile captures and real HTTP denial checks. Final primary redesign evidence contains 65 PNGs plus separate interaction/evidence journey screenshots. Full generated artifacts remain ignored under `frontend/output/playwright/`; [selected synthetic review screenshots](screenshots/README.md) are retained as dated review evidence.
 
 The owner visually inspected all ten main page families in desktop/tablet/phone contact sheets and specific full-size views. Delegated reviewers separately inspected the screenshots named in their receipts. Baseline and redesign were rendered from real code against real services. These are browser captures, not design mockups. Different screenshot timestamps can show additional synthetic QA records; screenshots do not imply a fixed production population.
 

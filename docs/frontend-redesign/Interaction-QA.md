@@ -1,6 +1,6 @@
 # Feature 4 browser regression receipt
 
-Date: 13 October 2026 (Singapore). Application branch: `srikar`. This receipt covers the delegated Interaction/Follow-up browser checks against the preserved `scrooge-srikar-qa` local runtime and the redesigned frontend at `http://localhost:3000`. It does not establish AWS or banking production acceptance.
+Date: 13 October 2026 (Singapore). This is a dated execution receipt, independent of the current branch. This receipt covers the delegated Interaction/Follow-up browser checks against the preserved `scrooge-srikar-qa` local runtime and the redesigned frontend at `http://localhost:3000`. It does not establish AWS or banking production acceptance.
 
 ## Actual execution
 

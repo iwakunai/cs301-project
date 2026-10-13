@@ -18,7 +18,7 @@ docker compose exec ollama ollama pull qwen2.5:3b
 
 Use Docker Desktop with Linux containers. See README.md for localhost URLs, synthetic login/TOTP and demo/reset instructions. The synthetic demo pack is included in this repository. Model weights download separately into Docker volumes; first audio processing can also download Whisper's small model. Downloads need network/disk space. On Windows/macOS with 16–32 GB RAM, close unused workloads; actual CPU transcription/AI latency varies. Do not expect fresh-clone model readiness before download. Do not run a demo reset during setup unless requested.
 
-During initial review, the app is on `setup/local-first-application`; main has only bootstrap metadata until that PR merges. For evaluation before merge, after cloning run `git switch --track origin/setup/local-first-application` before Docker commands. Normal team development starts from merged main, not this historical import branch.
+The initial application import merged in [PR #1](https://github.com/kweeyf/Scrooge-Bank-CRM/pull/1) as `b8f4c24a707d193ddc93d2bddce6b3e067ae95ef`. Clone the current default branch for setup, then create a task branch for changes. The original import branch is historical and is not required to run the application.
 
 Paste the wiki's START-A-CHAT.md prompt into the coding assistant and supply a concrete task. AGENTS.md and CLAUDE.md are written instructions; check what the assistant actually loaded. They do not transfer hidden chat state or install live agents.
 
