@@ -27,6 +27,8 @@
 .capture-methods button { flex:1; min-width:140px; justify-content:center; min-height:44px; }
 .capture-methods button[aria-pressed=true] { background:#17634f; color:white; border-color:#17634f; }
 .capture-context { padding:12px; background:#f2f6f4; border-radius:6px; font-size:14px; color:#132c3b; overflow-wrap:anywhere; }
+.crm-dialog form > .capture-context:first-child { position:sticky; top:0; z-index:3; }
+.crm-dialog:has(.capture-footer) { scroll-padding-top:100px; }
 .capture-footer { position:sticky; bottom:-24px; z-index:2; background:white; display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; padding:12px 0; border-top:1px solid #d9e1dc; box-shadow:0 -8px 14px white; }
 .file-selector button,.audio-recorder button,.capture-footer button { min-height:44px; }
 .capture-helper { color:#475e57; font-size:13px; line-height:1.5; }
