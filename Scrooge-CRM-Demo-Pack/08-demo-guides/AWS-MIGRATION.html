@@ -1,0 +1,287 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>AWS-MIGRATION</title><style>body{font:17px/1.65 system-ui;color:#1e2b43;max-width:1120px;margin:35px auto;padding:0 24px}h1{font-size:34px;line-height:1.2}h2{margin-top:40px;border-bottom:1px solid #dbe2ec;padding-bottom:8px}h3{margin-top:26px}a{color:#2054ae}table{border-collapse:collapse;width:100%;font-size:15px;display:block;overflow:auto;margin:22px 0}td,th{border:1px solid #d3ddea;padding:11px;vertical-align:top;min-width:130px}th{background:#eef3fa;text-align:left}code{background:#f2f4f7;padding:2px 5px;overflow-wrap:anywhere}pre{background:#f2f4f7;padding:18px;overflow:auto}nav{padding:16px;background:#eef3fa;border-radius:10px}img{max-width:100%}</style><body><nav><a href="../INDEX.html">Demo inputs and recordings</a> · <a href="PROJECT-DEMO-PLAN-15-MINUTES.html">15-minute plan</a> · <a href="INPUTS-AND-KYC-TEST-MATRIX.html">KYC test matrix</a> · <a href="AWS-MIGRATION.html">AWS migration</a></nav><h1>How this local build moves to AWS</h1>
+<p><strong>Maintained plan — 8 October 2026.</strong> Reviewed against the actual application files and Compose configuration. This supersedes descriptions of the current runtime as fixture-only. It does not change the planned resource allocation or authorize deployment. Start with the dated implementation map below, then follow the numbered migration stages.</p>
+<p>The aim is to keep the feature rules and frontend while replacing local identity, database, object, queue and provider adapters. This is a concrete migration plan, not a claim that AWS deployment configuration is complete. No deployment is requested or performed now. The current seven-tab Draw.io and fixed resource manifest remain the target; counts alone do not settle every permission or policy.</p>
+<h2>Current local implementation: what actually moves</h2>
+<h3>Integrated corrections — 8 October 2026</h3>
+<p>Core API client detail/list projections now omit approved financial evidence facts from Admin responses; only the current owning Agent can access these private facts through the authorized feature paths. Preserve this restriction in the Cognito/API adapter and test both collection and individual-resource responses.</p>
+<p>Import audit capture now includes safe processing status, start/end timestamps, accepted/rejected/processed counts and bounded row-index rejection reasons. Actual worker completion/failure emits this projection after business commit. Retained worker revision context allows independent repair after capture failure. Cloud capture/repair must preserve these facts without copying raw source rows, customer text or provider errors.</p>
+<p>Local AI now defaults to Qwen2.5 3B. Actual model trials improved coverage but did not pass autonomous semantic classification quality. Optional undated follow-up candidates require Agent clarification, editing and dates before approval; do not map them directly to live tasks. Clarification advances the guarded control source version while retaining <code>generatedSourceVersion</code> and before/after decision lineage; changed source content remains stale. Unsaved proposal edits cannot be approved. Bedrock model choice, equivalent output quality and token cost remain separate migration gates.</p>
+<p>Onboarding now supports typed financial/date/profile candidates and source-specific wealth declarations, with candidate-level human decisions and provenance. Risk policy LOCAL-PROTOTYPE-2026.2 requires explicit reviewed factors and checks input fingerprints; unknown or stale inputs cannot silently become confirmed LOW. Cloud schemas and DTOs must retain these fields, versions and dates. These are implementation corrections within the existing resource topology.</p>
+<p>Your laptop is a rehearsal environment. The business rules can move; the laptop&#39;s service connectors cannot simply be renamed to AWS services. <strong>Docker Compose is not the AWS deployment plan.</strong> Uploading an image to ECR stores it; it does not create APIs, queues, permissions or database transactions.</p>
+<table>
+<thead>
+<tr>
+<th>Actual file/service</th>
+<th>Built locally now</th>
+<th>Retain</th>
+<th>Replace or add before AWS</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>frontend/src</code>, frontend container</td>
+<td>TypeScript HTTP UI, human decisions and original/result views</td>
+<td>Screens, DTOs and pending/error workflows</td>
+<td>Cognito PKCE/token handling, deployed API URL, S3/CloudFront asset hosting; never ship fixture identity switching</td>
+</tr>
+<tr>
+<td><code>backend/app/main.py</code>, <code>auth.py</code>, <code>staff_recovery.py</code></td>
+<td>FastAPI routing, current staff authorization, password/TOTP cookies, one-use recovery and session revocation</td>
+<td>Role/current-staff decisions and authorization cases</td>
+<td>API Gateway Lambda handler, Cognito issuer/audience/signature validation, provider lifecycle/recovery; remove local credentials and recovery delivery adapter</td>
+</tr>
+<tr>
+<td><code>core.py</code>, <code>features.py</code>, <code>reconciliation.py</code></td>
+<td>Profiles/accounts, F4 proposals/tasks, F5 candidate-specific human review, F6 risk/contact/response states</td>
+<td>Domain rules, versions, ownership, money checks and explicit approval</td>
+<td>Keep ordinary CRUD inside one Core deployment; expose trusted scheduled entry separately from HTTP dispatch</td>
+</tr>
+<tr>
+<td><code>db.py</code>, <code>records.py</code>, PostgreSQL container</td>
+<td>Direct psycopg bounded pool, record/revision store, SQL filters/indexes and transactions</td>
+<td>Logical transactional/optimistic-version semantics</td>
+<td>Versioned schema migrations and repository boundary plus real Data API adapter; translate parameter/result types, transaction IDs and bounded queries</td>
+</tr>
+<tr>
+<td><code>jobs.py</code>, <code>worker.py</code>, general/media worker containers</td>
+<td>Durable local SQL jobs/outbox, leases, fenced results, independent fast/media lanes</td>
+<td>Stable identities, current-source checks, retries and suppression decisions</td>
+<td>Real publisher acknowledgement and SQS handlers, per-function IAM/concurrency, partial batches, DLQs and failure destinations</td>
+</tr>
+<tr>
+<td><code>storage.py</code>, private object volume</td>
+<td>Registered real uploaded bytes, hashes, authorization and original lineage</td>
+<td>Accepted-source contract and read authorization</td>
+<td>S3 exact versions, IAM/KMS policies, signed upload/read capabilities, event envelopes and lifecycle</td>
+</tr>
+<tr>
+<td><code>media.py</code></td>
+<td>Real Tesseract/PDFium and CPU faster-whisper with bounded child processes</td>
+<td>Recognized/transcript result schema, provenance and human review</td>
+<td>Textract/Transcribe Start/Result adapters, stable provider identifiers, asynchronous completion and scheduled reconciliation</td>
+</tr>
+<tr>
+<td><code>ai.py</code>, Ollama container</td>
+<td>Real Qwen extraction, source minimization, schema/quote grounding, explicit proposal review</td>
+<td>Grounding, unsupported-claim rejection and approval separation</td>
+<td>Bedrock request/response adapter, independent model evaluation and token/cost limits; do not assume Qwen prompts behave identically</td>
+</tr>
+<tr>
+<td><code>imports.py</code>, <code>source.py</code>, source container</td>
+<td>Separate manifest/bytes HTTP source, digest validation and synthetic transactions</td>
+<td>Source separation, rejection/idempotency semantics</td>
+<td>Independent source API/IAM/Manifest/private S3; SigV4 rather than public laptop URLs; checkpointed bounded importer</td>
+</tr>
+<tr>
+<td><code>channel_demo.py</code>, channel routes</td>
+<td>Protected synthetic EMAIL/MIME and signed mock WhatsApp intake with bounded attachments</td>
+<td>Normalization, dedupe, current-owner and attachment registration</td>
+<td>SES receipt flow, selected real channel transport/signature validation; local sender is a demo, not WhatsApp Business integration</td>
+</tr>
+<tr>
+<td>Mailpit, notification worker</td>
+<td>Real captured SMTP sends and ACCEPTED/UNKNOWN separation</td>
+<td>Saved attempts, no blind ambiguous resend, actual response distinction</td>
+<td>SES verified identity/sandbox handling and correlated feedback worker</td>
+</tr>
+<tr>
+<td><code>audit.py</code>, independent audit jobs/files</td>
+<td>Post-operation capture/repair, SQL events and original digest receipts</td>
+<td>Business success survives audit failure; critical-field allowlist</td>
+<td>Independent capture event adapter, protected S3 permissions/receipts, operational logs and CloudTrail</td>
+</tr>
+</tbody></table>
+<p>There are <strong>eight Compose services</strong>, not eight deployed Lambdas. The current target is the manifest&#39;s <strong>21 functions, 11 buckets, 29 queues, two APIs and ten schedules</strong>. Several functions are tested locally as ordinary Python routines in a worker process. Use the fixed resource manifest (repository reference: <code>../architecture/Fixed-Resource-Manifest.md</code>) for the allocation; its historical statement that no application exists is superseded by this local build. Its AWS resources remain planned.</p>
+<h3>Evidence already available, and its limits</h3>
+<ul>
+<li>Media HTTP receipt (repository reference: <code>Local-Media-HTTP-Receipt.json</code>): genuine private upload → OCR/transcription → saved result. OCR never silently updates approved profile data. See local media setup (repository reference: <code>LOCAL-MEDIA.md</code>) for first model download/cache and supported formats.</li>
+<li>Local load receipt (repository reference: <code>Local-HTTP-Load-Receipt.json</code>): isolated PostgreSQL/native API, 40,000 clients, 1,000 staff, 100 authenticated active identities, 1,000 directory reads over ten seconds; 99.83 requests/second, zero errors, HTTP p95 65.42 ms. This is <strong>not</strong> sustained mixed-workload, browser-rendered five-second or Lambda/Aurora scaling acceptance.</li>
+<li>Local recovery receipt (repository reference: <code>Local-Recovery-Receipt.json</code>): isolated synthetic SQL/original/job/outbox backup and restoration with digest matching. This is <strong>not</strong> full live recovery, Aurora PITR, failover or an RPO/RTO guarantee.</li>
+<li>Browser receipts under <code>frontend/qa/</code> record scoped UI workflows. <a href="TEST-EVIDENCE.html">Test evidence</a> records the actual checks; passing one receipt never marks every requirement complete.</li>
+</ul>
+<p>The Compose SQL/object volumes are not bank-grade encryption or Object Lock. All current data must remain synthetic. Minimizing prompt text does not anonymize original documents/voice. Ten-minute audio, ten-page OCR and 20 MiB direct upload limits are prototype bounds, not a promise to process arbitrary documents in five seconds. Long jobs must promptly show saved pending/error states; final processing latency needs its own requirement interpretation and measurements.</p>
+<h3>Local work to finish before paying for cloud tests</h3>
+<ol>
+<li>Build and exercise a repeatable synthetic demo: clean client onboarding, real original documents, recorded meeting, source import, human proposal approval, reminders and KYC contact/response. Keep expected outcomes separate from actual OCR/model output; disagreement cases should visibly require a person.</li>
+<li>Expand negative tests: reassignment/disable during processing, stale source versions, duplicate channel messages, corrupted bytes, failed model/provider attempts and ambiguous email acceptance. Verify no unauthorized originals or monetary details leak to Admin/Root.</li>
+<li>Add repeatable schema migrations and bounded repository interfaces around <code>db.py</code>/<code>records.py</code>. Avoid rewriting domain logic merely to hide SQL; explicitly inventory direct queries needing Data API conversion.</li>
+<li>Measure sustained mixed reads/writes, concurrent media queues and input-to-rendered browser transitions. Add restart/replay and full synthetic backup/restore exercises. CPU/model downloads and warm caches must be stated in performance evidence.</li>
+<li>Turn provider-quality/PII cases into a reusable acceptance set for both local and AWS adapters. Preserve manual fallback; a successful JSON response is not proof of safe AI quality.</li>
+</ol>
+<h2>1. Finish the local acceptance gate</h2>
+<p>The frontend must exercise the same HTTP contracts as the backend. Test each feature with current-owner checks, optimistic versions, real SQL persistence, real uploaded bytes, pending/result/error states and explicit human decisions. Stop/restart the worker around saved jobs and verify duplicate-safe progress. Keep original source lineage and actual contact-response evidence. Do not accept an instantaneous browser mock as job integration.</p>
+<p>Current local builds use strict Python schemas, a generic versioned SQL record/revision store, a SQL queue and a private filesystem. This is a foundation. Before load tests, migrate important entities and searchable/scheduled fields to explicit indexed domain tables in line with the existing table mapping. The current indexed/filter-pushed-down JSON queries have a scoped 40,000-client HTTP read receipt. This does not prove arbitrary JSON queries, mixed writes or the cloud schema. Record schema migrations and backfills; do not silently treat the prototype store as the final Aurora schema.</p>
+<p>Compose now runs real local Tesseract OCR, faster-whisper speech recognition and Ollama/Qwen interaction extraction without a paid cloud API or required GPU. Deterministic providers remain in isolated tests. Actual media checks exist, but local provider quality and semantics do not certify Textract, Transcribe or Bedrock. Evaluate each replacement separately using the same synthetic sources, expected outcomes, injection/PII cases and allowed Singapore model availability.</p>
+<h2>2. Freeze the contracts that stay</h2>
+<p>Keep React/TypeScript screens, typed HTTP DTOs, role/owner/verification checks, decimal money handling, optimistic versions, state machines, candidate/human separation, lineage and business intent semantics. Core remains one function with ordinary methods for users, clients, accounts, interactions, onboarding and KYC. An HTTP request never selects a privileged scheduled mode from its body.</p>
+<p>Durable job/notification intents share the relevant business transaction. Audit capture happens independently after the outcome, then uses its own outbox/publication/delivery. A successful business change must survive audit failure. Capture accepted or queue published does not mean protected audit delivered or email delivered. Repair is limited to actual retained facts; reads/auth may be lost before accepted capture.</p>
+<h2>3. Replace the adapters deliberately</h2>
+<table>
+<thead>
+<tr>
+<th>Local component</th>
+<th>AWS target</th>
+<th>What must change and be tested</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Password/TOTP/session-cookie fixture</td>
+<td>Cognito OAuth2/OIDC + TOTP</td>
+<td>Remove all seed credentials and local login. Implement browser PKCE/managed identity and validated token issuer/audience/signature/expiry. Resolve subject to current active SQL staff row. A valid token cannot override revoked role/ownership.</td>
+</tr>
+<tr>
+<td>psycopg transaction adapter</td>
+<td>Aurora PostgreSQL writer through RDS Data API</td>
+<td>Implement BeginTransaction/ExecuteStatement/Commit/Rollback, typed parameter/result serialization, decimal and timestamp handling, payload bounds and retry/idempotency. This is not a connection-string replacement. Avoid adding RDS Proxy by default when using Data API.</td>
+</tr>
+<tr>
+<td>Local SQL queue/polling process</td>
+<td>Publisher + SQS + purpose-specific workers</td>
+<td>Implement stable ID envelopes, transactional intent claims, SendMessage then mark publication, duplicate receipts, leases, visibility, max receives, partial-batch failures, DLQ alarms and controlled replay. SQL processing receipts carry forward as consumer idempotency semantics.</td>
+</tr>
+<tr>
+<td>Mounted private objects</td>
+<td>Registered versioned private S3 buckets</td>
+<td>Issue short-lived capabilities after current authorization. Bind one accepted exact version, verify size/hash/type, separate original audio from immutable processing inputs, scope IAM/KMS. Implement bucket policies, encryption, lifecycle and exact-version original reads. Browser must not write processing prefixes.</td>
+</tr>
+<tr>
+<td>Ollama/Qwen grounded proposal provider</td>
+<td>Allowed-region Bedrock model</td>
+<td>Mask/minimize source text, preserve source claims, validate output schema/evidence, block unsupported suggestions, evaluate quality/cost. No automatic approval. Pattern masking does not remove identity from original voice.</td>
+</tr>
+<tr>
+<td>faster-whisper CPU transcription</td>
+<td>Transcribe Start + Result</td>
+<td>Persist stable job name and STARTING state, exact immutable processing input, completion event routing, bounded result handling and scheduled start/result recovery. Never wait for full transcription inside one invocation.</td>
+</tr>
+<tr>
+<td>Tesseract/PDFium recognition</td>
+<td>Textract Start + Result</td>
+<td>Exact original version, stable provider token/job receipt, SNS/completion queue, pagination and current-source conditional results. OCR candidates do not prove authenticity and never automatically update approved client fields.</td>
+</tr>
+<tr>
+<td>Independent local HTTP source</td>
+<td>Source HTTP API + Manifest Lambda + private source S3</td>
+<td>Implement AWS_IAM/SigV4, exact manifest/schema/hash/version, scoped URL and timeouts/retries. Source remains outside CRM trust but inside Singapore AWS. It never gets CRM SQL permission.</td>
+</tr>
+<tr>
+<td>Mailpit SMTP</td>
+<td>SES + feedback worker</td>
+<td>Approved destination/template, saved send attempt before request, ACCEPTED/UNKNOWN/FAILED semantics and feedback correlation. UNKNOWN must not blindly resend. SES delivery is not an actual client response.</td>
+</tr>
+<tr>
+<td>Local worker sweeps</td>
+<td>Ten Scheduler responsibilities on existing targets</td>
+<td>Import, reminders, KYC, publisher, audit repair, Core lifecycle repair and four provider start/result repair modes. Configure bounded queries, time windows, state checks and controlled invocation permissions.</td>
+</tr>
+<tr>
+<td>Local audit files/digests</td>
+<td>Audit Capture + Publisher + Audit Writer + protected S3/receipts</td>
+<td>Stable identities and filtered critical changes, exact sink version/digest, restricted query/operator roles and privileged project-end cleanup. Local filesystem digests are not Object Lock/tamper resistance.</td>
+</tr>
+<tr>
+<td>Vite/Nginx frontend</td>
+<td>S3 SPA origin + CloudFront OAC</td>
+<td>Upload compiled dist assets to the dedicated SPA bucket, configure caching/HTTPS/CSP and API endpoint/auth. Build artifact bucket is separate from SPA origin.</td>
+</tr>
+</tbody></table>
+<h2>4. Define infrastructure with one owner</h2>
+<p>Use SAM/CloudFormation as the recommended Lambda-focused ownership path unless the team deliberately chooses Terraform instead. Do not let both manage the same resources. Add the deployment template only after identity/provider/schema choices are resolved; a fake empty template would give false confidence.</p>
+<p>Allocate the planned <strong>21 functions</strong> to their actual responsibilities: Core, Publisher, AuditCapture/Reconciler, independent Manifest, import Fetch/Processor, Email/WhatsApp adapters, AudioStart/Result, AIWorker, ReminderDue/Worker, DocumentStart/Result, KYCDue/Worker, Notification/Feedback, AuthAudit and AuditWriter. Several local worker functions currently run in one development process. Split their deployment/event adapters and IAM permissions during migration; do not split ordinary client CRUD into separate deployments.</p>
+<p>Define 11 purpose-specific buckets, 13 work queues/13 consumer DLQs/3 delivery-failure queues, Aurora writer/reader across two Singapore private subnets, two APIs, Cognito, CloudFront/OAC, WAF, schedules, certificates, logs, alarms, ECR and selected release tooling. Regional managed services are outside database subnets. Use least-privilege per-function roles and resolve outstanding SQL/KMS/secrets allocations. Keep a resource inventory and stack outputs for teardown.</p>
+<h2>5. Package and migrate in small slices</h2>
+<p>First build Linux Lambda-compatible Core and worker images; upload them to Singapore ECR. The current local Dockerfile runs Uvicorn and is <strong>not a deployable Lambda image</strong>. Lambda needs its runtime interface/client and a tested API Gateway or event handler. Select architecture consistently (arm64 or x86_64); do not upload a Windows/macOS native virtual environment.</p>
+<p>Start with Cognito-authorized client create/read/update → Data API → independently delivered audit → browser. Then migrate imports, documents/audio, AI approval, reminders/KYC and notifications with real provider completions. Test each API/event adapter before enabling its queues/schedules. The 15-minute Lambda maximum constrains each bounded request/job stage; saved provider jobs outlive an invocation. Lambda scales execution environments of the same function, rather than needing a function for every CRUD operation.</p>
+<p>Create a new cloud database schema through migrations. Seed only synthetic fixtures. Do not copy local session rows, passwords, TOTP seeds, private upload capabilities or workstation runtime directories to AWS. Cloud initial Root setup is a separate controlled bootstrap. Cloud ingress permissions cannot be inferred from local Docker networking.</p>
+<h2>6. Prove operation and control cost</h2>
+<p>Run actual Cognito MFA/revocation, IAM/SigV4, Data API transaction/ambiguity, S3 version/KMS/policy, real provider pagination/completions, queue replay, PII/log-redaction and negative authorization tests. Measure full input/internal event to browser-rendered pending/error/final changes, not API acknowledgement alone. Load targets are 1,000 monthly Agents, 100 concurrent users, 30,000–40,000 clients and a bounded approximately100rps stress scenario. Record actual configuration and measured limits.</p>
+<p>Demonstrate Aurora failover and restore, original-object recovery, worker crash/replay, provider failure, notification UNKNOWN and audit sink outage. Set explicit reserved concurrency/timeouts/memory based on downstream limits and measurement. No provisioned concurrency or 24/7 compute should be assumed. Aurora storage, retained files, logs and other standing resources can still cost money while idle.</p>
+<p>Reprice the current resource/usage configuration in the AWS Calculator using <strong>USD400, Weeks5–12, no Free Tier/credits</strong>. The previous USD349.15 service estimate is historical planning evidence; this application build does not prove the same cost. Measure new repair/staging/notification/audit workload before deployment. Start with a small controlled cloud test and budget/usage alarms; an alarm is not a hard spending cap.</p>
+<h2>7. Make teardown verifiable</h2>
+<p>Tag every resource with project/environment/owner and manage it through one stack or documented dependencies. A teardown runbook must pause schedules/ingress, drain or deliberately discard synthetic work, delete exact object versions/delete markers, handle approved Governance-lock bypass, remove DB/backup/snapshot resources under the no-retention project decision, delete stack resources and then inspect residual ECR images, logs, buckets, snapshots, secrets, keys, DNS/certificates and queues. Do not configure irreversible Compliance retention in a disposable prototype.</p>
+<p>IAM generally is not the principal running cost, but dangling charged resources matter. Stack deletion alone does not prove no residual charge. Preserve a pre-delete inventory and a post-delete residual check; no wildcard account-wide deletion. Writing this plan does not authorize actual cloud deletion.</p>
+<h2>References checked for this build</h2>
+<ul>
+<li><a href="https://fastapi.tiangolo.com/deployment/docker/">FastAPI container deployment</a></li>
+<li><a href="https://docs.aws.amazon.com/lambda/latest/dg/images-create.html">AWS Lambda container image requirements</a></li>
+<li><a href="https://www.psycopg.org/psycopg3/docs/basic/transactions.html">Psycopg transaction management</a></li>
+</ul>
+<p>Project source-of-truth remains the current decision ledger, original brief/Q&amp;A, API/data/event/audit mappings and seven-tab fixed-resource drawing. The current application is explicitly marked local-only until these cloud adapters and gates pass.</p>
+<h2>Ordered implementation worklist and stop/go gates</h2>
+<table>
+<thead>
+<tr>
+<th>Stage</th>
+<th>Concrete code/configuration work</th>
+<th>Gate before proceeding</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>1 — Freeze local contracts</td>
+<td>Save OpenAPI/typed DTOs, domain tests, demo expectations and versioned schema; inventory environment variables</td>
+<td>Repeatable local behavior, no frontend-only fake completion</td>
+</tr>
+<tr>
+<td>2 — Separate entry/adapters</td>
+<td>Keep shared domain modules; add explicit HTTP, SQS, provider callback and trusted Scheduler entry points, plus database/object/identity/provider boundaries</td>
+<td>Tests reject HTTP bodies pretending to be scheduled events; production config refuses local credentials/providers</td>
+</tr>
+<tr>
+<td>3 — One IaC owner</td>
+<td>Add reviewed SAM/CloudFormation resource definitions, parameterized environment, tags, outputs and least-privilege policies. Terraform is an alternative deliberate team choice</td>
+<td>All manifest resources/dependencies allocated; security/retention/cost selections resolved; no duplicate ownership</td>
+</tr>
+<tr>
+<td>4 — Package</td>
+<td>Separate Lambda-compatible Linux image/handler from Uvicorn development Dockerfile; build architecture consistently; add unit/build CI</td>
+<td>Invoke actual API Gateway/event envelopes locally, test malformed events and failure responses</td>
+</tr>
+<tr>
+<td>5 — First cloud slice</td>
+<td>Cognito → Core → Data API client CRUD → independent audit; S3/CloudFront frontend</td>
+<td>MFA/revocation/owner denial, transaction rollback/ambiguity, actual browser and audit receipt pass</td>
+</tr>
+<tr>
+<td>6 — Async slices</td>
+<td>SQS publisher/consumer → import; exact-version S3 → document/audio start/result; Bedrock → human proposal; reminders/KYC/notifications</td>
+<td>Duplicate/out-of-order/stale events, result pagination, timeouts, recovery and DLQ replay pass for each slice</td>
+</tr>
+<tr>
+<td>7 — Acceptance</td>
+<td>Mixed load, rendered latency, Aurora failover/PITR, original recovery, audit outage, PII/log checks and live usage measurements</td>
+<td>Requirement-specific receipts with configuration and limits; paid budget rechecked</td>
+</tr>
+<tr>
+<td>8 — End-of-project cleanup</td>
+<td>Scoped stack/object-version/backup cleanup runbook, inventory and residual-charge verification</td>
+<td>Explicit teardown authorization and no-retention decision; no account-wide wildcard deletion</td>
+</tr>
+</tbody></table>
+<p>Do not remove <code>main.py</code>&#39;s current AWS startup guard merely to make deployment start. Remove/replace it only after a genuine cloud runtime selects cloud adapters and fails closed if a local adapter or seeded credential is present. Do not copy local SQL session/password/TOTP/reset capability rows, private runtime objects or model caches into a release bundle.</p>
+<h2>Keeping this plan synchronized with code</h2>
+<p><strong>This is the maintained migration document.</strong> Whenever a change adds/removes an endpoint, SQL query/table, worker kind, upload type, provider, schedule, permission, environment variable or resource:</p>
+<ol>
+<li>Update the actual-local map and migration worklist in this file in the same change.</li>
+<li>Record the cloud handler/event/permission/data mapping and test affected contracts. If not decided, mark it open rather than inventing an AWS integration.</li>
+<li>Update <code>TEST-EVIDENCE.md</code> with real receipts and limits; add a dated changelog entry below.</li>
+<li>If AWS resource count or usage changes, update the architecture/manifest and cost assumptions before cloud approval. A documentation update does not reprice the budget automatically.</li>
+</ol>
+<h3>Change log</h3>
+<ul>
+<li><p><strong>8 October 2026, demo expansion:</strong> Added explicit PAYSLIP and SOURCE_OF_WEALTH_DECLARATION upload/channel metadata categories. Preserve these categories through S3 upload registrations, document jobs and provider-result mapping. They reuse the existing document-processing path, add no planned Lambda or bucket, and do not substitute for mandatory photo ID/address evidence or prove financial claims. Compose now explicitly uses the clean demo seed/source profile; exclude all published local credentials and runtime records from AWS releases.</p>
+</li>
+<li><p><strong>8 October 2026:</strong> Reconciled this plan against the eight-service Compose runtime, direct pooled SQL, actual Tesseract/Whisper/Ollama providers, channel/recovery/domain modules and scoped load/recovery receipts. Added file-level migration worklist, ordered gates and maintenance rule. No AWS resources or IaC deployment were created. Demo reset is local-only; its scoped script clears runtime records/uploads/Mailpit and preserves model volumes/source demo assets. Re-run evidence after any reset when a receipt depends on specific demo records.</p>
+</li>
+<li><p><strong>8 October 2026 — demo evidence categories:</strong> Upload/channel/MIME contracts now include thirteen typed document categories, including payslip, wealth declaration and six UHNW supporting categories. Carry the category enum through API DTOs/event metadata; reuse existing storage/OCR functions. No new Lambda/bucket/queue allocation is implied. Financial-field extraction and authenticity/bank policy remain separate gaps; build/runtime evidence must be recorded after validation.</p>
+</li>
+</ul>
+<h2>8 October follow-up and integrated review corrections</h2>
+<p>Proposal PATCH now carries <code>dismissedUndatedTaskQuotes</code>: only distinct quotes from the current proposal are accepted under version/source/owner guards. Retain machine suggestions separately from human ignored-state; removal of selected dated tasks uses the existing task proposal list. Saved task PATCH handles edits/cancellation/restoration, preserving linked interaction/history. Start preserves reminder preference; restored tasks remain off until explicit Edit enables reminders. Reminder workers must fence stale task versions/status/owner so already queued work cannot send for cancelled/completed tasks. Due processing uses the Singapore calendar day, not the host UTC date.</p>
+<p>F5 approval must enroll every accepted current-cycle original only after persisted completed extraction bound to exact hash/version. Lock the cycle consistently for byte acceptance, approval and result enrollment; late results cannot mutate closed reviews. Incoming formal channel attachments to a closed cycle currently receive a visible local refusal; the AWS channel adapter must persist and expose reject/quarantine outcomes, not lose an upstream accepted message. F5 evidence approval preserves F2 client verification/status. Explicit manual verification is a separate command and audit outcome.</p>
+<p>KYC completion calculates its next date from the server completion day and current confirmed policy. Complete only the exact task linked to that review cycle; do not match by title. Scheduled expiry and KYC worker state changes need retained SERVICE revision context and independent capture after business commit, with repair tests for audit outages. Closed review UI actions must agree with server guards. No resource allocations or diagrams changed in this correction.</p>
+<p>Cloud acceptance still needs actual Cognito/DataAPI/S3KMS/SQS/Bedrock/Textract/Transcribe/SES/event adapters, Lambda packaging/IaC, end-to-end permission/replay/payload/provider tests, representative load/recovery and paid cost/teardown verification. Local receipts do not replace those tests.</p>
+<p>F6 persisted link fields are <code>activeReviewTaskId</code> and <code>activeReviewCycleVersion</code>; propagate them through trusted due/task/completion adapters and preserve exact-cycle guards. SERVICE revision context for expiry/KYC/contact work must survive capture outages without inventing rolled-back revisions.</p>
+<h2>F4 date recommendation contract — 8 October 2026</h2>
+<p>Keep the optional action filter and explicit-date parser in the Python AI result assembly used by the future Bedrock worker. Persist <code>suggestedDueDate</code>, supporting source text and year provenance on candidate proposals; never trust a model-generated calendar value without source validation. Capture timestamp is not the meeting timestamp. Core owns human edits and the existing approval transaction; the browser cannot autonomously create approved tasks. Existing old proposals are historical outputs, not silently reparsed records.</p>
+<p>Rerun explicit/yearless/relative/invalid/conflicting dates, negation/general remarks, edit/dismiss, zero-task approval, ownership/version and exact-quote tests against the cloud adapter. Whisper does not diarize speakers; likewise a plain cloud transcript cannot prove an Agent commitment. This change adds no AWS services, deployment functions, queues or schedules and does not establish cloud model quality or cost acceptance.</p>
+<p>Dismissal UI clarity update (8 October 2026): numbered cards, exact-source accessible buttons, Undo and dismissed-history Restore reuse the existing version-guarded proposal PATCH. No API/event/table/provider/IAM/resource changes. Human approval and original source retention remain unchanged.</p>
+</body></html>

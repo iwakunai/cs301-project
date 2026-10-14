@@ -1,0 +1,57 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FOLLOW-UP-TASKS-WALKTHROUGH</title><style>body{font:17px/1.65 system-ui;color:#1e2b43;max-width:1120px;margin:35px auto;padding:0 24px}h1{font-size:34px;line-height:1.2}h2{margin-top:40px;border-bottom:1px solid #dbe2ec;padding-bottom:8px}h3{margin-top:26px}a{color:#2054ae}table{border-collapse:collapse;width:100%;font-size:15px;display:block;overflow:auto;margin:22px 0}td,th{border:1px solid #d3ddea;padding:11px;vertical-align:top;min-width:130px}th{background:#eef3fa;text-align:left}code{background:#f2f4f7;padding:2px 5px;overflow-wrap:anywhere}pre{background:#f2f4f7;padding:18px;overflow:auto}nav{padding:16px;background:#eef3fa;border-radius:10px}img{max-width:100%}</style><body><nav><a href="../INDEX.html">Demo inputs and recordings</a> · <a href="PROJECT-DEMO-PLAN-15-MINUTES.html">15-minute plan</a> · <a href="INPUTS-AND-KYC-TEST-MATRIX.html">KYC test matrix</a> · <a href="AWS-MIGRATION.html">AWS migration</a></nav><h1>Follow-up tasks: from a conversation to a useful next action</h1>
+<p>Updated 8 October 2026. This explains the actual local application, not deployed AWS.</p>
+<h2>Start with the conversation</h2>
+<p>Open the client → <strong>Interactions &amp; AI</strong>. Add a note, upload a voice memo/meeting recording, or receive a synthetic email/WhatsApp message. The original is kept separately from the normalized text. Audio runs through a saved job and real local Whisper transcription; it is not uploaded into Follow-Up Tasks. Transcription can mishear words and does not reliably identify speakers.</p>
+<h2>Ask AI for a draft</h2>
+<p>Prepare AI Draft queues a job. The local Ollama model proposes a summary, requests/concerns/commitments and possible actions, with exact supporting quotes. It must not invent a deadline from “next week” or treat a possible plan as a promise. Pending/failed processing stays visible. The current model&#39;s semantic quality is still under evaluation: valid JSON and a matching quote do not guarantee correct interpretation.</p>
+<p>At this point there is <strong>no approved interaction and no authoritative task</strong>. Every machine-extracted action starts as an optional, unselected suggestion, including actions with explicit ISO dates.</p>
+<h2>Keep only what helps</h2>
+<p>Read the actual transcript beside the proposal. Edit the summary. General remarks such as “I have been wondering where things stand” are not follow-up tasks. Expand <strong>Make this a follow-up task</strong> only for an action you want. The date is recommended from a supported explicit transcript date and remains editable; confirm the responsible person and intended deadline before saving it. <strong>No date is required to dismiss or leave a suggestion unselected. Approving a summary with zero tasks is allowed.</strong> Ambiguities still require explanatory review comments. <strong>Dismiss this</strong>, inside a numbered suggestion card, saves your choice to ignore that suggestion. A notification names the exact suggestion and provides <strong>Undo</strong>. <strong>Dismissed (count)</strong> opens compact history with <strong>Restore</strong>. Dismiss and undo do not create tasks or delete the source. The original machine suggestion is retained for history.</p>
+<p>If you already added a dated task to the proposal, use <strong>Edit proposal → Remove → Save</strong> to remove it. Cancel discards your unsaved edits. Clarify or reject the entire proposal when appropriate. Ambiguities require explanatory feedback before approval; source/profile/version changes force a fresh review.</p>
+<p>Example: a meeting says “I&#39;ll send an update next week.” AI may identify an action, but it cannot safely choose a date or speaker. Sarah can leave that action unselected until its date is agreed. In the revised demo recording, “Monday, December 14th, 2026” supports a recommended <strong>2026-12-14</strong>; Sarah can change it before saving and approving. A yearless month/day can use the saved capture year only as a clearly labelled assumption requiring review. Relative, tentative, conflicting, invalid or multiple dates stay unresolved; no hidden rollover is applied.</p>
+<h2>Approve once, then manage saved tasks</h2>
+<p>Approval saves the reviewed interaction and only the selected dated tasks in one transaction. Each AI-derived task links back to the approved interaction. A manually created task is allowed too; it does not claim to be AI-derived.</p>
+<p>Open <strong>Follow-Up Tasks</strong>:</p>
+<table>
+<thead>
+<tr>
+<th>Control</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Edit</td>
+<td>Change title, explanation, due date, priority and reminder setting; server checks owner and current version</td>
+</tr>
+<tr>
+<td>Start</td>
+<td>Mark IN_PROGRESS; preserve the current reminder setting</td>
+</tr>
+<tr>
+<td>Complete</td>
+<td>Mark COMPLETED and stop future reminders</td>
+</tr>
+<tr>
+<td>Dismiss task</td>
+<td>Mark CANCELLED, stop reminders and hide it from the active list</td>
+</tr>
+<tr>
+<td>Show Completed / Cancelled Tasks</td>
+<td>See retained history, including dismissed tasks</td>
+</tr>
+<tr>
+<td>Restore</td>
+<td>Return a cancelled task to PENDING, preserving its disabled reminder setting; Edit explicitly enables reminders if you want them again</td>
+</tr>
+</tbody></table>
+<p>Dismissal is reversible removal from the active queue. It is not permanent destruction of the original conversation, approved decision or audit history. Completing/dismissing an ordinary task does not certify client identity or complete a KYC review.</p>
+<h2>What the reminder really means</h2>
+<p>Enabled means eligible for a future due sweep. The local worker saves a reminder after it processes an eligible, current task. “Awaiting due dispatch” is not proof of delivery. A changed, completed or cancelled task fences an already queued reminder so an old job cannot resurrect it. Reminders are <strong>internal staff alerts</strong>; this feature does not automatically send client WhatsApp/email messages.</p>
+<p>The project uses the Singapore calendar day for due processing. A meeting task due in the future should not already show a delivered reminder. After restoring a dismissed task, use Edit to choose whether you want reminders again.</p>
+<h2>The code and future AWS path</h2>
+<p>Today the browser calls the Python Core API. Proposal edits/review and task create/update live in <code>backend/app/features.py</code>; records/revisions live in PostgreSQL. AI and reminder work use durable local jobs and separate worker responsibilities. The page is <code>frontend/src/features/interactions/FollowUpTasksTab.tsx</code>.</p>
+<p>In AWS the same proposal/task commands belong inside the single Core API Lambda; they are ordinary methods, not one Lambda per button. AI processing maps to the AI Worker and Bedrock adapter. Due reminders map to the planned scheduled Due Reminder and SQS Reminder Worker. Data API, actual SQS publication/consumer behavior, Cognito/IAM and protected S3 still need cloud adapters and tests. No additional function or diagram allocation was added for these UI controls.</p>
+<h2>What was actually checked</h2>
+<p>The visible Amelia test used her real uploaded meeting, actual Whisper/Ollama processing and a human-edited proposal. Four undated suggestions were dismissed; one explicitly dated progress-update task was approved and linked to the saved interaction. The browser then edited, dismissed, inspected history and restored that same task. Isolated tests additionally cover stale versions, wrong owners, reminder cancellation and Singapore midnight.</p>
+<p>These are scoped local checks. They do not establish full model quality, cloud delivery or every project requirement.</p>
+</body></html>

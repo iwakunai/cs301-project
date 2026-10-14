@@ -1,0 +1,72 @@
+{
+  "syntheticOnly": true,
+  "awsCalls": false,
+  "scope": "Actual authenticated HTTP uploads, durable real OCR, human decisions and KYC guards",
+  "checks": [
+    {
+      "clientId": "CL-2026-0206",
+      "kind": "PASSPORT",
+      "provider": "TESSERACT_LOCAL",
+      "candidateCount": 6,
+      "privateOriginalExact": true,
+      "jobId": "e3bda595-49a7-4300-9c50-1fc9f261bc79"
+    },
+    {
+      "clientId": "CL-2026-0206",
+      "kind": "PROOF_OF_ADDRESS",
+      "provider": "TESSERACT_LOCAL",
+      "candidateCount": 7,
+      "privateOriginalExact": true,
+      "jobId": "d20a3ce8-6a40-4b31-bfd6-b1e04ca5abc4"
+    },
+    {
+      "clientId": "CL-2026-0204",
+      "kind": "PROOF_OF_ADDRESS",
+      "provider": "TESSERACT_LOCAL",
+      "candidateCount": 9,
+      "privateOriginalExact": true,
+      "jobId": "efd6afa7-f0c5-4c1e-89a2-957fdce3853a"
+    },
+    {
+      "clientId": "CL-2026-0204",
+      "kind": "PROOF_OF_ADDRESS",
+      "provider": "TESSERACT_LOCAL",
+      "candidateCount": 9,
+      "privateOriginalExact": true,
+      "jobId": "ea15a773-5827-4ab7-a2dd-77d9ce74673f"
+    }
+  ],
+  "missingEvidenceGuard": {
+    "detail": {
+      "code": "MISSING_EVIDENCE",
+      "message": "Submit declarations and mandatory evidence before approval."
+    }
+  },
+  "priya": {
+    "profileUnchangedBeforeApproval": true,
+    "verificationAfterHumanApproval": "VERIFIED",
+    "riskBefore": "MEDIUM",
+    "riskAfter": "LOW",
+    "candidateDecisions": 13,
+    "overrideCount": 1
+  },
+  "actualResponseGuard": {
+    "detail": {
+      "code": "ACTUAL_RESPONSE_REQUIRED",
+      "message": "Delivery or acceptance is not an actual client response."
+    }
+  },
+  "amelia": {
+    "findingCodes": [
+      "CANDIDATE_MISMATCH",
+      "CONFLICTING_DOCUMENT_VALUES",
+      "DECLARATION_SOURCE_MISMATCH",
+      "DUPLICATE_DOCUMENT_BYTES",
+      "MISSING_EVIDENCE"
+    ],
+    "status": "PENDING_AGENT_DECISION",
+    "approved": false,
+    "duplicateOriginalFlag": true
+  },
+  "passed": true
+}

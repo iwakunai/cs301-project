@@ -1,0 +1,123 @@
+{
+  "transactions": [
+    {
+      "id": "TXN-2026-009101",
+      "accountId": "ACC-SGD-9001",
+      "clientId": "CL-2026-0042",
+      "type": "CREDIT",
+      "amountDecimal": "45000.00",
+      "currency": "SGD",
+      "amountFormatted": "+45,000.00 SGD",
+      "description": "Q3 Dividend Distribution - Pacific Logistics Pte Ltd",
+      "bookingDate": "2026-09-30",
+      "valueDate": "2026-09-30",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DIV-REF-2026-0930-101",
+      "snapshotTimestamp": "2026-10-02T02:00:00Z"
+    },
+    {
+      "id": "TXN-2026-009102",
+      "accountId": "ACC-SGD-9001",
+      "clientId": "CL-2026-0042",
+      "type": "DEBIT",
+      "amountDecimal": "8450.00",
+      "currency": "SGD",
+      "amountFormatted": "-8,450.00 SGD",
+      "description": "Inward Tax Payment - Inland Revenue Authority Singapore",
+      "bookingDate": "2026-09-28",
+      "valueDate": "2026-09-28",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-IRAS-GIRO-99120",
+      "snapshotTimestamp": "2026-10-02T02:00:00Z"
+    },
+    {
+      "id": "TXN-2026-009103",
+      "accountId": "ACC-SGD-9001",
+      "clientId": "CL-2026-0042",
+      "type": "FEE",
+      "amountDecimal": "50.00",
+      "currency": "SGD",
+      "amountFormatted": "-50.00 SGD",
+      "description": "Quarterly Account Maintenance Fee",
+      "bookingDate": "2026-09-30",
+      "valueDate": "2026-09-30",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-FEE-Q3-2026-001",
+      "snapshotTimestamp": "2026-10-02T02:00:00Z"
+    },
+    {
+      "id": "TXN-2026-009104",
+      "accountId": "ACC-SGD-9001",
+      "clientId": "CL-2026-0042",
+      "type": "CREDIT",
+      "amountDecimal": "12000.00",
+      "currency": "SGD",
+      "amountFormatted": "+12,000.00 SGD",
+      "description": "Consulting Retainer - Asian Maritime Advisory",
+      "bookingDate": "2026-09-20",
+      "valueDate": "2026-09-20",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-FAST-PAY-2026-0920-88",
+      "snapshotTimestamp": "2026-10-02T02:00:00Z"
+    },
+    {
+      "id": "TXN-2026-009105",
+      "accountId": "ACC-SGD-9002",
+      "clientId": "CL-2026-0042",
+      "type": "INTEREST",
+      "amountDecimal": "1458.33",
+      "currency": "SGD",
+      "amountFormatted": "+1,458.33 SGD",
+      "description": "Monthly Compound Interest Credit (3.5% p.a.)",
+      "bookingDate": "2026-09-30",
+      "valueDate": "2026-09-30",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-INT-CREDIT-202609",
+      "snapshotTimestamp": "2026-10-02T02:00:00Z"
+    }
+  ],
+  "balances": [
+    {
+      "accountId": "ACC-SGD-9001",
+      "clientId": "CL-2026-0042",
+      "currency": "SGD",
+      "balanceDecimal": "258450.00"
+    },
+    {
+      "accountId": "ACC-SGD-9002",
+      "clientId": "CL-2026-0042",
+      "currency": "SGD",
+      "balanceDecimal": "500000.00"
+    },
+    {
+      "accountId": "ACC-USD-9003",
+      "clientId": "CL-2026-0042",
+      "currency": "USD",
+      "balanceDecimal": "78210.45"
+    },
+    {
+      "accountId": "ACC-SGD-9004",
+      "clientId": "CL-2026-0042",
+      "currency": "SGD",
+      "balanceDecimal": "0.00"
+    },
+    {
+      "accountId": "ACC-SGD-9005",
+      "clientId": "CL-2026-0042",
+      "currency": "SGD",
+      "balanceDecimal": "12500.00"
+    },
+    {
+      "accountId": "ACC-SGD-9101",
+      "clientId": "CL-2026-0089",
+      "currency": "SGD",
+      "balanceDecimal": "84920.10"
+    },
+    {
+      "accountId": "ACC-SGD-9201",
+      "clientId": "CL-2026-0204",
+      "currency": "SGD",
+      "balanceDecimal": "340000.00"
+    }
+  ]
+}

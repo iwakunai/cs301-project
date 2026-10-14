@@ -1,0 +1,105 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PROJECT-DEMO-PLAN-15-MINUTES</title><style>body{font:17px/1.65 system-ui;color:#1e2b43;max-width:1120px;margin:35px auto;padding:0 24px}h1{font-size:34px;line-height:1.2}h2{margin-top:40px;border-bottom:1px solid #dbe2ec;padding-bottom:8px}h3{margin-top:26px}a{color:#2054ae}table{border-collapse:collapse;width:100%;font-size:15px;display:block;overflow:auto;margin:22px 0}td,th{border:1px solid #d3ddea;padding:11px;vertical-align:top;min-width:130px}th{background:#eef3fa;text-align:left}code{background:#f2f4f7;padding:2px 5px;overflow-wrap:anywhere}pre{background:#f2f4f7;padding:18px;overflow:auto}nav{padding:16px;background:#eef3fa;border-radius:10px}img{max-width:100%}</style><body><nav><a href="../INDEX.html">Demo inputs and recordings</a> · <a href="PROJECT-DEMO-PLAN-15-MINUTES.html">15-minute plan</a> · <a href="INPUTS-AND-KYC-TEST-MATRIX.html">KYC test matrix</a> · <a href="AWS-MIGRATION.html">AWS migration</a></nav><h1>A 15-minute assessed demonstration</h1>
+<p>Prepared 8 October 2026 from the current code and synthetic demo pack. <strong>This is a runbook, not a receipt that the entire rehearsal has passed.</strong> Present one client journey: a relationship manager receives information, verifies evidence, reviews suggestions and completes follow-up. Explain other roles as controls around that journey.</p>
+<h2>December 2026 audio and optional follow-ups</h2>
+<p>Use regenerated files under <code>Scrooge-CRM-Demo-Pack/03-voice-memos</code> and <code>03-meeting-audio</code>. Amelia’s progress update is 14 December 2026; the payslip is 15 December 2026. These are new synthetic future-dated inputs, not edits to already uploaded originals. Real Whisper receipts bind the revised bytes. Model omissions/category mistakes still require Agent review.</p>
+<p>Demonstrate an explicit date recommendation, change it, then save only useful tasks. Demonstrate dismissal without entering any date and approval with zero tasks. A generic remark such as “I’ve been wondering where things stand” must not become a task; relative/tentative/multiple/invalid dates remain unresolved. Any assumed capture year is displayed for verification, never a verified meeting year.</p>
+<h2>Prepare before class</h2>
+<p>Use the running project at <a href="http://localhost:3000">http://localhost:3000</a>, Mailpit at <a href="http://localhost:8025">http://localhost:8025</a> and <code>Scrooge-CRM-Demo-Pack/INDEX.html</code>. Read <a href="DEMO-DATA-RESET.html">the reset guide</a> before the explicit local reset. Do not reset immediately before presenting: resetting erases genuine uploaded originals/jobs/decisions, not just screen decoration.</p>
+<p>Use Sarah&#39;s account for Amelia and Priya; Wei Ming owns Daniel and Lucas. Admin handles staff/import/audit, Root manages Admin. Local password and current TOTP instructions are in <a href="DEMO-RUNBOOK.html">the existing runbook</a>. Keep roles in separate browser profiles/contexts; avoid sharing cookies or using the same one-use TOTP twice.</p>
+<p>Prepare two kinds of state:</p>
+<ul>
+<li><strong>Fresh demonstration state:</strong> Priya remains unverified with no approved evidence; use her own passport/address files to demonstrate real upload, recognition and decision. The clean seed has no pre-approved client verification or risk decision. Amelia is still unverified; her approved interaction does not verify identity.</li>
+<li><strong>Rehearsed state:</strong> through the real UI/API, upload Amelia&#39;s meeting, wait for actual transcription, request actual AI processing and retain a reviewable proposal. Prepare her accepted evidence through the real human-review workflow if using her for completed KYC. Never insert fabricated successful OCR/model/jobs directly into SQL. Write down IDs and actual job/provider states.</li>
+</ul>
+<p>Cache Whisper and Ollama model weights before class; confirm actual providers are ready. Rehearse the longest meeting on the presenting laptop and record its completion time. The Amelia meeting is approximately four minutes; play only 10–15 seconds during the presentation, then show its genuinely processed result. Keep the supplied reference transcript separate from the actual recognized transcript. Bring recorded screens/receipts as <strong>labelled rehearsal evidence</strong>, not as a live success substitution.</p>
+<p>Three presenters are sufficient: A navigates the client journey; B explains evidence/AI safeguards; C handles Admin/import/audit and migration. A fourth person can watch status/time and technical failures. All remaining members should understand the same sequence rather than demonstrate six unrelated mini-apps.</p>
+<h2>Run of show</h2>
+<table>
+<thead>
+<tr>
+<th>Time</th>
+<th>Show</th>
+<th>Explain in one sentence</th>
+<th>Visible success or deliberate refusal</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>0:00–1:00</td>
+<td>Sarah login with MFA; client directory; brief prepared Wei Ming denial</td>
+<td>Every operation resolves current staff role and client owner on the server</td>
+<td>Sarah sees her clients; another Agent cannot open Amelia; this is local MFA, not deployed Cognito</td>
+</tr>
+<tr>
+<td>1:00–2:00</td>
+<td>Priya profile, edit a permitted field and refresh; point to manual verification</td>
+<td>Core stores versioned authoritative profiles; uploading a file is not verification</td>
+<td>Saved edit persists; explain manual F2 verification separately from F5 approval</td>
+</tr>
+<tr>
+<td>2:00–3:00</td>
+<td>Admin starts completed-date import, then Sarah views Amelia account</td>
+<td>A separate source supplies manifest/hash/bytes; CRM imports account data without moving money</td>
+<td>Show real run status/counts; Admin import authority does not grant balance access</td>
+</tr>
+<tr>
+<td>3:00–5:30</td>
+<td>Priya&#39;s passport and address proof, actual OCR, declarations and candidate decisions</td>
+<td>Recognition proposes profile fields; staff compares exact originals and decides</td>
+<td>Mandatory evidence/declarations present; profile changes only after explicit approval; incomplete approval refuses</td>
+</tr>
+<tr>
+<td>5:30–7:00</td>
+<td>Amelia conflicting address beside genuine original</td>
+<td>A discrepancy is a review finding, not automatic fraud detection</td>
+<td><code>CANDIDATE_MISMATCH</code>/<code>CONFLICTING_DOCUMENT_VALUES</code>; choose per-candidate reject/correct and explain reason</td>
+</tr>
+<tr>
+<td>7:00–9:30</td>
+<td>Amelia casual voice memo live upload; 10–15 seconds of longer meeting; actual preprocessed transcript/proposal</td>
+<td>Voice, notes and channels normalize into sources, then grounded proposals await human approval</td>
+<td>Show real pending job; compare quote to source, clarify relative date, approve edited proposal and resulting task</td>
+</tr>
+<tr>
+<td>9:30–10:30</td>
+<td>One synthetic email or WhatsApp message and attachment; task reminder</td>
+<td>Channel adapter reuses private evidence processing; a delivered reminder is a stored event</td>
+<td>Clearly label mock channel; inspect real reminder record instead of treating its checkbox as delivery</td>
+</tr>
+<tr>
+<td>10:30–12:30</td>
+<td>Rehearsed Daniel KYC suggestion, confirm, contact, actual response, HOLD/resolve, completion</td>
+<td>Versioned prototype risk guides a review; contact acceptance does not prove a response</td>
+<td>Demonstrate completion refusal without response/HOLD resolution, then explicit response and allowed completion</td>
+</tr>
+<tr>
+<td>12:30–13:30</td>
+<td>Mailpit and Admin audit filters</td>
+<td>Business intent, email acceptance, human response and protected audit are different facts</td>
+<td>Actual local SMTP email and recorded action/outcome; local files are not S3 Object Lock</td>
+</tr>
+<tr>
+<td>13:30–15:00</td>
+<td>One architecture view and migration plan</td>
+<td>Domain logic stays; AWS identity/database/objects/events/providers require real adapters</td>
+<td>One Core Lambda for CRUD plus responsibility workers; cloud tests, cost and teardown remain separate gates</td>
+</tr>
+</tbody></table>
+<p>Do not wait silently for a CPU job. Show its saved status, move to the next part, then return. If a provider is slow or fails, show that truth and the manual interaction/retry route; use labelled rehearsal results only to explain the intended completed workflow. If the timing slips, omit extra channel/UHNW variants, not the human decision or failure explanation.</p>
+<h2>What to say about good and bad KYC</h2>
+<p>A good demonstration has matching original evidence, complete declarations, explicit candidate decisions, current risk confirmation and an actual recorded client response. A bad demonstration deliberately has missing evidence, conflicting address, unclear date or unresolved contact. The system should refuse unsafe completion or expose a review finding; it must not silently repair facts.</p>
+<p>The current versioned prototype uses six explicit Agent-confirmed factors: PEP indicator3, high-risk geography2, complex ownership2, multiple wealth sources1, material unresolved discrepancy2, missing important evidence1. LOW0–1, MEDIUM2–4, HIGH5+; the maximum is11. Default intervals are LOW180/MEDIUM90/HIGH30 days, with a14-day response deadline. These are documented project assumptions, not an approved bank policy. Unknown/stale factors are provisional; they are not an automatic LOW finding.</p>
+<p>F5 now extracts bounded typed identity/date/employment/income/asset/ownership candidates and compares structured declarations against source-specific required evidence. Monthly versus annual income and currencies remain distinct. Recognition cannot certify authenticity, sanctions status or wealth legitimacy. Human evidence approval is separate from F2 manual client verification. Daniel&#39;s actual four-original rehearsal and completed KYC have receipts; Amelia&#39;s actual reviewed meeting produces one follow-up task. The AI model still needs human corrections. See the current input matrix and follow-up walkthrough.</p>
+<h2>Final rehearsal checklist</h2>
+<ul>
+<li>Correct owner/client/files and genuine completed jobs are recorded; documents carry visible synthetic labels.</li>
+<li>Dates in tasks/messages are appropriate for the presentation day; relative dates require clarification. Do not silently edit recognized source text.</li>
+<li>Mandatory identity/address originals and source-of-funds/source-of-wealth declarations are present before approval.</li>
+<li>Every candidate has a disposition; conflict resolution preserves reasons/history.</li>
+<li>KYC risk is recalculated after profile changes; response and HOLD resolution are explicit.</li>
+<li>Microphone/upload, Mailpit, import and audit work on the presenting laptop; failure fallback is labelled honestly.</li>
+<li>No local receipt is described as AWS, full-load five-second, banking compliance or USD400 acceptance.</li>
+</ul>
+<h2>Which code phases this demonstrates</h2>
+<p>The upload path exercises <code>storage.py</code> registration/bytes/hash, <code>jobs.py</code> durable intent, <code>worker.py</code> claim/current-source fencing, <code>media.py</code> actual decoding/recognition and <code>features.py</code> candidate review. The AI path exercises normalization, <code>ai.py</code> minimized/schema-grounded proposals and a separate approved-interaction/task decision. The KYC path exercises deterministic assessment, confirmation, contact/response/HOLD guards and evidence reuse. Import/audit/email are independent workflows, not implied side effects of a successful screen.</p>
+<p>Use Local-Media-HTTP-Receipt.json (repository reference: <code>Local-Media-HTTP-Receipt.json</code>) for its actual upload/provider scope, Local-HTTP-Load-Receipt.json (repository reference: <code>Local-HTTP-Load-Receipt.json</code>) only for its ten-second read workload, Local-Recovery-Receipt.json (repository reference: <code>Local-Recovery-Receipt.json</code>) only for isolated recovery, and <a href="TEST-EVIDENCE.html">TEST-EVIDENCE.md</a> for current test/browser scopes. After the demo reset, a historical receipt does not certify the current client&#39;s state. Record new rehearsal results rather than claiming all cases above already passed.</p>
+</body></html>

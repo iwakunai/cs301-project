@@ -1,0 +1,19 @@
+{
+  "syntheticOnly": true,
+  "date": "2026-10-08",
+  "scope": "Frontend presentation only",
+  "build": "TypeScript and Vite Docker PASS",
+  "browserChecks": [
+    "numbered individual cards and source-specific accessible dismiss buttons",
+    "dismissed exact make-a-note candidate: prior2 then3 hidden suggestions",
+    "Undo restored same candidate: back to2 hidden suggestions",
+    "dismissed history shows compact two retained candidates with Restore; toggled closed",
+    "selected tasks remained0; existing user dismissals preserved"
+  ],
+  "screenshots": [
+    "screenshots/26-dismiss-exact-suggestion-undo.jpg",
+    "screenshots/27-separated-suggestion-cards.jpg"
+  ],
+  "backendChanged": false,
+  "awsChanged": false
+}

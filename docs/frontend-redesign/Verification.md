@@ -1,0 +1,55 @@
+# Frontend redesign verification — 13 October 2026
+
+This dated receipt records the frontend code captured in commit `bd6484c2c08286d4cecf7ba9bb73284bb0b47f16`, compared with baseline `b8f4c24a707d193ddc93d2bddce6b3e067ae95ef`. Execution began from checkpoint `de7aca00b11035c3fdd79532a0f486647a4b449e` plus the subsequent implementation changes. These historical results do not imply that every later checkout has been retested.
+
+## Actual environment and results
+
+Windows, Node 22.15.0, Playwright Chromium, localhost. Baseline source was exported from the exact main commit into a temporary directory. An isolated Compose project, `scrooge-srikar-qa`, uses its own PostgreSQL/object/model volumes and unchanged baseline backend images. Existing shared demonstrations were not reset. The baseline frontend was stopped and the new Vite demo frontend used the same allowed port 3000; the API's Origin and CSRF guards were preserved. Models and runtime state remain outside Git.
+
+| Check actually executed | Result and scope |
+|---|---|
+| Baseline browser screenshot suite | 4 passed; 62 actual PNGs across three roles and five viewports. It skips redesign-only assertions. An earlier legacy smoke script failed on an outdated selector; that failure is not represented as a pass. |
+| Consolidated redesigned browser/component suite | **10 passed, 1 intentionally skipped, 158.90 seconds**; no failures or flaky results. The skipped case requires a default production preview and is run separately below. Genuine Tesseract and Ollama completed during this run. |
+| Default production browser smoke | **1 passed, 5.0 seconds** against the final default build; five fresh browser contexts/viewport sizes, no supplied artwork requests or external resources, no page overflow, zero violations for the selected axe WCAG rule tags on sign-in. |
+| Frontend TypeScript and production build | Passed. Final default Vite build 1.63 seconds. Demo build also passed and explicitly emitted the ten prepared local artwork files. |
+| KYC calendar regressions | 8 passed under each of UTC, America/Los_Angeles and Asia/Singapore: 24 assertions across the three runs. |
+| Isolated unchanged backend suite | **180 passed in 20.20 seconds**, including native OCR, no skips. Disposable container with temporary SQLite/object paths, no shared runtime/database mount. See the [independent receipt](Shared-UI-Review.md). This suite was not unnecessarily repeated for later frontend-only fixes. |
+| Repository guard | Tracked-file scan passed; all 4 guard tests passed. Path/common-key checks are not a comprehensive security or PII certification. |
+| Configuration and scope | Compose configuration and `git diff --check` passed. No changes under `backend/`, `frontend/src/api/`, `frontend/src/auth/AuthContext.tsx` or `architecture/` relative to baseline. |
+
+Browser screenshots use 1920 × 1080, 1440 × 900, 1280 × 800, 768 × 1024 and 390 × 844. The Agent journey captures dashboard, directory, overview, accounts, transactions, interactions, documents, KYC, follow-ups and imports at each size. Operations Admin and Root have separate desktop/mobile captures and real HTTP denial checks. Final primary redesign evidence contains 65 PNGs plus separate interaction/evidence journey screenshots. Full generated artifacts remain ignored under `frontend/output/playwright/`; [selected synthetic review screenshots](screenshots/README.md) are retained as dated review evidence.
+
+The owner visually inspected all ten main page families in desktop/tablet/phone contact sheets and specific full-size views. Delegated reviewers separately inspected the screenshots named in their receipts. Baseline and redesign were rendered from real code against real services. These are browser captures, not design mockups. Different screenshot timestamps can show additional synthetic QA records; screenshots do not imply a fixed production population.
+
+## Protected workflow regression matrix
+
+| Workflow | Fresh browser evidence | Boundary preserved and remaining coverage |
+|---|---|---|
+| Staff login and recovery | Actual MFA login for Agent/Admin/Root; password visibility; session-bound role navigation | Auth adapter unchanged. Password-reset completion, staff creation/deactivation/reassignment and recovery dispatch were not freshly mutated in this UI suite; existing isolated backend tests cover their contracts. |
+| Client directory and Client 360 | Genuine client finder, client creation, manual identity verification, seven client sections, keyboard skip navigation | Agent ownership and Admin read-only profile restrictions retained. Root client route/API denied. Profile edit/delete browser mutation coverage remains bounded by existing receipts/backend tests. |
+| Accounts and transactions | Verified-client account opening; exact formatted balances; source transaction tables; genuine no-account recovery state | No money movement. Closure, nonzero/stale ledger guards and duplicate imports remain covered by unchanged backend regressions, rather than a new browser closure/import mutation. |
+| Interactions, AI and tasks | Retained source remains unapproved until explicit human approval; manual approval creates no tasks; real Ollama draft approved with zero selected tasks; task create/edit/start/complete/restore/dismiss; genuine two-tab 409; reload persistence | No automatic promotion or date fabrication. Recording, fresh Whisper transcription, live inbound providers, attachment retry, AI rejection/clarification and reminder dispatch were not all rerun. See [F4 receipt](Interaction-QA.md). |
+| Evidence review | Genuine registered PNG upload/OCR; protected original downloaded and hash compared; 11 bound pending candidates; no profile promotion; unsaved decisions stay unsaved; unresolved-candidate approval guard; genuine stale 409 | Evidence approval remains distinct from manual client verification. The adverse journey leaves unresolved evidence unapproved. The separate [positive journey](Evidence-Completion-Browser-Receipt.md) inspected both exact originals, preserved 19 human drafts across a genuine refresh, saved 17 approvals/two corrections, then approved the evidence. |
+| KYC and risk | Six unsaved versus saved factors; explicit confirmation; phone contact versus actual response; HOLD/release leaves deadline unchanged; genuine 422 before response and before approved evidence | The positive journey separately completed KYC with current verified profile, approved evidence, confirmed factors and a recorded synthetic response; history and client-header version/risk matched saved outcomes. Unknown inputs do not imply confirmed LOW; contact is not a response; completion requires current server prerequisites. Expiry scheduling and full cross-cycle coverage remain backend/runtime acceptance, not a screenshot claim. |
+| Audit and imports | Authorized Admin views; filters; Agent import visibility; direct Admin financial/evidence/KYC HTTP denials | Audit durability, source checkpoint/retry and stable snapshots remain unchanged backend concerns. No new cloud acceptance. |
+| Shared UI and mascot components | Exact Icons8 links; successful actual icon load; finite source frames; pause; reduced motion; offscreen waiting; missing-icon bounded fallback; dirty Escape and Cancel preserve form; reverting fields permits close; focus restored | Generic unsaved tracking covers DOM field changes, not every recording/object state. Physical-device background lifecycle and comprehensive screen-reader/keyboard process checks remain open. |
+
+## Accessibility and visual fixes
+
+The final scanner applied `wcag2a`, `wcag2aa`, `wcag21aa` and `wcag22aa` tags. Final reports for sign-in, all ten Agent page families, create-client dialog, four Admin page families and Root staff view contain zero violations for those tags. This is scoped automated evidence, not WCAG conformance certification.
+
+Browser/review findings fixed: login caption/control contrast; dashboard/audit muted contrast; F4 filter/placeholder contrast; F6 factor-count contrast; hash-based skip-link collision; client-finder Escape reopening; native-dialog backdrop geometry/focus/dirty-field behavior; parent Cancel bypass; stale AI panel state; missing-icon slot sizing; money stickers in sensitive empty/error states; background OCR refresh discarding human drafts; and stale client-header version/risk after saved decisions. Responsive tables scroll within their own region, with a visible hint, rather than widening the page. Data actions retain authoritative pending/error/success states.
+
+## Measured performance scope
+
+Route and inactive client sections load on demand. The default entry JavaScript decreased from **466,463 to 255,838 bytes** (45.2%). Using the same Python zlib level-6 gzip measurement, entry compression decreased from **126,370 to 80,511 bytes** (36.3%). These are entry-bundle savings, not reductions in all route code. Entry CSS grew from 55,603 to 67,451 bytes; F4/F5 have deferred section styles. No new runtime UI or animation package was added.
+
+Five cold, unthrottled localhost production-login observations used native Paint/LCP/LayoutShift observers. The final sample set recorded FCP 32–200 ms, observed LCP 60–200 ms and layout-shift sum 0 in its short observation windows. The [safe observation snapshot](Performance-Observations.json) records the actual dimensions, metrics and resource paths; full generated artifacts remain ignored, and later runs vary. These measurements do not establish field Core Web Vitals, INP, TBT, physical-device performance, authenticated whole-workflow latency, 100-user/load, failover or AWS acceptance. Chrome DevTools MCP was unavailable; no DevTools trace or Lighthouse score is claimed.
+
+## Reproduce and review
+
+Prepare authorized local artwork as documented in [asset provenance](Asset-Provenance.md). Start an isolated synthetic backend stack, then the frontend demo on port 3000. From `frontend/`, run `npm run test:e2e`; the suite creates synthetic records. Run serially because the server correctly rejects replayed synthetic TOTP codes and throttles repeated login attempts. Do not run concurrent fixture-user suites or weaken authentication to make tests pass.
+
+For the production-only smoke, run the normal build and preview on a separate port, then set `PRODUCTION_CHECK=1` and `FRONTEND_URL` to that preview before invoking `tests/browser/production.spec.ts`. The final default artifact contains no `demo-mascot/` or test-fixture directory. Local source images are not packaged into a normal Docker build.
+
+Independent scoped reviews: [shared UI/backend](Shared-UI-Review.md), [brand/assets](Mascot-Review.md), [frontend review](Independent-Frontend-Review.md), [F4](Interaction-QA.md), [evidence/KYC guards](Evidence-and-KYC-Browser-Receipt.md), [positive evidence/KYC](Evidence-Completion-Browser-Receipt.md). Their original findings remain dated evidence; owner follow-ups do not fabricate additional independent acceptance. Final artwork rights, bank security, backend/cloud deployment, complete process accessibility and provider semantic quality remain separate gates.

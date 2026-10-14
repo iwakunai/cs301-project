@@ -1,0 +1,30 @@
+{
+  "passed": true,
+  "syntheticOnly": true,
+  "awsCalls": false,
+  "clientId": "CL-2026-0204",
+  "profileVersionUnchanged": true,
+  "scope": "Actual HTTP MFA/registered uploads/private originals/PostgreSQL durable media workers/OCR/audio completion",
+  "checks": [
+    {
+      "kind": "DOCUMENT",
+      "mime": "image/png",
+      "jobId": "ee86ceb0-0061-418e-a38d-0b32381a5026",
+      "evidenceId": "e23fa2d5-800c-429b-8a93-0f43f8da5bec",
+      "provider": "TESSERACT_LOCAL",
+      "elapsedSeconds": 1.05,
+      "rawText": "First name: Synthetic\nLast name: Person\nAddress: 10 Synthetic Street",
+      "candidateCount": 3
+    },
+    {
+      "kind": "AUDIO",
+      "mime": "audio/webm",
+      "jobId": "ed9d4633-b5dd-48b3-bc97-d1452520b0ff",
+      "evidenceId": "186a3b73-ffa8-4de6-a056-44770713f2d3",
+      "provider": "FASTER_WHISPER_LOCAL",
+      "elapsedSeconds": 10.8,
+      "actualTranscript": "Hello. This is a synthetic bank training recording. Please schedule a follow-up meeting next week.",
+      "segmentCount": 1
+    }
+  ]
+}

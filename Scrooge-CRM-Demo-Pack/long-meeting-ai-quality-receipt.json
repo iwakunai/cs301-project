@@ -1,0 +1,77 @@
+{
+  "elapsedSeconds": 28.64,
+  "result": {
+    "proposedSummary": "Concern: I'm usually free after three.\nRequest: Could I get that to you by Tuesday, October 13th?\nConcern: I'm a little nervous about sending personal documents around.\nRequest: Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three.",
+    "sourceEvidenceQuotes": [
+      "I'm usually free after three.",
+      "Could I get that to you by Tuesday, October 13th?",
+      "I'm a little nervous about sending personal documents around.",
+      "Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three."
+    ],
+    "proposedClientFields": {},
+    "proposedFollowUpTasks": [],
+    "proposedUndatedTasks": [
+      {
+        "title": "Could I get that to you by Tuesday, October 13th?",
+        "description": "Could I get that to you by Tuesday, October 13th?",
+        "sourceQuote": "Could I get that to you by Tuesday, October 13th?",
+        "sourceCategory": "REQUEST",
+        "speaker": "UNKNOWN",
+        "deadlineText": null,
+        "clarificationRequired": [
+          "Agent must confirm the action, responsible person and due date: Could I get that to you by Tuesday, October 13th?"
+        ]
+      },
+      {
+        "title": "Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three.",
+        "description": "Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three.",
+        "sourceQuote": "Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three.",
+        "sourceCategory": "REQUEST",
+        "speaker": "UNKNOWN",
+        "deadlineText": null,
+        "clarificationRequired": [
+          "Agent must confirm the action, responsible person and due date: Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three."
+        ]
+      }
+    ],
+    "structuredFacts": [
+      {
+        "category": "CONCERN",
+        "quote": "I'm usually free after three.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "REQUEST",
+        "quote": "Could I get that to you by Tuesday, October 13th?",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "CONCERN",
+        "quote": "I'm a little nervous about sending personal documents around.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "REQUEST",
+        "quote": "Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three.",
+        "speaker": "UNKNOWN"
+      }
+    ],
+    "ambiguities": [
+      "Confirm who requested or promised this action: Could I get that to you by Tuesday, October 13th?",
+      "Clarify the absolute date: Could I get that to you by Tuesday, October 13th?",
+      "Confirm who requested or promised this action: Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three.",
+      "Clarify the absolute date: Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three.",
+      "Agent must confirm the action, responsible person and due date: Could I get that to you by Tuesday, October 13th?",
+      "Agent must confirm the action, responsible person and due date: Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three."
+    ],
+    "provider": "OLLAMA_LOCAL",
+    "model": "qwen2.5:1.5b",
+    "inputSha256": "ccb221415b625e2aa5358dd62b38ec7690922ff200e8759794ba75c38f418c50",
+    "maskingNotice": "Known profile fields and identifier patterns were masked before the local model. This is minimization, not complete anonymization. All output requires Agent review."
+  },
+  "inferencePassed": true,
+  "semanticQualityApproved": false,
+  "reviewStatus": "PARTIAL_REQUIRES_AGENT_CORRECTION",
+  "notice": "Historical actual provider trial. Grounded output is not semantic-quality acceptance or HTTP approval. Remaining category errors require human correction; no fabricated model result was substituted.",
+  "transcriptSha256": "eb15854db5e3a4a237b5b010112e76544185997a41a7e1f66ea01f05cd336a65"
+}

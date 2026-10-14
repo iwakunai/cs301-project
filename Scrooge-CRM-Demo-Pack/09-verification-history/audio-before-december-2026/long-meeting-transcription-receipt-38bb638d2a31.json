@@ -1,0 +1,396 @@
+{
+  "passed": true,
+  "audioGeneratedBy": "PIPER_LOCAL_NEURAL",
+  "file": "03-meeting-audio/amelia-onboarding-meeting.webm",
+  "sha256": "0c61ea99c5c17994e2162b3028a289dd7c0797aa2afb8b6c6bd331923b52b6b8",
+  "elapsedSeconds": 26.7,
+  "listenedByAgent": false,
+  "provider": "FASTER_WHISPER_LOCAL",
+  "transcribedText": "Hi, Amelia. Good to see you again. How's your week going? Have you got a few minutes to go through the application together? Hi, Sarah. Yes, of course. It's been a busy week, but I'm glad we could find a time. I've been wondering where things stand. We've received your passport and the bank statement you sent over. I haven't completed the review yet. There are a couple of things I'd like to check with you first. Okay, I'm a bit concerned about the timeline. I'd hoped to have everything sorted this month. Is there anything holding it up that I can help with? The main thing is your current address. Your profile says 24Democrescent, but one of the utility bills says 99 Conflicting Road. Which one should we be using? 24Democrescent is the right one. I moved earlier this year. I think that older bill was still in the folder, and I attached it without checking. That explains it. I won't use the old bill to change your address. Could you send a recent bill showing Democrescent so I can check the address and the issue day. Ness, I've got the latest utility bill on my laptop. I'll send that over after this call. The postcode is 018888, if you need to check it. Vems, I'll compare the new bill with what you've told me. We also need your latest payslip. The statement is useful, but it doesn't give us the employment details by itself. Right. I work for example software. My basic salary is $6,000 a month with a $500 allowance. After the deduction, my take-home pay is $5,600. And the money you're putting into this account comes from that employment income? I want to make sure I've understood the source of the funds rather than just assuming it from the statement. Yes, it comes from my salary and the savings I've built up. I'm not transferring a gift or proceeds from a property sale. The 25,000 on that statement is part of those savings. That's helpful. For the broader wealth declaration, you've listed salary savings as well. Does that include money in other accounts and investments rather than only this checking account? Exactly. The total is across my savings and a small investment portfolio. I don't mean that all of it is sitting in that one account. Let me know if you need another statement for any of it. I'll check what evidence is needed for the sources you've declared and let you know if something's missing. For now, please send the recent address bill and the September payslip. I can send the bill today. I'll need to download the payslip from the employee portal. Could I get that to you by Tuesday, October 13th? Yes, October 13th works. I'll make a note that you're sending the payslip by then. If you run into a problem getting it, just let me know rather than sending an older one. We'll do. Also, I'm a little nervous about sending personal documents around. Is there a way to send them through the application instead of attaching everything to a long email thread? You can use the upload option for the documents we need. Please only send the relevant pages. I'll review the originals and the details we've extracted before anything is approved. That sounds better. I'd appreciate a quick update, even if the review isn't finished yet. Otherwise, I keep checking my inbox and wondering whether I've missed something. Of course. I'll send you a progress update by Monday, October 12th. That'll cover what's received, anything still missing, and the next step. I won't promise approval before the review is done. Thanks, Sarah. Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three. Tuesday afternoon might work, but let me check my calendar before we settle on a time. I'll confirm the date and time in the update so we don't end up with two different expectations. Great, so I'll send the new utility bill today and the payslip on October 13th. You'll give me an update on October 12th and confirm whether we can speak on Tuesday. That's right. I'll also check the address discrepancy and the funding evidence evidence and let you know if we need anything else. Thanks for walking through it with me. No problem. Thanks for explaining it. I feel much clearer about what happens next. I'll look out for your message on Monday. Speak soon.",
+  "transcriptSegments": [
+    {
+      "startSeconds": 0.0,
+      "endSeconds": 2.8,
+      "text": "Hi, Amelia. Good to see you again. How's your week going?"
+    },
+    {
+      "startSeconds": 2.8,
+      "endSeconds": 6.0,
+      "text": "Have you got a few minutes to go through the application together?"
+    },
+    {
+      "startSeconds": 6.0,
+      "endSeconds": 8.0,
+      "text": "Hi, Sarah. Yes, of course."
+    },
+    {
+      "startSeconds": 8.0,
+      "endSeconds": 11.8,
+      "text": "It's been a busy week, but I'm glad we could find a time."
+    },
+    {
+      "startSeconds": 11.8,
+      "endSeconds": 14.7,
+      "text": "I've been wondering where things stand."
+    },
+    {
+      "startSeconds": 14.7,
+      "endSeconds": 17.8,
+      "text": "We've received your passport and the bank statement you sent over."
+    },
+    {
+      "startSeconds": 17.8,
+      "endSeconds": 19.4,
+      "text": "I haven't completed the review yet."
+    },
+    {
+      "startSeconds": 19.4,
+      "endSeconds": 22.1,
+      "text": "There are a couple of things I'd like to check with you first."
+    },
+    {
+      "startSeconds": 22.1,
+      "endSeconds": 25.1,
+      "text": "Okay, I'm a bit concerned about the timeline."
+    },
+    {
+      "startSeconds": 25.1,
+      "endSeconds": 27.7,
+      "text": "I'd hoped to have everything sorted this month."
+    },
+    {
+      "startSeconds": 27.7,
+      "endSeconds": 30.8,
+      "text": "Is there anything holding it up that I can help with?"
+    },
+    {
+      "startSeconds": 31.4,
+      "endSeconds": 33.5,
+      "text": "The main thing is your current address."
+    },
+    {
+      "startSeconds": 33.5,
+      "endSeconds": 38.5,
+      "text": "Your profile says 24Democrescent, but one of the utility bills says 99 Conflicting Road."
+    },
+    {
+      "startSeconds": 38.5,
+      "endSeconds": 39.7,
+      "text": "Which one should we be using?"
+    },
+    {
+      "startSeconds": 40.3,
+      "endSeconds": 42.9,
+      "text": "24Democrescent is the right one."
+    },
+    {
+      "startSeconds": 42.9,
+      "endSeconds": 44.7,
+      "text": "I moved earlier this year."
+    },
+    {
+      "startSeconds": 44.7,
+      "endSeconds": 49.5,
+      "text": "I think that older bill was still in the folder, and I attached it without checking."
+    },
+    {
+      "startSeconds": 50.1,
+      "endSeconds": 50.9,
+      "text": "That explains it."
+    },
+    {
+      "startSeconds": 50.9,
+      "endSeconds": 53.2,
+      "text": "I won't use the old bill to change your address."
+    },
+    {
+      "startSeconds": 53.2,
+      "endSeconds": 57.1,
+      "text": "Could you send a recent bill showing Democrescent so I can check the address and the issue"
+    },
+    {
+      "startSeconds": 57.1,
+      "endSeconds": 58.1,
+      "text": "day."
+    },
+    {
+      "startSeconds": 58.1,
+      "endSeconds": 61.78,
+      "text": "Ness, I've got the latest utility bill on my laptop."
+    },
+    {
+      "startSeconds": 61.78,
+      "endSeconds": 64.14,
+      "text": "I'll send that over after this call."
+    },
+    {
+      "startSeconds": 64.14,
+      "endSeconds": 69.38,
+      "text": "The postcode is 018888, if you need to check it."
+    },
+    {
+      "startSeconds": 69.38,
+      "endSeconds": 72.18,
+      "text": "Vems, I'll compare the new bill with what you've told me."
+    },
+    {
+      "startSeconds": 72.18,
+      "endSeconds": 73.82,
+      "text": "We also need your latest payslip."
+    },
+    {
+      "startSeconds": 73.82,
+      "endSeconds": 78.26,
+      "text": "The statement is useful, but it doesn't give us the employment details by itself."
+    },
+    {
+      "startSeconds": 78.26,
+      "endSeconds": 79.26,
+      "text": "Right."
+    },
+    {
+      "startSeconds": 79.26,
+      "endSeconds": 81.5,
+      "text": "I work for example software."
+    },
+    {
+      "startSeconds": 81.5,
+      "endSeconds": 87.7,
+      "text": "My basic salary is $6,000 a month with a $500 allowance."
+    },
+    {
+      "startSeconds": 87.7,
+      "endSeconds": 93.9,
+      "text": "After the deduction, my take-home pay is $5,600."
+    },
+    {
+      "startSeconds": 93.9,
+      "endSeconds": 96.98,
+      "text": "And the money you're putting into this account comes from that employment income?"
+    },
+    {
+      "startSeconds": 96.98,
+      "endSeconds": 100.38,
+      "text": "I want to make sure I've understood the source of the funds rather than just assuming"
+    },
+    {
+      "startSeconds": 100.38,
+      "endSeconds": 101.62,
+      "text": "it from the statement."
+    },
+    {
+      "startSeconds": 101.62,
+      "endSeconds": 105.62,
+      "text": "Yes, it comes from my salary and the savings I've built up."
+    },
+    {
+      "startSeconds": 105.62,
+      "endSeconds": 109.9,
+      "text": "I'm not transferring a gift or proceeds from a property sale."
+    },
+    {
+      "startSeconds": 109.9,
+      "endSeconds": 115.02,
+      "text": "The 25,000 on that statement is part of those savings."
+    },
+    {
+      "startSeconds": 115.02,
+      "endSeconds": 116.02,
+      "text": "That's helpful."
+    },
+    {
+      "startSeconds": 116.02,
+      "endSeconds": 119.42,
+      "text": "For the broader wealth declaration, you've listed salary savings as well."
+    },
+    {
+      "startSeconds": 119.42,
+      "endSeconds": 123.1,
+      "text": "Does that include money in other accounts and investments rather than only this checking"
+    },
+    {
+      "startSeconds": 123.1,
+      "endSeconds": 124.1,
+      "text": "account?"
+    },
+    {
+      "startSeconds": 124.1,
+      "endSeconds": 125.1,
+      "text": "Exactly."
+    },
+    {
+      "startSeconds": 125.1,
+      "endSeconds": 129.66,
+      "text": "The total is across my savings and a small investment portfolio."
+    },
+    {
+      "startSeconds": 129.66,
+      "endSeconds": 133.38,
+      "text": "I don't mean that all of it is sitting in that one account."
+    },
+    {
+      "startSeconds": 133.38,
+      "endSeconds": 137.58,
+      "text": "Let me know if you need another statement for any of it."
+    },
+    {
+      "startSeconds": 137.58,
+      "endSeconds": 140.8,
+      "text": "I'll check what evidence is needed for the sources you've declared and let you know if"
+    },
+    {
+      "startSeconds": 140.8,
+      "endSeconds": 141.8,
+      "text": "something's missing."
+    },
+    {
+      "startSeconds": 141.8,
+      "endSeconds": 145.88,
+      "text": "For now, please send the recent address bill and the September payslip."
+    },
+    {
+      "startSeconds": 145.88,
+      "endSeconds": 147.56,
+      "text": "I can send the bill today."
+    },
+    {
+      "startSeconds": 147.56,
+      "endSeconds": 151.36,
+      "text": "I'll need to download the payslip from the employee portal."
+    },
+    {
+      "startSeconds": 151.36,
+      "endSeconds": 154.92,
+      "text": "Could I get that to you by Tuesday, October 13th?"
+    },
+    {
+      "startSeconds": 154.92,
+      "endSeconds": 157.08,
+      "text": "Yes, October 13th works."
+    },
+    {
+      "startSeconds": 157.08,
+      "endSeconds": 159.28,
+      "text": "I'll make a note that you're sending the payslip by then."
+    },
+    {
+      "startSeconds": 159.28,
+      "endSeconds": 162.48,
+      "text": "If you run into a problem getting it, just let me know rather than sending an"
+    },
+    {
+      "startSeconds": 162.48,
+      "endSeconds": 163.48,
+      "text": "older one."
+    },
+    {
+      "startSeconds": 163.48,
+      "endSeconds": 169.28,
+      "text": "We'll do. Also, I'm a little nervous about sending personal documents around."
+    },
+    {
+      "startSeconds": 169.28,
+      "endSeconds": 175.98,
+      "text": "Is there a way to send them through the application instead of attaching everything to a long email thread?"
+    },
+    {
+      "startSeconds": 175.98,
+      "endSeconds": 180.58,
+      "text": "You can use the upload option for the documents we need. Please only send the relevant pages."
+    },
+    {
+      "startSeconds": 180.58,
+      "endSeconds": 185.08,
+      "text": "I'll review the originals and the details we've extracted before anything is approved."
+    },
+    {
+      "startSeconds": 185.08,
+      "endSeconds": 191.38,
+      "text": "That sounds better. I'd appreciate a quick update, even if the review isn't finished yet."
+    },
+    {
+      "startSeconds": 191.38,
+      "endSeconds": 197.54,
+      "text": "Otherwise, I keep checking my inbox and wondering whether I've missed something."
+    },
+    {
+      "startSeconds": 197.54,
+      "endSeconds": 201.06,
+      "text": "Of course. I'll send you a progress update by Monday, October 12th."
+    },
+    {
+      "startSeconds": 201.06,
+      "endSeconds": 204.9,
+      "text": "That'll cover what's received, anything still missing, and the next step."
+    },
+    {
+      "startSeconds": 204.9,
+      "endSeconds": 207.3,
+      "text": "I won't promise approval before the review is done."
+    },
+    {
+      "startSeconds": 207.94,
+      "endSeconds": 209.14,
+      "text": "Thanks, Sarah."
+    },
+    {
+      "startSeconds": 209.14,
+      "endSeconds": 214.9,
+      "text": "Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the"
+    },
+    {
+      "startSeconds": 214.9,
+      "endSeconds": 217.9,
+      "text": "I'm usually free after three."
+    },
+    {
+      "startSeconds": 217.9,
+      "endSeconds": 221.9,
+      "text": "Tuesday afternoon might work, but let me check my calendar before we settle on a time."
+    },
+    {
+      "startSeconds": 221.9,
+      "endSeconds": 226.9,
+      "text": "I'll confirm the date and time in the update so we don't end up with two different expectations."
+    },
+    {
+      "startSeconds": 226.9,
+      "endSeconds": 233.9,
+      "text": "Great, so I'll send the new utility bill today and the payslip on October 13th."
+    },
+    {
+      "startSeconds": 233.9,
+      "endSeconds": 238.9,
+      "text": "You'll give me an update on October 12th and confirm whether we can speak on Tuesday."
+    },
+    {
+      "startSeconds": 238.9,
+      "endSeconds": 239.9,
+      "text": "That's right."
+    },
+    {
+      "startSeconds": 239.9,
+      "endSeconds": 242.9,
+      "text": "I'll also check the address discrepancy and the funding evidence"
+    },
+    {
+      "startSeconds": 242.9,
+      "endSeconds": 247.14,
+      "text": "evidence and let you know if we need anything else. Thanks for walking through it with me."
+    },
+    {
+      "startSeconds": 247.14,
+      "endSeconds": 253.74,
+      "text": "No problem. Thanks for explaining it. I feel much clearer about what happens next."
+    },
+    {
+      "startSeconds": 253.74,
+      "endSeconds": 256.98,
+      "text": "I'll look out for your message on Monday. Speak soon."
+    }
+  ],
+  "language": "en",
+  "durationSeconds": 257.88,
+  "model": "small",
+  "notice": "Real CPU speech recognition; Agent must inspect errors. No speaker identification or cloud call."
+}

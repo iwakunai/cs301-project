@@ -1,0 +1,40 @@
+{
+  "timestamp": "2026-10-08T05:08:26.491029+00:00",
+  "scope": "live localhost HTTP and independent source; PostgreSQL",
+  "ui": "not inspected by this script",
+  "cases": [
+    {
+      "case": "live_admin_staff_lifecycle",
+      "status": "PASS",
+      "retainedDisabledTestAgentId": "1c294839-d693-445f-bfbd-4f881da2ccd3",
+      "auditEventCount": 4,
+      "reassignedDemoClients": 0
+    },
+    {
+      "case": "live_existing_import_status",
+      "status": "PASS",
+      "observedRuns": [
+        {
+          "id": "91b92039-bea6-4901-adbe-01b861d48ef2",
+          "status": "COMPLETED",
+          "accepted": 2,
+          "rejected": 0
+        }
+      ]
+    },
+    {
+      "case": "live_root_scope",
+      "status": "PASS",
+      "rootMutationClientAndAuditAccessDenied": true
+    },
+    {
+      "case": "live_source_manifest_bytes",
+      "status": "PASS",
+      "sizeBytes": 1208,
+      "sha256": "65a3e66120ca6aac5249b232b354d29464eebdfc8fcdb1bdd5c120f0e200fd3f",
+      "transactionCount": 2,
+      "balanceCount": 2,
+      "provider": "SYNTHETIC_LOCAL_SOURCE"
+    }
+  ]
+}

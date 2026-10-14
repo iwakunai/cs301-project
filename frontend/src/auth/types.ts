@@ -1,0 +1,11 @@
+import { AppUser, UserRole } from '../types';
+export interface AuthSession { user: AppUser; expiresAt: number; }
+export interface AuthContextType {
+  session: AuthSession | null;
+  currentUser: AppUser | null;
+  role: UserRole | null;
+  isLoading: boolean;
+  signIn: (email: string, password: string, totp: string) => Promise<void>;
+  signOut: () => Promise<void>;
+  isSessionExpired: boolean;
+}

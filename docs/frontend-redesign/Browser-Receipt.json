@@ -1,0 +1,142 @@
+{
+  "date": "2026-10-13",
+  "baseline": "b8f4c24a707d193ddc93d2bddce6b3e067ae95ef",
+  "scope": "Local Chromium on isolated synthetic QA stack; genuine HTTP/OCR/Ollama. No AWS or production acceptance.",
+  "consolidatedBrowser": {
+    "startTime": "2026-10-13T07:12:23.510Z",
+    "duration": 158901.52099999998,
+    "expected": 10,
+    "skipped": 1,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "tests": [
+    {
+      "file": "brand-components.spec.ts",
+      "title": "supplied frames run once, pause, honour reduced motion and wait offscreen",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 6270
+        }
+      ]
+    },
+    {
+      "file": "brand-components.spec.ts",
+      "title": "missing icon uses the original mark in its reserved slot; attribution is exact",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 160
+        }
+      ]
+    },
+    {
+      "file": "evidence-completion.spec.ts",
+      "title": "human-reviewed exact originals approve evidence before a separately confirmed KYC cycle can complete",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 12188
+        }
+      ]
+    },
+    {
+      "file": "evidence-risk.spec.ts",
+      "title": "exact original OCR stays a human candidate; KYC milestones require saved determinations and actual response",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 31265
+        }
+      ]
+    },
+    {
+      "file": "interaction-flow.spec.ts",
+      "title": "captured sources require approval; task edits, conflicts and lifecycle persist",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 19450
+        }
+      ]
+    },
+    {
+      "file": "interaction-flow.spec.ts",
+      "title": "real worker draft can be reviewed and approved with zero selected tasks",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 38456
+        }
+      ]
+    },
+    {
+      "file": "production.spec.ts",
+      "title": "default production artifact has no demo artwork and renders at five viewport sizes",
+      "status": "skipped",
+      "results": [
+        {
+          "status": "skipped",
+          "durationMs": 1
+        }
+      ]
+    },
+    {
+      "file": "workspace.spec.ts",
+      "title": "staff sign-in, responsive branding and reduced motion",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 836
+        }
+      ]
+    },
+    {
+      "file": "workspace.spec.ts",
+      "title": "Agent has usable client sections at five sizes and real search, forms and task lifecycle",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 42869
+        }
+      ]
+    },
+    {
+      "file": "workspace.spec.ts",
+      "title": "Operations Admin has operational views and no private client sections",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 4765
+        }
+      ]
+    },
+    {
+      "file": "workspace.spec.ts",
+      "title": "Root retains staff-only navigation and no client portfolio",
+      "status": "expected",
+      "results": [
+        {
+          "status": "passed",
+          "durationMs": 1696
+        }
+      ]
+    }
+  ],
+  "productionSmoke": {
+    "passed": 1,
+    "durationSeconds": 5.0,
+    "separateDefaultArtifact": true
+  },
+  "verifiedCodeCommit": "bd6484c2c08286d4cecf7ba9bb73284bb0b47f16"
+}

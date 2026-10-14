@@ -1,0 +1,48 @@
+{
+  "target": "scrooge-bank-crm-local",
+  "resetScope": "local runtime SQL, private uploaded objects, Mailpit messages",
+  "preserved": "Whisper/Ollama model volumes and source demo assets",
+  "beforeWorkerStart": {
+    "records": [
+      {
+        "kind": "client",
+        "count": 4
+      },
+      {
+        "kind": "account",
+        "count": 2
+      },
+      {
+        "kind": "user",
+        "count": 4
+      }
+    ],
+    "sessions": 0,
+    "jobs": 0,
+    "uploads": 0,
+    "auditEvents": 0,
+    "objects": 0
+  },
+  "health": {
+    "status": "ok",
+    "environment": "local",
+    "database": "postgresql",
+    "providers": {
+      "ocr": "TESSERACT_LOCAL",
+      "audio": "FASTER_WHISPER_LOCAL",
+      "ai": "OLLAMA_LOCAL"
+    },
+    "awsReady": false
+  },
+  "timestamp": "2026-10-08T15:45:51Z",
+  "afterWorkerVerification": {
+    "workflowRecords": 0,
+    "registeredUploads": 0,
+    "sessions": 0,
+    "cleanClients": 4,
+    "clientState": "UNVERIFIED / INACTIVE",
+    "freshScheduledImports": 1,
+    "freshSyntheticTransactions": 2,
+    "note": "Worker restart generated new import/raw/audit records as expected; prior uploaded client media and workflows were cleared."
+  }
+}

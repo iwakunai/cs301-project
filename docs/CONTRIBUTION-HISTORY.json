@@ -1,0 +1,146 @@
+{
+  "date": "2026-10-14",
+  "source_repository": "https://github.com/kweeyf/Scrooge-Bank-CRM",
+  "source_commits": [
+    {
+      "sha": "7dcdbb4edf4910f9ae4a1ec918d18cb74e2e4f41",
+      "author": "kweeyf",
+      "author_date": "2026-10-13T00:55:01+08:00",
+      "committer": "kweeyf",
+      "subject": "Initialize repository for reviewed application import",
+      "parents": ""
+    },
+    {
+      "sha": "431d11483a61126932902153e861b6fe668951bf",
+      "author": "kweeyf",
+      "author_date": "2026-10-13T00:59:30+08:00",
+      "committer": "kweeyf",
+      "subject": "Import local CRM with synthetic demo pack and reviewed team workflow",
+      "parents": "7dcdbb4edf4910f9ae4a1ec918d18cb74e2e4f41"
+    },
+    {
+      "sha": "b7b95ac968fdb9a250f31c2e5330defdfda152d4",
+      "author": "kweeyf",
+      "author_date": "2026-10-13T01:03:32+08:00",
+      "committer": "kweeyf",
+      "subject": "Record branch protection limitation and scan safe example configs",
+      "parents": "431d11483a61126932902153e861b6fe668951bf"
+    },
+    {
+      "sha": "011d258f0684701239a8fde4e4d9df7f28bf871d",
+      "author": "kweeyf",
+      "author_date": "2026-10-13T01:04:58+08:00",
+      "committer": "kweeyf",
+      "subject": "Make KYC integration date expectations independent of host timezone",
+      "parents": "b7b95ac968fdb9a250f31c2e5330defdfda152d4"
+    },
+    {
+      "sha": "6f0d23fb07998ea04efad2b29894232442ad13e7",
+      "author": "kweeyf",
+      "author_date": "2026-10-13T01:05:45+08:00",
+      "committer": "kweeyf",
+      "subject": "Document Linux test portability finding and correction",
+      "parents": "011d258f0684701239a8fde4e4d9df7f28bf871d"
+    },
+    {
+      "sha": "b8f4c24a707d193ddc93d2bddce6b3e067ae95ef",
+      "author": "kweeyf",
+      "author_date": "2026-10-13T01:15:31+08:00",
+      "committer": "GitHub",
+      "subject": "Merge pull request #1 from kweeyf/setup/local-first-application",
+      "parents": "7dcdbb4edf4910f9ae4a1ec918d18cb74e2e4f41 6f0d23fb07998ea04efad2b29894232442ad13e7"
+    },
+    {
+      "sha": "de7aca00b11035c3fdd79532a0f486647a4b449e",
+      "author": "srikartejab",
+      "author_date": "2026-10-13T02:51:35+08:00",
+      "committer": "srikartejab",
+      "subject": "frontend refresh halfway",
+      "parents": "b8f4c24a707d193ddc93d2bddce6b3e067ae95ef"
+    },
+    {
+      "sha": "bd6484c2c08286d4cecf7ba9bb73284bb0b47f16",
+      "author": "srikartejab",
+      "author_date": "2026-10-13T15:18:37+08:00",
+      "committer": "srikartejab",
+      "subject": "Complete frontend review guards, mascot attribution and browser verification",
+      "parents": "de7aca00b11035c3fdd79532a0f486647a4b449e"
+    },
+    {
+      "sha": "cbe6c1fce1f8eca92708a2e999aadd594352ce36",
+      "author": "srikartejab",
+      "author_date": "2026-10-13T16:05:33+08:00",
+      "committer": "srikartejab",
+      "subject": "Make frontend documentation independent of working branches",
+      "parents": "bd6484c2c08286d4cecf7ba9bb73284bb0b47f16"
+    },
+    {
+      "sha": "c3142a9c3f9066e91c61fe47ffef3f0cab2112aa",
+      "author": "kweeyf",
+      "author_date": "2026-10-13T17:07:34+08:00",
+      "committer": "GitHub",
+      "subject": "Merge pull request #2 from kweeyf/srikar",
+      "parents": "b8f4c24a707d193ddc93d2bddce6b3e067ae95ef cbe6c1fce1f8eca92708a2e999aadd594352ce36"
+    },
+    {
+      "sha": "679b369eecdac36832c983c121a7574076583d36",
+      "author": "srikartejab",
+      "author_date": "2026-10-13T21:56:02+08:00",
+      "committer": "srikartejab",
+      "subject": "Improve client capture, file selection and upload recovery",
+      "parents": "c3142a9c3f9066e91c61fe47ffef3f0cab2112aa"
+    },
+    {
+      "sha": "1a490f4e1da2829dace65c4a9b8a197fa9955665",
+      "author": "srikartejab",
+      "author_date": "2026-10-13T22:04:57+08:00",
+      "committer": "srikartejab",
+      "subject": "Keep client context visible while reviewing selected files",
+      "parents": "679b369eecdac36832c983c121a7574076583d36"
+    },
+    {
+      "sha": "e13eb65d6f125bb5f8b849164c4b7089592a422f",
+      "author": "kweeyf",
+      "author_date": "2026-10-13T23:52:55+08:00",
+      "committer": "GitHub",
+      "subject": "Merge pull request #3 from kweeyf/srikar",
+      "parents": "c3142a9c3f9066e91c61fe47ffef3f0cab2112aa 1a490f4e1da2829dace65c4a9b8a197fa9955665"
+    }
+  ],
+  "destination_repository": "https://github.com/cs301-itsa/project-2026-27T1-g4-t1",
+  "destination_commits": [
+    {
+      "sha": "14b04769c0f7d13c49f2619c0edb0d59a1c2670b",
+      "author": "Chee Hao",
+      "author_date": "2026-09-16T12:24:52+08:00",
+      "committer": "GitHub",
+      "subject": "Initial commit",
+      "parents": ""
+    },
+    {
+      "sha": "96ea061f7e7a93ce9b399b15645f6620aafde419",
+      "author": "iwakunai",
+      "author_date": "2026-09-23T18:50:15+08:00",
+      "committer": "iwakunai",
+      "subject": "opentofu init",
+      "parents": "14b04769c0f7d13c49f2619c0edb0d59a1c2670b"
+    },
+    {
+      "sha": "0d8a7178cb064533c1021bccfcc566256bcb460e",
+      "author": "iwakunai",
+      "author_date": "2026-09-30T23:37:40+08:00",
+      "committer": "iwakunai",
+      "subject": "Update main.tofu",
+      "parents": "96ea061f7e7a93ce9b399b15645f6620aafde419"
+    },
+    {
+      "sha": "28f9f2aaab2d0c11a050b29c167b344cc4ae06df",
+      "author": "iwakunai",
+      "author_date": "2026-09-30T23:38:06+08:00",
+      "committer": "GitHub",
+      "subject": "Merge pull request #1 from cs301-itsa/setup/opentofu",
+      "parents": "14b04769c0f7d13c49f2619c0edb0d59a1c2670b 0d8a7178cb064533c1021bccfcc566256bcb460e"
+    }
+  ],
+  "limits": "Recorded author metadata and commit graph only; does not transfer PR discussions or prove unrecorded work."
+}

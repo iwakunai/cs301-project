@@ -1,0 +1,158 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>F6-IMPLEMENTATION-UPDATE</title><style>body{font:17px/1.65 system-ui;color:#1e2b43;max-width:1120px;margin:35px auto;padding:0 24px}h1{font-size:34px;line-height:1.2}h2{margin-top:40px;border-bottom:1px solid #dbe2ec;padding-bottom:8px}h3{margin-top:26px}a{color:#2054ae}table{border-collapse:collapse;width:100%;font-size:15px;display:block;overflow:auto;margin:22px 0}td,th{border:1px solid #d3ddea;padding:11px;vertical-align:top;min-width:130px}th{background:#eef3fa;text-align:left}code{background:#f2f4f7;padding:2px 5px;overflow-wrap:anywhere}pre{background:#f2f4f7;padding:18px;overflow:auto}nav{padding:16px;background:#eef3fa;border-radius:10px}img{max-width:100%}</style><body><nav><a href="../INDEX.html">Demo inputs and recordings</a> · <a href="PROJECT-DEMO-PLAN-15-MINUTES.html">15-minute plan</a> · <a href="INPUTS-AND-KYC-TEST-MATRIX.html">KYC test matrix</a> · <a href="AWS-MIGRATION.html">AWS migration</a></nav><h1>Feature 6 implementation update — 8 October 2026</h1>
+<p>This change implements the risk-policy portion of the latest uploaded Feature 4–6 brief. It keeps the selected Option 2 architecture: ordinary Feature 6 methods inside Core, with separate scheduled/background KYC work. It adds no Lambda, queue, bucket, OCR pipeline or AI risk classifier. Features retain distinct workflows and may share approved client data.</p>
+<p>The review actually accessed the uploaded <code>dfb1c0e3-68f1-4e03-8676-642031dffe47/Pasted text.txt</code>, shared guidance/Feature 6 skill/role I dossier, current <code>features.py</code>, reconciliation code, KYC UI/types and existing feature tests. Some large guidance output was truncated; this is not a fresh full source or diagram certification. No AWS account, deployed permissions, native diagram images or browser was tested by this focused reviewer.</p>
+<h2>What Feature 6 does</h2>
+<p>An Agent examines an existing client&#39;s verified information and records explicit factor determinations. The deterministic policy proposes a score and band; the Agent confirms or overrides with a reason. The configured band determines the next review date. The scheduled due sweep and KYC worker later create review work. Contact evidence, actual response, HOLD and completion remain separate states, and completion schedules the next cycle.</p>
+<p><strong>It does not require newly processed documents for every periodic review.</strong> The current completion guard requires the current onboarding record to be <code>APPROVED</code> and the client to be <code>VERIFIED</code>. Existing approved evidence satisfies this guard. When changed circumstances require new evidence, the Agent reopens the shared Feature 5 evidence workflow, processes/verifies that evidence, and then reconfirms risk. Feature 6 has no second OCR pipeline. This is consistent with the uploaded brief&#39;s distinction between initial verification and recurring KYC review.</p>
+<h2>Explainable prototype rules</h2>
+<p><code>backend/app/risk.py</code> now supplies <code>LOCAL-PROTOTYPE-2026.2</code>. These are project assumptions, not regulatory rules or a real PEP/sanctions/country-screening system.</p>
+<table>
+<thead>
+<tr>
+<th>Explicit factor</th>
+<th align="right">Points</th>
+<th>How it becomes known</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>PEP indicator</td>
+<td align="right">3</td>
+<td>Agent determination with evidence notes</td>
+</tr>
+<tr>
+<td>High-risk geography</td>
+<td align="right">2</td>
+<td>Agent determination; never inferred merely from nationality or country</td>
+</tr>
+<tr>
+<td>Complex ownership</td>
+<td align="right">2</td>
+<td>Agent determination from reviewed information</td>
+</tr>
+<tr>
+<td>Multiple/complex wealth sources</td>
+<td align="right">1</td>
+<td>Agent determination from reviewed sources</td>
+</tr>
+<tr>
+<td>Material unresolved wealth discrepancy</td>
+<td align="right">2</td>
+<td>Agent judges materiality and unresolved status; an OCR mismatch alone is insufficient</td>
+</tr>
+<tr>
+<td>Important missing evidence</td>
+<td align="right">1</td>
+<td>Agent determination, or an absent mandatory item in the current configured checklist</td>
+</tr>
+</tbody></table>
+<p>Score 0–1 suggests LOW, 2–4 MEDIUM, and 5–11 HIGH. For example, PEP + complex ownership + multiple wealth sources gives 3 + 2 + 1 = 6, suggesting HIGH. The maximum is 11; the UI must not display <code>/100</code>.</p>
+<p>Every manual factor is a literal boolean or unknown. Missing values, coercible strings such as <code>&quot;false&quot;</code>, stale input versions, an unverified client, missing Agent provenance and stale/future-dated determination dates remain <strong>unknown</strong>. Unknown is not evidence that a risk factor is absent. The result includes a known-factor score, provisional band, <code>isProvisional</code>, individual factor provenance and <code>missingOrStaleInputs</code>. Normal confirmation must fail until determinations are current; a LOW provisional suggestion is not a completed LOW assessment.</p>
+<p>An absent mandatory original sets the missing-evidence factor to true even if an Agent sends false. Presence alone does not establish authenticity or statutory completeness. Manual determinations do not turn candidate OCR/AI output into authoritative evidence.</p>
+<h2>Version and date contracts</h2>
+<p>The KYC record stores <code>riskInputs</code> with six booleans, <code>version</code>, <code>clientVersion</code>, <code>onboardingVersion</code>, <code>confirmedBy</code>, <code>confirmedAt</code> and <code>notes</code>. Core stamps actor/time/source versions; the browser cannot choose them. The proposal includes these versions and an <code>inputFingerprint</code> over the policy, current sources, interpreted values/provenance and interval configuration. Core re-evaluates before confirmation/completion and rejects stale or provisional proposals.</p>
+<p>The risk-band confirmation itself updates the client version. Core must rebase that one legitimate self-write and its fingerprint, without losing the original Agent determination or pretending unrelated later profile changes were reviewed. Changing client information, onboarding state, factor determinations or policy configuration requires a fresh current factor assessment and risk confirmation.</p>
+<table>
+<thead>
+<tr>
+<th>Configuration</th>
+<th align="right">Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>KYC_REVIEW_DAYS_LOW</code></td>
+<td align="right">180</td>
+<td>Days from confirmation/completion for LOW</td>
+</tr>
+<tr>
+<td><code>KYC_REVIEW_DAYS_MEDIUM</code></td>
+<td align="right">90</td>
+<td>Days for MEDIUM</td>
+</tr>
+<tr>
+<td><code>KYC_REVIEW_DAYS_HIGH</code></td>
+<td align="right">30</td>
+<td>Days for HIGH</td>
+</tr>
+<tr>
+<td><code>KYC_RESPONSE_DAYS</code></td>
+<td align="right">14</td>
+<td>Deadline after first qualifying contact</td>
+</tr>
+<tr>
+<td><code>KYC_RISK_INPUT_MAX_AGE_DAYS</code></td>
+<td align="right">180</td>
+<td>Maximum age of a factor determination</td>
+</tr>
+</tbody></table>
+<p>These are configurable prototype choices. Values must be integers 1–730. Invalid configuration fails explicitly. Core calculates dates from the policy; a submitted arbitrary future date must not replace that calculation. First qualifying contact anchors the response deadline once. Email acceptance is not mail-server delivery, client reading or actual response.</p>
+<p>The policy calendar explicitly uses Singapore UTC+8, independent of a Docker/AWS host&#39;s timezone. UTC determination timestamps are converted to that calendar before checking age. Controlled <code>as_of</code> dates in tests remain explicit.</p>
+<h2>Integration reviewed</h2>
+<p>The integrator added the following Core integration while this review was active:</p>
+<table>
+<thead>
+<tr>
+<th>Endpoint / entry</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>GET /api/v1/clients/{id}/kyc</code></td>
+<td>Existing distinct KYC workspace</td>
+</tr>
+<tr>
+<td><code>PUT .../kyc/risk-inputs</code></td>
+<td>Strict Agent determinations, source/version stamping, proposal and audit</td>
+</tr>
+<tr>
+<td><code>POST .../kyc/propose-risk</code></td>
+<td>Re-evaluate from saved determinations/current evidence</td>
+</tr>
+<tr>
+<td><code>PUT .../kyc/confirm-risk</code></td>
+<td>Current-source check, explicit reason, policy date, safe version rebase</td>
+</tr>
+<tr>
+<td><code>PUT .../kyc/complete</code></td>
+<td>Actual response, no HOLD, confirmed current risk, reusable approved evidence, policy date/history</td>
+</tr>
+<tr>
+<td><code>sweep_due</code> → durable KYC job → <code>execute_job</code></td>
+<td>Existing bounded, duplicate-safe due work with current-owner/state checks</td>
+</tr>
+</tbody></table>
+<p>The focused review found the new signature wiring and fingerprint checks consistent with the module. Root owns Core/API, frontend integration, migration documentation, full-suite checks and browser evidence. This document is not a claim that those broader checks passed.</p>
+<h2>Verification and remaining tests</h2>
+<p>Focused policy tests cover thresholds, the 6-point example, missing inputs, strict boolean handling, current client/onboarding versions, invalid/stale dates, unverified profiles, mandatory-original absence, deterministic fingerprint/version invalidation and configurable dates. Run from <code>backend</code>:</p>
+<pre><code class="language-sh">python -m pytest tests/test_risk.py -q
+</code></pre>
+<p>The policy reviewer ran <strong>30 passing policy checks</strong> after the final module change, plus <strong>30 passing Feature 4–6 HTTP/domain checks</strong> against the integrated Core adapter. The expanded positive domain case completes a second due KYC cycle using the same approved originals, with controlled time and no additional OCR job. These are deterministic local checks, not browser/AWS/regulatory acceptance.</p>
+<p>Core acceptance must additionally prove cross-owner denial, strict API coercion rejection, factor edits invalidating confirmation, source/profile changes invalidating confirmation, override reason/policy dates, reuse of existing approved evidence without new OCR, duplicate due work, deadline anchoring, true response/HOLD/completion guards and UI unknown-state readability. Older positive tests must explicitly determine the factors before confirmation; silently making missing factors false to preserve a historical test would hide the new requirement.</p>
+<p>Remaining real-AWS checks include Scheduler/SQS identities, SES feedback states, Data API transactions, independent audit protection and real concurrency/recovery. The local Mailpit acceptance path does not validate SES mail-server delivery or prove genuine non-response. No real bank account action occurs.</p>
+<h2>Additional lifecycle corrections — 8 October 2026</h2>
+<p>The integration review reproduced three defects in disposable local state and corrected them within the existing Core/worker architecture:</p>
+<table>
+<thead>
+<tr>
+<th>Before</th>
+<th>Corrected behavior</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>A scheduled KYC task remained pending after its review completed.</td>
+<td>The scheduled worker stores <code>activeReviewTaskId</code> and <code>activeReviewCycleVersion</code> on the review. Completion validates that exact link and closes that task, disables its reminders, and saves the review/history in the same transaction. An unrelated task with the same title is untouched.</td>
+</tr>
+<tr>
+<td>A long-running review could fail completion because its earlier predicted next date was now in the past.</td>
+<td>Completion calculates the next date from the Singapore completion day and confirmed band&#39;s configured interval. The submitted old planning date cannot replace or block this calculation. Confirmation still validates its policy-calculated date.</td>
+</tr>
+<tr>
+<td>Automatic expiry had no recoverable protected audit record; KYC worker state changes lacked retained SERVICE provenance.</td>
+<td>The trusted sweep and KYC/contact worker paths retain SERVICE actor/revision context in their domain transaction. Independent capture follows commit. Audit repair can later recover the original revision after capture failure. A rolled-back revision never becomes a successful audit event.</td>
+</tr>
+</tbody></table>
+<p>The KYC read endpoint now projects stale source/policy/factor information as unconfirmed rather than displaying an outdated decision as current. It retains the prior confirmation for provenance and does not save a new version, rewrite history or audit a fictitious change during GET. The UI shows a pending next date until current factors and Agent confirmation exist. Calendar arithmetic uses Singapore rather than the browser&#39;s timezone. Lifecycle errors appear inside open dialogs, closed reviews disable further controls, and a non-anchoring contact is labelled “Did not anchor deadline” rather than assuming it was a retry.</p>
+<p>The task linkage applies to newly created periodic review work. Historical tasks created before this correction have no invented cycle link; do not guess associations from their titles. If such local test records remain, review them explicitly rather than silently completing unrelated tasks.</p>
+<p>The F6 implementer ran focused SQLite and isolated PostgreSQL regression checks, plus a TypeScript/Vite Docker build and 24 checks of the actual UI calendar function across UTC, Los Angeles and Singapore. New cases exercise bad cycle links, rollback after the task write, same-title unrelated tasks, delayed completion, independent audit outages, idempotent repair and rollback without fabricated audit success. Exact commands, source hashes and outcomes are in <code>local-acceptance/F6-Defect-Fix-Receipt.json</code>.</p>
+<p>Root separately exercised the actual Daniel HTTP workflow using four previously approved originals, explicit factors, contact/response, HOLD and completion. Its receipt is <code>local-acceptance/F6-Runtime-Receipt.json</code>. These scripted decisions and contact notes are synthetic. The focused implementer did not perform an independent rendered/browser pass or a cloud run, and did not reset live demo data.</p>
+</body></html>

@@ -1,0 +1,64 @@
+{
+  "passed": true,
+  "syntheticOnly": true,
+  "awsCalls": false,
+  "offlineModelCacheOnly": true,
+  "peakChildRssMiB": 619.9,
+  "checks": [
+    {
+      "format": "image/png",
+      "provider": "TESSERACT_LOCAL",
+      "actualText": "First name: Synthetic\nLast name: Person\nAddress: 10 Synthetic Street",
+      "pages": 1,
+      "elapsedSeconds": 9.76
+    },
+    {
+      "format": "application/pdf",
+      "provider": "TESSERACT_LOCAL",
+      "actualText": "First name: Synthetic\nLast name: Person\nAddress: 10 Synthetic Street",
+      "pages": 1,
+      "elapsedSeconds": 11.55
+    },
+    {
+      "format": "image/jpeg",
+      "provider": "TESSERACT_LOCAL",
+      "actualText": "First name: Synthetic\nLast name: Person\nAddress: 10 Synthetic Street",
+      "pages": 1,
+      "elapsedSeconds": 1.24
+    },
+    {
+      "format": "image/tiff",
+      "provider": "TESSERACT_LOCAL",
+      "actualText": "First name: Synthetic\nLast name: Person\nAddress: 10 Synthetic Street",
+      "pages": 1,
+      "elapsedSeconds": 0.73
+    },
+    {
+      "format": "audio/wav",
+      "provider": "FASTER_WHISPER_LOCAL",
+      "model": "small",
+      "actualTranscript": "Hello. This is a synthetic bank trading recording. Please schedule a follow-up meeting next week.",
+      "durationSeconds": 7.67,
+      "segmentCount": 1,
+      "elapsedSeconds": 11.06
+    },
+    {
+      "format": "audio/webm",
+      "provider": "FASTER_WHISPER_LOCAL",
+      "model": "small",
+      "actualTranscript": "Hello. This is a synthetic bank training recording. Please schedule a follow-up meeting next week.",
+      "durationSeconds": 7.67,
+      "segmentCount": 1,
+      "elapsedSeconds": 8.57
+    },
+    {
+      "format": "audio/ogg",
+      "provider": "FASTER_WHISPER_LOCAL",
+      "model": "small",
+      "actualTranscript": "Hello. This is a synthetic bank training recording. Please schedule a follow-up meeting next week.",
+      "durationSeconds": 7.67,
+      "segmentCount": 1,
+      "elapsedSeconds": 10.82
+    }
+  ]
+}

@@ -1,0 +1,140 @@
+{
+  "passed": true,
+  "scope": "actual local model over manually labelled synthetic note, not HTTP approval",
+  "sourceText": "Client: I am worried about the onboarding delay.\nClient: I will send my brokerage statement on Tuesday.\nClient: Can you check my onboarding status?\nClient: Please call me on 2026-10-16.\nAgent: I will review your statement on 2026-10-15.\nAgent: Friday afternoon might work, but I need to confirm.",
+  "elapsedSeconds": 18.39,
+  "result": {
+    "proposedSummary": "Concern: Client: I am worried about the onboarding delay.\nConcern: Client: Can you check my onboarding status?\nConcern: Client: Please call me on 2026-10-16.\nRequest: Client: I will send my brokerage statement on Tuesday.\nRequest: Client: Please call me on 2026-10-16.\nUnattributed Commitment: Agent: I will review your statement on 2026-10-15.\nUnattributed Commitment: Agent: Friday afternoon might work, but I need to confirm.\nUnattributed Commitment: Client: I will send my brokerage statement on Tuesday.\nDeadline: Client: Please call me on 2026-10-16.\nDeadline: Agent: I will review your statement on 2026-10-15.\nAmbiguity: Agent: Friday afternoon might work, but I need to confirm.",
+    "sourceEvidenceQuotes": [
+      "Client: I am worried about the onboarding delay.",
+      "Client: Can you check my onboarding status?",
+      "Client: Please call me on 2026-10-16.",
+      "Client: I will send my brokerage statement on Tuesday.",
+      "Agent: I will review your statement on 2026-10-15.",
+      "Agent: Friday afternoon might work, but I need to confirm."
+    ],
+    "proposedClientFields": {},
+    "proposedFollowUpTasks": [
+      {
+        "title": "Client: Please call me on 2026-10-16.",
+        "description": "Client: Please call me on 2026-10-16.",
+        "dueDate": "2026-10-16",
+        "priority": "MEDIUM"
+      }
+    ],
+    "proposedUndatedTasks": [
+      {
+        "title": "Client: I will send my brokerage statement on Tuesday.",
+        "description": "Client: I will send my brokerage statement on Tuesday.",
+        "sourceQuote": "Client: I will send my brokerage statement on Tuesday.",
+        "sourceCategory": "REQUEST",
+        "speaker": "UNKNOWN",
+        "deadlineText": "Client: I will send my brokerage statement on Tuesday.",
+        "clarificationRequired": [
+          "Agent must confirm the action, responsible person and due date: Client: I will send my brokerage statement on Tuesday."
+        ]
+      },
+      {
+        "title": "Agent: I will review your statement on 2026-10-15.",
+        "description": "Agent: I will review your statement on 2026-10-15.",
+        "sourceQuote": "Agent: I will review your statement on 2026-10-15.",
+        "sourceCategory": "UNATTRIBUTED_COMMITMENT",
+        "speaker": "UNKNOWN",
+        "deadlineText": "Agent: I will review your statement on 2026-10-15.",
+        "clarificationRequired": [
+          "Agent must confirm the action, responsible person and due date: Agent: I will review your statement on 2026-10-15."
+        ]
+      },
+      {
+        "title": "Agent: Friday afternoon might work, but I need to confirm.",
+        "description": "Agent: Friday afternoon might work, but I need to confirm.",
+        "sourceQuote": "Agent: Friday afternoon might work, but I need to confirm.",
+        "sourceCategory": "UNATTRIBUTED_COMMITMENT",
+        "speaker": "UNKNOWN",
+        "deadlineText": "Agent: Friday afternoon might work, but I need to confirm.",
+        "clarificationRequired": [
+          "Agent must confirm the action, responsible person and due date: Agent: Friday afternoon might work, but I need to confirm."
+        ]
+      }
+    ],
+    "structuredFacts": [
+      {
+        "category": "CONCERN",
+        "quote": "Client: I am worried about the onboarding delay.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "CONCERN",
+        "quote": "Client: Can you check my onboarding status?",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "CONCERN",
+        "quote": "Client: Please call me on 2026-10-16.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "REQUEST",
+        "quote": "Client: I will send my brokerage statement on Tuesday.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "REQUEST",
+        "quote": "Client: Please call me on 2026-10-16.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "UNATTRIBUTED_COMMITMENT",
+        "quote": "Agent: I will review your statement on 2026-10-15.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "UNATTRIBUTED_COMMITMENT",
+        "quote": "Agent: Friday afternoon might work, but I need to confirm.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "UNATTRIBUTED_COMMITMENT",
+        "quote": "Client: I will send my brokerage statement on Tuesday.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "DEADLINE",
+        "quote": "Client: Please call me on 2026-10-16.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "DEADLINE",
+        "quote": "Agent: I will review your statement on 2026-10-15.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "AMBIGUITY",
+        "quote": "Agent: Friday afternoon might work, but I need to confirm.",
+        "speaker": "UNKNOWN"
+      }
+    ],
+    "ambiguities": [
+      "Agent: Friday afternoon might work, but I need to confirm.",
+      "Confirm who requested or promised this action: Client: I will send my brokerage statement on Tuesday.",
+      "Clarify the absolute date: Client: I will send my brokerage statement on Tuesday.",
+      "Confirm who requested or promised this action: Client: Please call me on 2026-10-16.",
+      "Confirm who requested or promised this action: Agent: I will review your statement on 2026-10-15.",
+      "Confirm who requested or promised this action: Agent: Friday afternoon might work, but I need to confirm.",
+      "Clarify the absolute date: Agent: Friday afternoon might work, but I need to confirm.",
+      "Agent must confirm the action, responsible person and due date: Client: I will send my brokerage statement on Tuesday.",
+      "Agent must confirm the action, responsible person and due date: Agent: I will review your statement on 2026-10-15.",
+      "Agent must confirm the action, responsible person and due date: Agent: Friday afternoon might work, but I need to confirm."
+    ],
+    "provider": "OLLAMA_LOCAL",
+    "model": "qwen2.5:3b",
+    "inputSha256": "b434a4afd9ed933c660fc47e0a48c54d727216b34df6ffcce4c51b13d6931006",
+    "unsupportedQuoteCount": 0,
+    "maskingNotice": "Known profile fields and identifier patterns were masked before the local model. This is minimization, not complete anonymization. All output requires Agent review."
+  },
+  "inferencePassed": true,
+  "semanticQualityApproved": false,
+  "reviewStatus": "PARTIAL_REQUIRES_AGENT_CORRECTION",
+  "notice": "Historical actual provider trial. Grounded output is not semantic-quality acceptance or HTTP approval. Remaining category errors require human correction; no fabricated model result was substituted.",
+  "sourceSha256": "b434a4afd9ed933c660fc47e0a48c54d727216b34df6ffcce4c51b13d6931006"
+}
