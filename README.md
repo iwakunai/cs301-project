@@ -2,6 +2,8 @@
 
 > Course repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. The runnable application and original contributor history are prepared on `keane-and-srikar`; the default branch remains unchanged until the team explicitly requests and reviews an integration. Read [recorded contribution evidence](docs/REPOSITORY-IMPORT-AND-CONTRIBUTIONS.md). Existing OpenTofu starter files are preserved; this branch creates no AWS resources.
 
+**Task filters — 15 October 2026.** Search, five status choices and unfinished-work shortcuts replace the completed/dismissed checkbox. [Walkthrough, scoped tests and screenshots](docs/task-filters/README.md).
+
 **Dated follow-ups — 15 October 2026.** Clear dated actions omitted by model extraction receive a bounded source check, with visible editable date recommendations and human approval preserved. Read [the correction, screenshots and remaining limits](docs/f4-dated-followups/README.md). Existing saved proposals are not silently rewritten.
 
 **AWS adapter preparation — 14 October 2026.** Real Data API, Cognito token, private S3, Bedrock/Textract/Transcribe and SQS/SES/audit-dispatch adapters now have offline contract tests. Read [what is built and how to integrate it](docs/AWS-ADAPTERS.md). The local app remains the default; adapters are not yet wired into its runtime and no AWS deployment is performed. The Docker image includes the SDK libraries but still needs separate Lambda runtime packaging.

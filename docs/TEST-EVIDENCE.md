@@ -1,3 +1,7 @@
+# Follow-up task filters — 15 October 2026
+
+Actual isolated component status/search/shortcuts/reset/transitions/failure/keyboard checks passed. Desktop and320/390px rendered inspection passed after correcting inherited control sizing; no phone overflow, final toolbar control containers44px. TypeScript/Vite build and8upload checks pass;9existing backend task/F4-review cases pass with1existing deprecation warning. See [scoped evidence and actual screenshots](task-filters/README.md). No live demo mutation, Docker restart, cloud call or independent reviewer claimed.
+
 # Dated follow-up correction — 15 October 2026
 
 Final combined Windows local/AWS-adapter suite after integration with merged adapter main: **359 passed, 1 native OCR skipped, 1 existing Starlette/httpx warning in 38.77 seconds**. Frontend TypeScript/Vite build passed; eight upload/selection contracts, four repository-guard tests, 607 tracked-file scan and Compose configuration passed. No real AWS/provider call or shared demo mutation. Linux CI for the published correction is reported separately.

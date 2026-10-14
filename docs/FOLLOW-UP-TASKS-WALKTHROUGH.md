@@ -1,3 +1,7 @@
+# Status filtering — 15 October 2026
+
+Use Search tasks and Status together. **All tasks** includes pending, in-progress and completed work; unfinished tasks appear first. **Dismissed** lists tasks you can restore. Overdue, Due today and High priority apply to unfinished work; selecting Completed or Dismissed clears the shortcut. **Reset filters** restores the default view. Completion/dismissal still stops reminders, and restoring keeps them off until Edit explicitly enables them. Read [actual checks and screenshots](task-filters/README.md).
+
 # Follow-up tasks: from a conversation to a useful next action
 
 Updated 8 October 2026. This explains the actual local application, not deployed AWS.

@@ -211,3 +211,22 @@
 }
 
 .interaction-search input::placeholder { color:var(--ink-muted); opacity:1; }
+
+.task-filter-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:12px; }
+.task-filter-toolbar .interaction-search { flex:1; min-width:180px; min-height:44px; }
+.interaction-task-workspace .task-filter-toolbar label.interaction-search input { width:100%; min-height:0; font-size:14px; }
+.task-status-filter { display:flex; align-items:center; gap:10px; font-size:13px; color:var(--ink-muted); }
+.interaction-task-workspace .task-status-filter select { min-height:44px; padding:8px 32px 8px 12px; border:1px solid #d6ddd5; border-radius:6px; background:white; color:#132c3b; font-size:14px; }
+.task-status-filter select:focus-visible { outline:2px solid #17634f; outline-offset:2px; }
+.task-filter-summary { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; color:var(--ink-muted); font-size:13px; }
+.task-active-shortcuts { display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px; }
+.task-active-shortcuts button { min-height:44px; }
+@media (max-width:640px) {
+  .task-filter-toolbar { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; }
+  .task-filter-toolbar .interaction-search { grid-column:1 / -1; min-width:0; }
+  .task-status-filter { min-width:0; }
+  .task-status-filter select { flex:1; min-width:0; width:100%; }
+  .interaction-task-workspace .task-filter-toolbar label.interaction-search input,
+  .interaction-task-workspace .task-status-filter select { font-size:16px; }
+  .task-filter-summary .task-button { padding-left:8px; padding-right:8px; }
+}

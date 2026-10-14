@@ -30,15 +30,11 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
-  const [showSuppressed, setShowSuppressed] = useState<boolean>(false);
+  const [statusFilter, setStatusFilter] = useState<'ALL' | TaskStatus>('ALL');
   const [taskFilter, setTaskFilter] = useState<'all' | 'overdue' | 'today' | 'high'>('all');
   const [taskSearch, setTaskSearch] = useState('');
   const todayParts = new Intl.DateTimeFormat('en-SG', { year: 'numeric', month: '2-digit', day: '2-digit', timeZone: 'Asia/Singapore' }).formatToParts(new Date());
   const today = ['year', 'month', 'day'].map(part => todayParts.find(item => item.type === part)?.value).join('-');
-  const activeTasks = tasks.filter(task => !['COMPLETED', 'CANCELLED'].includes(task.status));
-  const overdueCount = activeTasks.filter(task => task.dueDate < today).length;
-  const todayCount = activeTasks.filter(task => task.dueDate === today).length;
-  const highCount = activeTasks.filter(task => task.priority === 'HIGH').length;
 
   // Create Task Modal
   const [isCreateOpen, setIsCreateOpen] = useState<boolean>(false);
@@ -129,17 +125,26 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
     }
   };
 
-  // Filter tasks based on suppression toggle
+  const resetFilters = () => { setStatusFilter('ALL'); setTaskFilter('all'); setTaskSearch(''); };
+  const hasFilters = statusFilter !== 'ALL' || taskFilter !== 'all' || taskSearch !== '';
+  const showActiveShortcuts = !['COMPLETED', 'CANCELLED'].includes(statusFilter);
+  const statusOptions = [
+    { value: 'ALL', label: 'All tasks' },
+    { value: 'PENDING', label: 'Pending' },
+    { value: 'IN_PROGRESS', label: 'In progress' },
+    { value: 'COMPLETED', label: 'Completed' },
+    { value: 'CANCELLED', label: 'Dismissed' },
+  ] as const;
   const visibleTasks = tasks.filter((t) => {
     const closed = ['COMPLETED', 'CANCELLED'].includes(t.status);
-    if (closed && !showSuppressed) return false;
+    if (statusFilter === 'ALL' ? t.status === 'CANCELLED' : t.status !== statusFilter) return false;
     if (taskFilter === 'overdue' && (closed || t.dueDate >= today)) return false;
     if (taskFilter === 'today' && (closed || t.dueDate !== today)) return false;
     if (taskFilter === 'high' && (closed || t.priority !== 'HIGH')) return false;
     return `${t.title} ${t.description}`.toLowerCase().includes(taskSearch.toLowerCase());
-  });
-  const visibleReminders = reminders.filter(reminder => showSuppressed ||
-    !tasks.some(task => task.id === reminder.taskId && ['COMPLETED', 'CANCELLED'].includes(task.status)));
+  }).sort((a, b) => Number(a.status === 'COMPLETED') - Number(b.status === 'COMPLETED') ||
+    a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
+  const visibleReminders = reminders.filter(reminder => visibleTasks.some(task => task.id === reminder.taskId));
 
   const openEdit = (task: FollowUpTask) => {
     setEditingTask(task);
@@ -159,17 +164,23 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
 
       {errorMessage && <Alert type="error" title="Task could not be updated" onDismiss={() => setErrorMessage(null)}>{errorMessage}</Alert>}
 
-      <div className="interaction-task-filters">
-        <div className="interaction-filter-group" aria-label="Filter follow-up tasks">{([{value:'all',label:showSuppressed ? 'All tasks' : 'All active',count:showSuppressed ? tasks.length : activeTasks.length},{value:'overdue',label:'Overdue',count:overdueCount},{value:'today',label:'Due today',count:todayCount},{value:'high',label:'High priority',count:highCount}] as const).map(filter => <button key={filter.value} onClick={() => setTaskFilter(filter.value)} aria-pressed={taskFilter === filter.value}>{filter.label}<span>{filter.count}</span></button>)}</div>
+      <div className="task-filter-toolbar">
         <label className="interaction-search"><Search size={16} aria-hidden="true" /><input aria-label="Search follow-up tasks" value={taskSearch} onChange={event => setTaskSearch(event.target.value)} placeholder="Find a task" /></label>
-      </div>
-      <div className="task-toolbar">
-        <label className="flex items-center gap-2 text-sm text-neutral-600 cursor-pointer">
-          <input type="checkbox" checked={showSuppressed} onChange={e => setShowSuppressed(e.target.checked)} />
-          Show completed &amp; dismissed
+        <label className="task-status-filter">Status
+          <select aria-label="Task status" value={statusFilter} onChange={event => {
+            setStatusFilter(event.target.value as 'ALL' | TaskStatus);
+            if (['COMPLETED', 'CANCELLED'].includes(event.target.value)) setTaskFilter('all');
+          }}>{statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}</select>
         </label>
         <button onClick={fetchTasks} disabled={isLoading || !!updatingTaskId} className="task-button task-button-secondary"><RefreshCw size={16} className={isLoading ? 'animate-spin' : ''} />Refresh</button>
       </div>
+      <div className="task-filter-summary">
+        <p role="status">{isLoading ? 'Loading tasks…' : `${visibleTasks.length} matching task${visibleTasks.length === 1 ? '' : 's'}`}</p>
+        {hasFilters && <button onClick={resetFilters} className="task-button task-button-quiet">Reset filters</button>}
+      </div>
+      {showActiveShortcuts && <div className="task-active-shortcuts">
+        <div className="interaction-filter-group" aria-label="Filter unfinished tasks">{([{value:'all',label:'No shortcut'},{value:'overdue',label:'Overdue'},{value:'today',label:'Due today'},{value:'high',label:'High priority'}] as const).map(filter => <button key={filter.value} onClick={() => setTaskFilter(filter.value)} aria-pressed={taskFilter === filter.value}>{filter.label}</button>)}</div>
+      </div>}
 
       <div className="task-reminder-note">
         <Info size={18} className="shrink-0 mt-0.5" />
@@ -181,8 +192,8 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
       </div>
 
       <section aria-label="Client follow-up tasks" aria-busy={isLoading} className="space-y-3">
-        <SectionHeader title={showSuppressed ? 'Tasks & history' : 'Active commitments'} description={`${visibleTasks.length} task${visibleTasks.length === 1 ? '' : 's'} in this view · Dates follow the Singapore calendar.`} />
-        {isLoading && !tasks.length ? <div role="status" aria-label="Loading tasks" className="space-y-3"><Skeleton className="w-full h-36" /><Skeleton className="w-full h-36" /></div> : !visibleTasks.length ? <EmptyState icon={<CheckSquare size={26} />} title={tasks.length ? 'No tasks in this view' : 'No follow-up tasks yet'} description={tasks.length ? 'Adjust your filters, clear the search or show completed and dismissed tasks.' : 'Create a commitment here or select a follow-up while reviewing an interaction draft.'} action={tasks.length ? <button className="task-button task-button-secondary" onClick={() => { setTaskFilter('all'); setTaskSearch(''); setShowSuppressed(true); }}>View all tasks &amp; history</button> : undefined} /> : visibleTasks.map(t => {
+        <SectionHeader title={statusOptions.find(option => option.value === statusFilter)!.label} description={`Dates follow the Singapore calendar. ${statusFilter === 'ALL' ? 'Unfinished tasks appear first; use Status to view dismissed tasks.' : ''}`} />
+        {isLoading && !tasks.length ? <div role="status" aria-label="Loading tasks" className="space-y-3"><Skeleton className="w-full h-36" /><Skeleton className="w-full h-36" /></div> : !visibleTasks.length ? <EmptyState icon={<CheckSquare size={26} />} title={tasks.length ? 'No tasks match your filters' : 'No follow-up tasks yet'} description={tasks.length ? 'Reset the filters or choose another status, including Dismissed to find tasks you can restore.' : 'Create a commitment here or select a follow-up while reviewing an interaction draft.'} action={hasFilters ? <button className="task-button task-button-secondary" onClick={resetFilters}>Reset filters</button> : undefined} /> : visibleTasks.map(t => {
           const closed = ['COMPLETED', 'CANCELLED'].includes(t.status);
           const delivered = reminders.some(reminder => reminder.id === `reminder:${t.id}:${t.version || 1}`);
           const busy = updatingTaskId === t.id;
