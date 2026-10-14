@@ -179,7 +179,7 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
         {hasFilters && <button onClick={resetFilters} className="task-button task-button-quiet">Reset filters</button>}
       </div>
       {showActiveShortcuts && <div className="task-active-shortcuts">
-        <div className="interaction-filter-group" aria-label="Filter unfinished tasks">{([{value:'all',label:'No shortcut'},{value:'overdue',label:'Overdue'},{value:'today',label:'Due today'},{value:'high',label:'High priority'}] as const).map(filter => <button key={filter.value} onClick={() => setTaskFilter(filter.value)} aria-pressed={taskFilter === filter.value}>{filter.label}</button>)}</div>
+        <div className="interaction-filter-group" aria-label="Filter unfinished tasks">{([{value:'all',label:'All'},{value:'overdue',label:'Overdue'},{value:'today',label:'Due today'},{value:'high',label:'High priority'}] as const).map(filter => <button key={filter.value} onClick={() => setTaskFilter(filter.value)} aria-pressed={taskFilter === filter.value}>{filter.label}</button>)}</div>
       </div>}
 
       <div className="task-reminder-note">
