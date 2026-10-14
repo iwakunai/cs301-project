@@ -6,7 +6,7 @@ Three specialists implemented Data API, identity/private S3 and Bedrock/Textract
 
 Linux CI at adapter code commit `729bbc6b1f0455312f59437a024bd24bbf5d5921`: **341 backend tests passed in 31.22 seconds**, including native OCR. Repository guard/four guard tests, frontend TypeScript/Vite build, eight upload/selection contracts and Compose validation passed. [Actual CI run](https://github.com/kweeyf/Scrooge-Bank-CRM/actions/runs/38569400615). This is CI acceptance of the named scopes, not live AWS validation.
 
-See [AWS-ADAPTERS.md](AWS-ADAPTERS.md) for the actual service boundaries and remaining integration gates. Local FastAPI/auth/database/files/workers remain unchanged. The existing cloud-startup refusal is explicitly regression-tested even with AWS adapter opt-in enabled. Frontend/Compose behavior is unchanged; no new browser workflow acceptance or shared demo reset is claimed. Docker build results are separate evidence when available.
+See [AWS-ADAPTERS.md](AWS-ADAPTERS.md) for the actual service boundaries and remaining integration gates. Local FastAPI/auth/database/files/workers remain unchanged. The existing cloud-startup refusal is explicitly regression-tested even with AWS adapter opt-in enabled. Frontend/Compose behavior is unchanged; no new browser workflow acceptance or shared demo reset is claimed. The separate local adapter-check Docker build was stopped after the user said they were rebuilding Docker, to avoid competing builds. Its media-dependency cache reuse was observed, but no completed image-build or image-smoke-test acceptance is claimed; the user's containers/volumes/rebuilds were not stopped.
 
 # Upload and interaction capture — 13 October 2026
 

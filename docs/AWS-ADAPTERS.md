@@ -38,7 +38,7 @@ For backend development, install `backend/requirements-dev.txt` in your usual is
 python -m pytest tests -q
 ```
 
-The AWS test files inject fake clients or Botocore Stubber responses. Their shared fixture supplies dummy credentials and blocks SDK requests, metadata and JWKS network access. They do not use Free Tier, credits or paid service calls. Existing isolated local tests remain intact.
+The AWS test files inject fake clients or Botocore Stubber responses. Their shared fixture supplies dummy credentials, disables EC2 metadata lookup and blocks SDK/JWKS requests. They do not use Free Tier, credits or paid service calls. Existing isolated local tests remain intact.
 
 `backend/.env.example` is reference configuration, not a file to source into the demo. Default live opt-in is zero. Never place real credentials in Git or frontend variables. Real calls require a separately authorized cloud test environment and the SDK's standard credential chain.
 
