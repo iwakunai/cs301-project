@@ -1,3 +1,11 @@
+# AWS adapter preparation — 14 October 2026
+
+Final Windows isolated backend run after provider acknowledgement corrections: **340 passed, 1 native-OCR test skipped, 1 existing Starlette/httpx deprecation warning in 29.03 seconds**. This includes 161 new AWS-boundary cases and the existing 180-case local suite. AWS tests inject clients/Stubber responses, use dummy credentials and prohibit SDK/JWKS network calls. No real AWS service was called or resource deployed.
+
+Three specialists implemented Data API, identity/private S3 and Bedrock/Textract/Transcribe. Independent cross-review reproduced and fixed incomplete OCR page sets, truncated transcript streams, async SQS callbacks acknowledged without execution and provider start-acknowledgement validation. Messaging rerun after review: 26 passed; provider owner final suite: 40 passed. Independent Data API/identity/storage cross-review found no blocker within its scoped review. This is scoped contract/security review, not whole-project/cloud approval.
+
+See [AWS-ADAPTERS.md](AWS-ADAPTERS.md) for the actual service boundaries and remaining integration gates. Local FastAPI/auth/database/files/workers remain unchanged. The existing cloud-startup refusal is explicitly regression-tested even with AWS adapter opt-in enabled. Frontend/Compose behavior is unchanged; no new browser workflow acceptance or shared demo reset is claimed. Docker build and GitHub CI results are reported separately when available.
+
 # Upload and interaction capture — 13 October 2026
 
 Eight interaction/evidence/role/browser cases and eight upload/selection contract checks passed for the shared capture controls. Real local intake, OCR/transcription, human decisions and partial-invalid-original rejection remain genuine backend outcomes. Recording/permission/limit checks have explicitly synthetic or accelerated scope. See [the upload receipt and screenshots](upload-experience/README.md) for exact scope and remaining gaps; earlier redesign receipts below remain historical.
