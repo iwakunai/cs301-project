@@ -1,5 +1,7 @@
 # Follow-up task filters — 15 October 2026
 
+The first quick-filter button is now **All**. It clears the quick filter while preserving the selected Status and search text; for example, Pending + All shows pending tasks matching the search. Fresh frontend build and actual rendered check cover this wording change. [Updated preview](06-all-filter.jpg).
+
 The visible quick-filter caption was removed at the user's request. The buttons and accessible group name remain; filtering behaviour is unchanged. [Actual updated desktop preview](05-label-removed.jpg). This follow-up received a fresh frontend build and rendered inspection; the workflow tests below describe the earlier filter implementation.
 
 The task screen has one search field, a labelled Status dropdown and Refresh. All tasks includes pending, in-progress and completed tasks, sorted with unfinished work first and then due date/stable ID. Dismissed tasks are available under Dismissed, preserving Restore. Quick filters narrow unfinished work only; selecting Completed or Dismissed clears the shortcut. Search is retained across status changes. Reset filters restores All tasks, clears the shortcut and search. Matching counts and delivered reminder history follow the displayed tasks.
