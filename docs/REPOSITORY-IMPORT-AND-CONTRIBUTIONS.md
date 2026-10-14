@@ -6,8 +6,7 @@ The user requested that the existing CRM and contributor history be moved to the
 
 - Destination: https://github.com/cs301-itsa/project-2026-27T1-g4-t1, original main `28f9f2aaab2d0c11a050b29c167b344cc4ae06df` (four commits).
 - Source: https://github.com/kweeyf/Scrooge-Bank-CRM, imported main `e13eb65d6f125bb5f8b849164c4b7089592a422f` (thirteen commits).
-- Proposed branch: `import/scrooge-crm-with-history`. The two original histories have no common ancestor; a merge joins them without rewriting either one.
-- Shared wiki remains https://github.com/kweeyf/CS301LLMWIKI. Its receiving-prompt/repository-link update is separately reviewed.
+- Current delivery branch: `keane-and-srikar`. The earlier `import/scrooge-crm-with-history` branch is historical. The two original histories have no common ancestor; a merge joins them without rewriting either one.
 
 ## Recorded authors before this import
 
@@ -26,7 +25,7 @@ GitHub PR discussions, approvals, issues and Actions history do not move with a 
 
 ## How the reviewer must merge
 
-Use **Create a merge commit** for this import PR. Squash/rebase would prevent the original commit IDs/graph from becoming the direct preserved main ancestry in the intended way. This branch is published for review; it is not self-merged. After merge, verify the original source and destination baselines remain ancestors of course main, then update the linked wiki evidence to the actual merged main commit.
+If the user later requests integration, use **Create a merge commit** to preserve this history. Squash/rebase would prevent the original commit IDs/graph from becoming the direct preserved main ancestry in the intended way. This branch is published for inspection; no pull request is created and it is not self-merged. After any later approved merge, verify all recorded source and destination baselines remain ancestors of course main and refresh contribution evidence against the actual merged commit.
 
 ## Why tofu exists already
 
@@ -38,4 +37,4 @@ OpenTofu is an infrastructure-as-code tool and accepts .tofu/.tf configuration. 
 
 The app import includes frontend/backend, Docker Compose, tests, current architecture, synthetic demo documents/audio and dated evidence. Original source history was scanned for common key patterns and forbidden runtime/key-file paths: 400 unique candidate text blobs, no common-key hits or forbidden runtime paths. This is not comprehensive secret/PII certification. Synthetic local credentials remain intentionally documented; no runtime database, model weights, authenticated sessions or user-staged reset receipt is imported.
 
-Only import documentation, active repository links and the combined README/.gitignore are adapted. Backend/frontend/Compose and existing tofu content are preserved. The source app's latest main CI already passed; destination CI must be checked independently after publication. No AWS adapters, application behavior, resource allocation, deployment, demo reset or historical author metadata is changed by this import.
+Only import documentation, active repository links and the combined README/.gitignore are adapted. Backend/frontend/Compose and existing tofu content are preserved. The source app's latest main CI already passed; destination CI must be checked independently after publication. The subsequent adapter integration adds prepared AWS service clients/offline tests while retaining local runtime defaults. Read AWS-ADAPTERS.md and TEST-EVIDENCE.md for its separate scope. This delivery does not deploy resources, reset the demo or rewrite historical author metadata.

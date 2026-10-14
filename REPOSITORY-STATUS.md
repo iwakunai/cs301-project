@@ -1,5 +1,9 @@
-# Course repository import
+# Course application delivery — 15 October 2026
 
-This branch imports the existing runnable local CRM and its complete main-branch ancestry from kweeyf/Scrooge-Bank-CRM into cs301-itsa/project-2026-27T1-g4-t1 while preserving the destination history and tofu/ files. It does not introduce AWS adapters, deploy resources or reset runtime data. Until the import PR is reviewed and merged with Create a merge commit, destination main remains the starter. After merge, clone this course repository for application development and keep CS301LLMWIKI as the separate knowledge repository.
+Repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1
 
-See docs/REPOSITORY-IMPORT-AND-CONTRIBUTIONS.md for exact baseline commits, recorded contributors, migration boundaries and contribution-proof limits.
+Delivery branch: `keane-and-srikar`. The branch preserves the original course history, application contributor history and existing `tofu/` starter. The default branch remains unchanged; no pull request is created by this delivery. Clone and switch to this branch using docs/TEAM-DEVELOPMENT.md before attempting to run the application.
+
+The application is local-first and uses synthetic data. Real AWS service adapter code and offline contract tests are included, but current FastAPI/database/auth/storage/workers still use their local integrations. Lambda packaging, application wiring, infrastructure, permissions and live AWS acceptance remain migration tasks. No deployment, demo reset or teardown is performed by preparing this branch.
+
+Read docs/REPOSITORY-IMPORT-AND-CONTRIBUTIONS.md for exact baselines and recorded contribution limits; docs/AWS-ADAPTERS.md and docs/AWS-MIGRATION.md describe current adapter capabilities and remaining work. Dated historical receipts retain their original scope and are not fresh acceptance of this integrated branch.

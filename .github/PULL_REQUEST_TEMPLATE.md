@@ -1,18 +1,16 @@
 ## Behavior and reason
 
-Describe the problem and resulting behavior. Cite relevant requirements/decisions.
+Describe the concrete problem and resulting behavior. Cite relevant requirements and confirmed decisions.
 
 ## Validation
 
-Commands actually run, outcomes and remaining limits. No cloud acceptance implied by local tests.
+Record checks actually run, outcomes and remaining limits. Local tests do not establish live AWS, whole-feature, load, security or cost acceptance.
 
-## Wiki impact
+## Documentation and migration impact
 
-Linked wiki PR: <!-- URL, or "None" with a concrete reason -->
+- [ ] Current documentation and AWS-MIGRATION.md updated where affected, or a concrete no-impact reason recorded.
+- [ ] Proposed behavior and evidence identify the exact tested commit and scope.
+- [ ] Original contributor metadata and history preserved; no manufactured attribution.
+- [ ] No credentials, runtime records, caches or unrelated files included.
 
-- [ ] App documentation and migration guide updated where affected.
-- [ ] Wiki proposal distinguishes unmerged behavior and cites this app commit.
-- [ ] Reviewer merges app first; author verifies the merged commit and refreshes the wiki PR before wiki merge.
-- [ ] No credentials, runtime data, caches or unrelated files included.
-
-Another teammate reviews; the author/agent does not self-merge.
+Another teammate reviews; the author/agent does not self-merge. This template is available for a future explicitly requested pull request; publishing a branch does not authorize creating one.

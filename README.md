@@ -1,7 +1,8 @@
 # Scrooge Global Bank CRM — local integration build
 
-> Official course repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. This PR imports the existing CRM and its original Git history from https://github.com/kweeyf/Scrooge-Bank-CRM. Until reviewed/merged, the application is on `import/scrooge-crm-with-history`. Read [history and contribution evidence](docs/REPOSITORY-IMPORT-AND-CONTRIBUTIONS.md). Existing OpenTofu starter files are preserved; this import creates no AWS resources.
+> Course repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. The runnable application and original contributor history are prepared on `keane-and-srikar`; the default branch remains unchanged until the team explicitly requests and reviews an integration. Read [recorded contribution evidence](docs/REPOSITORY-IMPORT-AND-CONTRIBUTIONS.md). Existing OpenTofu starter files are preserved; this branch creates no AWS resources.
 
+**AWS adapter preparation — 14 October 2026.** Real Data API, Cognito token, private S3, Bedrock/Textract/Transcribe and SQS/SES/audit-dispatch adapters now have offline contract tests. Read [what is built and how to integrate it](docs/AWS-ADAPTERS.md). The local app remains the default; adapters are not yet wired into its runtime and no AWS deployment is performed. The Docker image includes the SDK libraries but still needs separate Lambda runtime packaging.
 
 **Current demo build — 8 October 2026.** Start with [the 15-minute presentation plan](docs/PROJECT-DEMO-PLAN-15-MINUTES.md), [input/KYC test matrix](docs/INPUTS-AND-KYC-TEST-MATRIX.md), [demo pack](Scrooge-CRM-Demo-Pack/INDEX.html) and [maintained AWS migration plan](docs/AWS-MIGRATION.md). Compose selects four clean demo clients and eight local services, with real Tesseract OCR, Whisper transcription and Ollama model proposals. The published staff credentials remain local fixtures. The client chat simulator is in Interactions; it is not a live Meta connection.
 
@@ -17,7 +18,7 @@ The default frontend build uses an original bank monogram. User-supplied charact
 
 ## Start here
 
-Team repositories: [application](https://github.com/cs301-itsa/project-2026-27T1-g4-t1) and [shared wiki](https://github.com/kweeyf/CS301LLMWIKI). Read [team setup and the linked PR workflow](docs/TEAM-DEVELOPMENT.md), then give your assistant the wiki's START-A-CHAT.md prompt. Application changes and affected wiki knowledge use separate linked PRs; another teammate reviews them. Use a task branch and a reviewed pull request for application changes. Synthetic banking demo inputs are included; user-supplied character originals, model downloads and runtime state are not.
+Use the [course application repository](https://github.com/cs301-itsa/project-2026-27T1-g4-t1) and [team setup guide](docs/TEAM-DEVELOPMENT.md). For this delivery, clone the repository and switch to `keane-and-srikar` before starting Docker; the default branch does not yet contain this application. Give your coding assistant this repository's `AGENTS.md`, the migration guide and a concrete task. Changes use reviewed task branches. No pull request is created for this delivery; the user will request one separately. Synthetic banking demo inputs are included; model downloads and runtime state are not.
 
 Read [the role and tab walkthrough](docs/ROLE-AND-TAB-WALKTHROUGH.md) for Agent/Admin/Root responsibilities and why Accounts differs from Transactions. The [13 October frontend verification](docs/frontend-redesign/Verification.md) records the redesign checks; the [9 October UI review](docs/local-acceptance/Role-UI-Review.md) preserves earlier three-role evidence.
 
