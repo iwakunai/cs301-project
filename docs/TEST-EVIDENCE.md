@@ -1,3 +1,7 @@
+# Dated follow-up correction — 15 October 2026
+
+Focused AI/F4/local-extension suite: **57 passed**, one existing Starlette warning. Independent backend review passed the scoped source/date/approval/bounds correction. Root rendered the actual review component with clearly labelled synthetic, page-memory API data: visible Dec14/15 prefill, native edit14→16 retained on selecting a draft, second date unchanged, dismiss/undo preserved the first draft; no approval/live data mutation. Styled desktop/390px checks passed; phone document/client widths both375px. See [scope, known limits and actual screenshots](f4-dated-followups/README.md). Final combined adapter/local suite is recorded separately after integration. No fresh actual model/cloud/full-workflow acceptance claimed.
+
 # Upload and interaction capture — 13 October 2026
 
 Eight interaction/evidence/role/browser cases and eight upload/selection contract checks passed for the shared capture controls. Real local intake, OCR/transcription, human decisions and partial-invalid-original rejection remain genuine backend outcomes. Recording/permission/limit checks have explicitly synthetic or accelerated scope. See [the upload receipt and screenshots](upload-experience/README.md) for exact scope and remaining gaps; earlier redesign receipts below remain historical.

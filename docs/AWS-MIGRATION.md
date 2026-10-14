@@ -1,5 +1,9 @@
 # How this local build moves to AWS
 
+## Dated follow-up coverage — 15 October 2026
+
+The shared AI assembly now recovers bounded, exact source-grounded English dated actions omitted by model output. Optional `extractionMethod` and proposal `coverageNotice` distinguish source checks from model extraction and disclose output limits. Frontend recommendations prefill visibly and remain editable; tasks still require explicit selection and approval. Preserve these optional JSON fields in the job/proposal path. Reuse the same guards for local Ollama and prepared Bedrock adapters; rerun cloud-provider contract tests with the shared assembly changes. See [dated correction and actual evidence](f4-dated-followups/README.md). Existing proposals are unchanged until a new draft is generated. No API route/table/queue/resource allocation or deployed service changes; live model quality remains unaccepted.
+
 **Maintained plan — 9 October 2026.** Reviewed against the actual application files and Compose configuration. This supersedes descriptions of the current runtime as fixture-only. It does not change the planned resource allocation or authorize deployment. Start with the dated implementation map below, then follow the numbered migration stages.
 
 The aim is to keep the feature rules and frontend while replacing local identity, database, object, queue and provider adapters. This is a concrete migration plan, not a claim that AWS deployment configuration is complete. No deployment is requested or performed now. The current seven-tab Draw.io and fixed resource manifest remain the target; counts alone do not settle every permission or policy.
