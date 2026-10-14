@@ -20,6 +20,8 @@ The default frontend build uses an original bank monogram. User-supplied charact
 
 ## Start here
 
+Open the [team handoff reader](team-instructions/index.html) or [ordered setup and migration instructions](team-instructions/00-START-HERE.md).
+
 Use the [course application repository](https://github.com/cs301-itsa/project-2026-27T1-g4-t1) and [team setup guide](docs/TEAM-DEVELOPMENT.md). For this delivery, clone the repository and switch to `keane-and-srikar` before starting Docker; the default branch does not yet contain this application. Give your coding assistant this repository's `AGENTS.md`, the migration guide and a concrete task. Changes use reviewed task branches. No pull request is created for this delivery; the user will request one separately. Synthetic banking demo inputs are included; model downloads and runtime state are not.
 
 Read [the role and tab walkthrough](docs/ROLE-AND-TAB-WALKTHROUGH.md) for Agent/Admin/Root responsibilities and why Accounts differs from Transactions. The [13 October frontend verification](docs/frontend-redesign/Verification.md) records the redesign checks; the [9 October UI review](docs/local-acceptance/Role-UI-Review.md) preserves earlier three-role evidence.

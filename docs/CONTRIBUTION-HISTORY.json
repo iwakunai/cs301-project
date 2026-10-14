@@ -1,146 +1,390 @@
 {
-  "date": "2026-10-14",
-  "source_repository": "https://github.com/kweeyf/Scrooge-Bank-CRM",
-  "source_commits": [
+  "schema": 1,
+  "captured_through_commit": "0fa70fc6c9dc85afd190f9623cd64e9a7577011a",
+  "source_heads": {
+    "original_course_main": "28f9f2aaab2d0c11a050b29c167b344cc4ae06df",
+    "merged_application_main": "4670cf7a36c1cb80903b98f2e1512eee535795a2",
+    "dated_followup_application_head": "3ba54d87041868edf3a7c2a21b31bac0e598a86d"
+  },
+  "all_source_heads_preserved_as_ancestors": true,
+  "commit_count": 27,
+  "method": "Exact Git authors/emails. Non-merge numstat with rename detection disabled. Application source is selected text-code suffixes under backend/app and frontend/src. Blank lines/comments count as text lines. Binary changes have no line count. Merge resolution changes are excluded from numstat.",
+  "limits": "Additions/deletions are recorded change volume, not unique lines personally written, hours, quality or task ownership. Imports retain the recorded importing author; unrecorded prior coauthorship cannot be recovered. Profile charts depend on account-email association and default-branch integration.",
+  "authors": [
     {
-      "sha": "7dcdbb4edf4910f9ae4a1ec918d18cb74e2e4f41",
-      "author": "kweeyf",
-      "author_date": "2026-10-13T00:55:01+08:00",
-      "committer": "kweeyf",
-      "subject": "Initialize repository for reviewed application import",
-      "parents": ""
+      "author": "Chee Hao",
+      "author_email": "cheehao.ng.2024@computing.smu.edu.sg",
+      "non_merge_commits": 1,
+      "merge_commits": 0,
+      "all_text_added": 1,
+      "all_text_deleted": 0,
+      "application_source_added": 0,
+      "application_source_deleted": 0,
+      "binary_changes": 0
     },
     {
-      "sha": "431d11483a61126932902153e861b6fe668951bf",
-      "author": "kweeyf",
-      "author_date": "2026-10-13T00:59:30+08:00",
-      "committer": "kweeyf",
-      "subject": "Import local CRM with synthetic demo pack and reviewed team workflow",
-      "parents": "7dcdbb4edf4910f9ae4a1ec918d18cb74e2e4f41"
+      "author": "iwakunai",
+      "author_email": "13847634+iwakunai@users.noreply.github.com",
+      "non_merge_commits": 2,
+      "merge_commits": 1,
+      "all_text_added": 92,
+      "all_text_deleted": 19,
+      "application_source_added": 0,
+      "application_source_deleted": 0,
+      "binary_changes": 0
     },
     {
-      "sha": "b7b95ac968fdb9a250f31c2e5330defdfda152d4",
       "author": "kweeyf",
-      "author_date": "2026-10-13T01:03:32+08:00",
-      "committer": "kweeyf",
-      "subject": "Record branch protection limitation and scan safe example configs",
-      "parents": "431d11483a61126932902153e861b6fe668951bf"
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "non_merge_commits": 10,
+      "merge_commits": 8,
+      "all_text_added": 46698,
+      "all_text_deleted": 37,
+      "application_source_added": 16562,
+      "application_source_deleted": 20,
+      "binary_changes": 223
     },
     {
-      "sha": "011d258f0684701239a8fde4e4d9df7f28bf871d",
-      "author": "kweeyf",
-      "author_date": "2026-10-13T01:04:58+08:00",
-      "committer": "kweeyf",
-      "subject": "Make KYC integration date expectations independent of host timezone",
-      "parents": "b7b95ac968fdb9a250f31c2e5330defdfda152d4"
-    },
-    {
-      "sha": "6f0d23fb07998ea04efad2b29894232442ad13e7",
-      "author": "kweeyf",
-      "author_date": "2026-10-13T01:05:45+08:00",
-      "committer": "kweeyf",
-      "subject": "Document Linux test portability finding and correction",
-      "parents": "011d258f0684701239a8fde4e4d9df7f28bf871d"
-    },
-    {
-      "sha": "b8f4c24a707d193ddc93d2bddce6b3e067ae95ef",
-      "author": "kweeyf",
-      "author_date": "2026-10-13T01:15:31+08:00",
-      "committer": "GitHub",
-      "subject": "Merge pull request #1 from kweeyf/setup/local-first-application",
-      "parents": "7dcdbb4edf4910f9ae4a1ec918d18cb74e2e4f41 6f0d23fb07998ea04efad2b29894232442ad13e7"
-    },
-    {
-      "sha": "de7aca00b11035c3fdd79532a0f486647a4b449e",
       "author": "srikartejab",
-      "author_date": "2026-10-13T02:51:35+08:00",
-      "committer": "srikartejab",
-      "subject": "frontend refresh halfway",
-      "parents": "b8f4c24a707d193ddc93d2bddce6b3e067ae95ef"
-    },
-    {
-      "sha": "bd6484c2c08286d4cecf7ba9bb73284bb0b47f16",
-      "author": "srikartejab",
-      "author_date": "2026-10-13T15:18:37+08:00",
-      "committer": "srikartejab",
-      "subject": "Complete frontend review guards, mascot attribution and browser verification",
-      "parents": "de7aca00b11035c3fdd79532a0f486647a4b449e"
-    },
-    {
-      "sha": "cbe6c1fce1f8eca92708a2e999aadd594352ce36",
-      "author": "srikartejab",
-      "author_date": "2026-10-13T16:05:33+08:00",
-      "committer": "srikartejab",
-      "subject": "Make frontend documentation independent of working branches",
-      "parents": "bd6484c2c08286d4cecf7ba9bb73284bb0b47f16"
-    },
-    {
-      "sha": "c3142a9c3f9066e91c61fe47ffef3f0cab2112aa",
-      "author": "kweeyf",
-      "author_date": "2026-10-13T17:07:34+08:00",
-      "committer": "GitHub",
-      "subject": "Merge pull request #2 from kweeyf/srikar",
-      "parents": "b8f4c24a707d193ddc93d2bddce6b3e067ae95ef cbe6c1fce1f8eca92708a2e999aadd594352ce36"
-    },
-    {
-      "sha": "679b369eecdac36832c983c121a7574076583d36",
-      "author": "srikartejab",
-      "author_date": "2026-10-13T21:56:02+08:00",
-      "committer": "srikartejab",
-      "subject": "Improve client capture, file selection and upload recovery",
-      "parents": "c3142a9c3f9066e91c61fe47ffef3f0cab2112aa"
-    },
-    {
-      "sha": "1a490f4e1da2829dace65c4a9b8a197fa9955665",
-      "author": "srikartejab",
-      "author_date": "2026-10-13T22:04:57+08:00",
-      "committer": "srikartejab",
-      "subject": "Keep client context visible while reviewing selected files",
-      "parents": "679b369eecdac36832c983c121a7574076583d36"
-    },
-    {
-      "sha": "e13eb65d6f125bb5f8b849164c4b7089592a422f",
-      "author": "kweeyf",
-      "author_date": "2026-10-13T23:52:55+08:00",
-      "committer": "GitHub",
-      "subject": "Merge pull request #3 from kweeyf/srikar",
-      "parents": "c3142a9c3f9066e91c61fe47ffef3f0cab2112aa 1a490f4e1da2829dace65c4a9b8a197fa9955665"
+      "author_email": "srikarteja745@gmail.com",
+      "non_merge_commits": 5,
+      "merge_commits": 0,
+      "all_text_added": 4833,
+      "all_text_deleted": 3545,
+      "application_source_added": 2264,
+      "application_source_deleted": 3478,
+      "binary_changes": 17
     }
   ],
-  "destination_repository": "https://github.com/cs301-itsa/project-2026-27T1-g4-t1",
-  "destination_commits": [
+  "commits": [
     {
       "sha": "14b04769c0f7d13c49f2619c0edb0d59a1c2670b",
       "author": "Chee Hao",
+      "author_email": "cheehao.ng.2024@computing.smu.edu.sg",
       "author_date": "2026-09-16T12:24:52+08:00",
       "committer": "GitHub",
-      "subject": "Initial commit",
-      "parents": ""
+      "committer_email": "noreply@github.com",
+      "committer_date": "2026-09-16T12:24:52+08:00",
+      "parents": []
     },
     {
       "sha": "96ea061f7e7a93ce9b399b15645f6620aafde419",
       "author": "iwakunai",
+      "author_email": "13847634+iwakunai@users.noreply.github.com",
       "author_date": "2026-09-23T18:50:15+08:00",
       "committer": "iwakunai",
-      "subject": "opentofu init",
-      "parents": "14b04769c0f7d13c49f2619c0edb0d59a1c2670b"
+      "committer_email": "13847634+iwakunai@users.noreply.github.com",
+      "committer_date": "2026-09-23T18:50:15+08:00",
+      "parents": [
+        "14b04769c0f7d13c49f2619c0edb0d59a1c2670b"
+      ]
     },
     {
       "sha": "0d8a7178cb064533c1021bccfcc566256bcb460e",
       "author": "iwakunai",
+      "author_email": "13847634+iwakunai@users.noreply.github.com",
       "author_date": "2026-09-30T23:37:40+08:00",
       "committer": "iwakunai",
-      "subject": "Update main.tofu",
-      "parents": "96ea061f7e7a93ce9b399b15645f6620aafde419"
+      "committer_email": "13847634+iwakunai@users.noreply.github.com",
+      "committer_date": "2026-09-30T23:37:40+08:00",
+      "parents": [
+        "96ea061f7e7a93ce9b399b15645f6620aafde419"
+      ]
     },
     {
       "sha": "28f9f2aaab2d0c11a050b29c167b344cc4ae06df",
       "author": "iwakunai",
+      "author_email": "13847634+iwakunai@users.noreply.github.com",
       "author_date": "2026-09-30T23:38:06+08:00",
       "committer": "GitHub",
-      "subject": "Merge pull request #1 from cs301-itsa/setup/opentofu",
-      "parents": "14b04769c0f7d13c49f2619c0edb0d59a1c2670b 0d8a7178cb064533c1021bccfcc566256bcb460e"
+      "committer_email": "noreply@github.com",
+      "committer_date": "2026-09-30T23:38:06+08:00",
+      "parents": [
+        "14b04769c0f7d13c49f2619c0edb0d59a1c2670b",
+        "0d8a7178cb064533c1021bccfcc566256bcb460e"
+      ]
+    },
+    {
+      "sha": "7dcdbb4edf4910f9ae4a1ec918d18cb74e2e4f41",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-13T00:55:01+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-13T00:55:01+08:00",
+      "parents": []
+    },
+    {
+      "sha": "431d11483a61126932902153e861b6fe668951bf",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-13T00:59:30+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-13T00:59:30+08:00",
+      "parents": [
+        "7dcdbb4edf4910f9ae4a1ec918d18cb74e2e4f41"
+      ]
+    },
+    {
+      "sha": "b7b95ac968fdb9a250f31c2e5330defdfda152d4",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-13T01:03:32+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-13T01:03:32+08:00",
+      "parents": [
+        "431d11483a61126932902153e861b6fe668951bf"
+      ]
+    },
+    {
+      "sha": "011d258f0684701239a8fde4e4d9df7f28bf871d",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-13T01:04:58+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-13T01:04:58+08:00",
+      "parents": [
+        "b7b95ac968fdb9a250f31c2e5330defdfda152d4"
+      ]
+    },
+    {
+      "sha": "6f0d23fb07998ea04efad2b29894232442ad13e7",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-13T01:05:45+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-13T01:05:45+08:00",
+      "parents": [
+        "011d258f0684701239a8fde4e4d9df7f28bf871d"
+      ]
+    },
+    {
+      "sha": "b8f4c24a707d193ddc93d2bddce6b3e067ae95ef",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-13T01:15:31+08:00",
+      "committer": "GitHub",
+      "committer_email": "noreply@github.com",
+      "committer_date": "2026-10-13T01:15:31+08:00",
+      "parents": [
+        "7dcdbb4edf4910f9ae4a1ec918d18cb74e2e4f41",
+        "6f0d23fb07998ea04efad2b29894232442ad13e7"
+      ]
+    },
+    {
+      "sha": "de7aca00b11035c3fdd79532a0f486647a4b449e",
+      "author": "srikartejab",
+      "author_email": "srikarteja745@gmail.com",
+      "author_date": "2026-10-13T02:51:35+08:00",
+      "committer": "srikartejab",
+      "committer_email": "srikarteja745@gmail.com",
+      "committer_date": "2026-10-13T02:51:35+08:00",
+      "parents": [
+        "b8f4c24a707d193ddc93d2bddce6b3e067ae95ef"
+      ]
+    },
+    {
+      "sha": "bd6484c2c08286d4cecf7ba9bb73284bb0b47f16",
+      "author": "srikartejab",
+      "author_email": "srikarteja745@gmail.com",
+      "author_date": "2026-10-13T15:18:37+08:00",
+      "committer": "srikartejab",
+      "committer_email": "srikarteja745@gmail.com",
+      "committer_date": "2026-10-13T15:18:37+08:00",
+      "parents": [
+        "de7aca00b11035c3fdd79532a0f486647a4b449e"
+      ]
+    },
+    {
+      "sha": "cbe6c1fce1f8eca92708a2e999aadd594352ce36",
+      "author": "srikartejab",
+      "author_email": "srikarteja745@gmail.com",
+      "author_date": "2026-10-13T16:05:33+08:00",
+      "committer": "srikartejab",
+      "committer_email": "srikarteja745@gmail.com",
+      "committer_date": "2026-10-13T16:05:33+08:00",
+      "parents": [
+        "bd6484c2c08286d4cecf7ba9bb73284bb0b47f16"
+      ]
+    },
+    {
+      "sha": "c3142a9c3f9066e91c61fe47ffef3f0cab2112aa",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-13T17:07:34+08:00",
+      "committer": "GitHub",
+      "committer_email": "noreply@github.com",
+      "committer_date": "2026-10-13T17:07:34+08:00",
+      "parents": [
+        "b8f4c24a707d193ddc93d2bddce6b3e067ae95ef",
+        "cbe6c1fce1f8eca92708a2e999aadd594352ce36"
+      ]
+    },
+    {
+      "sha": "679b369eecdac36832c983c121a7574076583d36",
+      "author": "srikartejab",
+      "author_email": "srikarteja745@gmail.com",
+      "author_date": "2026-10-13T21:56:02+08:00",
+      "committer": "srikartejab",
+      "committer_email": "srikarteja745@gmail.com",
+      "committer_date": "2026-10-13T21:56:02+08:00",
+      "parents": [
+        "c3142a9c3f9066e91c61fe47ffef3f0cab2112aa"
+      ]
+    },
+    {
+      "sha": "1a490f4e1da2829dace65c4a9b8a197fa9955665",
+      "author": "srikartejab",
+      "author_email": "srikarteja745@gmail.com",
+      "author_date": "2026-10-13T22:04:57+08:00",
+      "committer": "srikartejab",
+      "committer_email": "srikarteja745@gmail.com",
+      "committer_date": "2026-10-13T22:04:57+08:00",
+      "parents": [
+        "679b369eecdac36832c983c121a7574076583d36"
+      ]
+    },
+    {
+      "sha": "e13eb65d6f125bb5f8b849164c4b7089592a422f",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-13T23:52:55+08:00",
+      "committer": "GitHub",
+      "committer_email": "noreply@github.com",
+      "committer_date": "2026-10-13T23:52:55+08:00",
+      "parents": [
+        "c3142a9c3f9066e91c61fe47ffef3f0cab2112aa",
+        "1a490f4e1da2829dace65c4a9b8a197fa9955665"
+      ]
+    },
+    {
+      "sha": "803631336e6e29bec8b6228023a1b669be502cb7",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-14T20:35:21+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-14T20:35:21+08:00",
+      "parents": [
+        "28f9f2aaab2d0c11a050b29c167b344cc4ae06df",
+        "e13eb65d6f125bb5f8b849164c4b7089592a422f"
+      ]
+    },
+    {
+      "sha": "729bbc6b1f0455312f59437a024bd24bbf5d5921",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-14T21:08:33+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-14T21:08:33+08:00",
+      "parents": [
+        "e13eb65d6f125bb5f8b849164c4b7089592a422f"
+      ]
+    },
+    {
+      "sha": "79c71dc5695654f38ab99cdd66f70d2b21daf735",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-14T21:14:24+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-14T21:14:24+08:00",
+      "parents": [
+        "729bbc6b1f0455312f59437a024bd24bbf5d5921"
+      ]
+    },
+    {
+      "sha": "ac44a54512836cc7cb456410570af6f0df175f4d",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-14T21:15:17+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-14T21:15:17+08:00",
+      "parents": [
+        "79c71dc5695654f38ab99cdd66f70d2b21daf735"
+      ]
+    },
+    {
+      "sha": "4670cf7a36c1cb80903b98f2e1512eee535795a2",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-14T21:36:47+08:00",
+      "committer": "GitHub",
+      "committer_email": "noreply@github.com",
+      "committer_date": "2026-10-14T21:36:47+08:00",
+      "parents": [
+        "e13eb65d6f125bb5f8b849164c4b7089592a422f",
+        "ac44a54512836cc7cb456410570af6f0df175f4d"
+      ]
+    },
+    {
+      "sha": "7b66086efee21f0eb4dbae0ab07994577bb56132",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-15T01:30:47+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-15T01:30:47+08:00",
+      "parents": [
+        "803631336e6e29bec8b6228023a1b669be502cb7",
+        "4670cf7a36c1cb80903b98f2e1512eee535795a2"
+      ]
+    },
+    {
+      "sha": "ddd47852c38574ad6426ade197a148ee6242ce2c",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-15T01:34:09+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-15T01:34:09+08:00",
+      "parents": [
+        "e13eb65d6f125bb5f8b849164c4b7089592a422f"
+      ]
+    },
+    {
+      "sha": "e5ae330aabeeff5673cdca725978bcd31cf88388",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-15T01:34:33+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-15T01:34:33+08:00",
+      "parents": [
+        "ddd47852c38574ad6426ade197a148ee6242ce2c",
+        "4670cf7a36c1cb80903b98f2e1512eee535795a2"
+      ]
+    },
+    {
+      "sha": "3ba54d87041868edf3a7c2a21b31bac0e598a86d",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-15T01:36:40+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-15T01:36:40+08:00",
+      "parents": [
+        "e5ae330aabeeff5673cdca725978bcd31cf88388"
+      ]
+    },
+    {
+      "sha": "0fa70fc6c9dc85afd190f9623cd64e9a7577011a",
+      "author": "kweeyf",
+      "author_email": "keane.wee.2024@computing.smu.edu.sg",
+      "author_date": "2026-10-15T01:37:51+08:00",
+      "committer": "kweeyf",
+      "committer_email": "keane.wee.2024@computing.smu.edu.sg",
+      "committer_date": "2026-10-15T01:37:51+08:00",
+      "parents": [
+        "7b66086efee21f0eb4dbae0ab07994577bb56132",
+        "3ba54d87041868edf3a7c2a21b31bac0e598a86d"
+      ]
     }
-  ],
-  "limits": "Recorded author metadata and commit graph only; does not transfer PR discussions or prove unrecorded work."
+  ]
 }
