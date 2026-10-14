@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-15",
+  "scope": "Actual rendered React component with page-memory synthetic API; no live API/model/demo mutation",
+  "baseline_app_commit": "b6e5292587e0fd9371f19f78e2fd9f3e778f6a32",
+  "checks": [
+    "five status filters",
+    "unfinished-first sorting",
+    "overdue/today/high shortcuts",
+    "clear incompatible shortcut",
+    "combined case-insensitive search",
+    "empty state/reset",
+    "start/complete/dismiss/restore membership and counts",
+    "restore reminders off",
+    "failed update leaves pending and shows error",
+    "refresh preserves selection/outcome",
+    "keyboard focus/status selection",
+    "desktop/390px/320px render"
+  ],
+  "phone_widths": [
+    {
+      "viewport": 390,
+      "client": 375,
+      "content": 375
+    },
+    {
+      "viewport": 320,
+      "client": 305,
+      "content": 305
+    }
+  ],
+  "final_toolbar_control_height_px": 44,
+  "backend": {
+    "command": "python -m pytest tests/test_task_lifecycle.py tests/test_f4_review.py -q",
+    "passed": 9,
+    "warnings": 1
+  },
+  "frontend": {
+    "build": "PASS",
+    "upload_contracts": 8
+  },
+  "limits": [
+    "No independent review",
+    "No live API/browser workflow acceptance",
+    "No real AI/audio/AWS calls",
+    "No running demo reset/restart",
+    "No course branch publication"
+  ]
+}
