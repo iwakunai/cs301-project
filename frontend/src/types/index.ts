@@ -286,13 +286,15 @@ export interface InteractionSource {
 
 export interface AiProposal {
 
+  coverageNotice?: string | null;
+
   provider?: string;
 
   structuredFacts?: Array<{ category: string; quote: string; speaker?: 'AGENT' | 'CLIENT' | 'UNKNOWN' }>;
 
   ambiguities?: string[];
   dismissedUndatedTaskQuotes?: string[];
-  proposedUndatedTasks?: Array<{title: string; description: string; sourceQuote: string; sourceCategory: string; speaker: string; deadlineText: string | null; clarificationRequired: string[]; suggestedDueDate?: string | null; dateClarificationReason?: string | null; dateProvenance?: { sourceText: string; yearSource: string; anchorTimestamp?: string; anchorField?: string; needsAgentConfirmation: boolean } | null}>;
+  proposedUndatedTasks?: Array<{title: string; description: string; sourceQuote: string; sourceCategory: string; speaker: string; extractionMethod?: 'MODEL_EXTRACTED' | 'SOURCE_DATE_RECOVERY'; deadlineText: string | null; clarificationRequired: string[]; suggestedDueDate?: string | null; dateClarificationReason?: string | null; dateProvenance?: { sourceText: string; yearSource: string; anchorTimestamp?: string; anchorField?: string; needsAgentConfirmation: boolean } | null}>;
 
   id: string;
 

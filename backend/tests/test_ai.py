@@ -142,3 +142,100 @@ def test_date_window_is_not_a_single_deadline(boundary):
     candidate = proposal(quote, {"category":"REQUEST","quote":quote})["proposedUndatedTasks"][0]
     assert candidate["suggestedDueDate"] is None
     assert "boundary" in candidate["dateClarificationReason"]
+
+
+def test_actual_meeting_late_dates_recovered_when_model_only_returns_early_remarks():
+    # Exact excerpts from the user's actual Whisper transcript. No reference
+    # transcript is substituted into runtime transcription or model output.
+    early = "Could you send a recent bill showing Democrescent so I can check the address and the issue day?"
+    payslip = "I'll need to download the payslip from the employee portal. Could I get it to you by Tuesday, December 15th, 2026?"
+    update = "Of course, I'll send you a progress update by Monday, December 14th, 2026."
+    text = (early + " Yes, I've got the latest utility bill on my laptop. I'll send that over after this call. "
+            + payslip + " Yes, December 15th, 2026 works. I'll make a note that you're sending the payslip by then. "
+            + update + " That'll cover what's received, anything still missing, and the next step. "
+            + "Could we also have a short call next week, maybe Tuesday afternoon?")
+    result = proposal(text, {"category":"REQUEST", "quote":early})
+    candidates = result["proposedUndatedTasks"]
+    dated = [item for item in candidates if item["suggestedDueDate"]]
+    assert {item["suggestedDueDate"] for item in dated} == {"2026-12-14", "2026-12-15"}
+    assert {item["sourceQuote"] for item in dated} == {payslip, update}
+    assert all(item["extractionMethod"] == "SOURCE_DATE_RECOVERY" for item in dated)
+    assert all(item["speaker"] == "UNKNOWN" for item in dated)
+    assert all(item["sourceQuote"] in text for item in candidates)
+    assert not result["proposedFollowUpTasks"] and result["proposedClientFields"] == {}
+    assert candidates[0]["suggestedDueDate"] and candidates[1]["suggestedDueDate"]
+
+
+def test_deadline_category_is_actionable_without_recovery_claim():
+    quote = "I'll send the payslip by December 15th, 2026."
+    candidate = proposal(quote, {"category":"DEADLINE", "quote":quote})["proposedUndatedTasks"][0]
+    assert candidate["suggestedDueDate"] == "2026-12-15"
+    assert candidate["extractionMethod"] == "MODEL_EXTRACTED"
+    assert not proposal("December 15th, 2026.")["proposedUndatedTasks"]
+
+
+@pytest.mark.parametrize("text", [
+    "If approved, I'll send the update on December 14th, 2026.",
+    "I won't send the update on December 14th, 2026.",
+    "I said I'll send the update on December 14th, 2026.",
+    "I'll send the update on December 14th, 2026, or December 15th, 2026.",
+    "I'll send the update on December 14th, 2026. Actually, cancel that.",
+    "I'll send the update on December 14th, 2026. Please ignore that date; I'll confirm later.",
+    "I'll send the update on December 14th, 2026. Do not send the update until I confirm.",
+    "I'll send the update on December 14th, 2026. I can't promise that date.",
+])
+def test_recovery_and_short_model_quotes_cannot_hide_invalidating_context(text):
+    quote = "I'll send the update on December 14th, 2026"
+    quote = quote if quote in text else text.split(".")[0] + "."
+    result = proposal(text, {"category":"UNATTRIBUTED_COMMITMENT", "quote":quote})
+    assert not any(item["suggestedDueDate"] for item in result["proposedUndatedTasks"])
+
+
+@pytest.mark.parametrize("text", [
+    "Please send the statement. Could I get it to you by December 15th, 2026?",
+    "Client: I'll download the payslip.\nAgent: Could I get it to you by December 15th, 2026?",
+    "I'll download the payslip.\nCould I get it to you by December 15th, 2026?",
+])
+def test_pronoun_recovery_never_bridges_request_newline_or_new_role(text):
+    quote = "Could I get it to you by December 15th, 2026?"
+    result = proposal(text, {"category":"REQUEST", "quote":quote})
+    assert not any(item["suggestedDueDate"] for item in result["proposedUndatedTasks"])
+
+
+@pytest.mark.parametrize("quote", [
+    "Please upload the passport issued December 15th, 2026.",
+    "Please send the statement for December 15th, 2026.",
+    "Please review the passport expiry December 15th, 2026.",
+])
+def test_evidence_dates_are_not_recovered_as_deadlines(quote):
+    result = proposal(quote, {"category":"REQUEST", "quote":quote})
+    assert not any(item["suggestedDueDate"] for item in result["proposedUndatedTasks"])
+
+
+def test_repeated_identical_recap_and_model_substring_produce_one_candidate():
+    quote = "I'll send the payslip by December 15th, 2026."
+    text = quote + " Okay. " + quote
+    result = proposal(text, {"category":"DEADLINE", "quote":quote[:-1]},
+                      {"category":"UNATTRIBUTED_COMMITMENT", "quote":quote[:-1]})
+    assert len(result["proposedUndatedTasks"]) == 1
+    assert result["proposedUndatedTasks"][0]["sourceQuote"] == quote
+
+
+def test_many_model_facts_and_recovered_actions_fit_review_api_bounds():
+    quotes = [f"I'll send document {index} {'supporting ' * 12}by December 15th, 2026." for index in range(42)]
+    text = " ".join(quotes)
+    result = proposal(text, *[{"category":"UNATTRIBUTED_COMMITMENT", "quote":quote} for quote in quotes])
+    assert len(result["proposedUndatedTasks"]) == 24
+    assert len(result["proposedSummary"]) <= 8000
+    assert result["coverageNotice"] and "complete" in result["coverageNotice"]
+    assert len(result["structuredFacts"]) == 42
+    assert not result["proposedFollowUpTasks"]
+
+
+def test_source_recovery_itself_is_bounded_with_visible_notice():
+    text = " ".join(f"I'll send document {index} by December 15th, 2026." for index in range(30))
+    result = proposal(text)
+    assert len(result["structuredFacts"]) == 24
+    assert len(result["proposedUndatedTasks"]) == 24
+    assert "source-recovered" in result["coverageNotice"]
+    assert all(item["extractionMethod"] == "SOURCE_DATE_RECOVERY" for item in result["structuredFacts"])

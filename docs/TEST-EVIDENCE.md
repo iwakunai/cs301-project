@@ -1,3 +1,9 @@
+# Dated follow-up correction — 15 October 2026
+
+Final combined Windows local/AWS-adapter suite after integration with merged adapter main: **359 passed, 1 native OCR skipped, 1 existing Starlette/httpx warning in 38.77 seconds**. Frontend TypeScript/Vite build passed; eight upload/selection contracts, four repository-guard tests, 607 tracked-file scan and Compose configuration passed. No real AWS/provider call or shared demo mutation. Linux CI for the published correction is reported separately.
+
+Focused AI/F4/local-extension suite: **57 passed**, one existing Starlette warning. Independent backend review passed the scoped source/date/approval/bounds correction. Root rendered the actual review component with clearly labelled synthetic, page-memory API data: visible Dec14/15 prefill, native edit14→16 retained on selecting a draft, second date unchanged, dismiss/undo preserved the first draft; no approval/live data mutation. Styled desktop/390px checks passed; phone document/client widths both375px. See [scope, known limits and actual screenshots](f4-dated-followups/README.md). Final combined adapter/local suite is recorded separately after integration. No fresh actual model/cloud/full-workflow acceptance claimed.
+
 # AWS adapter preparation — 14 October 2026
 
 Final Windows isolated backend run after provider acknowledgement corrections: **340 passed, 1 native-OCR test skipped, 1 existing Starlette/httpx deprecation warning in 29.03 seconds**. This includes 161 new AWS-boundary cases and the existing 180-case local suite. AWS tests inject clients/Stubber responses, use dummy credentials and prohibit SDK/JWKS network calls. No real AWS service was called or resource deployed.

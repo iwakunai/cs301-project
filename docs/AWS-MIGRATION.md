@@ -1,5 +1,9 @@
 # How this local build moves to AWS
 
+## Dated follow-up coverage — 15 October 2026
+
+The shared AI assembly now recovers bounded, exact source-grounded English dated actions omitted by model output. Optional `extractionMethod` and proposal `coverageNotice` distinguish source checks from model extraction and disclose output limits. Frontend recommendations prefill visibly and remain editable; tasks still require explicit selection and approval. Preserve these optional JSON fields in the job/proposal path. Reuse the same guards for local Ollama and prepared Bedrock adapters; rerun cloud-provider contract tests with the shared assembly changes. See [dated correction and actual evidence](f4-dated-followups/README.md). Existing proposals are unchanged until a new draft is generated. No API route/table/queue/resource allocation or deployed service changes; live model quality remains unaccepted.
+
 ## Adapter preparation — 14 October 2026
 
 Real AWS service clients and offline contract tests now exist under `backend/app/aws`; see [the adapter inventory and integration sequence](AWS-ADAPTERS.md). This supersedes earlier statements that no adapter code exists, **not** the live-service acceptance gates. The current local FastAPI/database/storage/auth/workers still use their existing integrations. Cloud startup remains blocked; no env toggle makes the app deployable.
