@@ -8,4 +8,4 @@ Delivery branch: `keane-and-srikar`. The branch preserves the original course hi
 
 The application is local-first and uses synthetic data. Real AWS service adapter code and offline contract tests are included, but current FastAPI/database/auth/storage/workers still use their local integrations. Lambda packaging, application wiring, infrastructure, permissions and live AWS acceptance remain migration tasks. No deployment, demo reset or teardown is performed by preparing this branch.
 
-Read docs/REPOSITORY-IMPORT-AND-CONTRIBUTIONS.md for exact baselines and recorded contribution limits; docs/AWS-ADAPTERS.md and docs/AWS-MIGRATION.md describe current adapter capabilities and remaining work. Dated historical receipts retain their original scope and are not fresh acceptance of this integrated branch.
+Read docs/TEAM-DEVELOPMENT.md for setup and development guidance; docs/AWS-ADAPTERS.md and docs/AWS-MIGRATION.md describe current adapter capabilities and remaining work. Dated historical receipts retain their original scope and are not fresh acceptance of this integrated branch.

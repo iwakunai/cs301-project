@@ -14,7 +14,7 @@ Provide the team with one runnable CRM to test and demonstrate locally before mo
 - Include interaction/AI review and follow-up tasks, document/OCR review, KYC/risk workflows and synthetic demo assets.
 - Add tested AWS service adapters and migration/setup documentation; AWS runtime wiring and deployment are still pending.
 - Improve follow-up tasks with editable transcript date recommendations, status/search filters, mobile layout and a clearer All button.
-- Preserve contributor history and contribution evidence, plus the existing OpenTofu starter.
+- Preserve the original Git history and the existing OpenTofu starter.
 
 ## Validation and limits
 

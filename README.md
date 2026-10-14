@@ -1,6 +1,6 @@
 # Scrooge Global Bank CRM — local integration build
 
-> Course repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. The runnable application and original contributor history are prepared on `keane-and-srikar`; the default branch remains unchanged until the team explicitly requests and reviews an integration. Read [recorded contribution evidence](docs/REPOSITORY-IMPORT-AND-CONTRIBUTIONS.md). Existing OpenTofu starter files are preserved; this branch creates no AWS resources.
+> Course repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. The runnable application and original contributor history are prepared on `keane-and-srikar`; the default branch remains unchanged until the team explicitly requests and reviews an integration. Read [team setup instructions](docs/TEAM-DEVELOPMENT.md). Existing OpenTofu starter files are preserved; this branch creates no AWS resources.
 
 **Task filters — 15 October 2026.** Search, five status choices and unfinished-work shortcuts replace the completed/dismissed checkbox. [Walkthrough, scoped tests and screenshots](docs/task-filters/README.md).
 
