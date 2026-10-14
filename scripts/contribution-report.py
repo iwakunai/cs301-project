@@ -52,7 +52,8 @@ def main():
     rows = [dict(author=name, author_email=email, **counts) for (name, email), counts in sorted(authors.items())]
     source_heads = {'original_course_main': '28f9f2aaab2d0c11a050b29c167b344cc4ae06df',
                     'merged_application_main': '4670cf7a36c1cb80903b98f2e1512eee535795a2',
-                    'dated_followup_application_head': '3ba54d87041868edf3a7c2a21b31bac0e598a86d'}
+                    'dated_followup_application_head': '3ba54d87041868edf3a7c2a21b31bac0e598a86d',
+                    'task_filter_application_head': '674eeb3fed6e739bd72c5d725ed451382ab33cc7'}
     for label, source in source_heads.items():
         subprocess.run(['git', 'merge-base', '--is-ancestor', source, head], cwd=ROOT, check=True)
     report = {'schema': 1, 'captured_through_commit': head, 'source_heads': source_heads,

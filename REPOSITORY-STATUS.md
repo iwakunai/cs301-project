@@ -1,5 +1,7 @@
 # Course application delivery — 15 October 2026
 
+Latest imported application source: `674eeb3fed6e739bd72c5d725ed451382ab33cc7`. Includes the five status choices, search/reset, responsive toolbar, caption removal and **All** quick filter, which preserves Status/search. Original history and unchanged course infrastructure starter are retained.
+
 Repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1
 
 Delivery branch: `keane-and-srikar`. The branch preserves the original course history, application contributor history and existing `tofu/` starter. The default branch remains unchanged; no pull request is created by this delivery. Clone and switch to this branch using docs/TEAM-DEVELOPMENT.md before attempting to run the application.

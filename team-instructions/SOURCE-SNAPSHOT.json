@@ -1,11 +1,12 @@
 {
   "date": "2026-10-15",
   "branch": "keane-and-srikar",
-  "implementation_import_commit": "0fa70fc6c9dc85afd190f9623cd64e9a7577011a",
+  "implementation_import_commit": "4b268b9c454a3294a028fd3baf1f324133cbeaf6",
   "source_heads": {
     "original_course_main": "28f9f2aaab2d0c11a050b29c167b344cc4ae06df",
     "merged_application_main": "4670cf7a36c1cb80903b98f2e1512eee535795a2",
-    "dated_followup_application_head": "3ba54d87041868edf3a7c2a21b31bac0e598a86d"
+    "dated_followup_application_head": "3ba54d87041868edf3a7c2a21b31bac0e598a86d",
+    "task_filter_application_head": "674eeb3fed6e739bd72c5d725ed451382ab33cc7"
   },
   "architecture_sha256": "7ab406d6da8f7e0ea728aed28bbf623be8e9b1a47310c9f2e08eb4bea80f7587",
   "preview_provenance": "Unchanged native previews from the matching4October resource-baseline drawing. Copied originals, not rerendered or newly visually accepted by this delivery.",
@@ -46,7 +47,7 @@
       "sha256": "cb42dfcd2eb5be3b6ef2ab6a307967bd26a043849b609833a3d419c7fb446a19"
     }
   ],
-  "scope": "Local app, tested SDK adapters and dated follow-up correction; not AWS-deployed.",
+  "scope": "Local app, tested SDK adapters, dated follow-up correction and task status/All filters; not AWS-deployed.",
   "verification": {
     "windows_backend": "359 passed /1nativeOCRskip /1existingwarning,38.77s",
     "focused_f4": "57passed, independent review",
@@ -54,7 +55,9 @@
     "upload_contracts": 8,
     "repository_guard_cases": 4,
     "compose": "PASS",
-    "application_ci": "https://github.com/kweeyf/Scrooge-Bank-CRM/actions/runs/38608221957"
+    "application_ci": "https://github.com/kweeyf/Scrooge-Bank-CRM/actions/runs/38608221957",
+    "current_task_backend": "9passed/1existingwarning; integration rerun15October2026",
+    "all_filter_ui": "Actual synthetic component render confirms All clears only shortcut and retains Status/search. Earlier desktop/320/390 status-filter screenshots are dated evidence."
   },
-  "future_final_head": "Use the final ZIP DELIVERY-RECEIPT.json or git rev-parse HEAD; no self-referential commit hash is embedded."
+  "future_final_head": "Use git rev-parse HEAD for this updated branch; the earlier ZIP remains its dated snapshot."
 }

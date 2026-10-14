@@ -9,8 +9,9 @@ This branch joins the original course and application histories without rewritin
 - Original course main: `28f9f2aaab2d0c11a050b29c167b344cc4ae06df`.
 - Merged application main with AWS adapters: `4670cf7a36c1cb80903b98f2e1512eee535795a2`.
 - Dated-followup application head: `3ba54d87041868edf3a7c2a21b31bac0e598a86d`.
-- Team implementation import: `0fa70fc6c9dc85afd190f9623cd64e9a7577011a`.
-- The report covers all27 commits reachable through that implementation import. The later delivery-document commit is excluded from these figures; the ZIP receipt records the final published branch head.
+- Latest application source including task filters: `674eeb3fed6e739bd72c5d725ed451382ab33cc7`.
+- Team implementation import: `4b268b9c454a3294a028fd3baf1f324133cbeaf6`.
+- The report covers all37 commits reachable through this implementation import. The subsequent refresh of delivery metadata is excluded from these figures; use git rev-parse HEAD for the published branch head.
 
 ## Measured Git changes
 
@@ -18,7 +19,7 @@ This branch joins the original course and application histories without rewritin
 |---|---:|---:|---:|---:|---:|---:|
 | Chee Hao | 1 | 0 | 0 | 0 | 1 | 0 |
 | iwakunai | 2 | 1 | 0 | 0 | 92 | 19 |
-| kweeyf | 10 | 8 | 16562 | 20 | 46698 | 37 |
+| kweeyf | 15 | 13 | 16614 | 42 | 47833 | 144 |
 | srikartejab | 5 | 0 | 2264 | 3478 | 4833 | 3545 |
 
 Application source means selected text-code suffixes under `backend/app` and `frontend/src`, including comments/blank lines. All-text figures also include documentation, tests and lock files. Binary files have no text-line count. Rename detection is disabled and merge-resolution changes are excluded. Repeated edits/imports mean these are additions/deletions, not unique lines personally written, hours, quality or grades. A bulk import retains its recorded author; previously unrecorded individual contributions cannot be reconstructed.

@@ -1,5 +1,7 @@
 # Start here — 15 October 2026
 
+Latest task UI: Search + Status + Refresh, with All/Overdue/Due today/High priority shortcuts. All clears only the shortcut; Status and search remain selected. [Current screenshots and scope](../docs/task-filters/README.md).
+
 Repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1
 
 **Use branch `keane-and-srikar`.** Default main remains the course starter pending team integration. This delivery publishes a branch only; no pull request is created. Use the final delivery receipt for the exact commit and verification results.

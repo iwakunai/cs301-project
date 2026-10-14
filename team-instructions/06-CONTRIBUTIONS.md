@@ -22,4 +22,4 @@ If the user later requests integration, use a normal merge preserving ancestry; 
 
 References: [profile contribution rules](https://docs.github.com/en/account-and-profile/reference/profile-contributions-reference), [repository contributor graph](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-a-projects-contributors).
 
-Refreshed calculations: [CSV additions/deletions](../docs/CONTRIBUTION-LINE-COUNTS.csv). Reproduce from the cloned checkout with `python scripts/contribution-report.py --ref 0fa70fc6c9dc85afd190f9623cd64e9a7577011a`. This measures the implementation import; later packaging-only documentation is excluded.
+Refreshed calculations: [CSV additions/deletions](../docs/CONTRIBUTION-LINE-COUNTS.csv). Reproduce from the cloned checkout with `python scripts/contribution-report.py --ref 4b268b9c454a3294a028fd3baf1f324133cbeaf6`. This measures the implementation import; later packaging-only documentation is excluded.
