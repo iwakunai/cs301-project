@@ -1,5 +1,7 @@
 # Scrooge Global Bank CRM — local integration build
 
+**Dated follow-ups — 15 October 2026.** Clear dated actions omitted by model extraction receive a bounded source check, with visible editable date recommendations and human approval preserved. Read [the correction, screenshots and remaining limits](docs/f4-dated-followups/README.md). Existing saved proposals are not silently rewritten.
+
 **AWS adapter preparation — 14 October 2026.** Real Data API, Cognito token, private S3, Bedrock/Textract/Transcribe and SQS/SES/audit-dispatch adapters now have offline contract tests. Read [what is built and how to integrate it](docs/AWS-ADAPTERS.md). The local app remains the default; adapters are not yet wired into its runtime and no AWS deployment is performed. The Docker image includes the SDK libraries but still needs separate Lambda runtime packaging.
 
 **Current demo build — 8 October 2026.** Start with [the 15-minute presentation plan](docs/PROJECT-DEMO-PLAN-15-MINUTES.md), [input/KYC test matrix](docs/INPUTS-AND-KYC-TEST-MATRIX.md), [demo pack](Scrooge-CRM-Demo-Pack/INDEX.html) and [maintained AWS migration plan](docs/AWS-MIGRATION.md). Compose selects four clean demo clients and eight local services, with real Tesseract OCR, Whisper transcription and Ollama model proposals. The published staff credentials remain local fixtures. The client chat simulator is in Interactions; it is not a live Meta connection.
