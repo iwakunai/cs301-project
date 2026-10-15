@@ -268,7 +268,7 @@ test.describe('review workspace',()=>{
     await page.getByRole('button',{name:'Pause recording',exact:true}).click();await page.getByRole('button',{name:'Forward 10 seconds'}).click();
     await expect.poll(()=>page.locator('audio').evaluate(node=>(node as HTMLAudioElement).currentTime)).toBeGreaterThan(9);
     await page.getByLabel('Playback speed').selectOption('1.5');expect(await page.locator('audio').evaluate(node=>(node as HTMLAudioElement).playbackRate)).toBe(1.5);
-    await page.getByRole('button',{name:/Task marker at 0:14/}).click();await expect(page.locator('[data-block="segment-2"]')).toHaveClass(/is-playing/);
+    await page.getByRole('button',{name:'Recording tasks',exact:true}).click();await page.getByRole('button',{name:/Task marker at 0:14/}).click();await expect(page.locator('[data-block="segment-2"]')).toHaveClass(/is-playing/);
     await page.getByLabel('Recording position').press('Home');await expect.poll(()=>page.locator('audio').evaluate(node=>(node as HTMLAudioElement).currentTime)).toBeLessThan(1);
   });
   test('gaps are neutral, not invented unrecognisable speech',async({page})=>{
@@ -277,7 +277,7 @@ test.describe('review workspace',()=>{
     await expect(page.locator('.transcript-unclear')).toHaveCount(1);
   });
   test('missing timing and repeated excerpts never manufacture task timestamps',async({page})=>{
-    await page.goto(fixture+'?audio&no-timing');await expect(page.getByText('Transcript timing is unavailable.',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:/Task marker/})).toHaveCount(0);
+    await page.goto(fixture+'?audio&no-timing');await expect(page.getByText('Transcript timing is unavailable.',{exact:true})).toBeVisible();await expect(page.getByRole('button',{name:'Recording tasks',exact:true})).toHaveCount(0);
     await page.goto(fixture+'?repeated');await expect(suggestion(page).getByRole('button',{name:'Repeated passage',exact:true})).toBeVisible();
   });
   test('audio errors preserve transcript review and retry controls',async({page})=>{
@@ -337,9 +337,9 @@ test.describe('review workspace',()=>{
     await expect(dialog.getByRole('button',{name:/Add task/})).toHaveCount(0);
     expect(await dialog.locator('[contenteditable=true],textarea').count()).toBe(0);
   });
-  test('clustered audio markers expose separate tasks and open the mobile task pane',async({page})=>{
+  test('nearby audio tasks stay individually accessible and open the mobile task pane',async({page})=>{
     await page.setViewportSize({width:390,height:844});await page.goto(fixture+'?audio&cluster');
-    await page.getByRole('button',{name:'Task marker at 0:00: 2 tasks',exact:true}).click();
+    await page.getByRole('button',{name:'Recording tasks',exact:true}).click();
     const menu=page.locator('.review-marker-menu');await expect(menu.getByRole('button')).toHaveCount(3);
     await menu.getByRole('button').nth(1).click();await expect(suggestion(page,2)).toBeVisible();await expect(suggestion(page,2)).toHaveClass(/is-focused/);
     await expect(page.locator('.review-transcript-pane')).toBeHidden();
@@ -401,9 +401,24 @@ test.describe('review workspace',()=>{
     await expect(text.getByRole('button',{name:/Seek to/})).toHaveCount(0);
     expect(await text.locator('[data-block]').evaluateAll(nodes=>nodes.every(node=>getComputedStyle(node).display==='inline'))).toBe(true);
     await expect(page.getByRole('button',{name:'Play recording',exact:true})).toBeEnabled();
-    await page.getByRole('button',{name:/Task marker at 0:14/}).click();await expect(text.locator('.is-playing')).toHaveCount(1);
+    await page.getByRole('button',{name:'Recording tasks',exact:true}).click();await page.getByRole('button',{name:/Task marker at 0:14/}).click();await expect(text.locator('.is-playing')).toHaveCount(1);
     await expect(text.locator('[data-block="segment-2"]')).toHaveClass(/is-playing/);expect(await text.textContent()).toBe(original);
     await page.getByRole('button',{name:'Play recording',exact:true}).click();await expect(page.getByRole('button',{name:'Pause recording',exact:true})).toBeVisible();
     await expect(text.locator('[data-block="segment-2"]')).toHaveClass(/is-playing/);
+  });
+  test('task intervals are coloured inside the seek bar and remain visible after playback',async({page})=>{
+    mkdirSync('output/playwright/review-workspace',{recursive:true});
+    for (const width of [1440,390]) {
+      await page.setViewportSize({width,height:900});await page.goto(fixture+'?audio');
+      const slider=page.getByLabel('Recording position');await expect(page.getByRole('button',{name:'Play recording',exact:true})).toBeEnabled();
+      await expect(slider).toHaveCSS('background-image',/linear-gradient.*154, 109, 28/);
+      expect((await slider.boundingBox())!.height).toBeGreaterThanOrEqual(24);await expect(page.locator('.review-audio-markers')).toHaveCount(0);
+      await slider.press('End');await expect(slider).toHaveCSS('background-image',/linear-gradient.*154, 109, 28/);
+      expect(await slider.evaluate(node=>getComputedStyle(node).backgroundImage)).toContain('rgb(23, 99, 79)');
+      await page.screenshot({path:`output/playwright/review-workspace/coloured-bar-${width}.png`,fullPage:true});
+      await page.getByRole('button',{name:'Recording tasks',exact:true}).click();await expect(page.locator('.review-marker-menu').getByRole('button',{name:/Task marker/})).toHaveCount(2);
+      await page.keyboard.press('Escape');await expect(page.getByRole('button',{name:'Recording tasks',exact:true})).toBeFocused();await page.getByRole('button',{name:'Recording tasks',exact:true}).click();
+      await page.getByRole('button',{name:/Task marker at 0:00/}).click();await expect.poll(()=>page.locator('audio').evaluate(node=>(node as HTMLAudioElement).currentTime)).toBeLessThan(1);
+    }
   });
 });

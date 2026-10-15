@@ -5,7 +5,7 @@ This replaces the compact panel on the `srikar` branch. The user approved Save d
 ## Completed workflow
 
 - The filename heads a borderless workspace. A recording player sits above the transcript and task panes. Capture tools and the source queue are hidden while reviewing, with their mounted state preserved; closing returns to the queue.
-- Play/pause, ten-second seeks, keyboard-accessible scrubber and speed controls use the authorized original recording. Task dots seek to a segment and focus its task without autoplay. Nearby dots open a task list. Mobile uses Transcript/Tasks panes.
+- Play/pause, ten-second seeks, keyboard-accessible scrubber and speed controls use the authorized original recording. Gold task intervals are coloured inside the seek bar and remain visible over played progress. A compact Tasks control lists timestamped passages and seeks/focuses their tasks without autoplay, including nearby or overlapping intervals. Mobile uses Transcript/Tasks panes.
 - Valid provider segment timestamps drive passage highlighting and optional follow scrolling. Selecting text or scrolling stops following; Follow audio resumes it. This is segment alignment, not word timing. A unique, whitespace-normalized source quote can anchor an AI suggestion; repeated or missing quotes receive no guessed timestamp.
 - Transcript text remains read-only. Native selection activates the plus button and opens a prefilled editor. Alt+Enter on a focused passage selects that passage for keyboard use. Plus without selection opens a blank editor. Source excerpts are saved as readable task-description context using the existing schema. Selecting a particular repeated passage retains its occurrence in the mounted session; after reopening, repeated saved quotes are labelled ambiguous because no persisted offset field exists.
 - Add task, edit, remove, dismiss, undo and restore stage draft choices. Saving sends only summary, selected tasks and dismissed suggestions with the expected proposal version. Only the separate approval action creates approved tasks and a relationship record. Summary-only approval remains valid. Existing profile candidates remain unapplied.
@@ -29,17 +29,23 @@ The inline-validation increment passed 21 cases, including desktop/mobile valida
 
 The user's final presentation refinement displays transcription as ordinary flowing paragraph text. Provider timing boundaries remain inline spans without separate rows, cards or per-segment timestamp labels. Current playback highlights only its passage; existing AI task highlights remain available elsewhere in the text. Normal line wrapping collapses visual whitespace without changing the canonical source text, stored transcript or selection offsets. Original note formatting is retained.
 
-All 22 workspace browser cases pass, including unchanged source text, inline passage layout, current-passage playback, cross-passage selection and long-transcript paused scrubbing at desktop/mobile sizes. Eight transcript/anchor contracts, TypeScript/Vite, Docker build and the three production/login/read-only smoke cases passed again. Updated desktop/mobile/editor/seek screenshots were visually inspected. Existing backend/provider contracts remain unchanged.
+The continuous-text increment passed 22 workspace cases, including unchanged source text, inline passage layout, current-passage playback, cross-passage selection and long-transcript paused scrubbing at desktop/mobile sizes. Eight transcript/anchor contracts, TypeScript/Vite, Docker build and the three production/login/read-only smoke cases passed again. Updated desktop/mobile/editor/seek screenshots were visually inspected. Existing backend/provider contracts remain unchanged.
+
+## Coloured task intervals inside the audio bar
+
+The user requested removing the detached dots below the player. Actual source-backed task intervals are now gold sections within the seek bar. Played progress remains green elsewhere; gold stays visible even at the recording end. The range remains natively draggable and keyboard-adjustable, with a 32px interaction area around the 8px visible rail. A compact Tasks control doubles as a colour key and opens a bounded timestamped task list; overlapping/nearby tasks remain separately accessible. Escape and selection close the list with focus restored to its trigger. Untimed/unmatched quotes do not produce invented coloured intervals.
+
+All 23 workspace cases passed, including desktop/mobile coloured intervals, visibility after playback, seeking, individual task access and keyboard dismissal. Responsive default/editor axe checks and visual inspection passed. Local TypeScript/Vite, Linux Docker build and the three production/login/read-only smoke cases passed again. A new keyboard regression caught an Escape dismissal gap; it was fixed before the final full pass. [Inspected completed-playback bar](coloured-bar-mobile.png). Backend and provider contracts remain unchanged.
 
 ## Honest transcription indicators
 
-Explicit markers returned in the source, such as `[unrecognisable]`, are visually distinguished and never editable. Valid segment coverage gaps of at least five seconds can be expanded as **No transcript for this interval**, with a replay action. Such a gap may be silence; it does not establish failed speech recognition. A failed whole transcription job has no published partial text in the current API. The UI never fabricates missing words, confidence, speakers or failure locations. The prepared AWS adapter currently supplies no segment timing, so playback still works but synchronization and timed task dots are omitted.
+Explicit markers returned in the source, such as `[unrecognisable]`, are visually distinguished and never editable. Valid segment coverage gaps of at least five seconds can be expanded as **No transcript for this interval**, with a replay action. Such a gap may be silence; it does not establish failed speech recognition. A failed whole transcription job has no published partial text in the current API. The UI never fabricates missing words, confidence, speakers or failure locations. The prepared AWS adapter currently supplies no segment timing, so playback still works but synchronization and timed task ranges are omitted.
 
 ## Verification executed
 
 | Check | Result and scope |
 |---|---|
-| Workspace Chromium Playwright | 22 passed; synthetic page-memory APIs, real generated WAV playback, selection, dates, staging/save/approval, conflicts, reconciliation, audio failure/session loss, gaps, duplicate quotes, clustered dots and full tab integration |
+| Workspace Chromium Playwright | 23 passed; synthetic page-memory APIs, real generated WAV playback, selection, dates, staging/save/approval, conflicts, reconciliation, audio failure/session loss, gaps, duplicate quotes, clustered dots and full tab integration |
 | Responsive accessibility | Default and editor states at 320/390/768/1440px: no horizontal overflow, no scoped axe A/AA violations; selected desktop/mobile renders visually inspected |
 | Existing feedback/motion Playwright | 25 passed |
 | Docker production/login/read-only Playwright | 3 passed; no business mutations |
@@ -47,7 +53,7 @@ Explicit markers returned in the source, such as `[unrecognisable]`, are visuall
 | Isolated backend regression | 9 passed: `test_f4_review.py` and `test_task_lifecycle.py`; temporary synthetic SQLite stores |
 | Build/runtime | Local TypeScript/Vite and Linux Docker frontend builds passed; frontend restarted, volumes preserved; API/PostgreSQL healthy |
 
-Total: **50 scoped browser cases**, plus the checks above. An initial run found cross-paragraph boundary selection and keyboard selection retention defects; both were fixed and the full focused suite passed. No test was suppressed to obtain a pass.
+Total: **51 scoped browser cases**, plus the checks above. An initial run found cross-paragraph boundary selection and keyboard selection retention defects; both were fixed and the full focused suite passed. No test was suppressed to obtain a pass.
 
 No live Whisper/Ollama generation, shared-demo approval/upload, AWS/provider acceptance, physical-device/codec matrix, semantic extraction quality or full accessibility acceptance was performed. Browser audio uses a generated silent WAV, not a representative transcription-quality evaluation. Prepared cloud original-access CORS and provider segment availability remain migration acceptance gates. Existing live worker tests have updated selectors but were not executed against the shared demo.
 

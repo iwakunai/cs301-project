@@ -16,6 +16,7 @@ type Props = {
 export function ReviewTranscript({source, annotations, focus, onFocus, selection, onSelection, onAdd, locked}:Props) {
   const audio = useReviewAudio(source);
   const player = useRef<HTMLAudioElement>(null);
+  const markerTrigger = useRef<HTMLButtonElement>(null);
   const transcript = useRef<HTMLDivElement>(null);
   const document = useMemo(()=>transcriptDocument(source),[source]);
   const gaps = useMemo(()=>transcriptGaps(document.blocks),[document]);
@@ -26,7 +27,7 @@ export function ReviewTranscript({source, annotations, focus, onFocus, selection
   const [playError,setPlayError] = useState('');
   const [follow,setFollow] = useState(true);
   const [showGaps,setShowGaps] = useState(false);
-  const [markerGroup,setMarkerGroup] = useState<ReviewAnnotation[]>([]);
+  const [showMarkers,setShowMarkers] = useState(false);
   const active = document.blocks.find(block=>block.start !== undefined && time >= block.start && time < block.end!);
 
   function revealBlock(id:string) {
@@ -96,14 +97,19 @@ export function ReviewTranscript({source, annotations, focus, onFocus, selection
     return ()=>window.document.removeEventListener('selectionchange',read);
   },[document,onSelection]);
 
-  const markers = useMemo(()=>{
-    const groups = new Map<number,ReviewAnnotation[]>();
-    for (const item of annotations) if (item.kind !== 'finding' && item.anchor.start !== undefined && duration > 0) {
-      const bucket = Math.round(item.anchor.start / duration * 40);
-      groups.set(bucket,[...(groups.get(bucket)||[]),item]);
-    }
-    return [...groups.entries()];
-  },[annotations,duration]);
+  const markers = useMemo(()=>annotations.filter(item=>item.kind!=='finding'&&item.anchor.start!==undefined&&duration>0),[annotations,duration]);
+  const trackBackground = useMemo(()=>{
+    if (!duration) return 'linear-gradient(to right, #d2ded5, #d2ded5)';
+    const clamp=(value:number)=>Math.max(0,Math.min(duration,value));
+    const ranges=markers.map(item=>({start:clamp(item.anchor.start!),end:clamp(item.anchor.end??item.anchor.start!)}));
+    const cuts=[...new Set([0,duration,clamp(time),...ranges.flatMap(range=>[range.start,range.end])])].sort((a,b)=>a-b);
+    const stops=cuts.slice(0,-1).flatMap((from,index)=>{
+      const to=cuts[index+1],middle=(from+to)/2;
+      const color=ranges.some(range=>middle>=range.start&&middle<range.end)?'#9a6d1c':middle<time?'#17634f':'#d2ded5';
+      return [`${color} ${from/duration*100}%`,`${color} ${to/duration*100}%`];
+    });
+    return `linear-gradient(to right, ${stops.join(', ')})`;
+  },[markers,duration,time]);
 
   function textParts(text:string,from:number) {
     const cuts = new Set([0,text.length]);
@@ -125,19 +131,18 @@ export function ReviewTranscript({source, annotations, focus, onFocus, selection
   }
 
   return <>
-    {source.sourceMetadata.audioFileName && <section className="review-audio" aria-label="Recording player">
+    {source.sourceMetadata.audioFileName && <section className="review-audio" aria-label="Recording player" onKeyDown={event=>{if(event.key==='Escape'&&showMarkers){setShowMarkers(false);markerTrigger.current?.focus();}}}>
       <audio ref={player} src={audio.url} preload="metadata" onLoadedMetadata={event=>{const value=event.currentTarget.duration;if(Number.isFinite(value)&&value>0)setDuration(value);}} onCanPlay={()=>setReady(true)} onTimeUpdate={event=>setTime(event.currentTarget.currentTime)} onPlay={()=>setPlaying(true)} onPause={()=>setPlaying(false)} onEnded={()=>setPlaying(false)} onError={()=>{if(audio.url){setPlayError('This recording cannot be played in this browser. Try another browser or review the transcript.');setReady(false);}}} />
       <div className="review-audio-controls">
         <button type="button" className="review-play" disabled={!ready} aria-label={playing?'Pause recording':'Play recording'} onClick={()=>{if(playing)player.current?.pause();else void player.current?.play().catch(()=>setPlayError('Playback could not start. Press play to try again.'));}}>{playing?<Pause size={19}/>:<Play size={19}/>}</button>
         <button type="button" aria-label="Back 10 seconds" disabled={!ready} onClick={()=>seek(time-10)}><RotateCcw size={17}/></button>
         <button type="button" aria-label="Forward 10 seconds" disabled={!ready} onClick={()=>seek(time+10)}><RotateCw size={17}/></button>
-        <div className="review-audio-track"><input type="range" aria-label="Recording position" aria-valuetext={`${clock(time)} of ${clock(duration)}`} min={0} max={duration||1} step="0.1" value={Math.min(time,duration||1)} disabled={!ready || !duration} onChange={event=>seek(Number(event.target.value))}/>
-          <div className="review-audio-markers">{markers.map(([bucket,items])=><button type="button" key={bucket} style={{left:`${Math.min(97,Math.max(3,bucket/40*100))}%`}} aria-label={`Task marker at ${clock(items[0].anchor.start!)}: ${items.length > 1 ? `${items.length} tasks` : items[0].title}`} onClick={()=>{if(items.length===1){onFocus(items[0].key);setMarkerGroup([]);}else setMarkerGroup(items);}}>{items.length>1?items.length:'•'}</button>)}</div>
-        </div>
+        <div className="review-audio-track"><input type="range" style={{backgroundImage:trackBackground}} aria-label="Recording position" aria-valuetext={`${clock(time)} of ${clock(duration)}`} aria-description={markers.length?'Highlighted sections contain tasks.':undefined} min={0} max={duration||1} step="0.1" value={Math.min(time,duration||1)} disabled={!ready || !duration} onChange={event=>seek(Number(event.target.value))}/></div>
         <span className="review-audio-time">{clock(time)} / {clock(duration)}</span>
         <select aria-label="Playback speed" defaultValue="1" onChange={event=>{if(player.current)player.current.playbackRate=Number(event.target.value);}}>{[.75,1,1.25,1.5,2].map(rate=><option key={rate} value={rate}>{rate}×</option>)}</select>
+        {!!markers.length&&<button ref={markerTrigger} type="button" className="review-audio-task-menu" aria-label="Recording tasks" aria-expanded={showMarkers} onClick={()=>setShowMarkers(value=>!value)}><span aria-hidden="true"/>Tasks · {markers.length}</button>}
       </div>
-      {markerGroup.length>0 && <div className="review-marker-menu" aria-label="Tasks at this timestamp">{markerGroup.map(item=><button type="button" key={item.key} onClick={()=>{onFocus(item.key);setMarkerGroup([]);}}>{item.title}</button>)}<button type="button" onClick={()=>setMarkerGroup([])}>Close</button></div>}
+      {showMarkers&&markers.length>0&&<div className="review-marker-menu" role="group" aria-label="Recording task markers">{markers.map(item=><button type="button" key={item.key} aria-label={`Task marker at ${clock(item.anchor.start!)}: ${item.title}`} onClick={()=>{onFocus(item.key);setShowMarkers(false);markerTrigger.current?.focus();}}>~{clock(item.anchor.start!)} · {item.title}</button>)}<button type="button" onClick={()=>{setShowMarkers(false);markerTrigger.current?.focus();}}>Close</button></div>}
       {audio.loading && <p role="status">Loading original recording…</p>}
       {(audio.error || playError) && <p role="alert">{audio.error || playError} <button type="button" onClick={audio.retry}>Reload audio</button></p>}
     </section>}
