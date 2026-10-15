@@ -1,6 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import './feedback.css';
-import { verifiedQuote } from './messages';
 
 const MotionContext = createContext({ enabled: true, toggle: () => {} });
 
@@ -24,7 +23,7 @@ export function BrandSignature({ compact = false }: { compact?: boolean }) {
 }
 
 export function AssetAttribution() {
-  return <div className="brand-credits"><p className="asset-attribution"><a target="_blank" rel="noopener noreferrer" href="https://icons8.com/icon/g9WlUmKRlfva/scrooge-mcduck">Scrooge Mcduck</a> icon by <a target="_blank" rel="noopener noreferrer" href="https://icons8.com">Icons8</a></p><details><summary>About &amp; credits</summary><div><strong>Scrooge Global Bank</strong><p>A staff CRM with a little Money Bin character.</p><p>Scrooge McDuck character artwork: Disney. Supplied GIF artwork is recorded in the project's asset notices; the Level Up sticker is credited to Percolate Galactic.</p><p>Interface tips are original project copy. The short login quotation is sourced from <a href={verifiedQuote.source} target="_blank" rel="noopener noreferrer">Disney D23</a>.</p></div></details></div>;
+  return <div className="brand-credits"><p className="asset-attribution"><a target="_blank" rel="noopener noreferrer" href="https://icons8.com/icon/g9WlUmKRlfva/scrooge-mcduck">Scrooge Mcduck</a> icon by <a target="_blank" rel="noopener noreferrer" href="https://icons8.com">Icons8</a></p><details><summary>About &amp; credits</summary><div><strong>Scrooge Global Bank</strong><p>A staff CRM with a little Money Bin character.</p><p>Scrooge McDuck character artwork: Disney. Supplied GIF artwork is recorded in the project's asset notices; the Level Up sticker is credited to Percolate Galactic.</p></div></details></div>;
 }
 
 type MascotName = 'money' | 'vault' | 'portfolio' | 'celebration' | 'icon';

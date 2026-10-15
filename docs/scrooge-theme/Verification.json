@@ -5,16 +5,16 @@
   "playwright": [
     {
       "command": "FRONTEND_URL=http://127.0.0.1:3105 npx playwright test tests/browser/scrooge-feedback.spec.ts tests/browser/brand-components.spec.ts",
-      "passed": 24,
+      "passed": 25,
       "failed": 0,
-      "seconds": 30.6,
+      "seconds": 35.7,
       "backend": "Isolated HTTP errors; actual frontend and actual 15-second timeout"
     },
     {
       "command": "FRONTEND_URL=http://localhost:3000 PRODUCTION_CHECK=1 LIVE_THEME_CHECK=1 npx playwright test tests/browser/production.spec.ts tests/browser/theme-live.spec.ts tests/browser/workspace.spec.ts --grep \"normal production artifact|Docker production theme|staff sign-in, responsive branding\"",
       "passed": 3,
       "failed": 0,
-      "seconds": 6.6,
+      "seconds": 6.3,
       "backend": "Actual local Docker API sign-in/read-only routes; no browser API mocks"
     }
   ],
@@ -42,14 +42,18 @@
   "visual_review": [
     "not-found-desktop.png",
     "not-found-mobile.png",
-    "directory-desktop.png"
+    "directory-desktop.png",
+    "full-page-loading.png",
+    "component-loading.png"
   ],
-  "fixed_during_verification": "Production assertion corrected to existing 640px illustration breakpoint; no app layout change required.",
+  "fixed_during_verification": "Added an actual startup route regression; checked finite animation, plain component/background loading and quote-free login.",
   "not_run": [
     "Full shared-demo business-mutation browser suites",
     "Physical device/screen-reader process acceptance",
     "Cloud, failover, load, full model/OCR quality"
   ],
   "artwork_bytes": 161228,
-  "runtime_services": "Docker Desktop started; postgres/API healthy; source/workers/mailpit/Ollama/frontend running without volume reset"
+  "runtime_services": "Docker Desktop started; postgres/API healthy; source/workers/mailpit/Ollama/frontend running without volume reset",
+  "revision": "User refinement: remove quotes and decorative tips; animate only full-page loading.",
+  "previous_scoped_browser_result": "27 passes before the refinement; superseded by the current 28-pass result."
 }

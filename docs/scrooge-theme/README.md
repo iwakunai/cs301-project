@@ -12,9 +12,9 @@ There is one workspace footer credit area rather than repeated sidebar/footer cr
 
 ## Loading and copy
 
-LoadingState preserves immediate status text, reveals decoration after 180ms and adds a longer-wait explanation after eight seconds. A completed view is never delayed to show a mascot. Saved provider jobs explicitly remain background work, not failed page loads. Existing persisted job progress and upload byte/acceptance status remain authoritative; no fake percentage is added.
+LoadingState preserves immediate status text and adds a longer-wait explanation after eight seconds. Only full-page startup and route-loading screens explicitly opt into the Scrooge animation, revealed after 180ms. Component loaders, saved-job progress and uploads use plain status text and their existing progress indicators, without mascot decoration or reserved illustration space. A completed view is never delayed to show a mascot. Saved provider jobs explicitly remain background work, not failed page loads. Existing persisted job progress and upload byte/acceptance status remain authoritative; no fake percentage is added.
 
-Original context tips cover workspace, records, imports, documents, interactions and uploads. The short login quotation "smarter than the smarties" is separately sourced to [Disney D23](https://d23.com/did-you-know-nine-rich-facts-celebrating-uncle-scrooge/). Other interface lines are original project copy and are not attributed to the character.
+The user requested removal of quotations, decorative tips and error quips on 15 October. Login, loading, upload and recovery surfaces now use plain copy; the not-found heading is Page not found. Static branding and artwork credits remain.
 
 The finite source-frame animation keeps pause, reduced-motion, viewport and document-visibility guards. Decorative art has empty alt text; real operation status is separate. The existing mobile login deliberately hides its larger illustration panel below 640px. Banking decision buttons keep their original labels and human-approval behavior.
 
@@ -30,4 +30,4 @@ The directory uses structured errors; critical existing decision/validation mess
 
 See [verification receipt](Verification.json). Focused Playwright cases exercise actual frontend components with isolated HTTP responses; production/login and read-only route smoke use the real local Docker API. Tests do not create clients, approve proposals, reset data or claim cloud/provider acceptance. Selected synthetic screenshots are retained with their test scope. Full existing business-mutation suites are not run against the shared demo.
 
-CI also runs the 24 isolated feedback/motion cases through the opt-in Playwright webServer. Live Docker smoke remains explicitly requested local verification; CI never signs into or mutates a shared demo.
+CI also runs the 25 isolated feedback/motion cases through the opt-in Playwright webServer. Live Docker smoke remains explicitly requested local verification; CI never signs into or mutates a shared demo.

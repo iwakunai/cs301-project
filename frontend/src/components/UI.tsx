@@ -237,7 +237,7 @@ export const DataTable: React.FC<{
             {isLoading ? (
               <tr>
                 <td colSpan={columns.length} className="py-12 text-center text-neutral-500">
-                  <LoadingState label="Retrieving authorized records…" context="records" compact />
+                  <LoadingState label="Retrieving authorized records…" compact />
                 </td>
               </tr>
             ) : isEmpty ? (

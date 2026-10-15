@@ -32,9 +32,9 @@ test('Docker production theme signs in and reads real authorized routes without 
   await expect(page.locator('.request-error')).toHaveCount(0);
   mkdirSync('output/playwright/scrooge-live',{recursive:true});
   await page.screenshot({path:'output/playwright/scrooge-live/directory-desktop.png',fullPage:true});
-  await page.goto('/#not-a-real-page');await expect(page.getByRole('heading',{name:'This treasure map leads nowhere.'})).toBeVisible();
+  await page.goto('/#not-a-real-page');await expect(page.getByRole('heading',{name:'Page not found'})).toBeVisible();
   await page.setViewportSize({width:390,height:844});await page.screenshot({path:'output/playwright/scrooge-live/not-found-mobile.png',fullPage:true});
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
-  await page.getByText('About & credits',{exact:true}).click();await expect(page.getByRole('link',{name:'Disney D23'})).toBeVisible();
+  await page.getByText('About & credits',{exact:true}).click();await expect(page.getByText('Scrooge McDuck character artwork:',{exact:false})).toBeVisible();
   expect(errors).toEqual([]);
 });

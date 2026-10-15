@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Page, type Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
 import { mkdirSync } from 'node:fs';
 
@@ -24,8 +24,30 @@ test('slow loading changes explanation once; ready content is never delayed', as
   await page.clock.fastForward(8100);
   await expect(page.getByText('This is taking longer than usual.',{exact:false})).toBeVisible();
   await expect(page.getByText('The saved job is still awaiting a result.',{exact:false})).toBeVisible();
+  await expect(page.locator('.loading-state .mascot')).toHaveCount(0);
+  await expect(page.locator('q, .brand-tip')).toHaveCount(0);
+  mkdirSync('output/playwright/scrooge',{recursive:true});
+  await page.screenshot({path:'output/playwright/scrooge/component-loading.png',fullPage:true});
   await page.getByRole('button',{name:'Toggle waiting',exact:true}).click();
   await expect(page.getByText('Retrieving authorized records…',{exact:true})).toHaveCount(0);
+});
+
+test('only full-page startup loading shows the finite duck animation and login has no quotation', async ({page}) => {
+  let pending: Route | undefined;
+  await page.emulateMedia({reducedMotion:'no-preference'});
+  await page.route('**/api/v1/auth/session', route => { pending = route; });
+  await page.goto('/');
+  const loading = page.locator('.loading-state-full-page');
+  await expect(loading.getByRole('status')).toContainText('Opening your secure workspace');
+  await expect(loading.locator('.mascot img')).toHaveAttribute('src','/scrooge/money-5.webp');
+  await expect(page.locator('q, .brand-tip')).toHaveCount(0);
+  mkdirSync('output/playwright/scrooge',{recursive:true});
+  await page.screenshot({path:'output/playwright/scrooge/full-page-loading.png',fullPage:true});
+  expect(pending).toBeDefined();
+  await pending!.fulfill({status:401,json:{detail:{message:'No session.'}}});
+  await expect(page.getByRole('heading',{name:'Sign in to your workspace'})).toBeVisible();
+  await expect(page.locator('.loading-state')).toHaveCount(0);
+  await expect(page.locator('q, .brand-tip, .quote-speaker')).toHaveCount(0);
 });
 
 test('network failure on a save is uncertain and never auto-retried', async ({page}) => {
@@ -77,7 +99,7 @@ async function session(page:Page, role='AGENT') {
 
 test('real application handles an unknown page, role denial and directory recovery',async({page})=>{
   await session(page);
-  await page.goto('/#not-a-real-page');await expect(page.getByRole('heading',{name:'This treasure map leads nowhere.'})).toBeVisible();
+  await page.goto('/#not-a-real-page');await expect(page.getByRole('heading',{name:'Page not found'})).toBeVisible();
   await page.goto('/#audit');await expect(page.getByRole('heading',{name:'This page is outside your role'})).toBeVisible();
   await page.route('**/api/v1/clients?**',route=>route.fulfill({status:503,json:{detail:{code:'SERVICE_UNAVAILABLE',message:'Directory temporarily unavailable.'}}}));
   await page.goto('/#clients');await expect(page.getByRole('heading',{name:'The service is temporarily unavailable'})).toBeVisible();
@@ -100,11 +122,11 @@ test('theme fits mobile and desktop, has readable credits and passes scoped axe 
   await session(page);await page.emulateMedia({reducedMotion:'reduce'});
   for(const [width,height] of [[320,780],[390,844],[768,1024],[1440,900]]) {
     await page.setViewportSize({width,height});await page.goto('/#not-a-real-page');
-    await expect(page.getByRole('heading',{name:'This treasure map leads nowhere.'})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Page not found'})).toBeVisible();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
     const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
     expect(result.violations.map(v=>v.id)).toEqual([]);
     await page.screenshot({path:`output/playwright/scrooge/not-found-${width}.png`,fullPage:true});
   }
-  await page.getByText('About & credits',{exact:true}).click();await expect(page.getByRole('link',{name:'Disney D23'})).toBeVisible();
+  await page.getByText('About & credits',{exact:true}).click();await expect(page.getByText('Scrooge McDuck character artwork:',{exact:false})).toBeVisible();
 });

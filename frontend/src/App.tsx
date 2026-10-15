@@ -89,7 +89,7 @@ const AppContent: React.FC = () => {
     window.location.hash = `#client/${clientId}/${tab}`;
   };
 
-  if (isLoading) return <div className="app-loading"><BrandSignature /><LoadingState label="Opening your secure workspace…" /><MotionToggle /><AssetAttribution /></div>;
+  if (isLoading) return <div className="app-loading"><BrandSignature /><LoadingState fullPage label="Opening your secure workspace…" /><MotionToggle /><AssetAttribution /></div>;
   if (route === 'reset-password') return <PasswordResetPage />;
   if (sessionError && !session) return <main className="app-loading"><BrandSignature /><RequestError error={sessionError} onRetry={retrySession} /><AssetAttribution /></main>;
   if (!session) return <LoginPage />;
@@ -169,7 +169,7 @@ const AppContent: React.FC = () => {
 export default function App() {
   return (
     <MotionProvider><WorkspaceErrorBoundary><AuthProvider>
-      <Suspense fallback={<div className="app-loading"><BrandSignature /><LoadingState label="Loading workspace view…" /><MotionToggle /><AssetAttribution /></div>}><AppContent /></Suspense>
+      <Suspense fallback={<div className="app-loading"><BrandSignature /><LoadingState fullPage label="Loading workspace view…" /><MotionToggle /><AssetAttribution /></div>}><AppContent /></Suspense>
     </AuthProvider></WorkspaceErrorBoundary></MotionProvider>
   );
 }

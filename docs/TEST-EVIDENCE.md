@@ -1,3 +1,7 @@
+# Theme refinement - 15 October 2026
+
+28 scoped Chromium Playwright cases passed: 25 isolated feedback/motion cases and three Docker production/login/read-only checks. Quotes and decorative tips are removed; only full-page loaders animate. TypeScript/Vite and Docker builds, eight upload contracts and eight calendar checks passed. Full-page, component and responsive not-found screenshots were visually reviewed. See [receipt and limits](scrooge-theme/Verification.json).
+
 # Scrooge theme feedback - 15 October 2026
 
 27 scoped Chromium Playwright cases passed: 24 component/isolated HTTP cases and three normal Docker/login/read-only smoke cases. Local TypeScript/Vite, Docker frontend build, eight upload contracts and eight KYC calendar checks passed. Four responsive not-found layouts and five production login layouts had scoped axe checks; selected screenshots were visually inspected. No business record creation, approval or demo reset was performed by this smoke. See [receipt and limits](scrooge-theme/Verification.json).

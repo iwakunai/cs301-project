@@ -1,24 +1,20 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Mascot } from '../brand/Brand';
-import { brandTips, failureCopy, type TipContext } from '../brand/messages';
+import { failureCopy } from '../brand/messages';
 import type { ApiError } from '../api/types';
 
-export function BrandTip({ context }: { context: TipContext }) {
-  return <p className="brand-tip"><span aria-hidden="true">◆</span> {brandTips[context]}</p>;
-}
-
 /** Waiting time is presentation state, never a substitute for persisted job progress. */
-export function LoadingState({ label, context = 'workspace', compact = false, background = false }: { label: string; context?: TipContext; compact?: boolean; background?: boolean }) {
+export function LoadingState({ label, fullPage = false, compact = false, background = false }: { label: string; fullPage?: boolean; compact?: boolean; background?: boolean }) {
   const [visible, setVisible] = useState(false);
   const [slow, setSlow] = useState(false);
   useEffect(() => {
-    const reveal = window.setTimeout(() => setVisible(true), 180);
+    const reveal = fullPage ? window.setTimeout(() => setVisible(true), 180) : undefined;
     const waiting = window.setTimeout(() => setSlow(true), 8000);
     return () => { clearTimeout(reveal); clearTimeout(waiting); };
-  }, []);
-  return <div className={`loading-state ${compact ? 'loading-state-compact' : ''}`} aria-busy="true">
+  }, [fullPage]);
+  return <div className={`loading-state ${fullPage ? 'loading-state-full-page' : ''} ${compact ? 'loading-state-compact' : ''}`} aria-busy="true">
     <div className="loading-state-status" role="status" aria-live="polite"><p>{label}</p>{slow && <p className="loading-detail">{background ? 'The saved job is still awaiting a result. You can use another section and return to check its status.' : 'This is taking longer than usual. If the request times out, check its status before repeating an action.'}</p>}</div>
-    {visible && <div className="loading-decoration"><Mascot animate /><BrandTip context={context} /></div>}
+    {fullPage && visible && <div className="loading-decoration"><Mascot animate /></div>}
   </div>;
 }
 
@@ -37,7 +33,6 @@ export function RequestError({ error, onRetry }: { error: Partial<ApiError>; onR
   return <section className="request-error" role="alert">
     <div><span className="feedback-code">{error.status ? `HTTP ${error.status}` : 'Request'}{error.code ? ` · ${error.code}` : ''}</span><h2>{copy.title}</h2>
       {error.message && <p>{error.message}</p>}<p>{copy.recovery}</p>
-      {copy.hint && <p className="brand-tip">{copy.hint}</p>}
       {wait > 0 && <p className="retry-wait" aria-hidden="true">Try again in {wait} seconds.</p>}
       {canRetry && <button type="button" className="task-button task-button-secondary" disabled={wait > 0} onClick={onRetry}>Try again</button>}
     </div>
@@ -48,7 +43,7 @@ export function AccessState({ notFound, description, action }: { notFound: boole
   return <section className="workspace-access-message themed-access">
     <Mascot name={notFound ? 'vault' : 'money'} />
     <p className="eyebrow">{notFound ? 'Page not found' : 'Access restricted'}</p>
-    <h1>{notFound ? 'This treasure map leads nowhere.' : 'This page is outside your role'}</h1>
+    <h1>{notFound ? 'Page not found' : 'This page is outside your role'}</h1>
     <p>{description}</p>{action}
   </section>;
 }
