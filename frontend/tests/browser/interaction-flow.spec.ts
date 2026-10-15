@@ -269,7 +269,7 @@ test.describe('review workspace',()=>{
     await expect.poll(()=>page.locator('audio').evaluate(node=>(node as HTMLAudioElement).currentTime)).toBeGreaterThan(9);
     await page.getByLabel('Playback speed').selectOption('1.5');expect(await page.locator('audio').evaluate(node=>(node as HTMLAudioElement).playbackRate)).toBe(1.5);
     await page.getByRole('button',{name:/Task marker at 0:14/}).click();await expect(page.locator('[data-block="segment-2"]')).toHaveClass(/is-playing/);
-    await page.getByRole('button',{name:'Seek to 0:00',exact:true}).click();await expect.poll(()=>page.locator('audio').evaluate(node=>(node as HTMLAudioElement).currentTime)).toBeLessThan(1);
+    await page.getByLabel('Recording position').press('Home');await expect.poll(()=>page.locator('audio').evaluate(node=>(node as HTMLAudioElement).currentTime)).toBeLessThan(1);
   });
   test('gaps are neutral, not invented unrecognisable speech',async({page})=>{
     await page.goto(fixture+'?audio');await page.getByRole('button',{name:'Review 1 audio gap',exact:true}).click();
@@ -393,5 +393,17 @@ test.describe('review workspace',()=>{
       await comments.fill('Please confirm the responsible person.');await expect(comments).toHaveAttribute('aria-invalid','false');await expect(page.locator('.review-comments').getByRole('alert')).toHaveCount(0);
       await review(page).getByRole('button',{name:'Request changes',exact:true}).click();await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: CLARIFY; calls: 1');
     }
+  });
+  test('transcript reads as continuous paragraph text while only the current passage follows audio',async({page})=>{
+    await page.goto(fixture+'?audio');const text=page.locator('.review-transcript-text');
+    const original="I'll send you a progress update by Monday, December 14th, 2026. [unrecognisable] I'll need to download the payslip from the employee portal. Could I get it to you by Tuesday, December 15th, 2026?";
+    expect(await text.textContent()).toBe(original);await expect(text.locator('.review-transcript-flow')).toHaveCount(1);
+    await expect(text.getByRole('button',{name:/Seek to/})).toHaveCount(0);
+    expect(await text.locator('[data-block]').evaluateAll(nodes=>nodes.every(node=>getComputedStyle(node).display==='inline'))).toBe(true);
+    await expect(page.getByRole('button',{name:'Play recording',exact:true})).toBeEnabled();
+    await page.getByRole('button',{name:/Task marker at 0:14/}).click();await expect(text.locator('.is-playing')).toHaveCount(1);
+    await expect(text.locator('[data-block="segment-2"]')).toHaveClass(/is-playing/);expect(await text.textContent()).toBe(original);
+    await page.getByRole('button',{name:'Play recording',exact:true}).click();await expect(page.getByRole('button',{name:'Pause recording',exact:true})).toBeVisible();
+    await expect(text.locator('[data-block="segment-2"]')).toHaveClass(/is-playing/);
   });
 });

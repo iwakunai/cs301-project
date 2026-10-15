@@ -23,7 +23,13 @@ A new 40-passage Playwright fixture verifies real pointer dragging at desktop/mo
 
 The user's follow-up replaces the global missing-comment banner with a red Review comments field and a short error immediately below it. Focus moves to the field; `aria-invalid` and its associated error description expose the same feedback to assistive technology. The error persists for whitespace/short input and clears when at least five trimmed characters are present. Approval with ambiguities and Request changes retain their existing requirements. Genuine server/save failures keep their normal global recovery messages.
 
-The final workspace suite has 21 passing cases, including desktop/mobile validation, no duplicate global banner, error clearing and scoped axe checks in the invalid state. Local/Docker builds and the three production/login/read-only smoke checks passed again. [Inspected inline-error render](comments-error-mobile.png). This changes presentation only; backend rules remain unchanged.
+The inline-validation increment passed 21 cases, including desktop/mobile validation, no duplicate global banner, error clearing and scoped axe checks in the invalid state. Local/Docker builds and the three production/login/read-only smoke checks passed again. [Inspected inline-error render](comments-error-mobile.png). This changes presentation only; backend rules remain unchanged.
+
+## Continuous transcript presentation
+
+The user's final presentation refinement displays transcription as ordinary flowing paragraph text. Provider timing boundaries remain inline spans without separate rows, cards or per-segment timestamp labels. Current playback highlights only its passage; existing AI task highlights remain available elsewhere in the text. Normal line wrapping collapses visual whitespace without changing the canonical source text, stored transcript or selection offsets. Original note formatting is retained.
+
+All 22 workspace browser cases pass, including unchanged source text, inline passage layout, current-passage playback, cross-passage selection and long-transcript paused scrubbing at desktop/mobile sizes. Eight transcript/anchor contracts, TypeScript/Vite, Docker build and the three production/login/read-only smoke cases passed again. Updated desktop/mobile/editor/seek screenshots were visually inspected. Existing backend/provider contracts remain unchanged.
 
 ## Honest transcription indicators
 
@@ -33,7 +39,7 @@ Explicit markers returned in the source, such as `[unrecognisable]`, are visuall
 
 | Check | Result and scope |
 |---|---|
-| Workspace Chromium Playwright | 21 passed; synthetic page-memory APIs, real generated WAV playback, selection, dates, staging/save/approval, conflicts, reconciliation, audio failure/session loss, gaps, duplicate quotes, clustered dots and full tab integration |
+| Workspace Chromium Playwright | 22 passed; synthetic page-memory APIs, real generated WAV playback, selection, dates, staging/save/approval, conflicts, reconciliation, audio failure/session loss, gaps, duplicate quotes, clustered dots and full tab integration |
 | Responsive accessibility | Default and editor states at 320/390/768/1440px: no horizontal overflow, no scoped axe A/AA violations; selected desktop/mobile renders visually inspected |
 | Existing feedback/motion Playwright | 25 passed |
 | Docker production/login/read-only Playwright | 3 passed; no business mutations |
@@ -41,7 +47,7 @@ Explicit markers returned in the source, such as `[unrecognisable]`, are visuall
 | Isolated backend regression | 9 passed: `test_f4_review.py` and `test_task_lifecycle.py`; temporary synthetic SQLite stores |
 | Build/runtime | Local TypeScript/Vite and Linux Docker frontend builds passed; frontend restarted, volumes preserved; API/PostgreSQL healthy |
 
-Total: **49 scoped browser cases**, plus the checks above. An initial run found cross-paragraph boundary selection and keyboard selection retention defects; both were fixed and the full focused suite passed. No test was suppressed to obtain a pass.
+Total: **50 scoped browser cases**, plus the checks above. An initial run found cross-paragraph boundary selection and keyboard selection retention defects; both were fixed and the full focused suite passed. No test was suppressed to obtain a pass.
 
 No live Whisper/Ollama generation, shared-demo approval/upload, AWS/provider acceptance, physical-device/codec matrix, semantic extraction quality or full accessibility acceptance was performed. Browser audio uses a generated silent WAV, not a representative transcription-quality evaluation. Prepared cloud original-access CORS and provider segment availability remain migration acceptance gates. Existing live worker tests have updated selectors but were not executed against the shared demo.
 

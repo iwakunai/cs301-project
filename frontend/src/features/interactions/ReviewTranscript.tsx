@@ -150,11 +150,10 @@ export function ReviewTranscript({source, annotations, focus, onFocus, selection
       {gaps.length>0 && <button type="button" className="review-gap-toggle" aria-expanded={showGaps} onClick={()=>setShowGaps(value=>!value)}>{showGaps?'Hide':'Review'} {gaps.length} audio gap{gaps.length===1?'':'s'}</button>}
       <div ref={transcript} className="review-transcript-text" onPointerDown={()=>setFollow(false)} onPointerUp={()=>captureSelection(true)} onKeyUp={()=>captureSelection()} onWheel={()=>setFollow(false)}>
         {!document.text && <p>{source.transcriptionStatus==='FAILED'?'Transcription failed. Listen to the original and use manual review.':'Transcript text is not available yet.'}</p>}
-        {document.blocks.map(block=>!block.text.trim() ? <span key={block.id} data-transcript-offset={block.offset}>{block.text}</span> : <div key={block.id} tabIndex={0} aria-keyshortcuts="Alt+Enter" title="Alt+Enter to select this passage" onKeyDown={event=>{if(event.altKey&&event.key==='Enter'){event.preventDefault();setFollow(false);onSelection({text:block.text,from:block.offset,to:block.offset+block.text.length});}}} data-block={block.id} className={`review-transcript-block ${active?.id===block.id?'is-playing':''}`}>
+        <p className={source.transcribedText?'review-transcript-flow':'review-source-flow'}>{document.blocks.map(block=>!block.text.trim() ? <span key={block.id} data-transcript-offset={block.offset}>{block.text}</span> : <span key={block.id} tabIndex={0} aria-keyshortcuts="Alt+Enter" title="Alt+Enter to select this passage" onKeyDown={event=>{if(event.altKey&&event.key==='Enter'){event.preventDefault();setFollow(false);onSelection({text:block.text,from:block.offset,to:block.offset+block.text.length});}}} data-block={block.id} className={`review-transcript-block ${active?.id===block.id?'is-playing':''}`}>
           {showGaps && gaps.filter(gap=>gap.end===block.start).map(gap=><button type="button" key={gap.start} className="review-gap" onClick={()=>seek(gap.start)}>No transcript for {clock(gap.start)}–{clock(gap.end)} · Replay</button>)}
-          {block.start!==undefined && <button type="button" className="review-timestamp" aria-label={`Seek to ${clock(block.start)}`} disabled={!ready} onClick={()=>seek(block.start!)}>{clock(block.start)}</button>}
           <span data-transcript-offset={block.offset}>{textParts(block.text,block.offset)}</span>
-        </div>)}
+        </span>)}</p>
       </div>
     </section>
   </>;
