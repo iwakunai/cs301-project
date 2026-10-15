@@ -351,4 +351,28 @@ test.describe('review workspace',()=>{
     await expect(page.locator('[data-block="segment-0"] .transcript-highlight-selected')).toHaveCount(0);
     await expect(page.locator('[data-block="segment-1"] .transcript-highlight-selected')).toHaveCount(1);
   });
+  test('scrubbing reveals the passage while paused and resumes following after manual scrolling',async({page})=>{
+    mkdirSync('output/playwright/review-workspace',{recursive:true});
+    for (const width of [1440,390]) {
+      await page.setViewportSize({width,height:900});await page.goto(fixture+'?audio&long');
+      const slider=page.getByLabel('Recording position');const text=page.locator('.review-transcript-text');
+      await expect(page.getByRole('button',{name:'Play recording',exact:true})).toBeEnabled();
+      const inView=async(selector:string)=>text.evaluate((root,selector)=>{
+        const block=root.querySelector(selector)!;const outer=root.getBoundingClientRect(),inner=block.getBoundingClientRect();
+        return inner.top>=outer.top-1&&inner.bottom<=outer.bottom+1;
+      },selector);
+      // Real pointer drag of the range control, not a programmatic media update.
+      const box=(await slider.boundingBox())!;await page.mouse.move(box.x+4,box.y+box.height/2);await page.mouse.down();await page.mouse.move(box.x+box.width*.85,box.y+box.height/2,{steps:12});await page.mouse.up();
+      await expect.poll(()=>text.evaluate(root=>root.scrollTop)).toBeGreaterThan(300);
+      await expect.poll(()=>inView('.is-playing')).toBe(true);
+      expect(await page.locator('audio').evaluate(node=>(node as HTMLAudioElement).paused)).toBe(true);
+      expect((await slider.boundingBox())!.y).toBeCloseTo(box.y,0);
+      await page.screenshot({path:`output/playwright/review-workspace/seek-${width}.png`,fullPage:true});
+      await slider.press('End');await expect.poll(()=>inView('[data-block="segment-39"]')).toBe(true);
+      await slider.press('Home');await expect.poll(()=>inView('[data-block="segment-0"]')).toBe(true);
+      await page.getByRole('button',{name:'Play recording',exact:true}).click();
+      await text.hover();await page.mouse.wheel(0,500);await expect(page.getByRole('button',{name:'Follow audio',exact:true})).toBeVisible();
+      await slider.press('End');await expect(page.getByRole('button',{name:'Following audio',exact:true})).toBeVisible();await expect.poll(()=>inView('[data-block="segment-39"]')).toBe(true);
+    }
+  });
 });

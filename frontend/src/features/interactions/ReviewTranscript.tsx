@@ -29,8 +29,26 @@ export function ReviewTranscript({source, annotations, focus, onFocus, selection
   const [markerGroup,setMarkerGroup] = useState<ReviewAnnotation[]>([]);
   const active = document.blocks.find(block=>block.start !== undefined && time >= block.start && time < block.end!);
 
+  function revealBlock(id:string) {
+    const root=transcript.current;
+    const block=root?.querySelector<HTMLElement>(`[data-block="${id}"]`);
+    if (!root || !block || !root.clientHeight) return;
+    const top=block.getBoundingClientRect().top-root.getBoundingClientRect().top+root.scrollTop;
+    const bottom=top+block.offsetHeight;
+    if (top<root.scrollTop || block.offsetHeight>root.clientHeight) root.scrollTop=top;
+    else if (bottom>root.scrollTop+root.clientHeight) root.scrollTop=bottom-root.clientHeight;
+  }
   function seek(value:number) {
-    if (player.current && ready) { player.current.currentTime = Math.max(0,Math.min(value,duration || value)); setTime(player.current.currentTime); }
+    if (!player.current || !ready) return;
+    player.current.currentTime=Math.max(0,Math.min(value,duration || value));
+    const position=player.current.currentTime;
+    setTime(position);setFollow(true);
+    if (selection) {onSelection(null);window.getSelection()?.removeAllRanges();}
+    const timed=document.blocks.filter(block=>block.start!==undefined);
+    // A seek must reveal its passage even while paused or after manual scrolling.
+    // In uncovered intervals/end-of-recording show nearby text without inventing alignment.
+    const block=timed.find(block=>position>=block.start!&&position<block.end!) || timed.find(block=>block.start!>position) || timed.at(-1);
+    if (block) revealBlock(block.id);
   }
   useEffect(()=>{
     setReady(false); setPlayError(''); setPlaying(false);
@@ -46,11 +64,11 @@ export function ReviewTranscript({source, annotations, focus, onFocus, selection
     const item = annotations.find(item=>item.key === focus.key);
     if (item?.anchor.from === undefined) return;
     const block = document.blocks.find(block=>item.anchor.from! >= block.offset && item.anchor.from! < block.offset + block.text.length);
-    if (block) transcript.current?.querySelector(`[data-block="${block.id}"]`)?.scrollIntoView({block:'nearest',behavior:'auto'});
+    if (block) revealBlock(block.id);
     if (item.anchor.start !== undefined) seek(item.anchor.start);
   },[focus]);
   useEffect(()=>{
-    if (follow && playing && active && !selection) transcript.current?.querySelector(`[data-block="${active.id}"]`)?.scrollIntoView({block:'nearest',behavior:'auto'});
+    if (follow && active && !selection) revealBlock(active.id);
   },[active?.id,follow,playing,selection]);
 
   function captureSelection(clear = false) {

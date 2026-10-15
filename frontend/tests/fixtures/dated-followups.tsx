@@ -47,6 +47,10 @@ if (mode.has('fresh-source')) proposal.sourceVersion=2;
 if (mode.has('repeated')) {source.transcribedText=quotes[0]+' '+quotes[0];source.transcriptSegments=[];}
 if (mode.has('repeated-timed')) {source.transcribedText=quotes[0]+' '+quotes[0];source.transcriptSegments=[{startSeconds:0,endSeconds:4,text:quotes[0]},{startSeconds:8,endSeconds:12,text:quotes[0]}];}
 if (mode.has('cluster')) source.transcriptSegments=[{startSeconds:0,endSeconds:.1,text:quotes[0]},{startSeconds:.1,endSeconds:.2,text:'[unrecognisable]'},{startSeconds:.2,endSeconds:.4,text:quotes[1]}];
+if (mode.has('long')) {
+  source.transcriptSegments=Array.from({length:40},(_,index)=>({startSeconds:index/2,endSeconds:(index+1)/2,text:`Passage ${index+1}. Review the client's documents and confirm the next action. This synthetic passage provides enough context to exercise scrolling in a long transcript.`}));
+  source.transcribedText=source.transcriptSegments.map(segment=>segment.text).join(' ');
+}
 function Fixture() {
   const [saved, setSaved] = useState(proposal);
   const [decision, setDecision] = useState('none');
