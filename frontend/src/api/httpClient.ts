@@ -15,13 +15,24 @@ const query = (params?: object) => {
 
 export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
   const csrf = document.cookie.split('; ').find(value => value.startsWith('csrf_token='))?.split('=')[1];
-  const response = await fetch(`${baseUrl}${path}`, {
+  let response: Response;
+  try { response = await fetch(`${baseUrl}${path}`, {
     method, credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(15000),
     headers: { 'Accept': 'application/json', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...(csrf && method !== 'GET' ? { 'X-CSRF-Token': decodeURIComponent(csrf) } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = response.status === 204 ? null : await response.json().catch(() => null);
+  }); } catch (cause) {
+    const timeout = cause instanceof DOMException && ['TimeoutError', 'AbortError'].includes(cause.name);
+    const outcomeUnknown = !['GET', 'HEAD'].includes(method.toUpperCase());
+    throw { status: 0, code: timeout ? 'REQUEST_TIMEOUT' : 'NETWORK_UNAVAILABLE', outcomeUnknown,
+      message: outcomeUnknown ? 'The response was lost. Check the record or upload status before submitting again; the action may have reached the server.' : timeout ? 'The request exceeded its 15-second time limit. Refresh this view to try again.' : 'The connection could not be completed. Check your connection and try again.' } satisfies ApiError;
+  }
+  let data: any = null;
+  if (response.status !== 204) {
+    try { data = await response.json(); } catch {
+      if (response.ok) throw { status: 0, code: 'INVALID_RESPONSE', outcomeUnknown: !['GET', 'HEAD'].includes(method.toUpperCase()), message: 'The response could not be read. If you were saving, check the record before submitting again.' } satisfies ApiError;
+    }
+  }
   if (!response.ok) {
     if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('crm-session-expired'));
     const detail = data?.detail || data;
@@ -30,7 +41,11 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
       window.dispatchEvent(new Event('crm-ownership-lost'));
       location.hash = '#clients';
     }
+    const retryHeader = response.headers.get('Retry-After');
+    const retrySeconds = retryHeader ? /^\d+$/.test(retryHeader) ? Number(retryHeader) : Math.ceil((Date.parse(retryHeader) - Date.now()) / 1000) : 0;
     const failure: ApiError = { status: response.status, code: detail?.code || 'REQUEST_FAILED',
+      retryAfterSeconds: Number.isFinite(retrySeconds) ? Math.max(0, Math.min(retrySeconds, 86400)) : undefined,
+      outcomeUnknown: !['GET', 'HEAD'].includes(method.toUpperCase()) && response.status >= 500,
       message: detail?.message || (typeof detail === 'string' ? detail : `Request failed (${response.status}).`),
       currentVersion: detail?.currentVersion, expectedVersion: detail?.expectedVersion };
     throw failure;

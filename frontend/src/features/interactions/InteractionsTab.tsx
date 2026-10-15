@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApi } from '../../api';
+import { LoadingState } from '../../components/Feedback';
 import { InteractionComposer, CaptureMethod } from './InteractionComposer';
 import { ChannelIntake } from './ChannelIntake';
 import { ClientChatSimulator } from './ClientChatSimulator';
@@ -208,7 +209,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
       )}
       {pollingJobId && <div className="interaction-job" role="status">
         <Loader2 size={20} className="animate-spin shrink-0" />
-        <div className="min-w-0 flex-1"><strong>Preparing a source-backed draft</strong><p>The saved job is processing. No relationship record or task is approved yet.</p><details><summary>Job reference</summary><span className="break-all">{pollingJobId}</span></details></div>
+        <div className="min-w-0 flex-1"><strong>Preparing a source-backed draft</strong><p>The saved job is processing. No relationship record or task is approved yet.</p><LoadingState label="Awaiting the saved processing result…" context="interaction" compact background /><details><summary>Job reference</summary><span className="break-all">{pollingJobId}</span></details></div>
         <div className="interaction-job-progress"><progress max={100} value={pollingProgress} aria-label="Draft processing progress" /><span>{pollingProgress}%</span></div>
       </div>}
 

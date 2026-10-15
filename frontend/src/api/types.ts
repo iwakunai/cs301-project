@@ -30,6 +30,8 @@ import {
 } from '../types';
 
 export interface ApiError {
+  retryAfterSeconds?: number;
+  outcomeUnknown?: boolean;
   status: number; // 400, 403, 404, 409, 422, 500
   code: string;
   message: string;

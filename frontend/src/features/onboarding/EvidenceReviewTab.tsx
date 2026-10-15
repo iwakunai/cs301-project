@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApi } from '../../api';
+import { LoadingState } from '../../components/Feedback';
 import './review-workspace.css';
 import { WealthSourceEditor } from './WealthSourceEditor';
 import { DocumentUploader } from './DocumentUploader';
@@ -219,6 +220,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
 
   if (isLoading && !review) {
     return <div className="review-workspace" aria-busy="true" aria-label="Loading evidence review">
+      <LoadingState label="Retrieving the current evidence review…" context="document" compact />
       <Skeleton className="h-24 w-full" />
       <div className="grid lg:grid-cols-3 gap-5"><Skeleton className="h-64" /><Skeleton className="h-64 lg:col-span-2" /></div>
       <Skeleton className="h-80 w-full" />
@@ -291,7 +293,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
           <h4 className="text-sm font-semibold mb-3">Document processing</h4>
           <div className="space-y-3">{review.activeOcrJobs.map(job => <div key={job.jobId} className="review-job">
             <div className="flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><span className="text-sm font-medium">{job.provider || 'Document extraction'}</span><p className="review-help break-all">Evidence {job.evidenceId}</p></div><StatusBadge status={job.status} variant={job.status === 'FAILED' ? 'danger' : job.status === 'COMPLETED' ? 'success' : 'warning'} /></div>
-            {['PENDING', 'RUNNING'].includes(job.status) && <progress className="review-progress mt-3" value={job.progressPercent} max={100} aria-label="Document extraction progress" />}
+            {['PENDING', 'RUNNING'].includes(job.status) && <><progress className="review-progress mt-3" value={job.progressPercent} max={100} aria-label="Document extraction progress" /><LoadingState label="Awaiting document extraction…" context="document" compact background /></>}
             {job.errorMessage && <p className="text-sm text-rose-700 mt-2">{job.errorMessage}</p>}
             {job.notice && <p className="review-help mt-2">{job.notice}</p>}
             <div className="flex flex-wrap items-center justify-between gap-2 mt-3"><span className="review-help">{job.extractions.length} extracted candidates</span><button className="review-text-button" onClick={() => handleInspectOriginal(job.evidenceId)} disabled={isLoadingPreview}><ExternalLink className="w-3.5 h-3.5" />Inspect exact original</button></div>

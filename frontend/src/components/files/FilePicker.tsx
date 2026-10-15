@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
+import { BrandTip } from '../Feedback';
 import { FileText, Upload, X } from 'lucide-react';
 import { EvidenceDocumentType } from '../../types';
 import { AUDIO_ACCEPT, DOCUMENT_ACCEPT, DOCUMENT_CATEGORIES, DIRECT_FILE_LIMIT, SelectedFile, clockTime, fileMime, fileSize, isAudio, selectionError } from './fileRules';
@@ -58,7 +59,7 @@ export function FilePicker({ items, onChange, mode, multiple = false, disabled =
         {!isAudio(item.file) && <label className="file-category-label">Document category<select aria-label={`Document category for ${item.file.name}`} disabled={locked} value={item.category || ''} onChange={event => onChange(items.map(file => file.id === item.id ? { ...file, category: event.target.value as EvidenceDocumentType || undefined, registration: undefined, status: 'selected', error: undefined } : file))}><option value="">Choose document category</option>{DOCUMENT_CATEGORIES.map(([value, text]) => <option key={value} value={value}>{text}</option>)}</select></label>}
         <FilePreview item={item} onDuration={(id, duration) => { if (item.duration !== duration) onChange(current => current.map(file => file.id === id ? { ...file, duration } : file)); }} />
         {item.duration !== undefined && item.duration > 600 && <p role="alert" className="file-errors">Choose a recording up to 10 minutes. Keep the original unchanged and select an appropriate recording.</p>}
-        {item.status === 'uploading' && <div role="status"><span>{item.progress === undefined ? 'Preparing original upload…' : item.progress === 100 ? 'Transfer complete. Awaiting server acceptance…' : `Uploading original · ${item.progress}%`}</span><progress max={100} value={item.progress} aria-label={`Upload progress for ${item.file.name}`} /></div>}
+        {item.status === 'uploading' && <><div role="status"><span>{item.progress === undefined ? 'Preparing original upload…' : item.progress === 100 ? 'Transfer complete. Awaiting server acceptance…' : `Uploading original · ${item.progress}%`}</span><progress max={100} value={item.progress} aria-label={`Upload progress for ${item.file.name}`} /></div><BrandTip context="upload" /></>}
         {item.error && <p role="alert" className="file-errors">{item.error}</p>}
         {onMoveFile && !locked && <button type="button" className="task-button task-button-quiet" onClick={() => onMoveFile(item)}>Use {isAudio(item.file) ? 'audio' : 'document'} upload instead</button>}
       </article>;

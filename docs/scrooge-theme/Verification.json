@@ -1,0 +1,55 @@
+{
+  "date": "2026-10-15",
+  "application_base": "a103003b8758f458a449d36cd38863b5c754a493",
+  "scope": "Chromium local frontend, isolated error responses, Docker production and real synthetic read-only route smoke. No AWS/provider or whole-business acceptance.",
+  "playwright": [
+    {
+      "command": "FRONTEND_URL=http://127.0.0.1:3105 npx playwright test tests/browser/scrooge-feedback.spec.ts tests/browser/brand-components.spec.ts",
+      "passed": 24,
+      "failed": 0,
+      "seconds": 30.6,
+      "backend": "Isolated HTTP errors; actual frontend and actual 15-second timeout"
+    },
+    {
+      "command": "FRONTEND_URL=http://localhost:3000 PRODUCTION_CHECK=1 LIVE_THEME_CHECK=1 npx playwright test tests/browser/production.spec.ts tests/browser/theme-live.spec.ts tests/browser/workspace.spec.ts --grep \"normal production artifact|Docker production theme|staff sign-in, responsive branding\"",
+      "passed": 3,
+      "failed": 0,
+      "seconds": 6.6,
+      "backend": "Actual local Docker API sign-in/read-only routes; no browser API mocks"
+    }
+  ],
+  "other_checks": {
+    "typescript_and_vite": "PASS",
+    "docker_frontend_build": "PASS",
+    "upload_contracts": 8,
+    "kyc_calendar_checks": 8
+  },
+  "viewport_scope": {
+    "not_found_axe": [
+      320,
+      390,
+      768,
+      1440
+    ],
+    "production_login_axe": [
+      390,
+      768,
+      1280,
+      1440,
+      1920
+    ]
+  },
+  "visual_review": [
+    "not-found-desktop.png",
+    "not-found-mobile.png",
+    "directory-desktop.png"
+  ],
+  "fixed_during_verification": "Production assertion corrected to existing 640px illustration breakpoint; no app layout change required.",
+  "not_run": [
+    "Full shared-demo business-mutation browser suites",
+    "Physical device/screen-reader process acceptance",
+    "Cloud, failover, load, full model/OCR quality"
+  ],
+  "artwork_bytes": 161228,
+  "runtime_services": "Docker Desktop started; postgres/API healthy; source/workers/mailpit/Ollama/frontend running without volume reset"
+}

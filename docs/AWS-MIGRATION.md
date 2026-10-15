@@ -223,3 +223,8 @@ Task cards, compact navigation and grouped decision/capture controls use the sam
 # Shared source control — 13 October 2026
 
 Application source: https://github.com/kweeyf/Scrooge-Bank-CRM. Shared requirements/decisions/architecture context: https://github.com/kweeyf/CS301LLMWIKI. Follow [TEAM-DEVELOPMENT.md](TEAM-DEVELOPMENT.md) for linked PRs and post-merge commit evidence. This repository publication adds CI for local tests/build/configuration; it does not add AWS adapters, IaC, credentials or deployment. Existing cloud gates below remain open.
+
+
+## Scrooge frontend feedback - 15 October 2026
+
+Reviewed runtime art is part of the normal SPA build under public/scrooge. Its manifest/notices and visible credits travel with S3/CloudFront publication; original packs and dev test fixtures are not deployed. No extra AWS resources are introduced. Browser transport keeps its 15-second timeout, distinguishes network/unreadable response from actual HTTP status, carries Retry-After, and treats lost/invalid/5xx mutation results as uncertain rather than auto-retrying. Session/ownership events and explicit human decisions remain intact. Proxy/CDN cache, asset path and real Cognito/provider behavior still need cloud acceptance. See [local scope](scrooge-theme/README.md).

@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { confirmWorkspaceLeave } from './components/draftGuard';
 import { clearDocumentHandoff, isDocumentHandoffTarget } from './components/files/fileHandoff';
 import { AuthProvider, useAuth } from './auth/AuthContext';
-import { MotionProvider, BrandSignature, Mascot } from './brand/Brand';
+import { MotionProvider, BrandSignature, AssetAttribution, MotionToggle } from './brand/Brand';
+import { LoadingState, AccessState, RequestError } from './components/Feedback';
 import { WorkspaceErrorBoundary } from './components/ErrorBoundary';
 import { Layout, workspaceRoutes } from './components/Layout';
 const RmDashboard = lazy(() => import('./features/dashboard/RmDashboard').then(module => ({ default: module.RmDashboard })));
@@ -15,7 +16,7 @@ import { LoginPage, PasswordResetPage } from './auth/LoginPage';
 import { Lock, LogIn, Shield, Users, ArrowRight, Download } from 'lucide-react';
 
 const AppContent: React.FC = () => {
-  const { session, currentUser, role, isLoading } = useAuth();
+  const { session, currentUser, role, isLoading, sessionError, retrySession } = useAuth();
 
   // Router state parsed from window.location.hash
   // Supported patterns:
@@ -88,8 +89,9 @@ const AppContent: React.FC = () => {
     window.location.hash = `#client/${clientId}/${tab}`;
   };
 
-  if (isLoading) return <div className="app-loading" role="status"><BrandSignature /><Mascot animate /><p>Opening your secure workspace…</p><span className="loading-track" aria-hidden="true" /></div>;
+  if (isLoading) return <div className="app-loading"><BrandSignature /><LoadingState label="Opening your secure workspace…" /><MotionToggle /><AssetAttribution /></div>;
   if (route === 'reset-password') return <PasswordResetPage />;
+  if (sessionError && !session) return <main className="app-loading"><BrandSignature /><RequestError error={sessionError} onRetry={retrySession} /><AssetAttribution /></main>;
   if (!session) return <LoginPage />;
 
   const homeRoute = role === 'AGENT' ? 'dashboard' : 'staff';
@@ -101,11 +103,7 @@ const AppContent: React.FC = () => {
   if (!allowedPage || forbiddenClientTab || unknownClientTab) {
     const knownPage = ['dashboard','staff','clients','client-detail','audit','import-runs'].includes(route);
     return <Layout currentRoute={route} onRouteChange={navigateTo} breadcrumbs={[{label:'Staff CRM',route:homeRoute}]}>
-      <section className="workspace-access-message" role="status"><Lock size={28} className="text-neutral-400" />
-        <h1>{!knownPage || unknownClientTab ? 'Page not found' : 'This page is outside your role'}</h1>
-        <p>{forbiddenClientTab ? 'Administrators can view client profiles and assignments. Accounts, transactions, conversations, evidence and KYC decisions belong to the assigned Agent.' : 'Use your workspace navigation to open a page available to your account.'}</p>
-        <button className="task-button task-button-primary" onClick={() => navigateTo(forbiddenClientTab ? `client/${activeClientId}/overview` : homeRoute)}>{forbiddenClientTab ? 'View client overview' : 'Return to my workspace'}</button>
-      </section>
+      <AccessState notFound={!knownPage || unknownClientTab} description={forbiddenClientTab ? 'Administrators can view client profiles and assignments. Accounts, transactions, conversations, evidence and KYC decisions belong to the assigned Agent.' : 'Use your workspace navigation to open a page available to your account.'} action={<button className="task-button task-button-primary" onClick={() => navigateTo(forbiddenClientTab ? `client/${activeClientId}/overview` : homeRoute)}>{forbiddenClientTab ? 'View client overview' : 'Return to my workspace'}</button>} />
     </Layout>;
   }
 
@@ -171,7 +169,7 @@ const AppContent: React.FC = () => {
 export default function App() {
   return (
     <MotionProvider><WorkspaceErrorBoundary><AuthProvider>
-      <Suspense fallback={<div className="app-loading" role="status"><BrandSignature /><p>Loading workspace view…</p><span className="loading-track" aria-hidden="true" /></div>}><AppContent /></Suspense>
+      <Suspense fallback={<div className="app-loading"><BrandSignature /><LoadingState label="Loading workspace view…" /><MotionToggle /><AssetAttribution /></div>}><AppContent /></Suspense>
     </AuthProvider></WorkspaceErrorBoundary></MotionProvider>
   );
 }

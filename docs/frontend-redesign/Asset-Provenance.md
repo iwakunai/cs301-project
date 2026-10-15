@@ -1,5 +1,7 @@
 # Supplied mascot artwork and attribution
 
+**Current update, 15 October 2026:** the user approved project use. Reviewed derivatives are tracked and packaged in normal builds with visible Icons8 credits. See [the current theme receipt](../scrooge-theme/README.md). The original inspection and demo-only decisions below are preserved as historical evidence, not the current packaging restriction.
+
 13 October 2026. Sources were supplied directly by the user for this local academic/demo redesign. The preparation script reads the original files without modifying them. No generated character artwork, traced replacement, fabricated frames or external image requests were introduced.
 
 | Supplied file | Actual size and frames | Source cycle | Prepared derivative | Current placement |
