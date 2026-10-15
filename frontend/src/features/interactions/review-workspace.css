@@ -62,6 +62,9 @@
 .review-task-editor { padding:16px; background:#f4f7f2; border-radius:8px; margin-bottom:18px; }
 .review-task-editor label,.review-comments { display:block; margin:12px 0; font-size:12px; font-weight:500; }
 .review-task-editor input:not([type=checkbox]),.review-task-editor textarea,.review-task-editor select,.review-summary textarea,.review-comments textarea { display:block; width:100%; max-width:100%; background:#fff; border:1px solid #cbd7ce; border-radius:5px; padding:10px; font:400 13px/1.6 var(--font-sans); margin-top:5px; }
+.review-comments textarea[aria-invalid=true] { border-color:#b42318; }
+.interaction-review-workspace .review-comments textarea[aria-invalid=true]:focus-visible { outline-color:#b42318; }
+.review-field-error { color:#a42820; font-size:12px; font-weight:400; line-height:1.6; margin-top:6px; }
 .review-task-editor .review-confirmation { display:flex; align-items:flex-start; gap:8px; font-weight:400; line-height:1.7; }
 .review-confirmation input { margin-top:4px; }
 .review-task-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; }

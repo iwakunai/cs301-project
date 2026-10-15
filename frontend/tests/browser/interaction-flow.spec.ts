@@ -286,6 +286,7 @@ test.describe('review workspace',()=>{
   });
   test('required comments, summary-only approval and source conflicts retain guards',async({page})=>{
     await page.goto(fixture+'?warnings&no-tasks');await review(page).getByRole('button',{name:'Approve summary',exact:true}).click();await expect(page.getByLabel('Review comments',{exact:true})).toBeFocused();
+    await expect(page.getByLabel('Review comments',{exact:true})).toHaveAttribute('aria-invalid','true');await expect(review(page).getByText('Review needs attention',{exact:true})).toHaveCount(0);
     await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: none; calls: 0');await page.getByLabel('Review comments',{exact:true}).fill('Reviewed source; no tasks selected.');await review(page).getByRole('button',{name:'Approve summary',exact:true}).click();
     await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: APPROVE; calls: 1');
     await page.goto(fixture+'?stale');await expect(page.getByRole('alert')).toContainText('This source changed');await expect(review(page).getByRole('button',{name:'Approve summary',exact:true})).toBeDisabled();
@@ -373,6 +374,24 @@ test.describe('review workspace',()=>{
       await page.getByRole('button',{name:'Play recording',exact:true}).click();
       await text.hover();await page.mouse.wheel(0,500);await expect(page.getByRole('button',{name:'Follow audio',exact:true})).toBeVisible();
       await slider.press('End');await expect(page.getByRole('button',{name:'Following audio',exact:true})).toBeVisible();await expect.poll(()=>inView('[data-block="segment-39"]')).toBe(true);
+    }
+  });
+  test('missing comments use accessible inline validation and clear when corrected',async({page})=>{
+    mkdirSync('output/playwright/review-workspace',{recursive:true});
+    for (const width of [1440,390]) {
+      await page.setViewportSize({width,height:900});await page.goto(fixture+'?no-tasks');
+      if(width<760)await page.getByRole('button',{name:'Tasks · 0 selected',exact:true}).click();
+      await review(page).getByRole('button',{name:'Request changes',exact:true}).click();
+      const comments=page.getByLabel('Review comments',{exact:true});
+      await expect(comments).toBeFocused();await expect(comments).toHaveAttribute('aria-invalid','true');
+      await expect(comments).toHaveAccessibleDescription('Add review comments (at least 5 characters).');
+      await expect(page.locator('.review-comments').getByRole('alert')).toHaveText('Add review comments (at least 5 characters).');
+      await expect(review(page).getByText('Review needs attention',{exact:true})).toHaveCount(0);
+      const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();expect(result.violations.map(value=>value.id)).toEqual([]);
+      await page.screenshot({path:`output/playwright/review-workspace/comments-error-${width}.png`,fullPage:true});
+      await comments.fill('  no  ');await expect(comments).toHaveAttribute('aria-invalid','true');
+      await comments.fill('Please confirm the responsible person.');await expect(comments).toHaveAttribute('aria-invalid','false');await expect(page.locator('.review-comments').getByRole('alert')).toHaveCount(0);
+      await review(page).getByRole('button',{name:'Request changes',exact:true}).click();await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: CLARIFY; calls: 1');
     }
   });
 });

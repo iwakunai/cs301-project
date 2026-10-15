@@ -19,6 +19,12 @@ The user found that dragging the audio bar could highlight an offscreen passage.
 
 A new 40-passage Playwright fixture verifies real pointer dragging at desktop/mobile sizes, paused seeking, Home/End, manual-scroll recovery and visible highlighted passages. All 20 workspace cases passed after the fix; local/Docker builds and three actual production smoke cases passed again. [Inspected mobile seek state](seek-mobile.png). The earlier 19-case receipt did not cover this defect.
 
+## Inline review-comment validation
+
+The user's follow-up replaces the global missing-comment banner with a red Review comments field and a short error immediately below it. Focus moves to the field; `aria-invalid` and its associated error description expose the same feedback to assistive technology. The error persists for whitespace/short input and clears when at least five trimmed characters are present. Approval with ambiguities and Request changes retain their existing requirements. Genuine server/save failures keep their normal global recovery messages.
+
+The final workspace suite has 21 passing cases, including desktop/mobile validation, no duplicate global banner, error clearing and scoped axe checks in the invalid state. Local/Docker builds and the three production/login/read-only smoke checks passed again. [Inspected inline-error render](comments-error-mobile.png). This changes presentation only; backend rules remain unchanged.
+
 ## Honest transcription indicators
 
 Explicit markers returned in the source, such as `[unrecognisable]`, are visually distinguished and never editable. Valid segment coverage gaps of at least five seconds can be expanded as **No transcript for this interval**, with a replay action. Such a gap may be silence; it does not establish failed speech recognition. A failed whole transcription job has no published partial text in the current API. The UI never fabricates missing words, confidence, speakers or failure locations. The prepared AWS adapter currently supplies no segment timing, so playback still works but synchronization and timed task dots are omitted.
@@ -27,7 +33,7 @@ Explicit markers returned in the source, such as `[unrecognisable]`, are visuall
 
 | Check | Result and scope |
 |---|---|
-| Workspace Chromium Playwright | 20 passed; synthetic page-memory APIs, real generated WAV playback, selection, dates, staging/save/approval, conflicts, reconciliation, audio failure/session loss, gaps, duplicate quotes, clustered dots and full tab integration |
+| Workspace Chromium Playwright | 21 passed; synthetic page-memory APIs, real generated WAV playback, selection, dates, staging/save/approval, conflicts, reconciliation, audio failure/session loss, gaps, duplicate quotes, clustered dots and full tab integration |
 | Responsive accessibility | Default and editor states at 320/390/768/1440px: no horizontal overflow, no scoped axe A/AA violations; selected desktop/mobile renders visually inspected |
 | Existing feedback/motion Playwright | 25 passed |
 | Docker production/login/read-only Playwright | 3 passed; no business mutations |
@@ -35,7 +41,7 @@ Explicit markers returned in the source, such as `[unrecognisable]`, are visuall
 | Isolated backend regression | 9 passed: `test_f4_review.py` and `test_task_lifecycle.py`; temporary synthetic SQLite stores |
 | Build/runtime | Local TypeScript/Vite and Linux Docker frontend builds passed; frontend restarted, volumes preserved; API/PostgreSQL healthy |
 
-Total: **48 scoped browser cases**, plus the checks above. An initial run found cross-paragraph boundary selection and keyboard selection retention defects; both were fixed and the full focused suite passed. No test was suppressed to obtain a pass.
+Total: **49 scoped browser cases**, plus the checks above. An initial run found cross-paragraph boundary selection and keyboard selection retention defects; both were fixed and the full focused suite passed. No test was suppressed to obtain a pass.
 
 No live Whisper/Ollama generation, shared-demo approval/upload, AWS/provider acceptance, physical-device/codec matrix, semantic extraction quality or full accessibility acceptance was performed. Browser audio uses a generated silent WAV, not a representative transcription-quality evaluation. Prepared cloud original-access CORS and provider segment availability remain migration acceptance gates. Existing live worker tests have updated selectors but were not executed against the shared demo.
 

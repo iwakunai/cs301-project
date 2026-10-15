@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Check, Plus, X } from 'lucide-react';
 import { useApi } from '../../api';
 import type { ApiError } from '../../api/types';
@@ -24,6 +24,8 @@ export function AiProposalReview({proposal,source,onDecisionComplete,onClose}:Pr
   const [lastDismissed,setLastDismissed] = useState<string>();
   const [showDismissed,setShowDismissed] = useState(false);
   const [feedback,setFeedback] = useState('');
+  const [feedbackError,setFeedbackError] = useState('');
+  const feedbackId = useId();
   const [error,setError] = useState('');
   const [busy,setBusy] = useState(false);
   const [uncertain,setUncertain] = useState(false);
@@ -111,7 +113,8 @@ export function AiProposalReview({proposal,source,onDecisionComplete,onClose}:Pr
   }
   async function decide(decision:'APPROVE'|'REJECT'|'CLARIFY') {
     if(locked||dirty||editor)return;
-    if((decision==='CLARIFY'||(decision==='APPROVE'&&checks.length>0))&&feedback.trim().length<5){setError('Add review comments explaining what you checked (at least 5 characters).');setMobileView('tasks');window.requestAnimationFrame(()=>commentsRef.current?.focus());return;}
+    if((decision==='CLARIFY'||(decision==='APPROVE'&&checks.length>0))&&feedback.trim().length<5){setFeedbackError('Add review comments (at least 5 characters).');setMobileView('tasks');window.requestAnimationFrame(()=>commentsRef.current?.focus());return;}
+    setFeedbackError('');
     setBusy(true);setError('');
     try {
       const client=await api.getClient(proposal.clientId);
@@ -166,7 +169,7 @@ export function AiProposalReview({proposal,source,onDecisionComplete,onClose}:Pr
         {!!saved.structuredFacts?.length&&<details className="review-findings" onToggle={event=>setShowFindings(event.currentTarget.open)}><summary>Other findings</summary>{saved.structuredFacts.filter(fact=>!candidates.some(task=>task.sourceQuote===fact.quote)).map((fact,index)=><p key={index}><span>{fact.category.replaceAll('_',' ').toLowerCase()}</span>{fact.quote}</p>)}</details>}
         {!!checks.length&&<details className="review-checks"><summary>Review checks ({checks.length})</summary><ul>{checks.map((check,index)=><li key={index}>{check}</li>)}</ul></details>}
         {saved.coverageNotice&&<p className="review-subtle">{saved.coverageNotice}</p>}
-        <label className="review-comments">Review comments{checks.length?' · required for approval':''}<textarea ref={commentsRef} aria-label="Review comments" rows={2} maxLength={4000} disabled={locked} value={feedback} onChange={event=>setFeedback(event.target.value)}/></label>
+        <div className="review-comments"><label htmlFor={feedbackId}>Review comments{checks.length?' · required for approval':''}</label><textarea id={feedbackId} ref={commentsRef} aria-label="Review comments" aria-invalid={!!feedbackError} aria-describedby={feedbackError?`${feedbackId}-error`:undefined} rows={2} maxLength={4000} disabled={locked} value={feedback} onChange={event=>{setFeedback(event.target.value);if(event.target.value.trim().length>=5)setFeedbackError('');}}/>{feedbackError&&<p id={`${feedbackId}-error`} className="review-field-error" role="alert">{feedbackError}</p>}</div>
         <p className="review-subtle">{editor?'Finish or cancel the task editor first.':dirty?'Save the draft before recording a decision.':'Approval saves the summary and selected tasks.'} Comments are recorded with the decision.</p>
         <div className="review-decisions"><button type="button" className="task-button task-button-primary" disabled={locked||dirty||!!editor} onClick={()=>decide('APPROVE')}>Approve summary{tasks.length?` & ${tasks.length} task${tasks.length===1?'':'s'}`:''}</button><button type="button" disabled={locked||dirty||!!editor} onClick={()=>decide('CLARIFY')}>Request changes</button><button type="button" disabled={locked||dirty||!!editor} onClick={()=>decide('REJECT')}>Reject</button></div>
       </aside>
