@@ -1,0 +1,49 @@
+# Transcript and task review workspace - 16 October 2026
+
+This replaces the compact panel on the `srikar` branch. The user approved Save draft separately from approval, a prefilled task editor after text selection, and an immutable transcript. Backend code, APIs, provider configuration, storage, jobs and architecture allocations are unchanged.
+
+## Completed workflow
+
+- The filename heads a borderless workspace. A recording player sits above the transcript and task panes. Capture tools and the source queue are hidden while reviewing, with their mounted state preserved; closing returns to the queue.
+- Play/pause, ten-second seeks, keyboard-accessible scrubber and speed controls use the authorized original recording. Task dots seek to a segment and focus its task without autoplay. Nearby dots open a task list. Mobile uses Transcript/Tasks panes.
+- Valid provider segment timestamps drive passage highlighting and optional follow scrolling. Selecting text or scrolling stops following; Follow audio resumes it. This is segment alignment, not word timing. A unique, whitespace-normalized source quote can anchor an AI suggestion; repeated or missing quotes receive no guessed timestamp.
+- Transcript text remains read-only. Native selection activates the plus button and opens a prefilled editor. Alt+Enter on a focused passage selects that passage for keyboard use. Plus without selection opens a blank editor. Source excerpts are saved as readable task-description context using the existing schema. Selecting a particular repeated passage retains its occurrence in the mounted session; after reopening, repeated saved quotes are labelled ambiguous because no persisted offset field exists.
+- Add task, edit, remove, dismiss, undo and restore stage draft choices. Saving sends only summary, selected tasks and dismissed suggestions with the expected proposal version. Only the separate approval action creates approved tasks and a relationship record. Summary-only approval remains valid. Existing profile candidates remain unapplied.
+- The editor requires an action, due date and explicit review of the action/responsible person/date. Suggested dates remain editable recommendations, with source/date checks available in details. Summary, other findings and review checks remain accessible without repeating the original text across default panels.
+- Unsaved work is guarded on close/navigation. Ambiguities still require comments for approval. Lost save acknowledgements and version conflicts preserve local edits and require reconciliation before another decision. Source-version mismatches block review. Existing server ownership/version/approval checks remain authoritative.
+- Audio originals are fetched through the existing authorized access method into a bounded, memory-only Blob, then revoked on unmount/session or ownership loss. Timeout, expired access, unsupported browser codecs and original-access failures retain transcript review with recovery controls. Failed AI still allows read-only transcript/original review and the existing manual-summary workflow.
+
+## Honest transcription indicators
+
+Explicit markers returned in the source, such as `[unrecognisable]`, are visually distinguished and never editable. Valid segment coverage gaps of at least five seconds can be expanded as **No transcript for this interval**, with a replay action. Such a gap may be silence; it does not establish failed speech recognition. A failed whole transcription job has no published partial text in the current API. The UI never fabricates missing words, confidence, speakers or failure locations. The prepared AWS adapter currently supplies no segment timing, so playback still works but synchronization and timed task dots are omitted.
+
+## Verification executed
+
+| Check | Result and scope |
+|---|---|
+| Workspace Chromium Playwright | 19 passed; synthetic page-memory APIs, real generated WAV playback, selection, dates, staging/save/approval, conflicts, reconciliation, audio failure/session loss, gaps, duplicate quotes, clustered dots and full tab integration |
+| Responsive accessibility | Default and editor states at 320/390/768/1440px: no horizontal overflow, no scoped axe A/AA violations; selected desktop/mobile renders visually inspected |
+| Existing feedback/motion Playwright | 25 passed |
+| Docker production/login/read-only Playwright | 3 passed; no business mutations |
+| Frontend helper contracts | 8 transcript/anchor checks, 8 upload checks, 8 KYC calendar checks passed |
+| Isolated backend regression | 9 passed: `test_f4_review.py` and `test_task_lifecycle.py`; temporary synthetic SQLite stores |
+| Build/runtime | Local TypeScript/Vite and Linux Docker frontend builds passed; frontend restarted, volumes preserved; API/PostgreSQL healthy |
+
+Total: **47 scoped browser cases**, plus the checks above. An initial run found cross-paragraph boundary selection and keyboard selection retention defects; both were fixed and the full focused suite passed. No test was suppressed to obtain a pass.
+
+No live Whisper/Ollama generation, shared-demo approval/upload, AWS/provider acceptance, physical-device/codec matrix, semantic extraction quality or full accessibility acceptance was performed. Browser audio uses a generated silent WAV, not a representative transcription-quality evaluation. Prepared cloud original-access CORS and provider segment availability remain migration acceptance gates. Existing live worker tests have updated selectors but were not executed against the shared demo.
+
+Selected synthetic renders: [desktop](transcript-desktop.png), [mobile transcript](transcript-mobile.png), [mobile editor](transcript-editor-mobile.png).
+
+## Progress and publication
+
+| Stage | Status |
+|---|---|
+| Wiki/architecture and existing API review | Complete; F4, shared contracts, query/update skills and frontend/AI/integration/audit/test responsibility lenses used |
+| Player, immutable transcript, task workflow and recovery | Complete |
+| Scoped automated and visual verification | Complete as recorded above |
+| Branch preparation | `srikar` contains the preceding UI branch and fetched main; normal branch push, no main push or self-merge |
+| New PR | None requested or created; existing branch PRs update when their branch is pushed |
+| Main integration | Pending teammate review/merge |
+
+Role references are design/checking lenses, not independent reviewers. Directly affected wiki knowledge is proposed with the exact application commit, preserving the merged-main baseline and historical receipts. The user's no-new-PR instruction controls publication for this task.

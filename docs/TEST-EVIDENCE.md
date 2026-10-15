@@ -1,3 +1,7 @@
+# Transcript workspace - 16 October 2026
+
+47 scoped Playwright cases passed: 19 workspace, 25 feedback/motion and three Docker production/login/read-only smoke cases. Eight transcript/anchor, eight upload and eight calendar checks, nine isolated backend review/task tests, and local/Docker frontend builds passed. Responsive default/editor axe checks and selected screenshot inspection passed. The backend is unchanged. See [behavior, progress, limits and evidence](interaction-review/TRANSCRIPT-WORKSPACE.md). The earlier compact-panel receipt below is historical and superseded for this branch.
+
 # Compact interaction review - 16 October 2026
 
 35 scoped Playwright cases passed (7 compact-review, 25 feedback/motion, 3 Docker/login/read-only smoke). Five backend F4 review tests, eight upload contracts, eight calendar checks and local/Docker frontend builds passed. Default/editor layouts had scoped axe checks and visual inspection. No business approval or live model run was performed. See [scope and screenshots](interaction-review/README.md).

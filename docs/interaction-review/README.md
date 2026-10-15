@@ -1,3 +1,5 @@
+Current branch interface: [Transcript and task workspace](TRANSCRIPT-WORKSPACE.md). The dated compact-panel implementation below is retained as history; its immediate-selection-save workflow is superseded by explicit Save draft staging.
+
 # Compact interaction review - 16 October 2026
 
 The previous proposal panel repeated the source, dates and approval instructions across a banner, comparison columns and task sections. The user requested a filename heading, summary and extracted tasks with ordinary action buttons.

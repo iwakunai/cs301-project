@@ -1,3 +1,5 @@
+Latest `srikar` frontend increment (16 October 2026): [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WORKSPACE.md), with audio navigation, immutable transcript, explicit draft saves and separate approval. See its progress/test receipt; this branch is not yet merged to main.
+
 # Scrooge Global Bank CRM — local integration build
 
 **Task filters — 15 October 2026.** Search, five status choices and unfinished-work shortcuts replace the completed/dismissed checkbox. [Walkthrough, scoped tests and screenshots](docs/task-filters/README.md).
