@@ -1,3 +1,5 @@
+Latest `srikar` frontend increment (16 October 2026): [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WORKSPACE.md), with audio navigation, immutable transcript, explicit draft saves and separate approval. See its progress/test receipt; this branch is not yet merged to main.
+
 # Scrooge Global Bank CRM — local integration build
 
 **Task filters — 15 October 2026.** Search, five status choices and unfinished-work shortcuts replace the completed/dismissed checkbox. [Walkthrough, scoped tests and screenshots](docs/task-filters/README.md).
@@ -12,11 +14,13 @@ This is the first application implementation using the supplied TypeScript front
 
 ## Staff frontend
 
+The interaction review panel now leads with the original filename, summary and compact task cards. See [the cleanup and scoped verification](docs/interaction-review/README.md).
+
 See [file selection and interaction capture](docs/upload-experience/README.md) for recording, previews, document batches, draft protection and upload recovery.
 
 The staff CRM provides role-specific navigation, a commitment-led dashboard, Client 360, accounts/transactions, staff operations, imports/audit, interaction proposals, evidence and KYC review. The navy/warm/emerald design system, responsive layouts, shared dialogs/feedback and lazy-loaded feature sections preserve the real backend integration and guarded decisions. See [design decisions and researched references](docs/frontend-redesign/Design-and-Research.md) and [the scoped mascot review](docs/frontend-redesign/Mascot-Review.md). See the [dated verification record](docs/frontend-redesign/Verification.md) for the tested code snapshot, results and remaining limitations.
 
-The default frontend build uses an original bank monogram. User-supplied character artwork is available only in explicit local demo mode: follow [the frontend setup](frontend/README.md) to prepare ignored local derivatives and run `dev:demo` or `build:demo`. Original artwork, reusable local derivatives and raw browser/session/runtime artifacts remain outside source control. [Selected synthetic screenshots](docs/frontend-redesign/screenshots/README.md) provide actual review evidence. Icons8 attribution is included in demo views; commercial character permission remains unresolved. This frontend change creates no AWS resources and does not establish cloud, provider, performance or banking acceptance.
+Normal frontend builds now include the reviewed Scrooge runtime artwork, themed waiting/recovery states and one workspace credit area. The user approved project use on 15 October; see [theme behavior, provenance and verification](docs/scrooge-theme/README.md). Original GIF/ZIP packs, temporary derivatives and raw browser/session/runtime artifacts remain outside source control. [Selected synthetic screenshots](docs/frontend-redesign/screenshots/README.md) provide actual review evidence. Visible Icons8 attribution and an About & credits disclosure are included; the recorded project approval is not an independently inspected rights certificate. This frontend change creates no AWS resources and does not establish cloud, provider, performance or banking acceptance.
 
 ## Start here
 

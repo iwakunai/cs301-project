@@ -46,7 +46,7 @@ export function LoginPage() {
       <a className="login-brand" href="#login" aria-label="Scrooge Global Bank"><BrandSignature /></a>
       <div className="login-story-content"><p className="eyebrow">THE RELATIONSHIP WORKSPACE</p><h1>Relationships,<br />well looked after.</h1>
         <p>A clear view of your clients. A considered next step. One connected workspace for the people behind every relationship.</p>
-        <div className="login-mascot-panel"><Mascot name="money" /><p>Great relationships begin<br />with attention to detail.</p></div>
+        <div className="login-mascot-panel"><Mascot name="money" /></div>
         <div className="login-value"><ShieldCheck size={18} /><span>Staff access protected by multi-factor authentication</span></div>
       </div><div><p className="login-footer"><span className="environment-dot" />LOCAL DEVELOPMENT · SYNTHETIC DATA ONLY</p><AssetAttribution /></div>
     </section>

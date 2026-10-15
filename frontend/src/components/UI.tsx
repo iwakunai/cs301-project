@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useId } from 'react';
+import { LoadingState } from './Feedback';
+import { Mascot } from '../brand/Brand';
 import {
   AlertCircle,
   CheckCircle2,
@@ -235,10 +237,7 @@ export const DataTable: React.FC<{
             {isLoading ? (
               <tr>
                 <td colSpan={columns.length} className="py-12 text-center text-neutral-500">
-                  <div className="flex flex-col items-center justify-center gap-2" role="status">
-                    <Loader2 className="w-6 h-6 animate-spin text-neutral-400" />
-                    <p className="text-sm">Retrieving authorized records...</p>
-                  </div>
+                  <LoadingState label="Retrieving authorized records…" compact />
                 </td>
               </tr>
             ) : isEmpty ? (
@@ -266,7 +265,7 @@ export function SectionHeader({ title, description, actions }: { title: React.Re
 }
 
 export function EmptyState({ title, description, action, icon }: { title: string; description: React.ReactNode; action?: React.ReactNode; icon?: React.ReactNode }) {
-  return <div className="empty-state"><div className="empty-state-icon" aria-hidden="true">{icon || <FolderOpen size={26} />}</div><h3>{title}</h3><p>{description}</p>{action && <div className="empty-state-action">{action}</div>}</div>;
+  return <div className="empty-state"><div className="empty-state-icon" aria-hidden="true">{icon || <Mascot />}</div><h3>{title}</h3><p>{description}</p>{action && <div className="empty-state-action">{action}</div>}</div>;
 }
 
 export function Skeleton({ className = '' }: { className?: string }) { return <span className={`skeleton ${className}`} aria-hidden="true" />; }

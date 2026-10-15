@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
+import { RequestError } from '../../components/Feedback';
+import type { ApiError } from '../../api/types';
 import { ClientProfile, ClientStatus, RiskBand, Gender } from '../../types';
 import { DataTable, StatusBadge, Pagination, Modal, Alert, PageHeader, SectionHeader } from '../../components/UI';
 import {
@@ -25,6 +27,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
   const pageSize = 8;
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [requestError, setRequestError] = useState<Partial<ApiError> | null>(null);
 
   // Search & Filters
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -55,6 +58,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
     const sequence = ++requestSequence.current;
     setIsLoading(true);
     setErrorMessage(null);
+    setRequestError(null);
     try {
       const res = await api.listClients({
         search: appliedSearch || undefined,
@@ -67,7 +71,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
       setClients(res.items);
       setTotal(res.total);
     } catch (err: any) {
-      if (sequence === requestSequence.current) setErrorMessage(err.message || 'Failed to load client directory.');
+      if (sequence === requestSequence.current) { setErrorMessage(err.message || 'Failed to load client directory.'); setRequestError(err); }
     } finally {
       if (sequence === requestSequence.current) setIsLoading(false);
     }
@@ -114,12 +118,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
           </button>
         )}</>} />
 
-      {errorMessage && (
-        <Alert type="error" title="Directory Access Error" onDismiss={() => setErrorMessage(null)}>
-          {errorMessage}
-          <button className="ml-2 underline font-semibold" onClick={fetchClients}>Try again</button>
-        </Alert>
-      )}
+      {requestError && <RequestError error={requestError} onRetry={fetchClients} />}
 
       {/* Filter and Search Bar */}
       <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 border border-neutral-200 rounded-lg shadow-2xs">

@@ -1,0 +1,64 @@
+{
+  "decision_date": "2026-10-15",
+  "project_use": "User authorized supplied artwork for this project; project approval is recorded, not an independently inspected rights certificate.",
+  "character": "Scrooge McDuck / Disney",
+  "icon": {
+    "source": "https://icons8.com/icon/g9WlUmKRlfva/scrooge-mcduck",
+    "creator": "Icons8",
+    "credit": "Visible clickable Icons8 credit retained"
+  },
+  "gif_sources": "User-supplied files recorded in docs/frontend-redesign/Asset-Inventory.json; unknown original uploaders are not invented.",
+  "celebration_creator": "Percolate Galactic (supplied filename attribution)",
+  "files": [
+    {
+      "file": "icon.svg",
+      "bytes": 3044,
+      "sha256": "d01d6973915355e5c04acedefc0e161433bca56b6c72e4fedc1b17bfa5cb1d40"
+    },
+    {
+      "file": "money-0.webp",
+      "bytes": 2880,
+      "sha256": "48c3be9dd478cd775cf99341a32905eda50aba3f9800428705024a3548531997"
+    },
+    {
+      "file": "money-1.webp",
+      "bytes": 3296,
+      "sha256": "3d9f56f77d5ca8ab1ea060fc228aece3663d3c04f51f65c803b7ad4452125981"
+    },
+    {
+      "file": "money-2.webp",
+      "bytes": 3256,
+      "sha256": "d6614b0a3c2e48fb5ea545d2cce0a8b03e0768269ba339492634367cbadf2480"
+    },
+    {
+      "file": "money-3.webp",
+      "bytes": 3268,
+      "sha256": "afe328c0817d960f60de8085ad5863fee7aaa30bc730bed805e9e3c0dbe00e6f"
+    },
+    {
+      "file": "money-4.webp",
+      "bytes": 3276,
+      "sha256": "dbe496d72c9390fddf29aee00241ef786ca4c328cd94b0be22daea6707334584"
+    },
+    {
+      "file": "money-5.webp",
+      "bytes": 3232,
+      "sha256": "4cdd3f2ba8391363133295e0d0d851252ecf127186edda3d30e3de564a9806f3"
+    },
+    {
+      "file": "vault.webp",
+      "bytes": 42782,
+      "sha256": "cd0b6b9e0ff940ab2a49ef5e455bccbb313cb2c42fca7c216643bf3f1fc85c9e"
+    },
+    {
+      "file": "portfolio.webp",
+      "bytes": 30716,
+      "sha256": "cce5fdaa7ff87e92345e7d1f80cd08afdeba68f65af6ea4b611adfd1682c4a91"
+    },
+    {
+      "file": "celebration.webp",
+      "bytes": 65478,
+      "sha256": "fe8a31b9eae17e66d3251220e9a94df9f0a61a79bc7bc0bc647ed2014156fca8"
+    }
+  ]
+}

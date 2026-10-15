@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApi } from '../../api';
+import { LoadingState } from '../../components/Feedback';
 import { InteractionComposer, CaptureMethod } from './InteractionComposer';
 import { ChannelIntake } from './ChannelIntake';
 import { ClientChatSimulator } from './ClientChatSimulator';
@@ -11,6 +12,7 @@ import {
   ApprovedInteraction
 } from '../../types';
 import { AiProposalReview } from './AiProposalReview';
+import { ReviewTranscript } from './ReviewTranscript';
 import { StatusBadge, Modal, Alert, PageHeader, SectionHeader, EmptyState, Skeleton } from '../../components/UI';
 import './workspace.css';
 import {
@@ -46,6 +48,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
   const [sourceFilter, setSourceFilter] = useState<'all' | 'ready' | 'processing' | 'failed'>('all');
   const [sourceSearch, setSourceSearch] = useState('');
   const [manualSource, setManualSource] = useState<InteractionSource | null>(null);
+  const [previewSource, setPreviewSource] = useState<InteractionSource | null>(null);
   const [manualSummary, setManualSummary] = useState('');
   const [savingManual, setSavingManual] = useState(false);
   const saveManual = async (event: React.FormEvent) => {
@@ -123,7 +126,8 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
           clearInterval(interval);
           setPollingJobId(null);
           // Fetch proposal
-          const prop = await api.getAiProposal(clientId, job.proposalId);
+          const [prop, currentSource] = await Promise.all([api.getAiProposal(clientId, job.proposalId), activeSourceForProposal ? api.getInteractionSource(clientId, activeSourceForProposal.id) : Promise.resolve(null)]);
+          if (currentSource) setActiveSourceForProposal(currentSource);
           setActiveProposal(prop);
           fetchData();
         } else if (job.status === 'FAILED') {
@@ -155,9 +159,9 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
   const handleOpenProposal = async (source: InteractionSource) => {
     if (!source.aiProposalId) return;
     try {
-      const prop = await api.getAiProposal(clientId, source.aiProposalId);
+      const [prop, currentSource] = await Promise.all([api.getAiProposal(clientId, source.aiProposalId), api.getInteractionSource(clientId, source.id)]);
       setActiveProposal(prop);
-      setActiveSourceForProposal(source);
+      setActiveSourceForProposal(currentSource);
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to load proposal details.');
     }
@@ -174,9 +178,12 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
   });
   const displayDate = (value: string) => new Intl.DateTimeFormat('en-SG', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Singapore' }).format(new Date(value));
 
+  const listedSource = sources.find(source=>source.id===activeSourceForProposal?.id);
+  const reviewSource = listedSource && listedSource.version > (activeSourceForProposal?.version || 0) ? listedSource : activeSourceForProposal;
+  const reviewing = !!(activeProposal && reviewSource);
   return (
     <div className="space-y-6">
-      <PageHeader eyebrow="Relationship workspace" title="Interactions & AI" description="Capture conversations, review source-backed drafts and maintain the approved relationship record."  />
+      <div hidden={reviewing}><PageHeader eyebrow="Relationship workspace" title="Interactions & AI" description="Capture conversations, review source-backed drafts and maintain the approved relationship record."  /></div>
       {/* Notifications */}
       {errorMessage && (
         <Alert type="error" title="Interaction Error" onDismiss={() => setErrorMessage(null)}>
@@ -189,10 +196,10 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
         </Alert>
       )}
       {/* Active AI Proposal Review Drawer/Panel */}
-      {activeProposal && activeSourceForProposal && (
+      {activeProposal && reviewSource && (
           <AiProposalReview key={activeProposal.id}
           proposal={activeProposal}
-          source={activeSourceForProposal}
+          source={reviewSource}
           onDecisionComplete={(decision) => {
             setActiveProposal(null);
             setActiveSourceForProposal(null);
@@ -206,9 +213,10 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
           }}
         />
       )}
+      <div hidden={reviewing} className="space-y-6">
       {pollingJobId && <div className="interaction-job" role="status">
         <Loader2 size={20} className="animate-spin shrink-0" />
-        <div className="min-w-0 flex-1"><strong>Preparing a source-backed draft</strong><p>The saved job is processing. No relationship record or task is approved yet.</p><details><summary>Job reference</summary><span className="break-all">{pollingJobId}</span></details></div>
+        <div className="min-w-0 flex-1"><strong>Preparing a source-backed draft</strong><p>The saved job is processing. No relationship record or task is approved yet.</p><LoadingState label="Awaiting the saved processing result…" compact background /><details><summary>Job reference</summary><span className="break-all">{pollingJobId}</span></details></div>
         <div className="interaction-job-progress"><progress max={100} value={pollingProgress} aria-label="Draft processing progress" /><span>{pollingProgress}%</span></div>
       </div>}
 
@@ -264,6 +272,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
               {!!src.attachmentIds?.length && <div className="capture-context"><p>{src.attachmentNotice || 'Attached originals have separate processing and review outcomes.'}</p><button type="button" className="task-button task-button-quiet" onClick={() => { window.location.hash = `#client/${clientId}/evidence`; }}>Review linked documents</button></div>}
             </details>
             <footer className="interaction-source-actions"><span>{isApproved ? 'Reviewed and approved' : hasReadyProposal ? 'Draft available · your review is required' : processing ? 'Saved processing job · awaiting result' : 'Captured source · not approved'}</span><div>
+              {src.sourceMetadata.audioFileName && <button type="button" className="task-button task-button-secondary" onClick={()=>setPreviewSource(src)}>Review transcript</button>}
               {!isApproved && <button className="task-button task-button-secondary" onClick={() => { setManualSource(src); setManualSummary(src.transcribedText || src.rawContent); }}>Review manually</button>}
               {['NONE','REJECTED','FAILED'].includes(src.aiStatus) && <button onClick={() => handleTriggerAiJob(src)} className="task-button task-button-secondary"><Sparkles size={15} />{src.aiStatus === 'FAILED' ? 'Retry draft processing' : 'Prepare a draft'}</button>}
               {hasReadyProposal && <button onClick={() => handleOpenProposal(src)} className="task-button task-button-primary"><Sparkles size={15} />Review AI proposal</button>}
@@ -282,7 +291,9 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
           </div>
         </article>)}</div>}
       </section>}
+      </div>
       <Modal isOpen={!!originalUrl} onClose={() => setOriginalUrl(null)} title="Original recording" description="Authorized original access expires. Request a fresh link when needed."><a href={originalUrl || undefined} target="_blank" rel="noopener noreferrer" className="task-button task-button-primary">Open original in a new tab</a></Modal>
+      <Modal isOpen={!!previewSource} onClose={()=>setPreviewSource(null)} title={previewSource?.title || 'Recording'} description="The original transcript is read-only. Prepare an AI draft or use manual review to record a summary." maxWidth="max-w-4xl">{previewSource && <div className="review-preview"><ReviewTranscript source={previewSource} annotations={[]} onFocus={()=>{}} selection={null} onSelection={()=>{}} /></div>}</Modal>
       <Modal isOpen={!!manualSource} onClose={() => setManualSource(null)} title="Review and approve a manual summary" description="Your explicit approval creates a relationship timeline record. Add follow-up tasks in the Tasks tab." busy={savingManual}><form onSubmit={saveManual} className="space-y-4">{errorMessage && <Alert type="error" title="Summary was not approved">{errorMessage}</Alert>}<details className="interaction-review-original"><summary>Compare with the saved source</summary><p>{manualSource?.transcribedText || manualSource?.rawContent}</p></details><label className="block text-sm font-medium">Approved summary<textarea required rows={6} value={manualSummary} onChange={event => setManualSummary(event.target.value)} className="w-full border border-neutral-300 rounded-lg p-3 mt-2" /></label><button type="submit" disabled={savingManual} className="task-button task-button-primary">{savingManual ? 'Saving…' : 'Approve summary'}</button></form></Modal>
     </div>
   );

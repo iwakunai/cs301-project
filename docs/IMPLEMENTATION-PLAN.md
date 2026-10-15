@@ -1,3 +1,5 @@
+Current frontend increment (16 October 2026): [immutable transcript/task workspace](interaction-review/TRANSCRIPT-WORKSPACE.md) is implemented and locally verified on `srikar`. It uses existing APIs and preserves the backend and architecture below. Main integration remains pending review.
+
 # Build the CRM locally, then migrate the tested seams
 
 This is the implementation roadmap for the frontend received on 7 October 2026. The first local Core, database, object, job/worker and HTTP frontend integration now exists. The independently owned security suite passed19 tests; see `REVIEW-REGISTER.md` for the exact scope and remaining gates. This guide separates that local prototype from the proposed AWS deployment. A local worker process is not a deployed Lambda, local authentication is not Cognito, and fixture OCR/AI/transcription is not a real provider integration.

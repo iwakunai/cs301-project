@@ -285,6 +285,7 @@ export interface InteractionSource {
 
 
 export interface AiProposal {
+  sourceVersion?: number;
 
   coverageNotice?: string | null;
 

@@ -40,7 +40,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentRoute, onRouteChange, bre
         })}
         {role === 'ROOT' && <p className="root-boundary">Root manages administrator accounts. Client and monetary workflows are restricted.</p>}
       </nav>
-      <div className="sidebar-footer"><div className="sidebar-environment"><span className="environment-dot" /><strong>Demo workspace</strong><span>Synthetic data only</span></div><MotionToggle /><AssetAttribution /></div>
+      <div className="sidebar-footer"><div className="sidebar-environment"><span className="environment-dot" /><strong>Demo workspace</strong><span>Synthetic data only</span></div></div>
     </aside>
     <div className="workspace-content">
       <header className="workspace-header">
