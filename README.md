@@ -12,6 +12,8 @@ This is the first application implementation using the supplied TypeScript front
 
 ## Staff frontend
 
+The interaction review panel now leads with the original filename, summary and compact task cards. See [the cleanup and scoped verification](docs/interaction-review/README.md).
+
 See [file selection and interaction capture](docs/upload-experience/README.md) for recording, previews, document batches, draft protection and upload recovery.
 
 The staff CRM provides role-specific navigation, a commitment-led dashboard, Client 360, accounts/transactions, staff operations, imports/audit, interaction proposals, evidence and KYC review. The navy/warm/emerald design system, responsive layouts, shared dialogs/feedback and lazy-loaded feature sections preserve the real backend integration and guarded decisions. See [design decisions and researched references](docs/frontend-redesign/Design-and-Research.md) and [the scoped mascot review](docs/frontend-redesign/Mascot-Review.md). See the [dated verification record](docs/frontend-redesign/Verification.md) for the tested code snapshot, results and remaining limitations.

@@ -38,11 +38,13 @@ jobs:
       - name: Install Chromium for isolated frontend feedback checks
         working-directory: frontend
         run: npx playwright install --with-deps chromium
-      - name: Scrooge feedback and motion browser regressions
+      - name: Feedback, motion and interaction review browser regressions
         working-directory: frontend
         env:
           START_FEEDBACK_SERVER: '1'
           FRONTEND_URL: http://127.0.0.1:3105
-        run: npx playwright test tests/browser/scrooge-feedback.spec.ts tests/browser/brand-components.spec.ts
+        run: |
+          npx playwright test tests/browser/scrooge-feedback.spec.ts tests/browser/brand-components.spec.ts
+          npx playwright test tests/browser/interaction-flow.spec.ts --grep 'compact review'
       - name: Compose configuration
         run: docker compose config --quiet

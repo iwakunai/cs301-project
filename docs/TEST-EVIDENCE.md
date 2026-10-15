@@ -1,3 +1,7 @@
+# Compact interaction review - 16 October 2026
+
+35 scoped Playwright cases passed (7 compact-review, 25 feedback/motion, 3 Docker/login/read-only smoke). Five backend F4 review tests, eight upload contracts, eight calendar checks and local/Docker frontend builds passed. Default/editor layouts had scoped axe checks and visual inspection. No business approval or live model run was performed. See [scope and screenshots](interaction-review/README.md).
+
 # Theme refinement - 15 October 2026
 
 28 scoped Chromium Playwright cases passed: 25 isolated feedback/motion cases and three Docker production/login/read-only checks. Quotes and decorative tips are removed; only full-page loaders animate. TypeScript/Vite and Docker builds, eight upload contracts and eight calendar checks passed. Full-page, component and responsive not-found screenshots were visually reviewed. See [receipt and limits](scrooge-theme/Verification.json).

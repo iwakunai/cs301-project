@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 import { createHmac } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
 
 // Only the repository's published synthetic local fixture is used.
 const clientId = 'CL-2026-0204';
@@ -179,12 +180,12 @@ test('real worker draft can be reviewed and approved with zero selected tasks', 
   const proposal = await proposalResponse.json();
   expect(proposal.provider).toBeTruthy();
   if (proposal.proposedFollowUpTasks.length) {
-    await review.getByRole('button', { name: 'Edit Proposal' }).click();
-    while (await review.getByRole('button', { name: 'Remove this task proposal' }).count()) await review.getByRole('button', { name: 'Remove this task proposal' }).first().click();
-    await review.getByRole('button', { name: 'Save Edits' }).click();
-    await expect(review.getByRole('button', { name: 'Edit Proposal' })).toBeVisible();
+    await review.getByRole('button', { name: 'Edit draft' }).click();
+    while (await review.getByRole('button', { name: /Remove selected task/ }).count()) await review.getByRole('button', { name: /Remove selected task/ }).first().click();
+    await review.getByRole('button', { name: 'Save edits' }).click();
+    await expect(review.getByRole('button', { name: 'Edit draft' })).toBeVisible();
   }
-  await expect(review.getByText('No tasks selected.', { exact: false })).toBeVisible();
+  await expect(review.getByText('0 selected', { exact: true })).toBeVisible();
   await review.getByLabel('Review comments').fill('Reviewed the synthetic original; no follow-up action or date was agreed. Optional suggestions remain unselected.');
   const taskIdsBefore = (await savedRows(page, '/tasks')).map(row => row.id);
   await screenshot(page, 'real-ai-zero-tasks-review.png');
@@ -194,4 +195,130 @@ test('real worker draft can be reviewed and approved with zero selected tasks', 
   const approved = (await savedRows(page, '/approved-interactions')).find(row => row.sourceId === source.id);
   expect(approved).toBeTruthy();
   writeFileSync(join(output, 'ai-approval-receipt.json'), JSON.stringify({ completedAt: new Date().toISOString(), sourceId: source.id, proposalId: proposal.id, provider: proposal.provider, approvedInteractionId: approved.id, selectedTasks: 0 }, null, 2));
+});
+
+// Isolated component checks: no sign-in, live API, uploads, model or business writes.
+test.describe('compact review', () => {
+  const fixture = '/tests/fixtures/dated-followups.html';
+  const review = (page: Page) => page.getByRole('region', {name:'AI proposal review',exact:true});
+  const candidates = (page: Page) => review(page).locator('.interaction-compact-task:not(.interaction-compact-task-selected)');
+
+  test('uses the filename, keeps source detail optional and falls back to the source title', async ({page}) => {
+    await page.goto(fixture);
+    await expect(review(page).getByRole('heading',{name:'synthetic-meeting.webm'})).toBeVisible();
+    await expect(review(page).getByRole('heading',{name:'Summary',exact:true})).toBeVisible();
+    await expect(review(page).getByText('COMPONENT_FIXTURE',{exact:true})).toBeHidden();
+    await expect(review(page).getByRole('button',{name:'Add task',exact:true})).toHaveCount(2);
+    await expect(review(page).getByRole('textbox',{name:/Confirmed due date/})).toHaveCount(0);
+    await review(page).getByText('Source details',{exact:true}).click();
+    await expect(review(page).getByText('COMPONENT_FIXTURE',{exact:true})).toBeVisible();
+    await page.goto(fixture+'?no-file');
+    await expect(review(page).getByRole('heading',{name:'Synthetic meeting',exact:true})).toBeVisible();
+  });
+
+  test('Add task requires confirmation, retains edited dates and selects without approving', async ({page}) => {
+    await page.goto(fixture);
+    await candidates(page).first().getByRole('button',{name:'Add task',exact:true}).click();
+    await expect(page.getByLabel('Confirmed due date 1',{exact:true})).toHaveValue('2026-12-14');
+    await page.getByLabel('Confirmed due date 1',{exact:true}).fill('2026-12-16');
+    const select = review(page).getByRole('button',{name:'Select task',exact:true});
+    await expect(select).toBeDisabled();
+    await candidates(page).first().getByRole('checkbox').check();
+    await select.click();
+    await expect(review(page).locator('.interaction-compact-task-selected')).toHaveCount(1);
+    await expect(page.getByRole('status',{name:'Fixture selected drafts'})).toContainText('2026-12-16');
+    await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: none; calls: 0');
+    await review(page).getByRole('button',{name:'Edit draft'}).click();
+    await page.getByLabel('Proposed task due date 1',{exact:true}).fill('2026-12-18');
+    await review(page).getByRole('button',{name:'Cancel edits'}).click();
+    await expect(review(page).getByText('Due 2026-12-16',{exact:true})).toBeVisible();
+    await candidates(page).first().getByRole('button',{name:'Add task',exact:true}).click();
+    await expect(page.getByLabel('Confirmed due date 2',{exact:true})).toHaveValue('2026-12-15');
+  });
+
+  test('Dismiss, Undo and Restore preserve the suggestion draft without selecting it', async ({page}) => {
+    await page.goto(fixture);
+    await candidates(page).first().getByRole('button',{name:'Add task',exact:true}).click();
+    await page.getByLabel('Confirmed due date 1',{exact:true}).fill('2026-12-16');
+    await candidates(page).first().getByRole('button',{name:/Dismiss suggestion:/}).click();
+    await expect(candidates(page)).toHaveCount(1);
+    await review(page).getByRole('button',{name:'Undo',exact:true}).click();
+    await expect(page.getByLabel('Confirmed due date 1',{exact:true})).toHaveValue('2026-12-16');
+    await candidates(page).first().getByRole('button',{name:/Dismiss suggestion:/}).click();
+    await review(page).getByRole('button',{name:'Dismissed (1)',exact:true}).click();
+    await review(page).getByRole('button',{name:'Restore',exact:true}).click();
+    await expect(page.getByRole('status',{name:'Fixture selected drafts'})).toHaveText('Selected drafts: none');
+    await expect(page.getByLabel('Confirmed due date 1',{exact:true})).toHaveValue('2026-12-16');
+  });
+
+  test('summary-only approval and required review comments retain their guards', async ({page}) => {
+    await page.goto(fixture+'?no-tasks');
+    await review(page).getByRole('button',{name:'Approve summary',exact:true}).click();
+    await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: APPROVE; calls: 1');
+    await page.goto(fixture+'?warnings');
+    await expect(review(page).getByText('Unsupported model quotes were omitted.',{exact:true})).toBeHidden();
+    await review(page).getByText('Review checks (2)',{exact:true}).click();
+    await expect(review(page).getByText('Unsupported model quotes were omitted.',{exact:true})).toBeVisible();
+    await review(page).getByRole('button',{name:'Approve summary',exact:true}).click();
+    await expect(page.getByLabel('Review comments',{exact:true})).toBeFocused();
+    await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: none; calls: 0');
+    await page.getByLabel('Review comments',{exact:true}).fill('Checked the source and excluded unconfirmed suggestions.');
+    await review(page).getByRole('button',{name:'Approve summary',exact:true}).click();
+    await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: APPROVE; calls: 1');
+  });
+
+  test('summary edits save or cancel correctly; failed task selections retain input', async ({page}) => {
+    await page.goto(fixture);
+    await review(page).getByRole('button',{name:'Edit draft'}).click();
+    const summary = page.getByLabel('Proposed relationship summary');
+    await summary.fill('Unsaved edit');
+    await review(page).getByRole('button',{name:'Cancel edits'}).click();
+    await expect(review(page).getByText('Unsaved edit',{exact:true})).toHaveCount(0);
+    await review(page).getByRole('button',{name:'Edit draft'}).click();
+    await summary.fill('Reviewed summary');
+    await expect(review(page).getByRole('button',{name:'Approve summary',exact:true})).toBeDisabled();
+    await review(page).getByRole('button',{name:'Save edits'}).click();
+    await expect(review(page).getByText('Reviewed summary',{exact:true})).toBeVisible();
+    await page.goto(fixture+'?update-error');
+    await candidates(page).first().getByRole('button',{name:'Add task',exact:true}).click();
+    await page.getByLabel('Confirmed due date 1',{exact:true}).fill('2026-12-16');
+    await candidates(page).first().getByRole('checkbox').check();
+    await review(page).getByRole('button',{name:'Select task',exact:true}).click();
+    await expect(review(page).getByRole('alert')).toContainText('Draft not saved');
+    await expect(page.getByLabel('Confirmed due date 1',{exact:true})).toHaveValue('2026-12-16');
+    await expect(page.getByRole('status',{name:'Fixture selected drafts'})).toHaveText('Selected drafts: none');
+  });
+
+  test('requesting changes validates comments and version conflicts preserve review input', async ({page}) => {
+    await page.goto(fixture);
+    await review(page).getByRole('button',{name:'Request changes'}).click();
+    await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: none; calls: 0');
+    await page.getByLabel('Review comments',{exact:true}).fill('Confirm the person responsible.');
+    await review(page).getByRole('button',{name:'Request changes'}).click();
+    await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: CLARIFY; calls: 1');
+    await page.goto(fixture+'?decision-conflict');
+    await page.getByLabel('Review comments',{exact:true}).fill('Keep my review notes');
+    await review(page).getByRole('button',{name:'Approve summary',exact:true}).click();
+    await expect(review(page).getByText('Synthetic version conflict.',{exact:false})).toBeVisible();
+    await expect(page.getByLabel('Review comments',{exact:true})).toHaveValue('Keep my review notes');
+    await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: none; calls: 1');
+  });
+
+  test('desktop and mobile remain readable with accessible button and editor controls', async ({page}) => {
+    mkdirSync('output/playwright/compact-review',{recursive:true});
+    for (const [width,height] of [[320,780],[390,844],[768,1024],[1440,1000]]) {
+      await page.setViewportSize({width,height});
+      await page.goto(fixture+'?warnings');
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+      expect(result.violations.map(item=>item.id)).toEqual([]);
+      await page.screenshot({path:`output/playwright/compact-review/review-${width}.png`,fullPage:true});
+      await candidates(page).first().getByRole('button',{name:'Add task',exact:true}).click();
+      await expect(page.getByLabel('Confirmed due date 1',{exact:true})).toBeVisible();
+      expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+      const editor=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+      expect(editor.violations.map(item=>item.id)).toEqual([]);
+      await page.screenshot({path:`output/playwright/compact-review/editor-${width}.png`,fullPage:true});
+    }
+  });
 });
