@@ -29,3 +29,5 @@ The directory uses structured errors; critical existing decision/validation mess
 ## Verification
 
 See [verification receipt](Verification.json). Focused Playwright cases exercise actual frontend components with isolated HTTP responses; production/login and read-only route smoke use the real local Docker API. Tests do not create clients, approve proposals, reset data or claim cloud/provider acceptance. Selected synthetic screenshots are retained with their test scope. Full existing business-mutation suites are not run against the shared demo.
+
+CI also runs the 24 isolated feedback/motion cases through the opt-in Playwright webServer. Live Docker smoke remains explicitly requested local verification; CI never signs into or mutates a shared demo.

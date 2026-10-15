@@ -35,5 +35,14 @@ jobs:
       - name: Upload and selection recovery contracts
         working-directory: frontend
         run: npm run test:uploads
+      - name: Install Chromium for isolated frontend feedback checks
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Scrooge feedback and motion browser regressions
+        working-directory: frontend
+        env:
+          START_FEEDBACK_SERVER: '1'
+          FRONTEND_URL: http://127.0.0.1:3105
+        run: npx playwright test tests/browser/scrooge-feedback.spec.ts tests/browser/brand-components.spec.ts
       - name: Compose configuration
         run: docker compose config --quiet
