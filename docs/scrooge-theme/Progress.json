@@ -8,12 +8,15 @@
     "feedback_components": "complete",
     "focused_browser_tests": "passed: 24 cases",
     "docker_production_verification": "complete: 3 cases, real local API sign-in/read-only routes",
-    "publication_and_wiki": "app PR published; linked wiki proposal in preparation"
+    "publication_and_wiki": "complete: application and linked wiki PRs published; review/merge pending"
   },
   "limits": "Local frontend/source and scoped browser evidence; no cloud or full provider/business acceptance.",
   "publication": {
     "application_pr": "https://github.com/kweeyf/Scrooge-Bank-CRM/pull/9",
     "code_commit": "d80579c7f0e22fe13b8360c0acbe65c654af71b8",
-    "status": "PROPOSED - not merged"
-  }
+    "status": "PROPOSED - not merged",
+    "wiki_pr": "https://github.com/kweeyf/CS301LLMWIKI/pull/12",
+    "wiki_dependency": "https://github.com/kweeyf/CS301LLMWIKI/pull/11"
+  },
+  "remaining": "Independent app-first review/merge, then refresh wiki to actual merged commit; wiki upgrade PR #11 is the stack dependency."
 }
