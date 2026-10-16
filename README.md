@@ -1,4 +1,6 @@
-Latest `srikar` frontend increment (16 October 2026): [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WORKSPACE.md), with audio navigation, immutable transcript, explicit draft saves and separate approval. See its progress/test receipt; this branch is not yet merged to main.
+UI/UX cleanup planning (16 October 2026): [26 investigated issues, decisions, implementation order and baseline browser evidence](docs/uiux-cleanup/PLAN.md). The plan covers Client 360 data minimization, summary correctness and scalable audio/task review; product changes are not implemented yet.
+
+Latest `srikar` frontend increment (16 October 2026): [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WORKSPACE.md), with audio navigation, immutable transcript, explicit draft saves and separate approval. Merged through PR #9 at `b1948ca`; see its progress/test receipt for scoped local verification.
 
 # Scrooge Global Bank CRM — local integration build
 
