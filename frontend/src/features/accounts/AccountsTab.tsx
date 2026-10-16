@@ -165,7 +165,6 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
                 <div className="text-sm text-neutral-600 font-medium mt-0.5">
                   {acc.accountType.replace(/_/g, ' ')}
                 </div>
-                <details className="text-xs text-neutral-500 mt-1"><summary className="cursor-pointer">Account reference</summary><p className="break-all mt-1">{acc.id}</p></details>
               </td>
               <td className="py-3.5 px-4">
                 <StatusBadge
@@ -233,7 +232,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
         isOpen={!!accountToClose}
         onClose={() => setAccountToClose(null)}
         title={`Close Account: ${accountToClose?.accountNumber}`}
-        description="Closure is checked against the current account version and a fresh, exactly zero ledger balance."
+        description="Close this account only when its current balance is zero and no transactions are pending."
       >
         <div className="space-y-4">
           {errorMessage && <Alert type="error" title="Account not closed">{errorMessage}</Alert>}

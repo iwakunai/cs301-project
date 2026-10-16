@@ -1,3 +1,7 @@
+# Agent workspace cleanup scope review — 16 October 2026
+
+U01–U26 have implementation and regressions in [the cleanup receipt](uiux-cleanup/IMPLEMENTATION.md). Requirements retain soft deletion, distinct booking/value dates, current ownership/version guards, immutable originals and separate human approval. Public projections remove unused data across reads and writes; they do not replace authorization. Typed issue resolution replaces generic filler-note prompts for new proposals, with legacy rules preserved. Roles/wiki skills and scoped agents informed the work; no independent teammate approval or bank-policy acceptance is claimed. Review/merge and representative model/cloud acceptance remain separate gates.
+
 # Transcript workspace scope review - 16 October 2026
 
 Frontend-only F4 increment checked against current source/version/ownership/human-approval contracts. [Receipt](interaction-review/TRANSCRIPT-WORKSPACE.md): 51 scoped browser passes, nine isolated backend review/task passes, 24 frontend contracts and successful local/Docker builds. Query/update skills and role lenses informed the implementation; no independent reviewer approval is claimed for this increment. Source text is immutable, unknown audio intervals are not invented failures, and backend code is unchanged. Main merge remains for a teammate; no new PR is created under the user's instruction.

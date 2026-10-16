@@ -50,6 +50,7 @@ check('coverage gaps remain separate from transcription failure or invented word
 });
 check('existing description contract retains human-readable source context', () => {
   assert.equal(taskExcerpt('Agent note\nSource excerpt: Original promise.'), 'Original promise.');
+  assert.equal(taskExcerpt('Source excerpt: Original promise.'), 'Original promise.');
   assert.equal(taskExcerpt('Legacy context Source: Original promise.'), 'Original promise.');
   assert.equal(taskExcerpt('A manual task without a source quote.'), '');
 });

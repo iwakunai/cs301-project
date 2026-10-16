@@ -173,7 +173,7 @@ export const StaffManagement: React.FC = () => {
         <div className="space-y-1">
           <p className="font-semibold text-neutral-800">Staff responsibilities</p>
           <p>
-            {role === 'ROOT' ? 'Your Root account is protected. This workspace manages administrator accounts and does not grant access to client portfolios.' : 'Deactivating an Agent revokes their sessions. Clients must be handed over to another active Agent before an assigned staff account can be disabled.'} Recovery emails use an expiring, single-use link and are captured in the local test inbox.
+            {role === 'ROOT' ? 'Your Root account is protected. This workspace manages administrator accounts and does not grant access to client portfolios.' : 'Deactivating an Agent revokes their sessions. Clients must be handed over to another active Agent before an assigned staff account can be disabled.'} Recovery links expire and can only be used once.
           </p>
         </div>
       </div>
@@ -188,7 +188,6 @@ export const StaffManagement: React.FC = () => {
             <div className="staff-card-heading"><div className="flex items-start gap-3"><span aria-hidden="true" className="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-800 flex items-center justify-center font-semibold shrink-0">{u.name.split(' ').filter(Boolean).slice(0, 2).map(part => part[0]).join('')}</span><div><h2>{u.name}</h2><p>{u.role === 'ROOT' ? 'Root administrator · protected' : u.role === 'ADMIN' ? 'Operations administrator' : 'Agent · relationship manager'}</p></div></div><StatusBadge status={u.status} variant={disabled ? 'neutral' : u.status === 'ACTIVE' ? 'success' : 'warning'} /></div>
             <p className="staff-email">{u.email}</p>
             <dl className="staff-card-meta"><div><dt>Client portfolio</dt><dd>{u.role === 'AGENT' ? u.assignedClientCount === undefined ? 'Not available' : `${u.assignedClientCount} clients` : 'Not applicable'}</dd></div><div><dt>Last recorded sign-in</dt><dd>{u.lastLoginAt && u.lastLoginAt !== 'Never' ? u.lastLoginAt.replace('T', ' ').slice(0,16) : 'Not recorded'}</dd></div></dl>
-            <details className="task-reference"><summary>Staff reference</summary><p>{u.id}</p></details>
             {canManage && !disabled && <footer className="staff-card-actions"><button className="task-button task-button-secondary" onClick={() => { setErrorMessage(null); setEditingUser(u); setEditedName(u.name); }}>Edit name</button><button className="task-button task-button-secondary" disabled={!!recoveringId} onClick={() => handleTriggerPasswordRecovery(u)}><KeyRound size={16} />{recoveringId === u.id ? 'Sending…' : 'Send recovery email'}</button><button className="task-button task-button-quiet" onClick={() => {setErrorMessage(null); setSelectedUserToDeactivate(u); setReassignTargetUserId(''); setDeactivationReason('');}}>Deactivate</button></footer>}
             {!canManage && <p className="staff-protected-note">This account cannot be changed from this workspace.</p>}
           </article>;
@@ -196,13 +195,13 @@ export const StaffManagement: React.FC = () => {
         {!isLoading && visibleUsers.length === 0 && <EmptyState title="No staff match this view" description="Try another name or email, or clear the status filter." action={<button className="task-button task-button-secondary" onClick={() => { setSearch(''); setStatusView('ALL'); }}>Clear search and filters</button>} />}
       </section>
 
-      <Modal isOpen={!!editingUser} onClose={() => setEditingUser(null)} title="Edit staff name" description="The name is version-checked by the server. Role and email remain unchanged."><form onSubmit={saveStaffName} className="space-y-4">{errorMessage && <Alert type="error" title="Name not saved">{errorMessage}</Alert>}<label className="block text-sm font-medium">Staff name<input required maxLength={120} value={editedName} onChange={event => setEditedName(event.target.value)} className="w-full border border-neutral-300 rounded-lg p-3 mt-2" /></label><button disabled={isSavingName || !editedName.trim()} className="bg-blue-600 text-white rounded-lg px-4 py-2 disabled:opacity-50">{isSavingName ? 'Saving…' : 'Save name'}</button></form></Modal>
+      <Modal isOpen={!!editingUser} onClose={() => setEditingUser(null)} title="Edit staff name" description="Update the staff name. Role and email stay the same."><form onSubmit={saveStaffName} className="space-y-4">{errorMessage && <Alert type="error" title="Name not saved">{errorMessage}</Alert>}<label className="block text-sm font-medium">Staff name<input required maxLength={120} value={editedName} onChange={event => setEditedName(event.target.value)} className="w-full border border-neutral-300 rounded-lg p-3 mt-2" /></label><button disabled={isSavingName || !editedName.trim()} className="bg-blue-600 text-white rounded-lg px-4 py-2 disabled:opacity-50">{isSavingName ? 'Saving…' : 'Save name'}</button></form></Modal>
       {/* Provision Staff Modal */}
       <Modal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         title={role === 'ROOT' ? 'Add Operations Admin' : 'Add Agent'}
-        description="Creates a local prototype staff account. Cognito provisioning will replace this adapter during AWS migration."
+        description="Create a staff account with the appropriate access role."
       >
         <form onSubmit={handleCreateStaff} className="space-y-4">
           {errorMessage && <Alert type="error" title="Staff account not created">{errorMessage}</Alert>}
@@ -259,14 +258,14 @@ export const StaffManagement: React.FC = () => {
         isOpen={!!selectedUserToDeactivate}
         onClose={() => setSelectedUserToDeactivate(null)}
         title={`Deactivate Staff Account: ${selectedUserToDeactivate?.name}`}
-        description={selectedUserToDeactivate?.role === 'AGENT' ? 'Records staff departure, revokes local sessions and safely reassigns client portfolios.' : 'Records the Admin departure and revokes their active local sessions.'}
+        description={selectedUserToDeactivate?.role === 'AGENT' ? 'Records staff departure, revokes active sessions and safely reassigns client portfolios.' : 'Records the Admin departure and revokes their active sessions.'}
       >
         <div className="space-y-4">
           {errorMessage && <Alert type="error" title="Account not deactivated">{errorMessage}</Alert>}
           <Alert type="warning" title="Check staff handover">
             {selectedUserToDeactivate?.role === 'AGENT'
-              ? 'Deactivation revokes active local sessions immediately. If this Agent currently manages clients, select an active replacement Agent.'
-              : 'Deactivation revokes this Admin’s active local sessions. Admins do not own client portfolios, so no client reassignment is needed.'}
+              ? 'Deactivation revokes active sessions immediately. If this Agent currently manages clients, select an active replacement Agent.'
+              : 'Deactivation revokes this Admin’s active sessions. Admins do not own client portfolios, so no client reassignment is needed.'}
           </Alert>
 
           {selectedUserToDeactivate?.role === 'AGENT' && (

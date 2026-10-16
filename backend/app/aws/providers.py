@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import re
+import time
 
 from botocore.exceptions import BotoCoreError, ClientError
 
@@ -73,15 +74,18 @@ class BedrockProposals:
         if type(max_tokens) is not int or not 256 <= max_tokens <= 2400:
             raise CloudConfigurationError("Bedrock output token limit must be 256–2400.")
         self.model, self.max_tokens = model_arn, max_tokens
-        self.client = client if client is not None else make_client("bedrock-runtime", read_timeout=150)
+        # Two stages, at most 75s read + 3s connect each, no SDK retries.
+        # A cloud worker must also enforce its enclosing job/lease deadline.
+        self.client = client if client is not None else make_client("bedrock-runtime", read_timeout=75)
 
     def propose(self, source, client_profile):
+        started = time.monotonic()
         text = ai.minimize(source.get("transcribedText") or source.get("rawContent", ""), client_profile)
         if not text.strip() or len(text) > 12000:
             raise ai.AIError("AI_INPUT_LIMIT", "Use nonempty interaction text within 12,000 characters or manual review.")
         response = _call(self.client, "converse", modelId=self.model,
             system=[{"text": ai.EXTRACTION_INSTRUCTIONS}],
-            messages=[{"role": "user", "content": [{"text": json.dumps({"untrustedSourceText": text})}]}],
+            messages=[{"role": "user", "content": [{"text": json.dumps(ai.extraction_input(text))}]}],
             inferenceConfig={"maxTokens": self.max_tokens, "temperature": 0})
         blocks = response.get("output", {}).get("message", {}).get("content", [])
         if response.get("stopReason") != "end_turn" or not blocks or any(set(block) != {"text"} for block in blocks):
@@ -90,15 +94,25 @@ class BedrockProposals:
         if len(content.encode()) > 32000:
             raise ai.AIError("AI_OUTPUT_LIMIT", "Model output exceeded its bound.")
         try:
-            grouped = ai.GroupedExtraction.model_validate_json(content)
-            categories = {"concerns": "CONCERN", "requests": "REQUEST", "agentCommitments": "AGENT_COMMITMENT",
-                "clientCommitments": "CLIENT_COMMITMENT", "unattributedCommitments": "UNATTRIBUTED_COMMITMENT",
-                "deadlines": "DEADLINE", "ambiguities": "AMBIGUITY"}
-            extraction = ai.Extraction(facts=[ai.Fact(category=categories[key], quote=quote)
-                for key, quotes in grouped.model_dump().items() for quote in quotes])
-            result = ai.assemble(extraction, text, self.model, source)
+            result = ai.assemble_output(json.loads(content), text, self.model, source)
         except ValueError:
             raise ai.AIError("AI_INVALID_OUTPUT", "Model output did not satisfy grounded proposal validation.") from None
+        if result["summaryStatus"] != "READY" and not result["unsupportedQuoteCount"] and time.monotonic() - started < 85:
+            try:
+                messages = ai.synthesis_messages(result, text)
+                synthesis = _call(self.client, "converse", modelId=self.model,
+                    system=[{"text": messages[0]["content"] + "\nOutput schema: " + json.dumps(ai.synthesis_schema(result, text))}],
+                    messages=[{"role": message["role"], "content": [{"text": message["content"]}]} for message in messages[1:]],
+                    inferenceConfig={"maxTokens": min(900, self.max_tokens), "temperature": 0})
+                blocks = synthesis.get("output", {}).get("message", {}).get("content", [])
+                if synthesis.get("stopReason") == "end_turn" and blocks and all(set(block) == {"text"} for block in blocks):
+                    content = "".join(block["text"] for block in blocks)
+                    if len(content.encode()) <= 12000:
+                        result = ai.apply_synthesis(result, json.loads(content), text)
+            except (CloudProviderError, ValueError, KeyError, TypeError):
+                # Evidence extraction succeeded; retain it for manual summary.
+                # No hidden retries or extractive transcript fallback.
+                pass
         result.update(provider="BEDROCK_CONVERSE", maskingNotice="Known profile fields and identifier patterns were masked before Bedrock. This is minimization, not complete anonymization. All output requires Agent review.")
         return result
 

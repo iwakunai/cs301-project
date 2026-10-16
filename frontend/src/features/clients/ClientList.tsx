@@ -149,7 +149,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
               <option value="ALL">All Statuses</option>
               <option value="ACTIVE">Active</option>
               <option value="INACTIVE">Inactive</option>
-              <option value="DELETED">Soft Deleted</option>
+              <option value="DELETED">Deleted</option>
             </select>
           </div>
 
@@ -223,7 +223,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
                   </span>
                 )}
               </div>
-              <div className="text-sm text-neutral-500 font-sans mt-0.5" title={c.id}>{c.id.length > 18 ? c.id.slice(0, 8) : c.id} · v{c.version}</div>
+              <div className="text-sm text-neutral-500 font-sans mt-0.5" title={c.id}>{c.id.length > 18 ? c.id.slice(0, 8) : c.id}</div>
             </td>
             <td className="py-3.5 px-4 text-sm text-neutral-600">
               <div>{c.email}</div>

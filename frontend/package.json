@@ -16,7 +16,8 @@
     "test:e2e": "playwright test",
     "test:calendar": "node tests/kyc-calendar-check.cjs",
     "test:uploads": "node tests/upload-contract-check.cjs",
-    "test:review": "node tests/review-model-check.cjs"
+    "test:review": "node tests/review-model-check.cjs",
+    "test:demo-bundle": "node tests/demo-bundle-check.cjs"
   },
   "dependencies": {
     "lucide-react": "0.546.0",

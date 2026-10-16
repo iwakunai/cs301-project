@@ -78,7 +78,7 @@ def test_supporting_document_preserves_category_without_satisfying_identity(api,
         assert all(not item["isSatisfied"] for item in review["evidenceChecklist"])
 
 
-def queued_proposal(api):
+def queued_proposal(api, *, reviewable=True):
     source = create_source(api)
     response = api.post(f"/api/v1/clients/client-1/interaction-sources/{source['id']}/ai-jobs",
                         json={"expectedVersion": source["version"], "expectedClientVersion": 1})
@@ -89,6 +89,14 @@ def queued_proposal(api):
         assert not records.list_records(conn, "proposal", "client-1")
         result = features.execute_job(conn, job)
         proposal = records.load(conn, "proposal", result["proposalId"])
+    if reviewable:
+        # The deterministic fixture supplies evidence, not a pretend AI summary.
+        # Simulate the explicit staff-authored draft needed by decision tests.
+        response = api.patch(f"/api/v1/clients/client-1/ai-proposals/{proposal['id']}", json={
+            "expectedVersion": proposal["version"], "proposedSummary": "A renewal discussion was requested."})
+        assert response.status_code == 200, response.text
+        with db.tx() as conn:
+            proposal = records.load(conn, "proposal", proposal["id"])
     return source, job_id, proposal
 
 
@@ -96,7 +104,7 @@ def test_delayed_ai_candidate_is_masked_and_never_updates_profile(api):
     source, job_id, proposal = queued_proposal(api)
     assert proposal["provider"] == "DETERMINISTIC_LOCAL_FIXTURE"
     assert "test@example.com" not in proposal["proposedSummary"]
-    assert "[EMAIL]" in proposal["proposedSummary"]
+    assert "[EMAIL]" in proposal["sourceEvidenceQuotes"][0]
     assert proposal["proposedClientFields"] == {}
     assert proposal["proposedFollowUpTasks"] == []
     with db.tx() as conn:
@@ -222,7 +230,9 @@ def test_registered_bytes_candidates_require_explicit_human_acceptance(api, monk
                     {"text": line, "confidencePercent": 50, "boundingBox": {"left": 0, "top": 0, "width": 100, "height": 20}} for line in lines]}]})
     review = api.get("/api/v1/clients/client-1/onboarding").json()
     assert len(review["activeOcrJobs"]) == 2
-    assert all(job["provider"] == "TEST_OCR_ADAPTER" for job in review["activeOcrJobs"])
+    assert all('provider' not in job and job['fileName'] == 'synthetic.pdf' for job in review['activeOcrJobs'])
+    with db.tx() as conn:
+        assert all(job['provider'] == 'TEST_OCR_ADAPTER' for job in records.list_records(conn, 'ocr', 'client-1'))
     response = api.put("/api/v1/clients/client-1/onboarding/declarations", json={
         "expectedVersion": review["reviewVersion"], "notes": "Synthetic declared current identity and residence",
         "sourceOfFunds": "Employment salary", "sourceOfWealth": "Long-term employment savings"})
@@ -339,7 +349,9 @@ def test_mime_normalization_deduplicates_and_rejects_html_only(api):
     response = api.post(url, json={"mime": mime})
     assert response.status_code == 201, response.text
     assert response.json()["channel"] == "EMAIL"
-    assert response.json()["intakeAdapter"] == "LOCAL_MIME_ADAPTER"
+    assert "intakeAdapter" not in response.json()
+    with db.tx() as conn:
+        assert records.load(conn, "source", response.json()["id"])["intakeAdapter"] == "LOCAL_MIME_ADAPTER"
     assert api.post(url, json={"mime": mime}).json()["id"] == response.json()["id"]
     assert api.post(url, json={"mime": mime.replace("text/plain", "text/html")}).status_code == 422
 

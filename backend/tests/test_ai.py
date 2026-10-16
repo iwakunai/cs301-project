@@ -14,7 +14,7 @@ def test_plain_transcript_cannot_establish_agent_or_client_identity():
     assert result["structuredFacts"][0]["speaker"] == "UNKNOWN"
     assert not result["proposedFollowUpTasks"]
     assert result["proposedUndatedTasks"][0]["sourceQuote"] == text
-    assert any("who requested or promised" in item for item in result["ambiguities"])
+    assert any("who requested or promised" in item["message"] for item in result["reviewIssues"])
 
 
 def test_explicit_role_label_and_iso_date_support_only_a_proposed_task():
@@ -86,7 +86,7 @@ def test_quote_must_be_short_and_no_empty_success_is_fabricated():
     with pytest.raises(ValueError):
         ai.Fact(category="REQUEST", quote="x" * 281)
     result = proposal("There is no clear follow-up here.")
-    assert "Review the source manually" in result["proposedSummary"]
+    assert result["summaryStatus"] == "UNAVAILABLE" and not result["proposedSummary"]
     assert not result["proposedFollowUpTasks"] and not result["proposedUndatedTasks"]
 
 
@@ -95,7 +95,8 @@ def test_general_and_prohibition_remarks_do_not_become_tasks(quote):
     result = proposal(quote, {"category": "REQUEST", "quote": quote})
     assert not result["proposedUndatedTasks"]
     assert not result["proposedFollowUpTasks"]
-    assert quote in result["proposedSummary"]
+    assert quote in result["sourceEvidenceQuotes"]
+    assert not result["proposedSummary"]  # Evidence is not presented as synthesis.
 
 
 @pytest.mark.parametrize("wording,expected", [("Monday, December 14th, 2026", "2026-12-14"), ("14 December 2026", "2026-12-14"), ("2026-12-14", "2026-12-14")])
@@ -239,3 +240,213 @@ def test_source_recovery_itself_is_bounded_with_visible_notice():
     assert len(result["proposedUndatedTasks"]) == 24
     assert "source-recovered" in result["coverageNotice"]
     assert all(item["extractionMethod"] == "SOURCE_DATE_RECOVERY" for item in result["structuredFacts"])
+
+
+def model_output(quote, summary):
+    return {**{name: [] for name in ai.GroupedExtraction.model_fields}, "requests": [quote],
+            "summaryStatements": summary}
+
+
+def test_narrative_summary_is_separate_from_exact_evidence_and_has_stable_fact_references():
+    quote = "Could you send a recent bill with your new address?"
+    text = "Hello, thanks for the documents. " + quote + " Thank you, goodbye."
+    payload = model_output(quote, [{"text": "An updated address bill was requested.", "evidenceQuotes": [quote]}])
+    result = ai.assemble_output(payload, text, "synthetic-schema-test")
+    assert result["summaryStatus"] == "READY"
+    assert result["proposedSummary"] == "An updated address bill was requested."
+    assert result["sourceEvidenceQuotes"] == [quote]
+    assert result["summaryStatements"][0]["sourceFactIds"] == [result["structuredFacts"][0]["factId"]]
+    assert ai.assemble_output(payload, text, "test")["structuredFacts"][0]["factId"] == result["structuredFacts"][0]["factId"]
+    assert not result["proposedFollowUpTasks"] and not result["proposedClientFields"]
+
+
+@pytest.mark.parametrize("sentence,citations", [
+    ("A bill was requested by 2027.", None),
+    ("The client requested an updated bill.", None),
+    ("A bill was approved.", None),
+    ("Could you send a recent bill with your new address?", None),
+    ("An updated bill was requested.", ["Invented supporting quote"]),
+])
+def test_detected_unsupported_or_copied_synthesis_is_unavailable_without_losing_evidence(sentence, citations):
+    quote = "Could you send a recent bill with your new address?"
+    result = ai.assemble_output(model_output(quote, [{"text": sentence, "evidenceQuotes": citations or [quote]}]),
+                                quote, "test")
+    assert result["summaryStatus"] == "UNAVAILABLE" and result["proposedSummary"] == ""
+    assert result["summaryStatements"] == [] and result["sourceEvidenceQuotes"] == [quote]
+    assert "Write a summary" in result["summaryNotice"]
+
+
+@pytest.mark.parametrize("summary", [None, [], [{"text": "A bill was requested.", "evidenceQuotes": []}],
+                                      [{"text": "x" * 401, "evidenceQuotes": ["Please send a bill."]}]])
+def test_missing_or_malformed_synthesis_retains_reviewable_candidates(summary):
+    quote = "Please send a bill."
+    result = ai.assemble_output(model_output(quote, summary), quote, "test")
+    assert result["summaryStatus"] == "UNAVAILABLE" and not result["proposedSummary"]
+    assert result["proposedUndatedTasks"][0]["sourceQuote"] == quote
+
+
+def test_partial_ungrounded_extraction_cannot_support_a_ready_summary():
+    quote = "Please send an updated bill."
+    output = model_output(quote, [{"text": "An updated bill was requested.", "evidenceQuotes": [quote]}])
+    output["concerns"] = ["Invented concern"]
+    result = ai.assemble_output(output, quote, "test")
+    assert result["summaryStatus"] == "UNAVAILABLE"
+    assert any(issue["kind"] == "SOURCE_COVERAGE" and issue["blocking"] for issue in result["reviewIssues"])
+
+
+def test_ollama_rejects_truncated_extraction_before_synthesis(monkeypatch):
+    quote = "Please send a recent bill with your new address."
+    calls = []
+    class Response:
+        def raise_for_status(self): pass
+        def json(self):
+            return {"done": True, "done_reason": "length", "message": {"content": "{}"}}
+    class Http:
+        def __init__(self, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def post(self, url, json):
+            calls.append(json)
+            return Response()
+    monkeypatch.setattr(ai.httpx, "Client", Http)
+    with pytest.raises(ai.AIError) as error:
+        ai.propose({"rawContent": quote}, {})
+    assert error.value.code == "AI_INCOMPLETE_OUTPUT"
+    assert len(calls) == 1 and "requests" in calls[0]["format"]["properties"]
+    assert "summaryStatements" not in calls[0]["format"]["properties"]
+
+
+def test_ollama_two_bounded_stages_preserve_grounded_evidence(monkeypatch):
+    import json
+    quote = "Please send a recent bill with your new address."
+    fact_id = ai.assemble(ai.Extraction(facts=[ai.Fact(category="REQUEST",quote=quote)]), quote, "test")["structuredFacts"][0]["factId"]
+    calls = []
+    responses = [{**{name: [] for name in ai.GroupedExtraction.model_fields}, "requests": [quote]},
+                 {"summaryStatements": [{"text": "A recent address bill was requested.", "sourceFactIds": [fact_id]}]}]
+    class Response:
+        def raise_for_status(self): pass
+        def json(self):
+            return {"done": True,"done_reason": "stop","message":{"content":json.dumps(responses[len(calls)-1])}}
+    class Http:
+        def __init__(self, **kwargs): pass
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def post(self, url, json, **kwargs):
+            calls.append(json)
+            return Response()
+    monkeypatch.setattr(ai.httpx,"Client",Http)
+    result=ai.propose({"rawContent":quote},{})
+    assert len(calls)==2
+    assert calls[0]["options"]["num_predict"]==2400 and calls[1]["options"]["num_predict"]==900
+    assert "requests" in calls[0]["format"]["properties"]
+    assert "summaryStatements" in calls[1]["format"]["properties"]
+    assert result["summaryStatus"]=="READY" and result["proposedSummary"]=="A recent address bill was requested."
+    assert result["sourceEvidenceQuotes"]==[quote]
+
+
+def test_indexed_extraction_binds_ids_to_actual_unmodified_source_spans():
+    text = "Thanks for calling.\nClient: Please send the saved statement.\nAgent: I will check receipt."
+    indexed = ai.extraction_input(text)['untrustedSourceSentences']
+    selected = next(item for item in indexed if 'Please send' in item['text'])
+    payload = {**{name: [] for name in ai.GroupedExtraction.model_fields}, 'requests': [selected['id']]}
+    result = ai.assemble_output(payload, text, 'test')
+    assert result['sourceEvidenceQuotes'] == [selected['text']]
+    assert selected['text'] in text and result['structuredFacts'][0]['speaker'] == 'CLIENT'
+    assert result['proposedUndatedTasks'][0]['sourceQuote'] == selected['text']
+    assert result['summaryStatus'] == 'UNAVAILABLE'
+    with pytest.raises(ValueError, match='no supported'):
+        ai.assemble_output({**payload, 'requests': ['sentence-9999']}, text, 'test')
+
+
+def test_no_action_summary_can_cite_source_context_without_creating_tasks():
+    text = 'Client: I wanted to find the savings statement.\nAgent: Open Accounts and select the saved statement.\nClient: No follow-up is needed.'
+    original = ai.assemble(ai.Extraction(facts=[]), text, 'test')
+    passages = ai.synthesis_input(original, text)['groundedFacts']
+    instruction = next(item['factId'] for item in passages if 'Open Accounts' in item['quote'])
+    outcome = next(item['factId'] for item in passages if 'No follow-up' in item['quote'])
+    output = {'summaryStatements': [
+        {'sourceFactIds': [instruction], 'text': 'Opening Accounts and selecting the saved statement was advised.'},
+        {'sourceFactIds': [outcome], 'text': 'No further follow-up was needed.'}]}
+    result = ai.apply_synthesis(original, output, text)
+    assert result['summaryStatus'] == 'READY' and not result['proposedUndatedTasks']
+    assert all(fact['quote'] in text for fact in result['structuredFacts'])
+    assert all(fact['category'] == 'CONTEXT' for fact in result['structuredFacts'])
+    assert not original['structuredFacts'] and original['summaryStatus'] == 'UNAVAILABLE'
+
+
+def test_exact_adjacent_context_supports_pronoun_objects_without_guessing_occurrences():
+    text = "The old bill has an outdated address. Could you send a recent one? I'll send it by December 15, 2026."
+    quote = 'Could you send a recent one?'
+    context = ai.summary_context(quote, text)
+    assert context == 'The old bill has an outdated address. Could you send a recent one?'
+    assert context in text
+    assert ai.summary_context(quote, text + ' ' + quote) == quote
+    result = ai.assemble(ai.Extraction(facts=[ai.Fact(category='REQUEST', quote=quote)]), text, 'test')
+    context_id = next(item['factId'] for item in ai.synthesis_input(result, text)['groundedFacts'] if context == item['quote'])
+    summarized = ai.apply_synthesis(result, {'summaryStatements': [
+        {'sourceFactIds': [context_id], 'text': 'A recent bill was requested after an outdated address was reported.'}]}, text)
+    assert summarized['summaryStatus'] == 'READY'
+    assert quote in result['sourceEvidenceQuotes']  # Original candidate and exact excerpt stay intact.
+    assert context in summarized['sourceEvidenceQuotes']
+
+
+@pytest.mark.parametrize('statement', [
+    {'sourceFactIds': ['F999'], 'text': 'A statement was requested.'},
+    {'sourceFactIds': ['F1'], 'text': 'The recipient will send the statement.'},
+    {'sourceFactIds': ['F1'], 'text': 'The statement was approved for 2027.'},
+    {'sourceFactIds': ['F1'], 'text': 'Please send a statement.'},
+])
+def test_contextual_synthesis_still_rejects_unknown_citations_actors_copies_and_claims(statement):
+    text = 'Please send a statement.'
+    original = ai.assemble(ai.Extraction(facts=[ai.Fact(category='REQUEST', quote=text)]), text, 'test')
+    result = ai.apply_synthesis(original, {'summaryStatements': [statement]}, text)
+    assert result['summaryStatus'] == 'UNAVAILABLE' and result['proposedSummary'] == ''
+    assert result['sourceEvidenceQuotes'] == [text]
+
+
+def test_omitted_middle_passages_remain_a_visible_blocking_coverage_issue():
+    text = ' '.join(f'Context item {index} was discussed.' for index in range(85))
+    indexed = ai.extraction_input(text)
+    assert indexed['contextTruncated'] and len(indexed['untrustedSourceSentences']) == 80
+    assert indexed['untrustedSourceSentences'][-1]['id'] == 'sentence-84'
+    assert 'sentence-42' not in {item['id'] for item in indexed['untrustedSourceSentences']}
+    result = ai.assemble(ai.Extraction(facts=[]), text, 'test')
+    assert 'more than 80' in result['coverageNotice']
+    assert any(issue['kind'] == 'SOURCE_COVERAGE' and issue['blocking'] for issue in result['reviewIssues'])
+
+
+def test_prompt_examples_cannot_supply_current_source_evidence():
+    import json
+    text = 'Please send the saved statement.'
+    result = ai.assemble(ai.Extraction(facts=[]), text, 'test')
+    messages = ai.synthesis_messages(result, text)
+    assert json.loads(messages[-1]['content']) == ai.synthesis_input(result, text)
+    assert 'example-A' not in json.dumps(ai.synthesis_schema(result, text))
+    contaminated = ai.apply_synthesis(result, ai.SYNTHESIS_EXAMPLE_OUTPUT, text)
+    assert contaminated['summaryStatus'] == 'UNAVAILABLE' and not contaminated['sourceEvidenceQuotes']
+
+
+def test_availability_cites_actual_callback_context_without_claiming_an_appointment():
+    text = "A phone call was offered after receipt. I'm free on Wednesday, December 16, 2026, after three."
+    quote = "I'm free on Wednesday, December 16, 2026, after three."
+    assert ai.summary_context(quote, text) == text
+    result = ai.assemble(ai.Extraction(facts=[]), text, 'test')
+    passage = next(item for item in ai.synthesis_input(result, text)['groundedFacts'] if 'December' in item['quote'])
+    summary = ai.apply_synthesis(result, {'summaryStatements': [
+        {'sourceFactIds': [passage['factId']], 'text': 'Availability for a callback was mentioned.'}]}, text)
+    assert summary['summaryStatus'] == 'READY' and not summary['proposedFollowUpTasks']
+    assert text in summary['sourceEvidenceQuotes']
+
+
+def test_a_requested_bill_cannot_be_reported_as_already_sent():
+    quote = 'Please send a recent bill.'
+    result = ai.assemble(ai.Extraction(facts=[ai.Fact(category='REQUEST', quote=quote)]), quote, 'test')
+    summary = ai.apply_summary(result, [{'text': 'A recent bill was sent.', 'evidenceQuotes': [quote]}], quote)
+    assert summary['summaryStatus'] == 'UNAVAILABLE' and not summary['proposedSummary']
+
+
+def test_a_call_promise_is_not_a_scheduled_appointment():
+    quote = "I'll call on December 15, 2026."
+    result = ai.assemble(ai.Extraction(facts=[ai.Fact(category='UNATTRIBUTED_COMMITMENT', quote=quote)]), quote, 'test')
+    summary = ai.apply_summary(result, [{'text': 'A call was initially scheduled for December 15, 2026.', 'evidenceQuotes': [quote]}], quote)
+    assert summary['summaryStatus'] == 'UNAVAILABLE' and not summary['proposedSummary']

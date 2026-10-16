@@ -1,4 +1,4 @@
-Current frontend increment (16 October 2026): [immutable transcript/task workspace](interaction-review/TRANSCRIPT-WORKSPACE.md) is implemented and locally verified on `srikar`. It uses existing APIs and preserves the backend and architecture below. Main integration remains pending review.
+Current Agent workspace increment (16 October 2026): [26-issue cleanup implementation](uiux-cleanup/IMPLEMENTATION.md) adds public response projections, guarded demo capabilities, separate summary synthesis and typed review resolutions alongside compact searchable task review. The earlier transcript workspace merged through PR #9 at `b1948ca`. The new increment is on its own review branch; the Core/worker architecture below remains.
 
 # Build the CRM locally, then migrate the tested seams
 

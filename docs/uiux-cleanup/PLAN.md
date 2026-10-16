@@ -1,6 +1,6 @@
 # Agent UI/UX cleanup: investigation and implementation plan
 
-16 October 2026. **Status: investigated and planned; product changes are not implemented.**
+16 October 2026. **Status: implementation follows this investigation.** See [completed changes and actual verification](IMPLEMENTATION.md). The original diagnosis, recommendations and baseline results below are retained as dated planning evidence.
 
 The requested outcome is an Agent workspace with clear banking information, concise conversation summaries, manageable task review and no unnecessary technical data in browser responses. This plan covers every item in the supplied screenshots and the additional defects found while tracing them.
 
@@ -19,7 +19,7 @@ The requested outcome is an Agent workspace with clear banking information, conc
 
 ## Complete issue register and decisions
 
-Priorities: P1 = data exposure, misleading summary or impaired review; P2 = clarity and efficiency. All rows remain **planned/open**.
+Priorities: P1 = data exposure, misleading summary or impaired review; P2 = clarity and efficiency. The table records the original decisions; [implementation status for U01–U26](IMPLEMENTATION.md#completed-issue-register) supersedes its planning state.
 
 | ID / user item | Evidence and root cause | Decision and acceptance |
 |---|---|---|

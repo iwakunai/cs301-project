@@ -65,7 +65,13 @@ export const INITIAL_USERS: AppUser[] = [
   }
 ];
 
-export const INITIAL_CLIENTS: ClientProfile[] = [
+// Fixture storage includes ownership/lineage; public responses project these out.
+export type MockClientRecord = ClientProfile & { assignedAgentId: string };
+export type MockTransactionRecord = Transaction & {
+  id: string; accountId: string; clientId: string; snapshotTimestamp: string;
+};
+
+export const INITIAL_CLIENTS: MockClientRecord[] = [
   {
     id: 'CL-2026-0042',
     version: 3,
@@ -286,7 +292,7 @@ export const INITIAL_ACCOUNTS: BankAccount[] = [
   }
 ];
 
-export const INITIAL_TRANSACTIONS: Transaction[] = [
+export const INITIAL_TRANSACTIONS: MockTransactionRecord[] = [
   {
     id: 'TXN-2026-009101',
     accountId: 'ACC-SGD-9001',

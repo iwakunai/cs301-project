@@ -22,7 +22,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, StrictBool
 
-from . import db, jobs, records, storage, media, risk as risk_rules
+from . import ai, db, jobs, records, storage, media, risk as risk_rules
 from .auth import current_user
 from .core import authorize_client, ClientCreate, ClientPatch, validated_profile
 from .errors import fail
@@ -126,11 +126,18 @@ class ProposalFields(Input):
     postalCode: str | None = Field(default=None, max_length=20)
 
 
+class ReviewIssueResolution(Input):
+    issueId: str = Field(min_length=1, max_length=100)
+    disposition: Literal["RESOLVED", "EXCLUDED"]
+    note: str = Field(min_length=5, max_length=1000)
+
+
 class ProposalUpdate(Versioned):
     proposedSummary: str | None = Field(default=None, min_length=1, max_length=8000)
     proposedClientFields: ProposalFields | None = None
     proposedFollowUpTasks: list[TaskDraft] | None = Field(default=None, max_length=30)
     dismissedUndatedTaskQuotes: list[Annotated[str, Field(min_length=1, max_length=3000)]] | None = Field(default=None, max_length=30)
+    reviewIssueResolutions: list[ReviewIssueResolution] | None = Field(default=None, max_length=100)
 
 
 class ProposalDecision(AiRequest):
@@ -241,6 +248,101 @@ def mark(request: Request, action, entity, entity_id, client_id):
     request.state.audit_client_id = client_id
 
 
+def source_view(source):
+    """Authorized staff evidence, not the internal ingestion/provider record."""
+    fields = {"id", "clientId", "channel", "title", "rawContent", "transcribedText", "transcriptSegments",
+              "durationSeconds", "aiProposalId", "aiStatus", "transcriptionStatus", "version", "createdAt",
+              "attachmentIds", "attachmentNotice"}
+    result = {key: value for key, value in source.items() if key in fields}
+    result["sourceMetadata"] = {key: value for key, value in source.get("sourceMetadata", {}).items()
+                                if key in {"timestamp", "audioFileName", "audioDurationSeconds"}}
+    if source.get("transcriptSegments") is not None:
+        result["transcriptSegments"] = [{key: value for key, value in segment.items()
+                                          if key in {"startSeconds", "endSeconds", "text"}}
+                                         for segment in source["transcriptSegments"]]
+    if source.get("aiError"):
+        result["aiError"] = "Draft processing did not complete. Retry processing or write a summary."
+    if source.get("transcriptionError"):
+        result["transcriptionError"] = "Transcription did not complete. Retry or upload a replacement recording."
+    return result
+
+
+def proposal_view(proposal):
+    fields = {"id", "sourceId", "clientId", "version", "status", "sourceVersion", "proposedSummary",
+              "summaryStatus", "summaryNotice", "summaryStatements", "sourceEvidenceQuotes", "proposedClientFields",
+              "proposedFollowUpTasks", "proposedUndatedTasks", "dismissedUndatedTaskQuotes", "structuredFacts",
+              "ambiguities", "reviewIssues", "reviewIssueResolutions", "coverageNotice", "staffFeedback",
+              "createdAt", "reviewedAt"}
+    result = {key: value for key, value in proposal.items() if key in fields}
+    if "structuredFacts" in result:
+        result["structuredFacts"] = [{key: value for key, value in fact.items()
+                                       if key in {"factId", "category", "quote", "speaker"}}
+                                      for fact in result["structuredFacts"]]
+    return result
+
+
+def approved_view(interaction):
+    return {key: value for key, value in interaction.items()
+            if key in {"id", "clientId", "title", "channel", "summary", "keyPoints", "approvedByStaffName", "timestamp"}}
+
+
+def ocr_view(conn, job):
+    fields = {"jobId", "clientId", "evidenceId", "status", "progressPercent", "createdAt", "completedAt",
+              "extractions", "rawText", "notice"}
+    result = {key: value for key, value in job.items() if key in fields}
+    evidence = find(conn, "evidence", job.get("evidenceId")) if job.get("evidenceId") else None
+    if evidence and evidence.get("clientId") == job.get("clientId"):
+        result["fileName"] = evidence["fileName"]
+    if job.get("error") or job.get("errorMessage"):
+        result["errorMessage"] = "Document processing did not complete. Retry or inspect the original."
+    candidate_fields = {"candidateId", "evidenceId", "fieldKey", "fieldLabel", "extractedValue",
+                        "currentApprovedValue", "declaredValue", "valueType", "normalizedValue", "currency",
+                        "parseIssue", "documentType", "incomePeriod", "confidencePercent", "pageNumber",
+                        "boundingBoxLabel", "sourceQuote", "isMismatch", "isLowConfidence", "disposition",
+                        "overrideValue", "decisionReason", "reviewedAt"}
+    result["extractions"] = [{key: value for key, value in candidate.items() if key in candidate_fields}
+                              for candidate in job.get("extractions", [])]
+    return result
+
+
+def onboarding_view(conn, review):
+    # Never replace persisted evidence with a public projection: decisions still
+    # use the complete internal jobs/source integrity and candidate identities.
+    from . import reconciliation
+    fields = {"clientId", "reviewVersion", "reviewCycle", "declarationStatus", "declarationNotes",
+              "status", "agentDecisionNotes"}
+    result = {key: value for key, value in review.items() if key in fields}
+    result["activeOcrJobs"] = [ocr_view(conn, job) for job in review.get("activeOcrJobs", [])]
+    checklist_fields = {"type", "category", "acceptedTypes", "label", "isMandatory", "isSatisfied", "evidenceId"}
+    result["evidenceChecklist"] = [{key: value for key, value in item.items() if key in checklist_fields}
+                                    for item in review.get("evidenceChecklist", [])]
+    wealth_fields = {"category", "declaredAmount", "currency", "ownerName", "ownershipPercent", "description"}
+    if "structuredDeclarations" in review:
+        declarations = review["structuredDeclarations"]
+        result["structuredDeclarations"] = {key: value for key, value in declarations.items()
+                                             if key in {"sourceOfFunds", "sourceOfWealth"}}
+        if "declaredFields" in declarations:
+            result["structuredDeclarations"]["declaredFields"] = {
+                key: value for key, value in declarations["declaredFields"].items()
+                if key in reconciliation.CANDIDATE_FIELDS}
+        if "wealthSources" in declarations:
+            result["structuredDeclarations"]["wealthSources"] = [
+                {key: value for key, value in source.items() if key in wealth_fields}
+                for source in declarations["wealthSources"]]
+    if "approvedFacts" in review:
+        fact_fields = {"fieldKey", "value", "valueType", "currency", "incomePeriod", "candidateId", "evidenceId", "reviewedAt"}
+        result["approvedFacts"] = {name: {key: value for key, value in fact.items() if key in fact_fields}
+                                   for name, fact in review["approvedFacts"].items()}
+    if "approvedWealthSources" in review:
+        result["approvedWealthSources"] = [{key: value for key, value in source.items() if key in wealth_fields}
+                                            for source in review["approvedWealthSources"]]
+    if "reconciliation" in review:
+        flag_fields = {"code", "message", "fieldKey", "candidateIds", "evidenceId", "evidenceIds", "category"}
+        result["reconciliation"] = {"flags": [{key: value for key, value in flag.items() if key in flag_fields}
+                                               for flag in review["reconciliation"].get("flags", [])]}
+    return result
+
+
 def channel_source(conn, client, channel, title, text, metadata, adapter, message_id, fingerprint):
     key = f"channel:{adapter}:{message_id}" if adapter == "SIGNED_LOCAL_MOCK" else f"channel:{adapter}:{client['id']}:{message_id}"
     existing = conn.execute("SELECT fingerprint,response FROM idempotency WHERE id=?", (key,)).fetchone()
@@ -299,7 +401,7 @@ def email_intake(client_id: str, body: MimeInput, request: Request, actor: Actor
                                  "externalMessageId": message_id}, "LOCAL_MIME_ADAPTER", message_id, hashlib.sha256(raw).hexdigest())
         result=attach_channel_bytes(conn,client,result,attachments)
     mark(request, "EMAIL_SOURCE_INGESTED", "INTERACTION", result["id"], client_id)
-    return result
+    return source_view(result)
 
 
 @router.post("/channels/mock-whatsapp", status_code=201)
@@ -353,21 +455,21 @@ async def mock_whatsapp(request: Request):
             attachments.append((item.model_dump(exclude={"dataBase64"}),data))
         result=attach_channel_bytes(conn,client,result,attachments)
     mark(request, "CHANNEL_SOURCE_INGESTED", "INTERACTION", result["id"], body.clientId)
-    return result
+    return source_view(result)
 
 
 @router.get("/clients/{client_id}/interaction-sources")
 def list_sources(client_id: str, actor: Actor):
     with db.tx() as conn:
         authorize_client(conn, actor, client_id, money=True)
-        return records.list_records(conn, "source", client_id=client_id)
+        return [source_view(source) for source in records.list_records(conn, "source", client_id=client_id)]
 
 
 @router.get("/clients/{client_id}/interaction-sources/{source_id}")
 def get_source(client_id: str, source_id: str, actor: Actor):
     with db.tx() as conn:
         authorize_client(conn, actor, client_id, money=True)
-        return child(conn, "source", source_id, client_id)
+        return source_view(child(conn, "source", source_id, client_id))
 
 
 @router.post("/clients/{client_id}/interaction-sources", status_code=201)
@@ -389,7 +491,7 @@ def create_source(client_id: str, body: SourceInput, request: Request, actor: Ac
             source["sourceMetadata"].update(body.metadata)
         result = save(conn, "source", source, client_id)
     mark(request, "INTERACTION_SOURCE_CREATED", "INTERACTION", source["id"], client_id)
-    return result
+    return source_view(result)
 
 
 @router.post("/clients/{client_id}/audio-uploads", status_code=202)
@@ -430,14 +532,19 @@ def interaction_job(client_id: str, job_id: str, actor: Actor):
         job = jobs.get(conn, job_id)
         if not job or job.get("client_id") != client_id or job["kind"] not in {"AI", "AUDIO"}:
             fail(404, "NOT_FOUND", "Job not found for this client.")
-        return jobs.public(job)
+        public = jobs.public(job)
+        result = {key: value for key, value in public.items()
+                  if key in {"jobId", "status", "progressPercent", "proposalId", "sourceId"}}
+        if public.get("error"):
+            result["error"] = "Processing did not complete. Retry or review the source manually."
+        return result
 
 
 @router.get("/clients/{client_id}/ai-proposals/{proposal_id}")
 def get_proposal(client_id: str, proposal_id: str, actor: Actor):
     with db.tx() as conn:
         authorize_client(conn, actor, client_id, money=True)
-        return child(conn, "proposal", proposal_id, client_id)
+        return proposal_view(child(conn, "proposal", proposal_id, client_id))
 
 
 def guard_proposal(conn, client_id, proposal):
@@ -460,10 +567,37 @@ def edit_proposal(client_id: str, proposal_id: str, body: ProposalUpdate, reques
             known = {item["sourceQuote"] for item in proposal.get("proposedUndatedTasks", [])}
             if len(set(body.dismissedUndatedTaskQuotes)) != len(body.dismissedUndatedTaskQuotes) or set(body.dismissedUndatedTaskQuotes) - known:
                 fail(422,"INVALID_TASK_SUGGESTION","Dismiss only distinct action suggestions belonging to this proposal.")
+        if body.reviewIssueResolutions is not None:
+            known = {issue["id"] for issue in proposal.get("reviewIssues", [])}
+            provided = [resolution.issueId for resolution in body.reviewIssueResolutions]
+            if len(set(provided)) != len(provided) or set(provided) - known:
+                fail(422, "INVALID_REVIEW_RESOLUTION", "Resolve only distinct flagged items belonging to this draft.")
+        if body.proposedSummary is not None and body.proposedSummary != proposal.get("proposedSummary"):
+            proposal.update(summaryStatus="MANUAL", summaryStatements=[],
+                            summaryNotice="Summary written or edited by staff. Compare it with the source before approving.")
         proposal.update(body.model_dump(mode="json", exclude_none=True, exclude={"expectedVersion"}))
         result = save(conn, "proposal", proposal, client_id, body.expectedVersion)
     mark(request, "AI_PROPOSAL_EDITED", "AI_PROPOSAL", proposal_id, client_id)
-    return result
+    return proposal_view(result)
+
+
+def required_review_issues(proposal):
+    """Guidance is not an approval blocker. Task uncertainty applies on selection.
+
+    Manual tasks remain explicit staff-authored drafts. Source-linked candidates
+    retain their exact excerpt in the description, independent of edited titles.
+    Legacy ambiguity strings are handled separately at the decision boundary.
+    """
+    required = []
+    for issue in proposal.get("reviewIssues", []):
+        if not issue.get("blocking"):
+            continue
+        if issue.get("kind") == "TASK_UNCERTAINTY" and not any(
+                issue.get("sourceQuote") and issue["sourceQuote"] in task.get("description", "")
+                for task in proposal.get("proposedFollowUpTasks", [])):
+            continue
+        required.append(issue)
+    return required
 
 
 def approve_interaction(conn, actor, client_id, source, summary, tasks):
@@ -497,7 +631,16 @@ def review_proposal(client_id: str, proposal_id: str, body: ProposalDecision, re
         if body.decision == "CLARIFY" and len(body.feedback.strip()) < 5:
             fail(422, "FEEDBACK_REQUIRED", "Explain the clarification required.")
         if body.decision == "APPROVE":
-            if proposal.get("ambiguities") and len(body.feedback.strip()) < 5:
+            if not isinstance(proposal.get("proposedSummary"), str) or not proposal["proposedSummary"].strip():
+                fail(422, "SUMMARY_REQUIRED", "Write or edit the summary before approving this draft.")
+            if "reviewIssues" in proposal:
+                resolutions = {item["issueId"]: item for item in proposal.get("reviewIssueResolutions", [])}
+                missing = [issue["id"] for issue in required_review_issues(proposal)
+                           if issue["id"] not in resolutions or len(resolutions[issue["id"]].get("note", "").strip()) < 5
+                           or resolutions[issue["id"]].get("disposition") not in {"RESOLVED", "EXCLUDED"}]
+                if missing:
+                    fail(422, "REVIEW_RESOLUTION_REQUIRED", "Record how you checked, corrected or excluded each flagged item before approving.")
+            elif proposal.get("ambiguities") and len(body.feedback.strip()) < 5:
                 fail(422, "CLARIFICATION_REVIEW_REQUIRED", "Record how you resolved or excluded ambiguous suggestions before approval.")
             result["approvedInteractionId"] = approve_interaction(conn, actor, client_id, source,
                                                    proposal["proposedSummary"], proposal["proposedFollowUpTasks"])
@@ -515,6 +658,7 @@ def review_proposal(client_id: str, proposal_id: str, body: ProposalDecision, re
                                "proposalVersion": body.expectedVersion, "sourceVersion": accepted_source_version,
                                "sourceResultVersion": source["version"],
                                "decision": body.decision, "reason": body.feedback,
+                               "reviewIssueResolutions": proposal.get("reviewIssueResolutions", []),
                                "actorId": actor["id"], "createdAt": now()}, client_id)
     mark(request, "AI_PROPOSAL_REVIEWED", "AI_PROPOSAL", proposal_id, client_id)
     return result
@@ -543,7 +687,7 @@ def manual_decision(client_id: str, source_id: str, body: ManualDecision, reques
 def approved_interactions(client_id: str, actor: Actor):
     with db.tx() as conn:
         authorize_client(conn, actor, client_id, money=True)
-        return records.list_records(conn, "approved", client_id=client_id)
+        return [approved_view(item) for item in records.list_records(conn, "approved", client_id=client_id)]
 
 
 @router.get("/clients/{client_id}/tasks")
@@ -596,11 +740,11 @@ def document_job(client_id: str, job_id: str, actor: Actor):
         authorize_client(conn, actor, client_id, money=True)
         result = find(conn, "ocr", job_id)
         if result and result.get("clientId") == client_id:
-            return result
+            return ocr_view(conn, result)
         job = jobs.get(conn, job_id)
         if not job or job.get("client_id") != client_id or job["kind"] != "DOCUMENT":
             fail(404, "NOT_FOUND", "Document job not found.")
-        return {**jobs.public(job), "extractions": [], "evidenceId": job.get("payload", {}).get("evidenceId", ""), "clientId": client_id}
+        return ocr_view(conn, {**jobs.public(job), "extractions": [], "evidenceId": job.get("payload", {}).get("evidenceId", ""), "clientId": client_id})
 
 
 def onboarding(conn, client_id):
@@ -649,7 +793,7 @@ def save_review(conn, kind, row, client_id, expected):
 def get_onboarding(client_id: str, actor: Actor):
     with db.tx() as conn:
         authorize_client(conn, actor, client_id, money=True)
-        return onboarding(conn, client_id)
+        return onboarding_view(conn, onboarding(conn, client_id))
 
 
 @router.put("/clients/{client_id}/onboarding/declarations")
@@ -677,6 +821,7 @@ def declarations(client_id: str, body: Declarations, request: Request, actor: Ac
         refresh_evidence_checklist(review, available)
         review["reconciliation"] = reconciliation.evaluate(find(conn, "client", client_id), review)
         result = save_review(conn, "onboarding", review, client_id, body.expectedVersion)
+        result = onboarding_view(conn, result)
     mark(request, "DECLARATIONS_UPDATED", "CLIENT", client_id, client_id)
     return result
 
@@ -702,6 +847,7 @@ def reopen_onboarding(client_id: str, body: Reason, request: Request, actor: Act
         from . import reconciliation
         review["reconciliation"] = reconciliation.evaluate(client, review)
         result = save_review(conn, "onboarding", review, client_id, body.expectedVersion)
+        result = onboarding_view(conn, result)
     mark(request, "EVIDENCE_REVIEW_REOPENED", "CLIENT", client_id, client_id)
     return result
 
@@ -820,6 +966,7 @@ def onboarding_decision(client_id: str, body: OnboardingDecision, request: Reque
         save(conn, "decision", {"id": ident("DEC"), "clientId": client_id, "reviewType": "ONBOARDING",
                                 "reviewVersion": body.expectedVersion, "reviewCycle": review["reviewCycle"], "decision": body.decision,
                                 "reason": body.notes, "actorId": actor["id"], "createdAt": now()}, client_id)
+        result = onboarding_view(conn, result)
     mark(request, "ONBOARDING_DECIDED", "CLIENT", client_id, client_id)
     return result
 
@@ -1089,10 +1236,11 @@ def execute_job(conn, job, media_result=None, ai_result=None):
         if source["aiStatus"] != "AI_REQUESTED":
             fail(409, "STALE_JOB_STATE", "Source is no longer awaiting AI processing.")
         text = mask_text(source.get("transcribedText") or source["rawContent"])
-        # Deliberately extractive fixture: no invented tasks, dates or client facts.
-        # ponytail: not NLP/LLM quality evidence; swap provider after real evaluation.
+        # Test fixture retains masked evidence, never masquerades as synthesis.
         proposal = {"id": ident("PROP"), "sourceId": source["id"], "clientId": client_id,
-                    "version": 1, "status": "DRAFT", "proposedSummary": text[:1200],
+                    "version": 1, "status": "DRAFT", "proposedSummary": "",
+                    "summaryStatus": "UNAVAILABLE", "summaryStatements": [], "summaryNotice": ai.SUMMARY_UNAVAILABLE,
+                    "reviewIssues": [], "reviewIssueResolutions": [],
                     "sourceEvidenceQuotes": [text[:400]], "proposedClientFields": {},
                     "proposedFollowUpTasks": [], "createdAt": now(),
                     "provider": "DETERMINISTIC_LOCAL_FIXTURE", "sourceVersion": source["version"] + 1,

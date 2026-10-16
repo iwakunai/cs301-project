@@ -37,7 +37,7 @@ export const ClientDetailShell: React.FC<ClientDetailShellProps> = ({
   onBackToList
 }) => {
   const api = useApi();
-  const { role } = useAuth();
+  const { role, session } = useAuth();
 
   const [client, setClient] = useState<ClientProfile | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
@@ -138,13 +138,13 @@ export const ClientDetailShell: React.FC<ClientDetailShellProps> = ({
   if (!client) return null;
 
   const allTabs = [
-    { id: 'overview', description: 'The approved client profile, identity status and assigned Agent. Edit details and complete manual verification here.', label: 'Overview', icon: <User className="w-4 h-4" /> },
-    { id: 'accounts', description: 'Accounts linked to this client and their latest imported balances. Open an account to inspect its transactions.', label: 'Accounts', icon: <CreditCard className="w-4 h-4" /> },
-    { id: 'transactions', description: 'Filter the imported transaction history for a linked account. Monetary changes come from the banking source.', label: 'Transactions', icon: <History className="w-4 h-4" /> },
-    { id: 'interactions', description: 'Capture notes, meetings and inbound messages. Review AI drafts before saving an approved summary or selecting follow-up tasks.', label: 'Interactions', icon: <MessageSquare className="w-4 h-4" /> },
-    { id: 'evidence', description: 'Upload originals, record client declarations and inspect OCR candidates before approving the evidence review. This does not activate the client.', label: 'Documents', icon: <FileCheck className="w-4 h-4" /> },
-    { id: 'kyc', description: "Review current risk factors and periodic KYC, record contact separately from the client's response, and resolve missing evidence before completion.", label: 'KYC & Risk', icon: <ShieldAlert className="w-4 h-4" /> },
-    { id: 'tasks', description: 'Manage staff actions and due dates. Tasks can come from an approved interaction or be created manually; reminders notify staff only.', label: 'Follow-ups', icon: <CheckSquare className="w-4 h-4" /> }
+    { id: 'overview', label: 'Overview', icon: <User className="w-4 h-4" /> },
+    { id: 'accounts', label: 'Accounts', icon: <CreditCard className="w-4 h-4" /> },
+    { id: 'transactions', label: 'Transactions', icon: <History className="w-4 h-4" /> },
+    { id: 'interactions', label: 'Interactions', icon: <MessageSquare className="w-4 h-4" /> },
+    { id: 'evidence', label: 'Documents', icon: <FileCheck className="w-4 h-4" /> },
+    { id: 'kyc', label: 'KYC & Risk', icon: <ShieldAlert className="w-4 h-4" /> },
+    { id: 'tasks', label: 'Follow-ups', icon: <CheckSquare className="w-4 h-4" /> }
   ];
   const tabs = role === 'ADMIN' ? allTabs.filter(tab => tab.id === 'overview') : allTabs;
   const displayedTab = tabs.some(tab => tab.id === activeTab) ? activeTab : 'overview';
@@ -207,8 +207,6 @@ export const ClientDetailShell: React.FC<ClientDetailShellProps> = ({
               <div className="flex flex-wrap items-center gap-2 text-sm text-neutral-500 font-sans mt-1.5">
                 <span title={client.id} className="font-semibold text-neutral-800">{client.id.length > 18 ? `Client ${client.id.slice(0,8)}` : client.id}</span>
                 <span aria-hidden="true">·</span>
-                <span>v{client.version}</span>
-                <span aria-hidden="true">·</span>
                 <span className="break-all">{client.email}</span>
                 <span aria-hidden="true">·</span>
                 <span>{client.phone}</span>
@@ -247,9 +245,6 @@ export const ClientDetailShell: React.FC<ClientDetailShellProps> = ({
             );
           })}
         </nav>
-        <div className="client-section-help">
-          {role === 'ADMIN' ? <p>Read-only client identity, status and assignment. Financial records and client workflow decisions are restricted to the assigned Agent.</p> : <details><summary>About this section</summary><p>{tabs.find(tab => tab.id === displayedTab)?.description}</p><dl className="client-tab-guide">{allTabs.map(tab => <div key={tab.id}><dt>{tab.label}</dt><dd>{tab.description}</dd></div>)}</dl></details>}
-        </div>
       </div>
 
       {/* Tab Content Rendering */}
@@ -279,7 +274,7 @@ export const ClientDetailShell: React.FC<ClientDetailShellProps> = ({
         )}
 
         {displayedTab === 'interactions' && (
-          <InteractionsTab key={client.id} clientName={`${client.lastName}, ${client.firstName}`} clientId={client.id} onClientChanged={refreshClientContext} />
+          <InteractionsTab key={client.id} clientName={`${client.lastName}, ${client.firstName}`} clientId={client.id} demoToolsAllowed={session?.capabilities?.demoTools === true} onClientChanged={refreshClientContext} />
         )}
 
         {displayedTab === 'evidence' && (

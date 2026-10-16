@@ -56,8 +56,6 @@ export interface ClientProfile {
 
   version: number;
 
-  assignedAgentId: string;
-
   assignedAgentName: string;
 
   firstName: string;
@@ -146,12 +144,6 @@ export type TransactionStatus = 'POSTED' | 'PENDING' | 'REVERSED';
 
 export interface Transaction {
 
-  id: string;
-
-  accountId: string;
-
-  clientId: string;
-
   type: TransactionType;
 
   amountDecimal: string;
@@ -169,8 +161,6 @@ export interface Transaction {
   status: TransactionStatus;
 
   referenceId: string;
-
-  snapshotTimestamp: string;
 
 }
 
@@ -285,13 +275,18 @@ export interface InteractionSource {
 
 
 export interface AiProposal {
+  summaryStatus?: 'READY' | 'UNAVAILABLE' | 'MANUAL';
+  summaryNotice?: string | null;
+  summaryStatements?: Array<{ text: string; sourceFactIds: string[] }>;
+  reviewIssues?: Array<{ id: string; kind: 'SOURCE_COVERAGE' | 'SUMMARY' | 'TASK_GUIDANCE' | 'TASK_UNCERTAINTY'; message: string; blocking: boolean; sourceQuote?: string }>;
+  reviewIssueResolutions?: Array<{ issueId: string; disposition: 'RESOLVED' | 'EXCLUDED'; note: string }>;
   sourceVersion?: number;
 
   coverageNotice?: string | null;
 
   provider?: string;
 
-  structuredFacts?: Array<{ category: string; quote: string; speaker?: 'AGENT' | 'CLIENT' | 'UNKNOWN' }>;
+  structuredFacts?: Array<{ factId?: string; category: string; quote: string; speaker?: 'AGENT' | 'CLIENT' | 'UNKNOWN' }>;
 
   ambiguities?: string[];
   dismissedUndatedTaskQuotes?: string[];
@@ -351,7 +346,7 @@ export interface ApprovedInteraction {
 
   keyPoints: string[];
 
-  approvedByStaffId: string;
+  approvedByStaffId?: string;
 
   approvedByStaffName: string;
 
@@ -474,6 +469,7 @@ export interface OcrCandidateExtraction {
 
 
 export interface DocumentOcrJob {
+  fileName?: string;
 
   jobId: string;
 
