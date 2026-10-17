@@ -114,5 +114,6 @@ def test_local_ai_masks_profile_rejects_invented_quotes_and_dates():
     result=ai.assemble(facts,masked,"synthetic-model-test")
     assert not result["proposedFollowUpTasks"]
     assert any(item["suggestedDueDate"] == "2026-10-15" for item in result["proposedUndatedTasks"])
-    assert result["ambiguities"]
+    assert result["summaryStatus"] == "UNAVAILABLE" and not result["proposedSummary"]
+    assert any(issue["kind"] == "TASK_GUIDANCE" for issue in result["reviewIssues"])
     with pytest.raises(ValueError):ai.assemble(ai.Extraction(facts=[ai.Fact(category="REQUEST",quote="Invented promise")]),masked,"test")

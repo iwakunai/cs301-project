@@ -7,7 +7,7 @@ export function AudioRecorder({ recorder, maxSeconds, disabled, beforeStart }: {
   recorder: ReturnType<typeof useAudioRecorder>; maxSeconds: number; disabled?: boolean; beforeStart?: () => boolean;
 }) {
   return <section className="audio-recorder" aria-label="Audio recorder">
-    <strong>Record synthetic audio</strong><p className="capture-helper">Your browser will ask for microphone permission. Nothing is uploaded until you submit. Recording limit: {clockTime(maxSeconds)}.</p>
+    <strong>Record audio</strong><p className="capture-helper">Your browser will ask for microphone permission. Nothing is uploaded until you submit. Recording limit: {clockTime(maxSeconds)}.</p>
     <div className="audio-recorder-time" aria-label={`${clockTime(recorder.elapsed)} recorded`}>{clockTime(recorder.elapsed)} <span className="text-sm">/ {clockTime(maxSeconds)}</span></div>
     <p role="status">{recorder.state === 'requesting' ? 'Waiting for microphone permission…' : recorder.state === 'recording' ? 'Microphone recording is active' : recorder.state === 'paused' ? 'Recording paused' : recorder.state === 'stopping' ? 'Preparing the captured audio…' : 'Ready to record'}</p>
     {recorder.state === 'recording' && maxSeconds - recorder.elapsed <= 15 && <p role="status">Less than 15 seconds remain. Recording will stop automatically.</p>}

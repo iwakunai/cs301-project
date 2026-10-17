@@ -15,7 +15,7 @@ export function WealthSourceEditor({ value, onChange }: { value: WealthSourceDec
   const update = (category: WealthSourceDeclaration['category'], patch: Partial<WealthSourceDeclaration>) => onChange(value.map(row => row.category === category ? { ...row, ...patch } : row));
   return <fieldset className="review-wealth-sources">
     <legend className="text-sm font-semibold">Declared wealth categories</legend>
-    <p className="review-help mb-3">Select the client's actual declared sources. Each adds supporting evidence to the prototype checklist; these are not statutory requirements.</p>
+    <p className="review-help mb-3">Select the client's declared sources. Each adds the supporting evidence needed for this review.</p>
     <div className="space-y-2">{sources.map(({ category, label, hint, icon: Icon }) => {
       const row = value.find(item => item.category === category);
       return <div key={category} className={`review-wealth-option ${row ? 'is-selected' : ''}`}>

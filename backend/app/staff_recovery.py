@@ -18,7 +18,7 @@ def request(c, target):
               (reset_id, target["id"], hashlib.sha256(token.encode()).hexdigest(), int(time.time())+900, records.now()))
     # The private job contains a short-lived delivery capability, never an audit field.
     jobs.enqueue(c, "STAFF_RECOVERY", None, {"resetId": reset_id, "userId": target["id"], "token": token})
-    return {"notice": "A single-use local password recovery link has been queued to Mailpit. It expires in 15 minutes; MFA remains required."}
+    return {"notice": "A single-use password recovery link has been queued. It expires in 15 minutes; your authenticator is still required."}
 
 
 def deliver(job):

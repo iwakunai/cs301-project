@@ -317,7 +317,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, onClientChanged }) => 
       </section>
 
       <section className="review-panel">
-        <SectionHeader title="2. Review the policy suggestion" description={`Explainable prototype policy · ${risk.policyVersion}. The suggestion remains separate from your confirmed classification.`}
+        <SectionHeader title="2. Review the policy suggestion" description={`Review policy · ${risk.policyVersion}. The suggestion remains separate from your confirmed classification.`}
           actions={<div className="flex flex-wrap gap-2"><button onClick={handleProposeRisk} disabled={completed} className="review-button"><RefreshCw className="w-4 h-4" />Recalculate suggestion</button><button onClick={() => { setErrorMessage(null); setNextReviewDate(policyDate(targetRiskBand, risk.intervalDays)); setIsConfirmRiskOpen(true); }} disabled={risk.isProvisional || completed} className="review-button review-button-primary">{risk.isConfirmedByStaff ? 'Re-confirm / override' : 'Confirm risk classification'}</button></div>} />
         <div className="review-metrics">
           <div><span>Known factor score</span><strong>{risk.calculatedScore}<span className="text-sm font-normal text-neutral-500"> / {risk.scoreMaximum ?? 11}</span></strong><small>{risk.isProvisional ? 'Incomplete · unknown factors remain' : '0–1 Low · 2–4 Medium · 5+ High'}</small></div>
@@ -354,7 +354,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, onClientChanged }) => 
         isOpen={isConfirmRiskOpen}
         onClose={() => setIsConfirmRiskOpen(false)}
         title="Confirm / Override Risk Classification"
-        description="Preserves expected policy version and requires explicit reason for override."
+        description="Review the risk band and explain any change."
       >
         <div className="space-y-4">
           {modalError}
@@ -420,7 +420,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, onClientChanged }) => 
         isOpen={isContactOpen}
         onClose={() => setIsContactOpen(false)}
         title="Record Customer Contact Attempt"
-        description="Email queues a local message. Human contact requires evidence. A qualifying attempt starts the response deadline."
+        description="Record the contact method and evidence. A qualifying contact attempt starts the response deadline."
       >
         <form onSubmit={handleRecordContact} className="space-y-4">
           {modalError}
@@ -610,7 +610,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, onClientChanged }) => 
         <div className="space-y-4">
           {modalError}
           <Alert type="info">
-            Completion records the Agent decision under the prototype policy. It is not regulatory certification or bank-account approval.
+            Completion records your review decision. It does not approve a bank account.
           </Alert>
 
           <div>

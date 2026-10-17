@@ -1,3 +1,35 @@
+# AI reliability verification - 17 October 2026
+
+[Implementation and exact diagnostic scope](ai-quality/IMPLEMENTATION.md); [same-model trial results](ai-quality/RESULTS.json). Six synthetic trials produced one model draft and five labelled source-based drafts; this is not a six-of-six model semantic pass. Full isolated backend: **460 passed, 1 native OCR skipped**, 38.03 seconds after final omission/negation and malformed-provider regressions. Review Chromium: **41 passed**; production artifact and actual login/read-only smoke: **2 passed**. TypeScript/Vite, eight transcript contracts, normal-bundle simulator exclusion, repository guards and scoped desktop/mobile axe/render checks passed. Remaining human/audio/cloud gates are recorded with the final PR.
+
+# Review action simplification - 17 October 2026
+
+39 scoped review browser cases and 16 isolated F4 backend cases passed. TypeScript/Vite and Docker frontend builds, eight transcript contracts, normal-bundle simulator exclusion, four repository guard regressions and desktop/mobile axe/render checks passed. The new backend regression establishes that legacy CLARIFY stores review state without dispatching contact/model/handoff work or creating approved records/tasks. [Decision, scope and renders](uiux-cleanup/REVIEW-ACTIONS.md). Earlier full-suite/model receipts below keep their original dates and scope.
+
+# Agent workspace cleanup — 16 October 2026
+
+Final full isolated backend: **421 passed, 1 native OCR skipped** on Windows. Scoped Chromium: **74 passed** (72 component cases and two rebuilt Docker login/read-only smoke cases). TypeScript/Vite and Docker builds, simulator exclusion, opt-in demo build, Compose configuration and 24 upload/transcript/calendar contracts passed. Supported 30-task and diagnostic 100-row layouts, keyboard/axe/recovery, empty summary and typed issue gates are covered. [Detailed results and actual model limitations](uiux-cleanup/IMPLEMENTATION.md). Local success is not cloud or representative model-quality acceptance. Earlier counts below are dated history.
+
+# Transcript workspace - 16 October 2026
+
+51 scoped Playwright cases passed: 23 workspace, 25 feedback/motion and three Docker production/login/read-only smoke cases. Eight transcript/anchor, eight upload and eight calendar checks, nine isolated backend review/task tests, and local/Docker frontend builds passed. Responsive default/editor axe checks and selected screenshot inspection passed. The backend is unchanged. See [behavior, progress, limits and evidence](interaction-review/TRANSCRIPT-WORKSPACE.md). The earlier compact-panel receipt below is historical and superseded for this branch.
+
+# Compact interaction review - 16 October 2026
+
+35 scoped Playwright cases passed (7 compact-review, 25 feedback/motion, 3 Docker/login/read-only smoke). Five backend F4 review tests, eight upload contracts, eight calendar checks and local/Docker frontend builds passed. Default/editor layouts had scoped axe checks and visual inspection. No business approval or live model run was performed. See [scope and screenshots](interaction-review/README.md).
+
+# Theme refinement - 15 October 2026
+
+28 scoped Chromium Playwright cases passed: 25 isolated feedback/motion cases and three Docker production/login/read-only checks. Quotes and decorative tips are removed; only full-page loaders animate. TypeScript/Vite and Docker builds, eight upload contracts and eight calendar checks passed. Full-page, component and responsive not-found screenshots were visually reviewed. See [receipt and limits](scrooge-theme/Verification.json).
+
+# Scrooge theme feedback - 15 October 2026
+
+27 scoped Chromium Playwright cases passed: 24 component/isolated HTTP cases and three normal Docker/login/read-only smoke cases. Local TypeScript/Vite, Docker frontend build, eight upload contracts and eight KYC calendar checks passed. Four responsive not-found layouts and five production login layouts had scoped axe checks; selected screenshots were visually inspected. No business record creation, approval or demo reset was performed by this smoke. See [receipt and limits](scrooge-theme/Verification.json).
+
+# Course source transfer — 17 October 2026
+
+Imported exact application source `49dc6fa9fcfc8439d698089d5fac8fc751fd0a5e`. Fresh Windows backend run: **460 passed, 1 native OCR skipped, 1 existing Starlette/httpx warning in37.93seconds**. TypeScript/Vite build, eight upload checks, eight transcript checks, normal-release demo exclusion and Compose configuration pass. Application code matches the source; course setup/documentation and previous deletions remain separate. No fresh visual/model/AWS acceptance, Docker restart, demo reset or team PR creation. Earlier receipts below retain their dated scopes.
+
 # Follow-up task filters — 15 October 2026
 
 Actual isolated component status/search/shortcuts/reset/transitions/failure/keyboard checks passed. Desktop and320/390px rendered inspection passed after correcting inherited control sizing; no phone overflow, final toolbar control containers44px. TypeScript/Vite build and8upload checks pass;9existing backend task/F4-review cases pass with1existing deprecation warning. See [scoped evidence and actual screenshots](task-filters/README.md). No live demo mutation, Docker restart, cloud call or independent reviewer claimed.

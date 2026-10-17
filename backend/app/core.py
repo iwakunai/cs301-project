@@ -210,8 +210,25 @@ def clients(search: str="",status: str|None=None,riskBand: str|None=None,page: i
         return {"items":[client_view(c, row, actor) for row in found],"total":total,"page":page,"pageSize":pageSize,"hasMore":page*pageSize<total}
 
 
+# Stored ownership, reviewed evidence and future internal fields must never become
+# public just because they were added to a client record. Financial facts are
+# available through the separately authorized onboarding/KYC feature endpoints.
+CLIENT_PROFILE_FIELDS = frozenset(ClientCreate.model_fields) | {
+    "id", "version", "assignedAgentName", "status", "verificationStatus",
+    "riskBand", "createdAt", "updatedAt",
+}
+CLIENT_FIELDS_BY_ROLE = {"AGENT": CLIENT_PROFILE_FIELDS, "ADMIN": CLIENT_PROFILE_FIELDS}
+TRANSACTION_VIEW_FIELDS = frozenset({
+    "referenceId", "type", "status", "description", "bookingDate", "valueDate",
+    "amountDecimal", "currency", "amountFormatted",
+})
+
+
 def client_view(conn, row, actor):
-    """A stored default band is never evidence of an Agent risk decision."""
+    """Project an authorized profile; a default band is not a risk decision."""
+    fields = CLIENT_FIELDS_BY_ROLE.get(actor["role"])
+    if fields is None:
+        fail(403, "FORBIDDEN_ROLE", "Your role has no client portfolio.")
     from . import risk as risk_rules
     record = conn.execute("SELECT data FROM records WHERE kind='kyc' AND id=?", (row["id"],)).fetchone()
     review = json.loads(record["data"]) if record else {}
@@ -221,10 +238,8 @@ def client_view(conn, row, actor):
     current = risk_rules.evaluate(row, review.get("riskInputs"), evidence) if risk.get("isConfirmedByStaff") else None
     confirmed = bool(current and not current["isProvisional"]
         and current["inputFingerprint"] == risk.get("inputFingerprint"))
-    projected = {**row, "riskConfirmed": confirmed, "riskStatus": "CONFIRMED" if confirmed else "AWAITING_REVIEW"}
-    if actor["role"] == "ADMIN":
-        projected.pop("approvedOnboardingFacts", None)
-    return projected
+    return {**{key: value for key, value in row.items() if key in fields},
+        "riskConfirmed": confirmed, "riskStatus": "CONFIRMED" if confirmed else "AWAITING_REVIEW"}
 
 
 @router.get("/clients/{id}")
@@ -241,14 +256,15 @@ def create_client(data: ClientCreate,idempotency_key: str|None=Header(None),acto
         existing=c.execute("SELECT * FROM idempotency WHERE id=?",(key,)).fetchone() if key else None
         if existing:
             if existing["fingerprint"]!=fingerprint:fail(409,"IDEMPOTENCY_CONFLICT","This key was used for different input.")
-            response=json.loads(existing["response"]);authorize_client(c,actor,response["id"],write=True);return response
+            response=json.loads(existing["response"]);authorize_client(c,actor,response["id"],write=True)
+            return client_view(c, response, actor)
         if c.execute("SELECT id FROM client_identities WHERE email=?", (fields["email"],)).fetchone():
             fail(409,"DUPLICATE_EMAIL","A retained client already uses this email.")
         result={**fields,"id":str(uuid.uuid4()),"version":1,"assignedAgentId":actor["id"],"assignedAgentName":actor["name"],"status":"INACTIVE","verificationStatus":"UNVERIFIED","riskBand":"MEDIUM","createdAt":records.now(),"updatedAt":records.now()}
         records.save(c,"client",result)
         jobs.enqueue(c,"NOTIFICATION",result["id"],{"purpose":"CLIENT_CREATED","version":result["version"],"actorId":actor["id"]})
         if key:c.execute("INSERT INTO idempotency(id,fingerprint,response) VALUES(?,?,?)",(key,fingerprint,json.dumps(result)))
-    return result
+        return client_view(c, result, actor)
 
 
 @router.patch("/clients/{id}")
@@ -259,12 +275,12 @@ def update_client(id: str,data: ClientPatch,actor=Depends(current_user)):
         if all(result.get(k)==v for k,v in changes.items()):
             context=records.request_context.get()
             if context is not None:context["noop"]=True
-            return result
+            return client_view(c, result, actor)
         profile={k:v for k,v in result.items() if k in ClientCreate.model_fields};profile.update(changes)
         result.update(validated_profile(profile));result["updatedAt"]=records.now()
         records.save(c,"client",result,expected=data.expectedVersion)
         jobs.enqueue(c,"NOTIFICATION",id,{"purpose":"CLIENT_UPDATED","version":result["version"],"actorId":actor["id"]})
-    return result
+        return client_view(c, result, actor)
 
 
 @router.post("/clients/{id}/verify")
@@ -275,7 +291,7 @@ def verify(id: str,data: ReasonVersion,actor=Depends(current_user)):
         result.update(verificationStatus="VERIFIED",status="ACTIVE",updatedAt=records.now())
         records.save(c,"client",result,expected=data.expectedVersion)
         jobs.enqueue(c,"NOTIFICATION",id,{"purpose":"CLIENT_VERIFIED","version":result["version"],"actorId":actor["id"]})
-        return result
+        return client_view(c, result, actor)
 
 
 @router.delete("/clients/{id}")
@@ -345,7 +361,10 @@ def transactions(id: str,type: str|None=None,status: str|None=None,limit: int=Qu
         items=[t for t in records.list_records(c,"transaction",a["clientId"]) if t["accountId"]==id and (not type or t["type"]==type) and (not status or t["status"]==status)]
         try:offset=int(cursor or "0")
         except ValueError:fail(422,"INVALID_CURSOR","Invalid cursor.")
-        result=page(items,offset//limit+1,limit);result["nextCursor"]=str(offset+limit) if result["hasMore"] else None;return result
+        result=page(items,offset//limit+1,limit)
+        result["items"]=[{key: value for key, value in row.items() if key in TRANSACTION_VIEW_FIELDS} for row in result["items"]]
+        result["nextCursor"]=str(offset+limit) if result["hasMore"] else None
+        return result
 
 
 @router.get("/jobs/{id}")

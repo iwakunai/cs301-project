@@ -9,6 +9,7 @@ from typing import Literal
 from . import db,features,records
 from .auth import current_user
 from .core import authorize_client
+from .capabilities import demo_tools_allowed
 
 router=APIRouter(prefix="/api/v1",tags=["Local channel demo"])
 
@@ -24,6 +25,8 @@ class DemoMessage(BaseModel):
 
 @router.post("/clients/{client_id}/channel-demo",status_code=201)
 def send_demo(client_id:str,body:DemoMessage,request:Request,actor=Depends(current_user)):
+    if not demo_tools_allowed(actor):
+        features.fail(403,"DEMO_TOOLS_DISABLED","Demo tools are unavailable in this workspace.")
     with db.tx() as c:client=authorize_client(c,actor,client_id,write=True)
     if body.channel=="EMAIL":
         message=EmailMessage();message["From"]=client["email"];message["To"]=actor["email"]
@@ -42,10 +45,8 @@ def send_demo(client_id:str,body:DemoMessage,request:Request,actor=Depends(curre
         response=http.post(os.getenv("SOURCE_URL","http://127.0.0.1:8001")+"/mock-whatsapp/send",headers={"X-Mock-Send-Key":os.getenv("LOCAL_MOCK_DISPATCH_KEY","")},json={"clientId":client_id,"messageId":body.messageId,"sender":client["phone"],"text":body.text,"attachments":[a.model_dump() for a in body.attachments]})
         if not response.is_success:
             status=response.status_code if response.status_code in {400,401,403,409,413,422,503} else 502
-            detail=response.json().get("detail",{}) if "application/json" in response.headers.get("content-type","") else {}
-            code=detail.get("code","CHANNEL_DISPATCH_FAILED") if isinstance(detail,dict) else "CHANNEL_DISPATCH_FAILED"
-            notice=detail.get("message","Local channel dispatch failed. Check message identity, size and provider configuration.") if isinstance(detail,dict) else "Local channel dispatch failed."
-            features.fail(status,code,notice[:300])
+            # Provider diagnostics can contain internal configuration or payloads.
+            features.fail(status,"CHANNEL_DISPATCH_FAILED","The synthetic message could not be received. Check the selected files or try again.")
         result=response.json()
     features.mark(request,"LOCAL_CHANNEL_DEMO_SENT","INTERACTION",result["id"],client_id)
     return result

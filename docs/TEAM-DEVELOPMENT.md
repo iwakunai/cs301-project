@@ -1,5 +1,7 @@
 # Team setup and development
 
+For personal CRM transfers, follow [the repeatable sync guide](SYNC-FROM-PERSONAL.md). It preserves course documentation, previous removals and original Git history without creating a team PR.
+
 Repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1
 
 Current delivery branch: `keane-and-srikar`. The default branch remains unchanged pending team integration. The existing course history, application commits and OpenTofu starter are retained. No pull request is created for this delivery; the user will request one separately.

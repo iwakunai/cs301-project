@@ -1,6 +1,6 @@
 # Course application delivery — 15 October 2026
 
-Latest imported application source: `674eeb3fed6e739bd72c5d725ed451382ab33cc7`. Includes the five status choices, search/reset, responsive toolbar, caption removal and **All** quick filter, which preserves Status/search. Original history and unchanged course infrastructure starter are retained.
+Latest imported application source: `49dc6fa9fcfc8439d698089d5fac8fc751fd0a5e`. Includes the theme, transcript/audio review, Agent workspace and AI reliability updates, plus existing task filters. Original history and unchanged course infrastructure starter are retained. Read [the repeatable sync guide](docs/SYNC-FROM-PERSONAL.md).
 
 Repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1
 

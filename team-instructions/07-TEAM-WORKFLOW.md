@@ -1,5 +1,7 @@
 # Team and coding-assistant workflow
 
+To transfer a newer personal CRM commit, use [the repeatable sync guide](../docs/SYNC-FROM-PERSONAL.md). Keep the course setup and previous removals. The author creates the team PR separately.
+
 Use `keane-and-srikar` as the application baseline until explicitly integrated. Read repository AGENTS.md and [TEAM-DEVELOPMENT.md](../docs/TEAM-DEVELOPMENT.md). Do not build against starter main accidentally.
 
 1. Confirm requested behavior, actual checkout/branch/head and unfinished changes. Read affected code and current requirements/migration/test evidence.

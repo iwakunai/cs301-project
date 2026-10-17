@@ -1,6 +1,14 @@
 import { AppUser, UserRole } from '../types';
-export interface AuthSession { user: AppUser; expiresAt: number; }
+import type { ApiError } from '../api/types';
+export interface AuthSession {
+  user: AppUser;
+  expiresAt: number;
+  capabilities?: { demoTools?: boolean };
+  environment?: { syntheticDataOnly?: boolean };
+}
 export interface AuthContextType {
+  sessionError: ApiError | null;
+  retrySession: () => void;
   session: AuthSession | null;
   currentUser: AppUser | null;
   role: UserRole | null;

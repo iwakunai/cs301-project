@@ -251,11 +251,6 @@ button:disabled { cursor:not-allowed; }
 /* Role-aware navigation and readable workspace guidance. */
 .workspace-access-message { display:flex; flex-direction:column; align-items:center; gap:16px; max-width:620px; margin:40px auto; padding:32px; text-align:center; background:white; border:1px solid #e2e8f0; border-radius:14px; }
 .workspace-access-message p { color:#64748b; line-height:1.75; }
-.client-section-help { color:#64748b; font-size:13px; line-height:1.7; border-top:1px solid #eef2f7; padding-top:14px; }
-.client-section-help details { margin-top:8px; }
-.client-section-help summary { cursor:pointer; color:#2563eb; font-weight:500; }
-.client-tab-guide { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 24px; padding-top:16px; }
-.client-tab-guide dt { font-weight:600; color:#334155; margin-bottom:4px; }
 .staff-search { display:block; font-size:13px; font-weight:600; color:#475569; max-width:440px; }
 .staff-search input { display:block; width:100%; margin-top:8px; padding:12px 14px; border:1px solid #cbd5e1; border-radius:9px; background:white; font-weight:400; }
 .staff-card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr)); gap:20px; }
@@ -271,7 +266,6 @@ button:disabled { cursor:not-allowed; }
 .staff-protected-note { margin-top:20px; padding-top:16px; border-top:1px solid #e2e8f0; font-size:12px; color:#64748b; }
 .workspace-main button:disabled { opacity:.5; cursor:not-allowed; }
 @media(max-width:1023px) {
- .client-tab-guide { grid-template-columns:1fr; }
  .transaction-account-controls { flex-direction:column; align-items:stretch; }
  .transaction-account-selector { flex-wrap:wrap; width:100%; }
  .transaction-account-selector>select { flex-basis:100%; width:100%; max-width:100%; }

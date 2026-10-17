@@ -1,3 +1,9 @@
+AI reliability update: [same-model summary recovery and validation](docs/ai-quality/IMPLEMENTATION.md). Qwen2.5 3B is unchanged; summary-only retry preserves task choices and source-based drafts remain subject to Agent review.
+
+Agent UI/UX cleanup: [17 October review-action simplification](docs/uiux-cleanup/REVIEW-ACTIONS.md) gives the panel two main actions, Save draft and Approve summary, with confirmed rejection under More actions. See the [26-issue implementation and validation](docs/uiux-cleanup/IMPLEMENTATION.md) and [original investigation](docs/uiux-cleanup/PLAN.md).
+
+The [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WORKSPACE.md) provides audio navigation, an immutable transcript, explicit draft saves and separate approval. Its initial implementation merged through PR #9 at `b1948ca`; the cleanup above records subsequent improvements and scoped verification.
+
 # Scrooge Global Bank CRM — local integration build
 
 > Course repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. The runnable application and original contributor history are prepared on `keane-and-srikar`; the default branch remains unchanged until the team explicitly requests and reviews an integration. Read [team setup instructions](docs/TEAM-DEVELOPMENT.md). Existing OpenTofu starter files are preserved; this branch creates no AWS resources.
@@ -8,17 +14,19 @@
 
 **AWS adapter preparation — 14 October 2026.** Real Data API, Cognito token, private S3, Bedrock/Textract/Transcribe and SQS/SES/audit-dispatch adapters now have offline contract tests. Read [what is built and how to integrate it](docs/AWS-ADAPTERS.md). The local app remains the default; adapters are not yet wired into its runtime and no AWS deployment is performed. The Docker image includes the SDK libraries but still needs separate Lambda runtime packaging.
 
-**Current demo build — 8 October 2026.** Start with [the 15-minute presentation plan](docs/PROJECT-DEMO-PLAN-15-MINUTES.md), [input/KYC test matrix](docs/INPUTS-AND-KYC-TEST-MATRIX.md), [demo pack](Scrooge-CRM-Demo-Pack/INDEX.html) and [maintained AWS migration plan](docs/AWS-MIGRATION.md). Compose selects four clean demo clients and eight local services, with real Tesseract OCR, Whisper transcription and Ollama model proposals. The published staff credentials remain local fixtures. The client chat simulator is in Interactions; it is not a live Meta connection.
+**Current demo build — 8 October 2026.** Start with [the 15-minute presentation plan](docs/PROJECT-DEMO-PLAN-15-MINUTES.md), [input/KYC test matrix](docs/INPUTS-AND-KYC-TEST-MATRIX.md), [demo pack](Scrooge-CRM-Demo-Pack/INDEX.html) and [maintained AWS migration plan](docs/AWS-MIGRATION.md). Compose selects four clean demo clients and eight local services, with real Tesseract OCR, Whisper transcription and Ollama model proposals. The published staff credentials remain local fixtures. The optional client chat simulator requires the [demo build and server capability](docs/uiux-cleanup/IMPLEMENTATION.md#optional-local-demo-tools); it is not a live Meta connection.
 
 This is the first application implementation using the supplied TypeScript frontend and the selected Python modular backend. It is **local-only and synthetic-data-only**. No AWS resources have been created. Read [the migration plan](docs/AWS-MIGRATION.md) before assuming a container can be uploaded unchanged to Lambda.
 
 ## Staff frontend
 
+The interaction review panel now leads with the original filename, summary and compact task cards. See [the cleanup and scoped verification](docs/interaction-review/README.md).
+
 See [file selection and interaction capture](docs/upload-experience/README.md) for recording, previews, document batches, draft protection and upload recovery.
 
 The staff CRM provides role-specific navigation, a commitment-led dashboard, Client 360, accounts/transactions, staff operations, imports/audit, interaction proposals, evidence and KYC review. The navy/warm/emerald design system, responsive layouts, shared dialogs/feedback and lazy-loaded feature sections preserve the real backend integration and guarded decisions. See [design decisions and researched references](docs/frontend-redesign/Design-and-Research.md) and [the scoped mascot review](docs/frontend-redesign/Mascot-Review.md). See the [dated verification record](docs/frontend-redesign/Verification.md) for the tested code snapshot, results and remaining limitations.
 
-The default frontend build uses an original bank monogram. User-supplied character artwork is available only in explicit local demo mode: follow [the frontend setup](frontend/README.md) to prepare ignored local derivatives and run `dev:demo` or `build:demo`. Original artwork, reusable local derivatives and raw browser/session/runtime artifacts remain outside source control. [Selected synthetic screenshots](docs/frontend-redesign/screenshots/README.md) provide actual review evidence. Icons8 attribution is included in demo views; commercial character permission remains unresolved. This frontend change creates no AWS resources and does not establish cloud, provider, performance or banking acceptance.
+Normal frontend builds now include the reviewed Scrooge runtime artwork, themed waiting/recovery states and one workspace credit area. The user approved project use on 15 October; see [theme behavior, provenance and verification](docs/scrooge-theme/README.md). Original GIF/ZIP packs, temporary derivatives and raw browser/session/runtime artifacts remain outside source control. [Selected synthetic screenshots](docs/frontend-redesign/screenshots/README.md) provide actual review evidence. Visible Icons8 attribution and an About & credits disclosure are included; the recorded project approval is not an independently inspected rights certificate. This frontend change creates no AWS resources and does not establish cloud, provider, performance or banking acceptance.
 
 ## Start here
 

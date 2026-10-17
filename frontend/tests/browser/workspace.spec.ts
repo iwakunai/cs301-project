@@ -57,7 +57,7 @@ test('staff sign-in, responsive branding and reduced motion', async ({ page }) =
   if (!baseline) {
     await accessibility(page,'login');
     await expect(page.getByRole('link',{name:'Icons8',exact:true})).toBeVisible();
-    const icon = page.locator('img[src="/demo-mascot/icon.svg"]');
+    const icon = page.locator('img[src="/scrooge/icon.svg"]');
     await expect(icon).toHaveCount(1);
     expect(await icon.evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth>0)).toBe(true);
     await page.getByRole('button',{name:'Show password'}).click(); await expect(page.getByLabel('Password',{exact:true})).toHaveAttribute('type','text');

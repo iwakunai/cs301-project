@@ -1,6 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
+  webServer: process.env.START_FEEDBACK_SERVER === '1' ? {
+    command: 'npm run dev -- --host 127.0.0.1 --port 3105 --strictPort',
+    url: 'http://127.0.0.1:3105/tests/fixtures/feedback.html',
+    reuseExistingServer: !process.env.CI,
+    timeout: 30_000,
+  } : undefined,
   testDir: './tests/browser',
   workers: 1,
   retries: 0,

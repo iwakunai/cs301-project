@@ -268,7 +268,13 @@ def transcribe(path, duration):
     segments, info = whisper_model().transcribe(samples, beam_size=5, vad_filter=True,
                                                condition_on_previous_text=False)
     transcript = []
+    review_count = 0
     for segment in segments:
+        # Recognition diagnostics are indicators for replay, not calibrated
+        # correctness probabilities or evidence of missing speech.
+        logprob, silence = getattr(segment, "avg_logprob", None), getattr(segment, "no_speech_prob", None)
+        review = (isinstance(logprob, (int,float)) and logprob < -1) or (isinstance(silence, (int,float)) and silence > .6)
+        review_count += int(review)
         transcript.append({"startSeconds": round(segment.start, 2), "endSeconds": round(segment.end, 2), "text": segment.text.strip()})
         if sum(len(s["text"]) for s in transcript) > 32000 or len(transcript) > 2000:
             raise MediaError("AUDIO_LIMIT", "Transcript exceeds the supported output bound.")
@@ -276,6 +282,9 @@ def transcribe(path, duration):
     if not text.strip():
         raise MediaError("NO_SPEECH", "No intelligible speech found. Check the recording or enter a manual interaction.")
     return {"provider": "FASTER_WHISPER_LOCAL", "transcribedText": text, "transcriptSegments": transcript,
+            "transcriptionQuality": {"reviewSegmentCount": review_count,
+                "languageProbability": round(info.language_probability, 3) if isinstance(getattr(info, "language_probability", None), (int,float)) and 0 <= info.language_probability <= 1 else None},
+            "transcriptionNotice": "Some passages may need correction. Replay the recording before approving a summary." if review_count else None,
             "language": info.language, "durationSeconds": round(duration, 2), "model": os.getenv("WHISPER_MODEL", "small"),
             "notice": "Real CPU speech recognition; Agent must inspect errors. No speaker identification or cloud call."}
 

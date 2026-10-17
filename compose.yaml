@@ -29,6 +29,7 @@ services:
       MODEL_CACHE: /data/models
       MEDIA_OFFLINE: ${MEDIA_OFFLINE:-0}
       AI_PROVIDER: OLLAMA_LOCAL
+      CRM_DEMO_TOOLS_ENABLED: ${CRM_DEMO_TOOLS_ENABLED:-0}
       OLLAMA_URL: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
       DAILY_IMPORT_ENABLED: "1"
@@ -84,7 +85,10 @@ services:
     image: ollama/ollama:0.40.0
     volumes: ["ollama_models:/root/.ollama"]
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      args:
+        UI_BUILD_MODE: ${CRM_UI_BUILD_MODE:-production}
     ports: ["127.0.0.1:3000:80"]
     depends_on: [api]
 volumes:

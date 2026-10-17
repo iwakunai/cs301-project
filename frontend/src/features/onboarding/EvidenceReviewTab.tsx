@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useApi } from '../../api';
+import { LoadingState } from '../../components/Feedback';
 import './review-workspace.css';
 import { WealthSourceEditor } from './WealthSourceEditor';
 import { DocumentUploader } from './DocumentUploader';
@@ -219,6 +220,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
 
   if (isLoading && !review) {
     return <div className="review-workspace" aria-busy="true" aria-label="Loading evidence review">
+      <LoadingState label="Retrieving the current evidence review…" compact />
       <Skeleton className="h-24 w-full" />
       <div className="grid lg:grid-cols-3 gap-5"><Skeleton className="h-64" /><Skeleton className="h-64 lg:col-span-2" /></div>
       <Skeleton className="h-80 w-full" />
@@ -240,7 +242,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
   return <div className="review-workspace">
     <PageHeader eyebrow="Client due diligence" title="Evidence & onboarding" description="Collect declarations, inspect original documents and make an explicit review decision."
       actions={<div className="flex flex-wrap gap-2"><button className="review-button review-button-primary" disabled={closed} onClick={() => { setUploadDocType(undefined); setIsUploadModalOpen(true); }}><Upload size={16} />Upload documents</button><button className="review-button" onClick={() => fetchReview()} disabled={isLoading}><RefreshCw className={isLoading ? 'w-4 h-4 animate-spin' : 'w-4 h-4'} />Refresh review</button></div>}>
-      <div className="flex flex-wrap items-center gap-3 text-sm"><StatusBadge status={review.status} variant={review.status === 'APPROVED' ? 'success' : review.status === 'REJECTED' ? 'danger' : 'warning'} /><span className="text-neutral-500">Cycle {review.reviewCycle || 1} · version {review.reviewVersion}</span></div>
+      <div className="flex flex-wrap items-center gap-3 text-sm"><StatusBadge status={review.status} variant={review.status === 'APPROVED' ? 'success' : review.status === 'REJECTED' ? 'danger' : 'warning'} /><span className="text-neutral-500">Cycle {review.reviewCycle || 1}</span></div>
     </PageHeader>
 
     {errorMessage && !isUploadModalOpen && <Alert type="error" title="Evidence review needs attention" onDismiss={() => setErrorMessage(null)}>{errorMessage}</Alert>}
@@ -271,12 +273,12 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
           <WealthSourceEditor value={wealthSources} onChange={setWealthSources} />
           <label className="review-label">Declaration review notes <span className="review-required">Required</span><textarea id="declaration-notes" required minLength={5} rows={3} value={declarationNotes} onChange={event => setDeclarationNotes(event.target.value)} placeholder="Document what the client declared and what you reviewed." /></label>
           <button type="submit" disabled={savingDeclarations} className="review-button review-button-primary">{savingDeclarations && <Loader2 className="w-4 h-4 animate-spin" />}{savingDeclarations ? 'Saving declarations…' : 'Save declarations'}</button>
-          <p className="review-help">Saving declarations updates the versioned checklist. It does not approve extracted values.</p>
+          <p className="review-help">Saving declarations updates the checklist. Extracted values still need review.</p>
         </form>}
       </section>
 
       <section className="review-panel">
-        <SectionHeader title="2. Supporting evidence" description="Checklist requirements reflect the current declarations and prototype evidence rules."
+        <SectionHeader title="2. Supporting evidence" description="Checklist requirements reflect the current declarations and evidence rules."
           actions={<button className="review-button review-button-primary" onClick={() => { setErrorMessage(null); setUploadDocType(undefined); setIsUploadModalOpen(true); }} disabled={closed} title={closed ? 'Open a new review cycle to add documents.' : undefined}><Upload className="w-4 h-4" />Upload document</button>} />
         <div className="review-checklist">
           {review.evidenceChecklist.map((item, index) => <div key={`${item.type}-${index}`} className="review-checklist-item">
@@ -290,8 +292,8 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
         {!!review.activeOcrJobs.length && <div className="mt-5 pt-5 border-t border-neutral-200">
           <h4 className="text-sm font-semibold mb-3">Document processing</h4>
           <div className="space-y-3">{review.activeOcrJobs.map(job => <div key={job.jobId} className="review-job">
-            <div className="flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><span className="text-sm font-medium">{job.provider || 'Document extraction'}</span><p className="review-help break-all">Evidence {job.evidenceId}</p></div><StatusBadge status={job.status} variant={job.status === 'FAILED' ? 'danger' : job.status === 'COMPLETED' ? 'success' : 'warning'} /></div>
-            {['PENDING', 'RUNNING'].includes(job.status) && <progress className="review-progress mt-3" value={job.progressPercent} max={100} aria-label="Document extraction progress" />}
+            <div className="flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><span className="text-sm font-medium">{job.fileName || 'Document extraction'}</span></div><StatusBadge status={job.status} variant={job.status === 'FAILED' ? 'danger' : job.status === 'COMPLETED' ? 'success' : 'warning'} /></div>
+            {['PENDING', 'RUNNING'].includes(job.status) && <><progress className="review-progress mt-3" value={job.progressPercent} max={100} aria-label="Document extraction progress" /><LoadingState label="Awaiting document extraction…" compact background /></>}
             {job.errorMessage && <p className="text-sm text-rose-700 mt-2">{job.errorMessage}</p>}
             {job.notice && <p className="review-help mt-2">{job.notice}</p>}
             <div className="flex flex-wrap items-center justify-between gap-2 mt-3"><span className="review-help">{job.extractions.length} extracted candidates</span><button className="review-text-button" onClick={() => handleInspectOriginal(job.evidenceId)} disabled={isLoadingPreview}><ExternalLink className="w-3.5 h-3.5" />Inspect exact original</button></div>
@@ -305,8 +307,8 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
       <SectionHeader title="3. Review extracted candidates" description="Compare the candidate with the current approved value, its source and any findings. Draft choices are saved only with the final review decision."
         actions={<span className="review-count">{pendingCount} pending · {draftCount} draft</span>} />
       {allExtractions.length === 0 ? <EmptyState title="No extracted candidates yet" description={processingCount ? 'Documents are processing. Keep reviewing originals; saved candidates will appear when extraction finishes.' : 'Upload supporting documents to begin. Unsupported layouts may produce recognized text without mapped fields.'} /> :
-        <div className="space-y-4">{review.activeOcrJobs.filter(job => job.extractions.length > 0).map(job => <div key={job.jobId} className="review-document-group">
-          <div className="review-document-heading"><div><h4 className="text-sm font-semibold">Candidates from this original</h4><p className="review-help break-all">Evidence {job.evidenceId}</p></div><button className="review-button" onClick={() => handleInspectOriginal(job.evidenceId)} disabled={isLoadingPreview}><Eye className="w-4 h-4" />Inspect original</button></div>
+        <div className="space-y-4">{review.activeOcrJobs.filter(job => job.extractions.length > 0).map((job, documentIndex) => <div key={job.jobId} className="review-document-group">
+          <div className="review-document-heading"><div><h4 className="text-sm font-semibold">{job.fileName || `Candidates from document ${documentIndex + 1}`}</h4></div><button className="review-button" onClick={() => handleInspectOriginal(job.evidenceId)} disabled={isLoadingPreview}><Eye className="w-4 h-4" />Inspect original</button></div>
           {job.extractions.map((ext, index) => {
             const candidateId = ext.candidateId;
             const draft = candidateId ? candidateDecisions[candidateId] : undefined;
@@ -321,13 +323,12 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
                 {ext.disposition === 'OVERRIDDEN' && ext.overrideValue && <p className="review-help mt-3"><strong>Saved corrected value:</strong> {ext.overrideValue}</p>}
                 {(ext.isLowConfidence || ext.isMismatch || ext.parseIssue) ? <div className="review-findings">{ext.isLowConfidence && <span><AlertTriangle className="w-3.5 h-3.5" />Low confidence</span>}{ext.isMismatch && <span><AlertTriangle className="w-3.5 h-3.5" />Profile mismatch</span>}{ext.parseIssue && <p>{ext.parseIssue}</p>}</div> : <p className="review-help mt-3">No confidence or profile mismatch flag. Human review is still required.</p>}
                 {ext.sourceQuote && <blockquote className="review-source-quote">“{ext.sourceQuote}”</blockquote>}
-                <details className="review-disclosure mt-3"><summary>Candidate provenance</summary><dl className="review-provenance"><dt>Candidate</dt><dd>{candidateId || 'No bound candidate identity'}</dd><dt>Evidence</dt><dd>{job.evidenceId}</dd><dt>Original SHA-256</dt><dd>{ext.sourceSha256 || 'Not supplied by the extraction record'}</dd><dt>Original version</dt><dd>{ext.sourceVersion ?? 'Not supplied by the extraction record'}</dd></dl></details>
               </div>
               <div className="review-candidate-decision">
-                <label className="review-label">Your decision<select aria-label={`Disposition for ${ext.fieldLabel} ${candidateId || index}`} disabled={!candidateId || closed} value={draft?.disposition || ''} onChange={event => { if (event.target.value) updateDraft({ disposition: event.target.value as 'APPROVED' | 'REJECTED' | 'OVERRIDDEN' }); else if (candidateId) setCandidateDecisions(previous => { const next = { ...previous }; delete next[candidateId]; return next; }); }}><option value="">{ext.disposition === 'PENDING_REVIEW' ? 'Choose a decision' : `Saved: ${ext.disposition.toLowerCase()}`}</option><option value="APPROVED">Approve extracted value</option><option value="REJECTED">Reject candidate</option><option value="OVERRIDDEN">Use a corrected value</option></select></label>
-                {draft?.disposition === 'OVERRIDDEN' && <label className="review-label">Corrected value<input aria-label={`Corrected value for ${ext.fieldLabel} ${candidateId}`} value={draft.value || ''} onChange={event => updateDraft({ value: event.target.value })} maxLength={400} placeholder="Enter the reviewed value" /></label>}
-                {draft && <label className="review-label">Decision reason<textarea aria-label={`Decision reason for ${ext.fieldLabel} ${candidateId}`} rows={2} value={draft.reason} onChange={event => updateDraft({ reason: event.target.value })} minLength={5} maxLength={1000} placeholder="Explain your decision (at least 5 characters)." /></label>}
-                {!candidateId && <p className="text-xs text-rose-700">No bound candidate identity. Upload and process the original again.</p>}
+                <label className="review-label">Your decision<select aria-label={`Disposition for ${ext.fieldLabel}, document ${documentIndex + 1}, field ${index + 1}`} disabled={!candidateId || closed} value={draft?.disposition || ''} onChange={event => { if (event.target.value) updateDraft({ disposition: event.target.value as 'APPROVED' | 'REJECTED' | 'OVERRIDDEN' }); else if (candidateId) setCandidateDecisions(previous => { const next = { ...previous }; delete next[candidateId]; return next; }); }}><option value="">{ext.disposition === 'PENDING_REVIEW' ? 'Choose a decision' : `Saved: ${ext.disposition.toLowerCase()}`}</option><option value="APPROVED">Approve extracted value</option><option value="REJECTED">Reject candidate</option><option value="OVERRIDDEN">Use a corrected value</option></select></label>
+                {draft?.disposition === 'OVERRIDDEN' && <label className="review-label">Corrected value<input aria-label={`Corrected value for ${ext.fieldLabel}, document ${documentIndex + 1}, field ${index + 1}`} value={draft.value || ''} onChange={event => updateDraft({ value: event.target.value })} maxLength={400} placeholder="Enter the reviewed value" /></label>}
+                {draft && <label className="review-label">Decision reason<textarea aria-label={`Decision reason for ${ext.fieldLabel}, document ${documentIndex + 1}, field ${index + 1}`} rows={2} value={draft.reason} onChange={event => updateDraft({ reason: event.target.value })} minLength={5} maxLength={1000} placeholder="Explain your decision (at least 5 characters)." /></label>}
+                {!candidateId && <p className="text-xs text-rose-700">This extracted value cannot be reviewed. Upload and process the original again.</p>}
                 <p className="review-help">{draft ? 'Unsaved draft · included in your final review decision.' : closed ? 'Saved decision in this closed cycle.' : 'Selecting a choice does not save or approve it.'}</p>
               </div>
             </article>;
@@ -342,7 +343,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
       {review.agentDecisionNotes && <div className="review-definition mb-4"><span>Saved review decision notes</span><p>{review.agentDecisionNotes}</p></div>}
       <form onSubmit={reopenReview} className="space-y-4"><label className="review-label">Reason for reopening<textarea required minLength={5} maxLength={1000} rows={2} value={reopenReason} onChange={event => setReopenReason(event.target.value)} /></label><button disabled={reopening} className="review-button review-button-primary">{reopening ? 'Opening review…' : 'Open a new review cycle'}</button></form>
     </section> : <section className="review-panel review-final-decision">
-      <SectionHeader title="4. Complete your evidence review" description={`Your decision uses review version ${review.reviewVersion}. Server checks remain authoritative; refresh if another staff member changes the record.`} />
+      <SectionHeader title="4. Complete your evidence review" description="Review your choices and record the outcome. Refresh if another staff member changes the record." />
       <div className="review-decision-context"><span><FileCheck className="w-4 h-4" />{draftCount} candidate draft choices</span><span><FileText className="w-4 h-4" />{pendingCount} saved candidates awaiting review</span></div>
       <label className="review-label">Decision notes<textarea aria-label="Decision notes" rows={3} value={decisionNotes} onChange={event => setDecisionNotes(event.target.value)} placeholder="Document the originals inspected, discrepancies resolved and the basis for your decision." /></label>
       <p className="review-help mt-3">Approval requires explicit resolution of all pending candidates and the current evidence checks. This action does not verify or activate the client.</p>

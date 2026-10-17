@@ -40,9 +40,10 @@ export const Layout: React.FC<LayoutProps> = ({ currentRoute, onRouteChange, bre
         })}
         {role === 'ROOT' && <p className="root-boundary">Root manages administrator accounts. Client and monetary workflows are restricted.</p>}
       </nav>
-      <div className="sidebar-footer"><div className="sidebar-environment"><span className="environment-dot" /><strong>Demo workspace</strong><span>Synthetic data only</span></div><MotionToggle /><AssetAttribution /></div>
+      <div className="sidebar-footer" />
     </aside>
     <div className="workspace-content">
+      <div role="note" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-950">Demo environment · Use synthetic data only</div>
       <header className="workspace-header">
         <nav aria-label="Breadcrumb" className="workspace-breadcrumbs"><span className="breadcrumb-home">Workspace</span>{breadcrumbs.map((crumb, index) => <React.Fragment key={index}><ChevronRight size={14} />{crumb.route ? <button onClick={() => onRouteChange(crumb.route!)}>{crumb.label}</button> : <span>{crumb.label}</span>}</React.Fragment>)}</nav>
         {role !== 'ROOT' && <ClientFinder onNavigate={onRouteChange} />}
