@@ -104,7 +104,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
       setIsDeleteOpen(false);
       onClientDeleted();
     } catch (err: any) {
-      setErrorMessage(err.message || 'Soft deletion failed.');
+      setErrorMessage(err.message || 'The client could not be deleted.');
     } finally {
       setIsSubmittingDelete(false);
     }
@@ -142,12 +142,22 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
               Client profile
             </h2>
             <p className="text-sm text-neutral-500 mt-0.5">
-              {isEditing ? 'Update the approved contact and address details. All changes use the current record version.' : 'Approved personal, contact and address details.'}
+              {isEditing ? 'Update contact and address details.' : 'Personal, contact and address details.'}
             </p>
           </div>
 
-          {isAgent && (
-            <div className="flex items-center gap-2">
+          {isAgent && client.status !== 'DELETED' && (
+            <div className="flex flex-wrap items-center gap-2">
+              {!isEditing && <details className="relative" onKeyDown={event => {
+                if (event.key === 'Escape') { event.currentTarget.open = false; event.currentTarget.querySelector('summary')?.focus(); }
+              }}>
+                <summary className="task-button task-button-secondary cursor-pointer">Client actions</summary>
+                <div className="absolute right-0 z-20 mt-2 min-w-44 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg">
+                  <button type="button" onClick={() => { setErrorMessage(null); setIsDeleteOpen(true); }} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">
+                    <Trash2 size={16} />Delete client
+                  </button>
+                </div>
+              </details>}
               {!isEditing ? (
                 <>
                   <button
@@ -199,7 +209,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
           <div className="space-y-4">
             <h3 className="text-xs uppercase tracking-widest font-semibold text-emerald-800 border-b border-neutral-100 pb-3">Personal details</h3>
             <div>
-              <span className="text-sm font-semibold text-neutral-500 block">Client ID (System Generated)</span>
+              <span className="text-sm font-semibold text-neutral-500 block">Client ID</span>
               <span className="font-sans text-sm font-semibold text-neutral-900">{client.id}</span>
             </div>
 
@@ -277,13 +287,8 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
             <div>
               <span className="text-sm font-semibold text-neutral-500 block">Assigned Relationship Manager</span>
               <span className="text-neutral-800 font-medium">{client.assignedAgentName}</span>
-              <span className="text-sm text-neutral-400 font-sans block">{client.assignedAgentId}</span>
             </div>
 
-            <div>
-              <span className="text-sm font-semibold text-neutral-500 block">Authoritative Version</span>
-              <span className="font-sans text-sm font-semibold text-neutral-700">v{client.version}</span>
-            </div>
           </div>
 
           {/* Column 3: Address & Verification */}
@@ -356,7 +361,6 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
         </div>
       </form>
 
-      {isAgent && client.status !== 'DELETED' && <details className="bg-white border border-neutral-200 rounded-lg p-5"><summary className="text-sm font-semibold text-neutral-600 cursor-pointer">Client record lifecycle</summary><div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 pt-4"><p className="text-sm text-neutral-500 max-w-xl">Soft deletion retains the record history. All linked accounts must be closed with zero balances before this action is permitted.</p><button onClick={() => setIsDeleteOpen(true)} className="task-button task-button-secondary text-rose-700"><Trash2 size={16} />Soft delete client</button></div></details>}
 
       {/* Manual Verification Modal */}
       <Modal
@@ -406,25 +410,26 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
       {/* Soft Delete Modal */}
       <Modal
         isOpen={isDeleteOpen}
+        busy={isSubmittingDelete}
         onClose={() => setIsDeleteOpen(false)}
-        title="Soft Delete Client Record"
-        description="Marks this client as deleted while preserving the record and revision history."
+        title="Delete client?"
+        description="This client will be marked as deleted. Their record and history will be retained."
       >
         <div className="space-y-4">
           {errorMessage && <Alert type="error" title="Client record not deleted">{errorMessage}</Alert>}
-          <Alert type="warning" title="Strict Financial Guard">
-            Client soft deletion requires that ALL associated bank accounts are closed and hold zero balances. If the client holds any positive non-zero balance, the Core API will block this action.
+          <Alert type="warning" title="Close accounts first">
+            Close all accounts before deleting this client. Account closure requires a current zero balance and no pending transactions.
           </Alert>
 
           <div>
             <label className="block text-sm font-semibold text-neutral-700 mb-1">
-              Audit Reason for Deletion (Mandatory)
+              Reason for deletion
             </label>
-            <textarea aria-label="Audit Reason for Deletion (Mandatory)"
+            <textarea aria-label="Reason for deletion"
               rows={3}
               value={deleteReason}
               onChange={(e) => setDeleteReason(e.target.value)}
-              placeholder="e.g. Client requested account closure and data retention offboarding."
+              placeholder="e.g. Client requested closure of the relationship."
               className="w-full text-sm border border-neutral-300 rounded-lg p-3 focus:ring-1 focus:ring-neutral-900 focus:outline-hidden"
             />
           </div>
@@ -442,7 +447,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
               className="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs disabled:opacity-50"
             >
               {isSubmittingDelete && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Confirm Soft Deletion
+              Delete client
             </button>
           </div>
         </div>

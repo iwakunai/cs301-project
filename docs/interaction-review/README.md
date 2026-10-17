@@ -1,4 +1,4 @@
-Current branch interface: [Transcript and task workspace](TRANSCRIPT-WORKSPACE.md). The dated compact-panel implementation below is retained as history; its immediate-selection-save workflow is superseded by explicit Save draft staging.
+Current interface: [Transcript and task workspace](TRANSCRIPT-WORKSPACE.md), with the later [review-action simplification](../uiux-cleanup/REVIEW-ACTIONS.md). The dated compact-panel implementation below is retained as history; its immediate-selection-save workflow is superseded by explicit Save draft staging.
 
 # Compact interaction review - 16 October 2026
 
@@ -25,6 +25,6 @@ Selected visually inspected synthetic renders: [desktop](review-desktop.png), [m
 
 ## Publication and wiki impact
 
-This task branches from srikar at fc3d3601d90b7f0c849012d8e8d5cde1b0d57ddc and depends on application PR #9. The focused PR targets srikar so the earlier theme change remains separately reviewable. Neither PR is self-merged.
+This dated implementation used base commit `fc3d3601d90b7f0c849012d8e8d5cde1b0d57ddc`. It was included in application PR #9, merged as `b1948ca156da2f2c4474088793bae0805f5645a3`. The links above describe the subsequent interface.
 
 No wiki update is needed for this presentation change. The current F4, shared-contract and frontend articles describe source-grounded proposals, optional follow-ups and explicit guarded approval; those claims remain accurate. They do not specify the removed panel wording or layout. No endpoint, schema, provider/job contract, architecture allocation or merged implementation status changes. Historical sources remain intact.

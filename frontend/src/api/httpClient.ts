@@ -87,6 +87,7 @@ export const httpApiClient: ApiClient = {
   createInteractionSource: (clientId, data) => request(`${client(clientId)}/interaction-sources`, 'POST', data),
   registerAudioUpload: (clientId, fileName, fileSizeBytes, mimeType) => request(`${client(clientId)}/audio-uploads`, 'POST', { fileName, fileSizeBytes, mimeType }),
   queueAiJob: (clientId, sourceId, expectedVersion, expectedClientVersion) => request(`${client(clientId)}/interaction-sources/${id(sourceId)}/ai-jobs`, 'POST', { expectedVersion, expectedClientVersion }),
+  retryAiSummary: (clientId, proposalId, expectedVersion, expectedClientVersion) => request(`${client(clientId)}/ai-proposals/${id(proposalId)}/summary-jobs`, 'POST', { expectedVersion, expectedClientVersion }),
   getInteractionJob: (clientId, jobId) => request(`${client(clientId)}/interaction-jobs/${id(jobId)}`),
   getAiProposal: (clientId, proposalId) => request(`${client(clientId)}/ai-proposals/${id(proposalId)}`),
   updateAiProposal: (clientId, proposalId, updates, expectedVersion) => request(`${client(clientId)}/ai-proposals/${id(proposalId)}`, 'PATCH', { ...updates, expectedVersion }),
@@ -116,7 +117,7 @@ export const httpApiClient: ApiClient = {
   queryAuditEvents: params => request(`/audit-events${query(params)}`),
 };
 
-function uploadFile(registration: EvidenceUploadRegistration, file: File, progress?: (percent: number) => void): Promise<EvidenceObject> {
+function uploadFile(registration: EvidenceUploadRegistration, file: File, progress?: (percent: number) => void): Promise<Pick<EvidenceObject, 'id' | 'uploadStatus' | 'uploadedAt'>> {
   return new Promise((resolve, reject) => {
     const upload = new XMLHttpRequest();
     upload.open('PUT', registration.directUploadUrl);

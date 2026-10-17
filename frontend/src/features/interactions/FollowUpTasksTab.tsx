@@ -203,7 +203,6 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
               <h3 className="task-title">{t.title}</h3>
               <p className="task-description">{t.description}</p>
               <div className="task-metadata"><span><CalendarDays size={16} />Due {new Intl.DateTimeFormat('en-SG', {day:'numeric',month:'short',year:'numeric',timeZone:'Asia/Singapore'}).format(new Date(`${t.dueDate}T00:00:00+08:00`))}</span><span><Bell size={16} />{!t.inAppReminderEnabled ? 'Reminders off' : delivered ? 'Delivered in-app' : 'Reminder scheduled'}</span></div>
-              <details className="task-reference"><summary>Task reference</summary><p>{t.id}</p></details>
             </div>
             <footer className="task-actions" aria-label={`Actions for ${t.title}`}>
               <div className="task-progress-actions">

@@ -45,12 +45,14 @@ def test_admin_profile_list_excludes_approved_financial_facts(security_api):
     assert "private-source" not in response.text
 
 
-def test_current_owner_retains_approved_financial_facts(security_api):
+def test_current_owner_profile_omits_unused_financial_evidence(security_api):
     client_id, facts = add_private_financial_facts()
     login(security_api, "AGENT")
     response = security_api.get(f"/api/v1/clients/{client_id}")
     assert response.status_code == 200, response.text
-    assert response.json()["approvedOnboardingFacts"] == facts
+    assert "approvedOnboardingFacts" not in response.json()
+    with db.tx() as conn:
+        assert records.load(conn, "client", client_id)["approvedOnboardingFacts"] == facts
 
 
 def test_other_agent_cannot_read_financial_profile(security_api):

@@ -97,11 +97,12 @@ def test_new_evidence_cycle_preserves_decision_and_excludes_old_originals(api):
     assert reopened.status_code == 200, reopened.text
     review = reopened.json()
     assert review["reviewCycle"] == 2 and review["activeOcrJobs"] == []
-    assert old["evidenceId"] in review["excludedEvidenceIds"]
+    assert "excludedEvidenceIds" not in review
     assert review["declarationStatus"] == "MISSING"
     assert all(not item["isSatisfied"] for item in review["evidenceChecklist"])
     assert api.get(f"/api/v1/evidence/{old['evidenceId']}/access").status_code == 200
     with db.tx() as conn:
+        assert old["evidenceId"] in records.load(conn, "onboarding", "client-1")["excludedEvidenceIds"]
         assert len(records.list_records(conn, "decision", "client-1")) == 2
         assert records.load(conn, "client", "client-1")["verificationStatus"] == "VERIFIED"
 
@@ -163,7 +164,12 @@ def test_typed_facts_require_decisions_and_retained_lineage(api):
     assert client["approvedOnboardingFacts"]["nationality"]["value"] == "Meridian"
     facts = approved.json()["approvedFacts"]
     passport = next(fact for fact in facts.values() if fact["fieldKey"] == "documentNumber")
-    assert passport["value"] == "DEMO-P-001" and passport["sourceVersion"] == 1 and len(passport["sourceSha256"]) == 64
+    assert passport["value"] == "DEMO-P-001" and "sourceVersion" not in passport and "sourceSha256" not in passport
+    original = next(fact for fact in client["approvedOnboardingFacts"].values() if fact["fieldKey"] == "documentNumber")
+    assert original["sourceVersion"] == 1 and len(original["sourceSha256"]) == 64
+    assert all("sourceSha256" not in job and "sourceVersion" not in job for job in review["activeOcrJobs"])
+    assert all("sourceSha256" not in candidate and "sourceVersion" not in candidate
+               for job in review["activeOcrJobs"] for candidate in job["extractions"])
 
 
 def test_unparsed_date_cannot_be_approved(api):

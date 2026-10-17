@@ -54,6 +54,6 @@ export function useReviewAudio(source: InteractionSource) {
       } finally { if (live) setLoading(false); }
     })();
     return () => { revoke(); window.removeEventListener('crm-session-expired', revoke); window.removeEventListener('crm-ownership-lost', revoke); };
-  }, [source.id, source.sourceSha256, source.sourceMetadata.audioFileName, attempt]);
+  }, [source.id, source.version, source.sourceMetadata.audioFileName, attempt]);
   return {url, error, loading, retry:() => setAttempt(value => value + 1)};
 }

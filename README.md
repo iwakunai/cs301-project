@@ -1,4 +1,8 @@
-Latest `srikar` frontend increment (16 October 2026): [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WORKSPACE.md), with audio navigation, immutable transcript, explicit draft saves and separate approval. See its progress/test receipt; this branch is not yet merged to main.
+AI reliability update: [same-model summary recovery and validation](docs/ai-quality/IMPLEMENTATION.md). Qwen2.5 3B is unchanged; summary-only retry preserves task choices and source-based drafts remain subject to Agent review.
+
+Agent UI/UX cleanup: [17 October review-action simplification](docs/uiux-cleanup/REVIEW-ACTIONS.md) gives the panel two main actions, Save draft and Approve summary, with confirmed rejection under More actions. See the [26-issue implementation and validation](docs/uiux-cleanup/IMPLEMENTATION.md) and [original investigation](docs/uiux-cleanup/PLAN.md).
+
+The [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WORKSPACE.md) provides audio navigation, an immutable transcript, explicit draft saves and separate approval. Its initial implementation merged through PR #9 at `b1948ca`; the cleanup above records subsequent improvements and scoped verification.
 
 # Scrooge Global Bank CRM — local integration build
 
@@ -8,7 +12,7 @@ Latest `srikar` frontend increment (16 October 2026): [transcript and task revie
 
 **AWS adapter preparation — 14 October 2026.** Real Data API, Cognito token, private S3, Bedrock/Textract/Transcribe and SQS/SES/audit-dispatch adapters now have offline contract tests. Read [what is built and how to integrate it](docs/AWS-ADAPTERS.md). The local app remains the default; adapters are not yet wired into its runtime and no AWS deployment is performed. The Docker image includes the SDK libraries but still needs separate Lambda runtime packaging.
 
-**Current demo build — 8 October 2026.** Start with [the 15-minute presentation plan](docs/PROJECT-DEMO-PLAN-15-MINUTES.md), [input/KYC test matrix](docs/INPUTS-AND-KYC-TEST-MATRIX.md), [demo pack](Scrooge-CRM-Demo-Pack/INDEX.html) and [maintained AWS migration plan](docs/AWS-MIGRATION.md). Compose selects four clean demo clients and eight local services, with real Tesseract OCR, Whisper transcription and Ollama model proposals. The published staff credentials remain local fixtures. The client chat simulator is in Interactions; it is not a live Meta connection.
+**Current demo build — 8 October 2026.** Start with [the 15-minute presentation plan](docs/PROJECT-DEMO-PLAN-15-MINUTES.md), [input/KYC test matrix](docs/INPUTS-AND-KYC-TEST-MATRIX.md), [demo pack](Scrooge-CRM-Demo-Pack/INDEX.html) and [maintained AWS migration plan](docs/AWS-MIGRATION.md). Compose selects four clean demo clients and eight local services, with real Tesseract OCR, Whisper transcription and Ollama model proposals. The published staff credentials remain local fixtures. The optional client chat simulator requires the [demo build and server capability](docs/uiux-cleanup/IMPLEMENTATION.md#optional-local-demo-tools); it is not a live Meta connection.
 
 This is the first application implementation using the supplied TypeScript frontend and the selected Python modular backend. It is **local-only and synthetic-data-only**. No AWS resources have been created. Read [the migration plan](docs/AWS-MIGRATION.md) before assuming a container can be uploaded unchanged to Lambda.
 

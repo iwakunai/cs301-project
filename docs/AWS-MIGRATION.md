@@ -1,3 +1,11 @@
+# AI summary recovery contract - 17 October 2026
+
+[Same-model reliability increment](ai-quality/IMPLEMENTATION.md) adds the guarded summary-jobs route, private diagnostic metadata, original-quote mapping and transcription review notice. Keep source/client/proposal/owner/job fencing, saved edits, explicit approval and independent audit when wiring cloud consumers. The prepared Bedrock adapter shares claim/source-draft checks but rejects multi-chunk inputs under its two-call contract; native-schema capability, chunk orchestration, provider deadline/cost and live quality remain cloud gates. Local CPU models and planned resource allocations are unchanged; no deployment.
+
+# Review action hierarchy - 17 October 2026
+
+The [review-action simplification](uiux-cleanup/REVIEW-ACTIONS.md) changes presentation only. Keep existing APPROVE/REJECT/CLARIFY HTTP compatibility, guarded decisions and post-outcome audit. CLARIFY records status/feedback/lineage; it does not dispatch contact, assignment or model regeneration. Routine UI exposes Save draft and approval, plus secondary confirmed rejection. No endpoint/schema/provider/worker/configuration or resource-allocation change; no new cloud acceptance claim.
+
 # How this local build moves to AWS
 
 ## Task status filters — 15 October 2026
@@ -228,3 +236,12 @@ Application source: https://github.com/kweeyf/Scrooge-Bank-CRM. Shared requireme
 ## Scrooge frontend feedback - 15 October 2026
 
 Reviewed runtime art is part of the normal SPA build under public/scrooge. Its manifest/notices and visible credits travel with S3/CloudFront publication; original packs and dev test fixtures are not deployed. No extra AWS resources are introduced. Browser transport keeps its 15-second timeout, distinguishes network/unreadable response from actual HTTP status, carries Retry-After, and treats lost/invalid/5xx mutation results as uncertain rather than auto-retrying. Session/ownership events and explicit human decisions remain intact. Proxy/CDN cache, asset path and real Cognito/provider behavior still need cloud acceptance. See [local scope](scrooge-theme/README.md).
+# Agent workspace contract increment — 16 October 2026
+
+The [UI/UX cleanup](uiux-cleanup/IMPLEMENTATION.md) changes public contracts and inference preparation while preserving the one Core deployment and existing workers/resource allocation:
+
+- Authorize before projecting client/profile, transaction, interaction/source/proposal/job/timeline, OCR/onboarding and upload receipts. Carry public allowlists into the cloud HTTP adapter, including create/update/no-op/verify/idempotency replay paths. Ownership, audit actors, object keys and source hashes remain internal; retain route IDs and concurrency/source tokens actually required by commands. Staff target IDs remain necessary for staff operations.
+- Session/login responses now include trusted `capabilities.demoTools` and `environment.syntheticDataOnly`. `CRM_DEMO_TOOLS_ENABLED=1` permits only Agent simulator access; absent/unknown values fail closed. Frontend `CRM_UI_BUILD_MODE=demo` is a build opt-in, not authorization. Normal builds exclude simulator modules. Preserve signed-channel verification and the current cloud startup guard. A real release must supply its own explicit environment/capability policy; deleting a banner cannot authorize real data.
+- New optional proposal JSON fields: `summaryStatus`, `summaryNotice`, `summaryStatements` with source-fact citations, `reviewIssues` and `reviewIssueResolutions`. No SQL schema migration is needed for current JSON storage. Staff summary edits clear machine citations. Final approval rejects missing/blank summaries. Legacy ambiguity-string validation stays enforced when typed issues are absent; new blocking issues require saved unique known issue dispositions/notes. Task uncertainty is conditional on selecting that source-linked task. Decision lineage retains resolutions internally.
+- Ollama extraction and synthesis are separate bounded stages. The prepared Bedrock adapter shares source indexing, synthesis schema and result validation: at most 2,400+900 output tokens, bounded SDK timeouts/no SDK retries, no more than two calls within the existing 180-second process/240-second claim envelope. Exact quotes remain evidence, never a transcript-prefix summary fallback. Incomplete/unsupported synthesis leaves an honest manual/retry path. Reprice and measure both calls, input schemas and failure rates before cloud selection; no live Bedrock quality/cost acceptance is implied by offline tests.
+- Cloud acceptance must repeat response minimization, mutation/replay, role/owner/source/version denial, disabled demo routes, typed/legacy decision compatibility, missing summary, provider truncation and source-citation failure cases. Test real S3/version binding, Cognito, durable jobs and audit separately. No new function, bucket, queue, API or schedule is introduced by this increment.

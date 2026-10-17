@@ -67,6 +67,7 @@ export function clock(seconds: number) {
 
 /** Human-readable context in the existing description field; no new server fields. */
 export function taskExcerpt(description: string) {
+  if (description.startsWith('Source excerpt: ')) return description.slice('Source excerpt: '.length);
   const label = '\nSource excerpt: ';
   if (description.includes(label)) return description.slice(description.lastIndexOf(label) + label.length);
   const legacy = description.lastIndexOf('Source: ');

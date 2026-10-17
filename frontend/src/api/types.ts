@@ -59,7 +59,6 @@ export interface AsyncAcceptedJob {
 export interface EvidenceUploadRegistration {
   evidenceId: string;
   jobId: string;
-  s3Key: string;
   directUploadUrl: string;
   requiredHeaders: Record<string, string>;
   expiresInSeconds: number;
@@ -126,6 +125,7 @@ export interface ApiClient {
   ): Promise<InteractionSource>;
   registerAudioUpload(clientId: string, fileName: string, fileSizeBytes: number, mimeType: string): Promise<EvidenceUploadRegistration>;
   queueAiJob(clientId: string, sourceId: string, expectedVersion: number, expectedClientVersion: number): Promise<AsyncAcceptedJob>;
+  retryAiSummary(clientId: string, proposalId: string, expectedVersion: number, expectedClientVersion: number): Promise<AsyncAcceptedJob>;
   getInteractionJob(clientId: string, jobId: string): Promise<{
     jobId: string;
     status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';
@@ -165,7 +165,7 @@ export interface ApiClient {
     fileSizeBytes: number,
     mimeType: string
   ): Promise<EvidenceUploadRegistration>;
-  uploadFile(registration: EvidenceUploadRegistration, file: File, progressCallback?: (percent: number) => void): Promise<EvidenceObject>;
+  uploadFile(registration: EvidenceUploadRegistration, file: File, progressCallback?: (percent: number) => void): Promise<Pick<EvidenceObject, 'id' | 'uploadStatus' | 'uploadedAt'>>;
   getDocumentJob(clientId: string, jobId: string): Promise<DocumentOcrJob>;
   getOnboardingReview(clientId: string): Promise<OnboardingReview>;
   setDeclarations(clientId: string, notes: string, expectedVersion: number, structured?: NonNullable<OnboardingReview['structuredDeclarations']>): Promise<OnboardingReview>;

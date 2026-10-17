@@ -38,14 +38,14 @@ def register_upload(conn,actor,client_id,data,kind):
     mime=data["mimeType"].lower()
     if mime not in (DOCUMENT_TYPES if kind=="DOCUMENT" else AUDIO_TYPES):fail(422,"UNSUPPORTED_FORMAT","Use a supported PDF/image or audio format.")
     size=data["fileSizeBytes"]
-    if not 0<size<=20*1024*1024:fail(422,"SIZE_LIMIT","Local uploads are limited to 20 MiB.")
+    if not 0<size<=20*1024*1024:fail(422,"SIZE_LIMIT","Uploads are limited to 20 MiB.")
     id,token=str(uuid.uuid4()),secrets.token_urlsafe(32)
     job=jobs.enqueue(conn,kind,client_id,{"evidenceId":id,"actorId":actor["id"],"ownerId":actor["id"]})
     conn.execute("UPDATE jobs SET status='WAITING_UPLOAD' WHERE id=?",(job["jobId"],))
     conn.execute("INSERT INTO uploads(id,client_id,actor_id,kind,token_hash,expires_at,expected_size,mime,job_id) VALUES(?,?,?,?,?,?,?,?,?)",(id,client_id,actor["id"],kind,hashlib.sha256(token.encode()).hexdigest(),int(time.time())+300,size,mime,job["jobId"]))
     evidence={"id":id,"clientId":client_id,"documentType":data.get("documentType","AUDIO"),"fileName":Path(data["fileName"]).name,"fileSizeBytes":size,"mimeType":mime,"uploadStatus":"REGISTERED","s3Key":f"local/{kind.lower()}/{id}","registeredAt":records.now(),"jobId":job["jobId"],"kind":kind,"version":1}
     records.save(conn,"evidence",evidence,client_id=client_id)
-    return {"evidenceId":id,"jobId":job["jobId"],"s3Key":evidence["s3Key"],"directUploadUrl":f"/api/v1/uploads/{id}?token={token}","requiredHeaders":{"Content-Type":mime},"expiresInSeconds":300}
+    return {"evidenceId":id,"jobId":job["jobId"],"directUploadUrl":f"/api/v1/uploads/{id}?token={token}","requiredHeaders":{"Content-Type":mime},"expiresInSeconds":300}
 
 
 def signature_matches(mime,data):
@@ -115,7 +115,7 @@ async def upload(id:str,request:Request,token:str,actor=Depends(current_user)):
             source={"id":id,"clientId":row["client_id"],"channel":"PHONE_AUDIO","title":evidence["fileName"],"rawContent":"","sourceMetadata":{"timestamp":records.now(),"audioFileName":evidence["fileName"]},"transcriptionJobId":row["job_id"],"transcriptionStatus":"PENDING","aiStatus":"NONE","version":1,"createdAt":records.now()}
             records.save(c,"source",source,client_id=row["client_id"])
         c.execute("UPDATE jobs SET status='PENDING' WHERE id=?",(row["job_id"],))
-    return evidence
+    return {key: evidence[key] for key in ("id", "uploadStatus", "uploadedAt")}
 
 
 @router.get("/evidence/{id}/access")
@@ -123,8 +123,8 @@ def access(id:str,actor=Depends(current_user)):
     with db.tx() as c:
         ev=records.load(c,"evidence",id);authorize_client(c,actor,ev["clientId"],write=True)
         row=c.execute("SELECT accepted_path FROM uploads WHERE id=?",(id,)).fetchone()
-        if not row or not row["accepted_path"]:fail(404,"ORIGINAL_UNAVAILABLE","Seed examples have no original bytes. Upload a synthetic file.")
-    return {"accessUrl":f"/api/v1/evidence/{id}/original","expiresInSeconds":0,"notice":"Local authenticated exact-original endpoint; AWS uses short-lived version-bound S3 URLs."}
+        if not row or not row["accepted_path"]:fail(404,"ORIGINAL_UNAVAILABLE","This record has no uploaded original. Upload a file to review it.")
+    return {"accessUrl":f"/api/v1/evidence/{id}/original","expiresInSeconds":0}
 
 
 @router.get("/evidence/{id}/original")

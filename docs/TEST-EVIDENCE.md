@@ -1,3 +1,15 @@
+# AI reliability verification - 17 October 2026
+
+[Implementation and exact diagnostic scope](ai-quality/IMPLEMENTATION.md); [same-model trial results](ai-quality/RESULTS.json). Six synthetic trials produced one model draft and five labelled source-based drafts; this is not a six-of-six model semantic pass. Full isolated backend: **460 passed, 1 native OCR skipped**, 38.03 seconds after final omission/negation and malformed-provider regressions. Review Chromium: **41 passed**; production artifact and actual login/read-only smoke: **2 passed**. TypeScript/Vite, eight transcript contracts, normal-bundle simulator exclusion, repository guards and scoped desktop/mobile axe/render checks passed. Remaining human/audio/cloud gates are recorded with the final PR.
+
+# Review action simplification - 17 October 2026
+
+39 scoped review browser cases and 16 isolated F4 backend cases passed. TypeScript/Vite and Docker frontend builds, eight transcript contracts, normal-bundle simulator exclusion, four repository guard regressions and desktop/mobile axe/render checks passed. The new backend regression establishes that legacy CLARIFY stores review state without dispatching contact/model/handoff work or creating approved records/tasks. [Decision, scope and renders](uiux-cleanup/REVIEW-ACTIONS.md). Earlier full-suite/model receipts below keep their original dates and scope.
+
+# Agent workspace cleanup — 16 October 2026
+
+Final full isolated backend: **421 passed, 1 native OCR skipped** on Windows. Scoped Chromium: **74 passed** (72 component cases and two rebuilt Docker login/read-only smoke cases). TypeScript/Vite and Docker builds, simulator exclusion, opt-in demo build, Compose configuration and 24 upload/transcript/calendar contracts passed. Supported 30-task and diagnostic 100-row layouts, keyboard/axe/recovery, empty summary and typed issue gates are covered. [Detailed results and actual model limitations](uiux-cleanup/IMPLEMENTATION.md). Local success is not cloud or representative model-quality acceptance. Earlier counts below are dated history.
+
 # Transcript workspace - 16 October 2026
 
 51 scoped Playwright cases passed: 23 workspace, 25 feedback/motion and three Docker production/login/read-only smoke cases. Eight transcript/anchor, eight upload and eight calendar checks, nine isolated backend review/task tests, and local/Docker frontend builds passed. Responsive default/editor axe checks and selected screenshot inspection passed. The backend is unchanged. See [behavior, progress, limits and evidence](interaction-review/TRANSCRIPT-WORKSPACE.md). The earlier compact-panel receipt below is historical and superseded for this branch.

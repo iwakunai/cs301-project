@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 from . import db, records
 from .errors import fail
+from .capabilities import session_policy
 
 router = APIRouter(prefix="/api/v1/auth", tags=["Local authentication"])
 COOKIE = "crm_session"
@@ -93,12 +94,12 @@ def login(data: Login, request: Request, response: Response):
         records.request_context.get()["actor"] = user
     response.set_cookie(COOKIE, token, httponly=True, samesite="strict", secure=False, max_age=3600, path="/")
     response.set_cookie("csrf_token", csrf, httponly=False, samesite="strict", secure=False, max_age=3600, path="/")
-    return {"user": user, "expiresAt": expiry*1000}
+    return {"user": user, "expiresAt": expiry*1000, **session_policy(user)}
 
 
 @router.get("/session")
 def session(request: Request, actor=Depends(current_user)):
-    return {"user": actor, "expiresAt": request.state.session_expires*1000}
+    return {"user": actor, "expiresAt": request.state.session_expires*1000, **session_policy(actor)}
 
 
 class ResetPassword(BaseModel):

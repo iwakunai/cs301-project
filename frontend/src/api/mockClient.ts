@@ -52,15 +52,32 @@ import {
   INITIAL_KYC_REVIEWS,
   INITIAL_AUDIT_EVENTS
 } from './mockData';
+import type { MockClientRecord, MockTransactionRecord } from './mockData';
+
+// Mirror Core's public contract without exposing the fixture authorization store.
+const publicClient = (row: MockClientRecord): ClientProfile => ({
+  id: row.id, version: row.version, assignedAgentName: row.assignedAgentName,
+  firstName: row.firstName, lastName: row.lastName, dateOfBirth: row.dateOfBirth,
+  gender: row.gender, email: row.email, phone: row.phone, address: row.address,
+  city: row.city, state: row.state, country: row.country, postalCode: row.postalCode,
+  status: row.status, verificationStatus: row.verificationStatus, riskBand: row.riskBand,
+  riskConfirmed: row.riskConfirmed, riskStatus: row.riskStatus,
+  createdAt: row.createdAt, updatedAt: row.updatedAt,
+});
+const publicTransaction = (row: MockTransactionRecord): Transaction => ({
+  referenceId: row.referenceId, type: row.type, status: row.status,
+  amountDecimal: row.amountDecimal, currency: row.currency, amountFormatted: row.amountFormatted,
+  description: row.description, bookingDate: row.bookingDate, valueDate: row.valueDate,
+});
 
 const delay = (ms: number = 200) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class MockApiClient implements ApiClient {
   private currentUser: AppUser;
   private users: AppUser[] = [...INITIAL_USERS];
-  private clients: ClientProfile[] = [...INITIAL_CLIENTS];
+  private clients: MockClientRecord[] = INITIAL_CLIENTS.map(row => ({ ...row }));
   private accounts: BankAccount[] = [...INITIAL_ACCOUNTS];
-  private transactions: Transaction[] = [...INITIAL_TRANSACTIONS];
+  private transactions: MockTransactionRecord[] = [...INITIAL_TRANSACTIONS];
   private importRuns: ImportRunSummary[] = [...INITIAL_IMPORT_RUNS];
   private interactions: InteractionSource[] = [...INITIAL_INTERACTIONS];
   private aiProposals: Record<string, AiProposal> = { ...INITIAL_AI_PROPOSALS };
@@ -302,7 +319,7 @@ export class MockApiClient implements ApiClient {
     const page = params?.page || 1;
     const pageSize = params?.pageSize || 10;
     const start = (page - 1) * pageSize;
-    const items = result.slice(start, start + pageSize);
+    const items = result.slice(start, start + pageSize).map(publicClient);
 
     return {
       items,
@@ -313,7 +330,7 @@ export class MockApiClient implements ApiClient {
     };
   }
 
-  async getClient(id: string): Promise<ClientProfile> {
+  private async loadClient(id: string, write = false): Promise<MockClientRecord> {
     await delay();
     const client = this.clients.find((c) => c.id === id);
     if (!client) {
@@ -331,7 +348,18 @@ export class MockApiClient implements ApiClient {
       throw this.createError(403, 'FORBIDDEN_ROLE', 'Root Administrator does not have client portfolio access.');
     }
 
+    if (write && this.currentUser.role !== 'AGENT') {
+      throw this.createError(403, 'FORBIDDEN_ROLE', 'Only the assigned Agent can change this client.');
+    }
+    if (write && client.status === 'DELETED') {
+      throw this.createError(409, 'CLIENT_DELETED', 'A deleted client cannot be changed.');
+    }
+
     return client;
+  }
+
+  async getClient(id: string): Promise<ClientProfile> {
+    return publicClient(await this.loadClient(id));
   }
 
   async createClient(data: {
@@ -384,7 +412,7 @@ export class MockApiClient implements ApiClient {
     }
 
     const newId = `CL-2026-0${Math.floor(100 + Math.random() * 900)}`;
-    const newClient: ClientProfile = {
+    const newClient: MockClientRecord = {
       id: newId,
       version: 1,
       assignedAgentId: this.currentUser.id,
@@ -400,7 +428,7 @@ export class MockApiClient implements ApiClient {
       state: data.state.trim() || 'Central',
       country: data.country.trim() || 'Singapore',
       postalCode: data.postalCode.trim(),
-      status: 'ACTIVE',
+      status: 'INACTIVE',
       verificationStatus: 'UNVERIFIED',
       riskBand: 'MEDIUM',
       createdAt: new Date().toISOString(),
@@ -409,12 +437,12 @@ export class MockApiClient implements ApiClient {
 
     this.clients.unshift(newClient);
     this.appendAudit('CLIENT_CREATED', 'CLIENT', newId, `Onboarded client ${newClient.firstName} ${newClient.lastName}`, 'SUCCESS', newId);
-    return newClient;
+    return publicClient(newClient);
   }
 
   async updateClient(id: string, data: Partial<ClientProfile>, expectedVersion: number): Promise<ClientProfile> {
     await delay();
-    const client = await this.getClient(id);
+    const client = await this.loadClient(id, true);
 
     // Optimistic locking guard
     if (client.version !== expectedVersion) {
@@ -426,7 +454,16 @@ export class MockApiClient implements ApiClient {
       );
     }
 
-    const updated: ClientProfile = {
+    const fields = new Set(['firstName', 'lastName', 'dateOfBirth', 'gender', 'email', 'phone',
+      'address', 'city', 'state', 'country', 'postalCode']);
+    if (Object.keys(data).some(key => !fields.has(key))) {
+      throw this.createError(422, 'VALIDATION_ERROR', 'Only personal, contact and address fields can be updated.');
+    }
+    if (Object.entries(data).every(([key, value]) => client[key as keyof ClientProfile] === value)) {
+      return publicClient(client);
+    }
+
+    const updated: MockClientRecord = {
       ...client,
       ...data,
       version: client.version + 1,
@@ -436,7 +473,7 @@ export class MockApiClient implements ApiClient {
     const index = this.clients.findIndex((c) => c.id === id);
     this.clients[index] = updated;
     this.appendAudit('CLIENT_UPDATED', 'CLIENT', id, `Updated client profile metadata to version ${updated.version}`, 'SUCCESS', id);
-    return updated;
+    return publicClient(updated);
   }
 
   async manualVerification(id: string, notes: string, expectedVersion: number): Promise<ClientProfile> {
@@ -444,21 +481,22 @@ export class MockApiClient implements ApiClient {
     if (!notes || notes.trim().length < 5) {
       throw this.createError(422, 'VALIDATION_ERROR', 'Mandatory verification reason notes are required.');
     }
-    const client = await this.getClient(id);
+    const client = await this.loadClient(id, true);
     if (client.version !== expectedVersion) {
       throw this.createError(409, 'VERSION_CONFLICT', 'Version mismatch. Please refresh client data.');
     }
 
-    const updated: ClientProfile = {
+    const updated: MockClientRecord = {
       ...client,
       verificationStatus: 'VERIFIED',
+      status: 'ACTIVE',
       version: client.version + 1,
       updatedAt: new Date().toISOString()
     };
     const index = this.clients.findIndex((c) => c.id === id);
     this.clients[index] = updated;
     this.appendAudit('CLIENT_VERIFIED', 'CLIENT', id, `Manually verified client identity: ${notes}`, 'SUCCESS', id);
-    return updated;
+    return publicClient(updated);
   }
 
   async softDeleteClient(id: string, reason: string, expectedVersion: number): Promise<{ success: boolean }> {
@@ -466,19 +504,16 @@ export class MockApiClient implements ApiClient {
     if (!reason || reason.trim().length < 5) {
       throw this.createError(422, 'VALIDATION_ERROR', 'Mandatory audit justification required for client soft deletion.');
     }
-    const client = await this.getClient(id);
+    const client = await this.loadClient(id, true);
     if (client.version !== expectedVersion) {
       throw this.createError(409, 'VERSION_CONFLICT', 'Version conflict.');
     }
 
-    // Check if client has active open accounts with positive balance
-    const clientAccounts = this.accounts.filter((a) => a.clientId === id && a.status === 'ACTIVE');
-    const hasPositiveBalance = clientAccounts.some((a) => parseFloat(a.balanceDecimal) > 0);
-    if (hasPositiveBalance) {
+    if (this.accounts.some(account => account.clientId === id && account.status !== 'CLOSED')) {
       throw this.createError(
         422,
-        'HAS_ACTIVE_BALANCES',
-        'Client soft deletion is blocked: client holds active accounts with positive non-zero balances. Close accounts first.'
+        'OPEN_ACCOUNTS',
+        'Close all client accounts before deleting this client.'
       );
     }
 
@@ -506,7 +541,7 @@ export class MockApiClient implements ApiClient {
       );
     }
     // Verify client ownership
-    await this.getClient(clientId);
+    await this.loadClient(clientId);
     return this.accounts.filter((a) => a.clientId === clientId);
   }
 
@@ -517,19 +552,24 @@ export class MockApiClient implements ApiClient {
     }
     const account = this.accounts.find((a) => a.id === id);
     if (!account) throw this.createError(404, 'NOT_FOUND', `Account ${id} not found.`);
-    await this.getClient(account.clientId);
+    await this.loadClient(account.clientId);
     return account;
   }
 
-  async closeAccount(accountId: string, reason: string): Promise<{ success: boolean; message: string }> {
+  async closeAccount(accountId: string, reason: string, expectedVersion: number): Promise<{ success: boolean; message: string }> {
     await delay();
     if (!reason || reason.trim().length < 5) {
       throw this.createError(422, 'VALIDATION_ERROR', 'A reason is required to close an account.');
     }
     const account = await this.getAccount(accountId);
+    await this.loadClient(account.clientId, true);
+    if ((account.version || 1) !== expectedVersion) {
+      throw this.createError(409, 'VERSION_CONFLICT', 'This account changed. Refresh before retrying.');
+    }
 
     // Guard: fresh zero-balance check
-    if (account.isStaleSnapshot) {
+    const snapshot = Date.parse(account.snapshotTimestamp);
+    if (account.isStaleSnapshot || !Number.isFinite(snapshot) || Date.now() - snapshot > 24 * 60 * 60 * 1000) {
       throw this.createError(
         422,
         'STALE_BALANCE_SNAPSHOT',
@@ -543,12 +583,15 @@ export class MockApiClient implements ApiClient {
         `Account closure blocked: Authoritative balance is ${account.balanceFormatted}. Account balance must be exactly 0.00 before closing.`
       );
     }
+    if (this.transactions.some(row => row.accountId === accountId && row.status === 'PENDING')) {
+      throw this.createError(422, 'PENDING_TRANSACTIONS', 'Pending transactions prevent closing.');
+    }
 
     const index = this.accounts.findIndex((a) => a.id === accountId);
     this.accounts[index] = {
       ...account,
       status: 'CLOSED',
-      snapshotTimestamp: new Date().toISOString()
+      version: (account.version || 1) + 1,
     };
     this.appendAudit('ACCOUNT_CLOSED', 'ACCOUNT', accountId, `Closed account ${accountId} with reason: ${reason}`, 'SUCCESS', account.clientId);
     return { success: true, message: `Account ${accountId} successfully closed.` };
@@ -575,14 +618,17 @@ export class MockApiClient implements ApiClient {
     }
 
     const limit = params?.limit || 10;
-    const items = list.slice(0, limit);
+    const offset = Number(params?.cursor || '0');
+    if (!Number.isInteger(offset) || offset < 0) throw this.createError(422, 'INVALID_CURSOR', 'Invalid cursor.');
+    const items = list.slice(offset, offset + limit).map(publicTransaction);
 
     return {
       items,
       total: list.length,
-      page: 1,
+      page: Math.floor(offset / limit) + 1,
       pageSize: limit,
-      hasMore: list.length > limit
+      hasMore: list.length > offset + limit,
+      nextCursor: list.length > offset + limit ? String(offset + limit) : undefined,
     };
   }
 
@@ -632,13 +678,13 @@ export class MockApiClient implements ApiClient {
 
   async listInteractionSources(clientId: string): Promise<InteractionSource[]> {
     await delay();
-    await this.getClient(clientId);
+    await this.loadClient(clientId);
     return this.interactions.filter((i) => i.clientId === clientId);
   }
 
   async getInteractionSource(clientId: string, sourceId: string): Promise<InteractionSource> {
     await delay();
-    await this.getClient(clientId);
+    await this.loadClient(clientId);
     const source = this.interactions.find((i) => i.id === sourceId && i.clientId === clientId);
     if (!source) throw this.createError(404, 'NOT_FOUND', 'Interaction source not found.');
     return source;
@@ -649,7 +695,7 @@ export class MockApiClient implements ApiClient {
     data: { channel: InteractionChannel; title: string; rawContent: string; metadata?: any }
   ): Promise<InteractionSource> {
     await delay();
-    await this.getClient(clientId);
+    await this.loadClient(clientId);
 
     if (!data.title || data.title.trim().length < 3) {
       throw this.createError(422, 'VALIDATION_ERROR', 'Interaction title is required.');
@@ -679,7 +725,7 @@ export class MockApiClient implements ApiClient {
 
   async registerAudioUpload(clientId: string, fileName: string, fileSizeBytes: number): Promise<EvidenceUploadRegistration> {
     await delay();
-    await this.getClient(clientId);
+    await this.loadClient(clientId);
 
     // Audio format check
     const validExtensions = ['.mp3', '.m4a', '.wav'];
@@ -722,7 +768,6 @@ export class MockApiClient implements ApiClient {
     return {
       evidenceId: newSourceId,
       jobId,
-      s3Key,
       directUploadUrl: `https://s3.ap-southeast-1.amazonaws.com/cs301-audio-protected/${s3Key}?auth=mock-scoped-put`,
       requiredHeaders: {
         'Content-Type': 'audio/mpeg',
@@ -793,6 +838,10 @@ export class MockApiClient implements ApiClient {
     };
   }
 
+  async retryAiSummary(): Promise<AsyncAcceptedJob> {
+    throw new Error('Summary processing needs the connected server. Write a summary in this offline demo.');
+  }
+
   async getInteractionJob(clientId: string, jobId: string) {
     await delay(100);
     const job = this.activeJobs.get(jobId);
@@ -814,7 +863,7 @@ export class MockApiClient implements ApiClient {
 
   async getAiProposal(clientId: string, proposalId: string): Promise<AiProposal> {
     await delay();
-    await this.getClient(clientId);
+    await this.loadClient(clientId);
     const proposal = this.aiProposals[proposalId];
     if (!proposal) throw this.createError(404, 'NOT_FOUND', 'AI Proposal not found.');
     return proposal;
@@ -843,7 +892,7 @@ export class MockApiClient implements ApiClient {
   ): Promise<{ approvedInteractionId?: string; status: string }> {
     await delay();
     const proposal = await this.getAiProposal(clientId, proposalId);
-    const client = await this.getClient(clientId);
+    const client = await this.loadClient(clientId);
     const source = this.interactions.find((i) => i.id === proposal.sourceId);
 
     if (decision === 'REJECT') {
@@ -967,19 +1016,19 @@ export class MockApiClient implements ApiClient {
 
   async listApprovedInteractions(clientId: string): Promise<ApprovedInteraction[]> {
     await delay();
-    await this.getClient(clientId);
+    await this.loadClient(clientId);
     return this.approvedInteractions.filter((i) => i.clientId === clientId);
   }
 
   async listFollowUpTasks(clientId: string): Promise<FollowUpTask[]> {
     await delay();
-    await this.getClient(clientId);
+    await this.loadClient(clientId);
     return this.tasks.filter((t) => t.clientId === clientId);
   }
 
   async createFollowUpTask(clientId: string, task: Omit<FollowUpTask, 'id' | 'createdAt' | 'updatedAt' | 'clientId'>): Promise<FollowUpTask> {
     await delay();
-    await this.getClient(clientId);
+    await this.loadClient(clientId);
     const newTask: FollowUpTask = {
       id: `TSK-2026-${Date.now().toString().slice(-4)}`,
       clientId,
@@ -1015,7 +1064,7 @@ export class MockApiClient implements ApiClient {
     mimeType: string
   ): Promise<EvidenceUploadRegistration> {
     await delay();
-    await this.getClient(clientId);
+    await this.loadClient(clientId);
 
     // Rule: Allow PDF/TIFF/JPEG/PNG. Reject DOC/DOCX.
     const ext = fileName.toLowerCase().slice(fileName.lastIndexOf('.'));
@@ -1055,7 +1104,6 @@ export class MockApiClient implements ApiClient {
     return {
       evidenceId,
       jobId,
-      s3Key,
       directUploadUrl: newEvidence.directUploadUrl!,
       requiredHeaders: {
         'Content-Type': mimeType,
@@ -1151,7 +1199,7 @@ export class MockApiClient implements ApiClient {
 
   async getOnboardingReview(clientId: string): Promise<OnboardingReview> {
     await delay();
-    await this.getClient(clientId);
+    await this.loadClient(clientId);
     let review = this.onboardingReviews[clientId];
     if (!review) {
       review = {
@@ -1202,7 +1250,7 @@ export class MockApiClient implements ApiClient {
 
     // Apply any candidate overrides approved by agent
     if (decision === 'APPROVED') {
-      const client = await this.getClient(clientId);
+      const client = await this.loadClient(clientId);
       const updates: Partial<ClientProfile> = {
         verificationStatus: 'VERIFIED'
       };
@@ -1243,7 +1291,7 @@ export class MockApiClient implements ApiClient {
 
   async getKycReview(clientId: string): Promise<KycReviewWorkspace> {
     await delay();
-    await this.getClient(clientId);
+    await this.loadClient(clientId);
     let kyc = this.kycReviews[clientId];
     if (!kyc) {
       kyc = {
@@ -1274,12 +1322,12 @@ export class MockApiClient implements ApiClient {
     return kyc;
   }
 
-  async saveRiskInputs() { throw new Error('Risk determination requires the real local HTTP API.'); },
+  async saveRiskInputs() { throw new Error('Risk determination requires the real local HTTP API.'); }
 
   async proposeRiskAssessment(clientId: string): Promise<KycReviewWorkspace> {
     await delay();
     const kyc = await this.getKycReview(clientId);
-    const client = await this.getClient(clientId);
+    const client = await this.loadClient(clientId);
 
     // Deterministic rules calculation
     let score = 20;

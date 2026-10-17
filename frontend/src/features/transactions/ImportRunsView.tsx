@@ -96,7 +96,7 @@ export const ImportRunsView: React.FC = () => {
         </div>
       </div>
 
-      {role === 'ADMIN' && <section className="bg-white border border-neutral-200 rounded-lg p-5 space-y-4"><SectionHeader title="Start an import" description="Request a dated export from the separate synthetic banking source." /><form onSubmit={startImport} className="flex flex-wrap items-end gap-4"><label className="text-sm font-medium text-neutral-700">Synthetic source export date<input className="block border border-neutral-300 rounded-lg px-3 py-2.5 mt-2" type="date" required value={importDate} onChange={event => setImportDate(event.target.value)} /></label><button className="task-button task-button-primary" disabled={startingImport} type="submit"><FileSpreadsheet size={16} />{startingImport ? 'Queuing…' : 'Queue local import'}</button><p className="text-xs text-neutral-500 max-w-sm">Queueing requests processing. The run status below confirms its outcome.</p></form></section>}
+      {role === 'ADMIN' && <section className="bg-white border border-neutral-200 rounded-lg p-5 space-y-4"><SectionHeader title="Start an import" description="Request a dated export from the banking source." /><form onSubmit={startImport} className="flex flex-wrap items-end gap-4"><label className="text-sm font-medium text-neutral-700">Export date<input className="block border border-neutral-300 rounded-lg px-3 py-2.5 mt-2" type="date" required value={importDate} onChange={event => setImportDate(event.target.value)} /></label><button className="task-button task-button-primary" disabled={startingImport} type="submit"><FileSpreadsheet size={16} />{startingImport ? 'Queuing…' : 'Queue import'}</button><p className="text-xs text-neutral-500 max-w-sm">Queueing requests processing. The run status below confirms its outcome.</p></form></section>}
       <div className="flex flex-wrap items-center justify-between gap-3"><SectionHeader title="Import history" description="Counts describe the runs currently returned for your role." /><SegmentedControl value={view} onChange={setView} options={[{ value: 'ALL', label: 'All runs', count: runs.length }, { value: 'PROCESSING', label: 'Processing' }, { value: 'ATTENTION', label: 'Needs attention' }]} /></div>
       {/* Import Runs Table */}
       <DataTable
@@ -116,7 +116,6 @@ export const ImportRunsView: React.FC = () => {
           <tr key={run.id} className="hover:bg-neutral-50/70 transition-colors">
             <td className="py-3.5 px-4">
               <div className="font-sans text-sm font-semibold text-neutral-900 break-all">{run.sourceFilename}</div>
-              <details className="text-xs text-neutral-500 mt-1"><summary className="cursor-pointer">Run reference</summary><p className="break-all mt-1">{run.id}</p></details>
             </td>
             <td className="py-3.5 px-4">
               <StatusBadge
@@ -187,14 +186,13 @@ export const ImportRunsView: React.FC = () => {
         description={role === 'AGENT' ? 'Processing results for your currently assigned client rows.' : 'Source export, processing results and reported exceptions.'}
       >
         <div className="space-y-4">
-          <p className="text-xs text-neutral-500 break-all">Run reference: {runDetail?.id}</p>
           <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-lg text-sm space-y-2">
             <div className="flex justify-between">
-              <span className="text-neutral-500">Source Object:</span>
+              <span className="text-neutral-500">Source file:</span>
               <span className="font-sans font-semibold text-neutral-800 break-all text-right">{runDetail?.sourceFilename}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-neutral-500">Ingestion Status:</span>
+              <span className="text-neutral-500">Import status:</span>
               <span className="font-sans font-semibold text-neutral-800">{runDetail?.status}</span>
             </div>
             <div className="flex justify-between">

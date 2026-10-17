@@ -1,4 +1,12 @@
-Current frontend increment (16 October 2026): [immutable transcript/task workspace](interaction-review/TRANSCRIPT-WORKSPACE.md) is implemented and locally verified on `srikar`. It uses existing APIs and preserves the backend and architecture below. Main integration remains pending review.
+# AI reliability increment - 17 October 2026
+
+[Implemented changes and remaining acceptance](ai-quality/IMPLEMENTATION.md): same-model generation, private stage diagnostics, bounded full-source processing, summary-only retry and conservative source-based drafts. No automatic approval, cloud deployment or model change.
+
+# Review action follow-up - 17 October 2026
+
+[Implemented action hierarchy](uiux-cleanup/REVIEW-ACTIONS.md): Save draft plus explicit approval, with confirmed rejection under More actions. Routine Needs clarification is removed because the existing command only records review state, not follow-up dispatch. Server compatibility and architecture remain unchanged.
+
+Current Agent workspace increment (16 October 2026): [26-issue cleanup implementation](uiux-cleanup/IMPLEMENTATION.md) adds public response projections, guarded demo capabilities, separate summary synthesis and typed review resolutions alongside compact searchable task review. The earlier transcript workspace merged through PR #9 at `b1948ca`. The linked receipt records verification and remaining acceptance gates; the Core/worker architecture below remains.
 
 # Build the CRM locally, then migrate the tested seams
 

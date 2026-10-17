@@ -43,10 +43,11 @@ def test_bedrock_reuses_masking_grounding_dates_and_never_approves():
     masked = ai.minimize(source["rawContent"], {"firstName": "Amelia"})
     quote = "I'll send the report by December 21, 2026."
     params = {"modelId": MODEL, "system": [{"text": ai.EXTRACTION_INSTRUCTIONS}],
-        "messages": [{"role": "user", "content": [{"text": json.dumps({"untrustedSourceText": masked})}]}],
+        "messages": [{"role": "user", "content": [{"text": json.dumps(ai.extraction_input(masked))}]}],
         "inferenceConfig": {"maxTokens": 2400, "temperature": 0}}
     with Stubber(sdk) as stub:
-        stub.add_response("converse", converse_response(json.dumps(grouped(agentCommitments=[quote]))), params)
+        stub.add_response("converse", converse_response(json.dumps(grouped(agentCommitments=[quote],
+            summaryStatements=[{"text": "A report was promised by December 21, 2026.", "evidenceQuotes": [quote]}]))), params)
         result = provider.propose(source, {"firstName": "Amelia"})
         stub.assert_no_pending_responses()
     assert result["provider"] == "BEDROCK_CONVERSE"
@@ -54,6 +55,8 @@ def test_bedrock_reuses_masking_grounding_dates_and_never_approves():
     assert result["proposedFollowUpTasks"] == [] and result["proposedClientFields"] == {}
     assert result["proposedUndatedTasks"][0]["suggestedDueDate"] == "2026-12-21"
     assert "complete anonymization" in result["maskingNotice"]
+    assert result["summaryStatus"] == "READY"
+    assert result["summaryStatements"][0]["sourceFactIds"] == [result["structuredFacts"][0]["factId"]]
 
 
 def test_bedrock_plain_transcription_cannot_gain_speaker_identity_from_model():
@@ -65,6 +68,44 @@ def test_bedrock_plain_transcription_cannot_gain_speaker_identity_from_model():
     assert result["structuredFacts"][0]["speaker"] == "UNKNOWN"
     assert result["structuredFacts"][0]["category"] == "UNATTRIBUTED_COMMITMENT"
     assert result["proposedFollowUpTasks"] == []
+
+
+def test_bedrock_two_stages_share_indexed_extraction_and_synthesis_messages():
+    sdk = client("bedrock-runtime")
+    quote = "Please send a recent bill with the new address."
+    extraction = grouped(requests=["sentence-0"])
+    grounded = ai.assemble_output(extraction, quote, MODEL)
+    messages = ai.synthesis_messages(grounded, quote)
+    synthesis_params = {"modelId": MODEL,
+        "system": [{"text": messages[0]["content"] + "\nOutput schema: " + json.dumps(ai.synthesis_schema(grounded, quote))}],
+        "messages": [{"role": message["role"], "content": [{"text": message["content"]}]} for message in messages[1:]],
+        "inferenceConfig": {"maxTokens": 900, "temperature": 0}}
+    with Stubber(sdk) as stub:
+        stub.add_response("converse", converse_response(json.dumps(extraction)), {
+            "modelId": MODEL, "system": [{"text": ai.EXTRACTION_INSTRUCTIONS}],
+            "messages": [{"role": "user", "content": [{"text": json.dumps(ai.extraction_input(quote))}]}],
+            "inferenceConfig": {"maxTokens": 2400, "temperature": 0}})
+        stub.add_response("converse", converse_response(json.dumps({"summaryStatements": [
+            {"sourceFactIds": ["F1"], "text": "A recent address bill was requested."}]})), synthesis_params)
+        result = BedrockProposals(MODEL, [MODEL], client=sdk).propose({"rawContent": quote}, {})
+        stub.assert_no_pending_responses()
+    assert result["summaryStatus"] == "READY"
+    assert result["proposedSummary"] == "A recent address bill was requested."
+    assert result["sourceEvidenceQuotes"] == [quote]
+    assert not result["proposedFollowUpTasks"]
+
+
+def test_bedrock_unsupported_synthesis_uses_labelled_source_draft_without_extra_provider_calls():
+    sdk = client("bedrock-runtime")
+    quote = "Please send an updated bill."
+    with Stubber(sdk) as stub:
+        stub.add_response("converse", converse_response(json.dumps(grouped(requests=[quote],
+            summaryStatements=[{"text": "A bill was approved for 2027.", "evidenceQuotes": [quote]}]))))
+        result = BedrockProposals(MODEL, [MODEL], client=sdk).propose({"rawContent": quote}, {})
+        stub.assert_no_pending_responses()
+    assert result["summaryStatus"] == "READY" and result["proposedSummary"] == "A recent bill was requested."
+    assert result["aiDiagnostics"]["summaryMethod"] == "SOURCE_BASED_DRAFT"
+    assert result["sourceEvidenceQuotes"] == [quote] and result["proposedUndatedTasks"]
 
 
 def test_bedrock_rejects_tool_output_and_oversized_input_without_call():
