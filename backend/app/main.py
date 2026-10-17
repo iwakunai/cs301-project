@@ -7,7 +7,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
-from . import auth,audit,core,db,imports,jobs,records,seed,storage
+from . import auth,auth_security,audit,core,db,imports,jobs,records,seed,storage
 
 if os.getenv("APP_ENV","local")!="local" or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
     raise RuntimeError("Local fixture identity/storage/providers cannot launch on AWS. Implement cloud adapters first.")
@@ -20,6 +20,8 @@ async def lifespan(app):
 
 
 app=FastAPI(title="Scrooge CRM — local integration",version="0.1.0",lifespan=lifespan)
+from .auth_transport import AuthBodyLimit
+app.add_middleware(AuthBodyLimit)
 app.include_router(auth.router);app.include_router(core.router);app.include_router(imports.router);app.include_router(storage.router)
 from . import features,channel_demo
 app.include_router(features.router)
@@ -29,7 +31,7 @@ app.include_router(channel_demo.router)
 @app.exception_handler(HTTPException)
 async def http_error(request,exc):
     detail=exc.detail if isinstance(exc.detail,dict) else {"code":"REQUEST_FAILED","message":str(exc.detail)}
-    return JSONResponse({"detail":detail},status_code=exc.status_code)
+    return JSONResponse({"detail":detail},status_code=exc.status_code,headers=exc.headers)
 
 
 @app.exception_handler(RequestValidationError)
@@ -54,31 +56,46 @@ async def request_boundary(request:Request,call_next):
     context={"actor":None,"revisions":[],"noop":False}
     context_token=records.request_context.set(context)
     origin=request.headers.get("Origin")
-    allowed={"http://localhost:3000","http://127.0.0.1:3000","http://localhost:8000","http://127.0.0.1:8000"}
+    allowed=set(os.getenv("AUTH_ALLOWED_ORIGINS","http://localhost:3000,http://127.0.0.1:3000,http://localhost:8000,http://127.0.0.1:8000").split(","))
     if request.method not in {"GET","HEAD","OPTIONS"} and origin and origin not in allowed:
+        records.request_context.reset(context_token)
         return JSONResponse({"detail":{"code":"ORIGIN_DENIED","message":"Request origin is not permitted."}},status_code=403)
     request_id=str(uuid.uuid4())
     try:
+        if (request.url.path.startswith("/api/v1/auth/") or request.url.path.endswith("/password-recovery")) and request.method not in {"GET","HEAD","OPTIONS"} and not request.url.path.endswith("/activity"):
+            size=request.headers.get("Content-Length", "0")
+            if not size.isdigit() or int(size)>4096:
+                raise HTTPException(413, detail={"code":"AUTH_INPUT_LIMIT","message":"Authentication input is too large."})
+            await run_in_threadpool(auth_security.auth_ingress, request)
         response=await call_next(request)
+    except HTTPException as exc:
+        response=await http_error(request,exc)
     except Exception:
         logging.getLogger("crm").error("Request failed [%s]; sensitive body/URL omitted",request_id)
         response=JSONResponse({"detail":{"code":"INTERNAL_ERROR","message":"The operation could not complete.","requestId":request_id}},status_code=500)
     response.headers.update({"X-Request-ID":request_id,"Cache-Control":"no-store","X-Content-Type-Options":"nosniff","Referrer-Policy":"no-referrer"})
     actor=getattr(request.state,"actor",None)
-    if not actor and request.url.path in {"/api/v1/auth/login","/api/v1/auth/reset-password"} and response.status_code>=400:
+    if not actor and request.url.path.startswith("/api/v1/auth/"):
         actor={"id":"anonymous-auth","name":"Unauthenticated request","role":"SERVICE"}
-    if actor and request.url.path.startswith("/api/v1") and not request.url.path.endswith("/auth/session") and not context["noop"]:
+    if actor and request.url.path.startswith("/api/v1") and request.url.path not in {"/api/v1/auth/session","/api/v1/auth/activity","/api/v1/auth/login/challenge"} and not context["noop"]:
         path=request.url.path.split("/")
         client_id=path[4] if len(path)>4 and path[3]=="clients" else getattr(request.state,"audit_client_id",None)
         entity_id=getattr(request.state,"audit_entity_id",client_id or (path[4] if len(path)>4 else actor["id"]))
         action=getattr(request.state,"audit_action",request.method+"_"+path[3].replace("-","_").upper())
+        if path[3]=="auth":
+            auth_actions={"login":"LOGIN_COMPLETE","login/start":"LOGIN_START","login/verify":"LOGIN_VERIFY","login/cancel":"LOGIN_CANCEL","login/setup":"MFA_ENROLLMENT_START","reauthenticate":"AUTH_REVERIFY","mfa/setup":"MFA_REPLACEMENT_START","mfa/confirm":"MFA_REPLACEMENT_CONFIRM","recovery-codes":"RECOVERY_CODES_REPLACE","forgot-password":"PASSWORD_RECOVERY_REQUEST","reset-password":"PASSWORD_RECOVERY_COMPLETE","change-password":"PASSWORD_CHANGE","logout":"LOGOUT","sessions":"SESSION_LIST","sessions/revoke-others":"SESSIONS_REVOKE_OTHERS"}
+            route="/".join(path[4:])
+            action=auth_actions.get(route,"SESSION_REVOKE" if request.method=="DELETE" and route.startswith("sessions/") else "AUTH_REQUEST")
         entity=getattr(request.state,"audit_entity_type",("CLIENT" if client_id else "USER" if path[3] in {"users","auth"} else "OPERATION"))
         outcome="SUCCESS" if response.status_code<400 else "DENIED" if response.status_code in {401,403} else "CONFLICT" if response.status_code==409 else "FAILED"
         try:
             if outcome=="SUCCESS" and context["revisions"]:
                 await run_in_threadpool(audit.capture_revisions,context["revisions"],action)
             else:
-                await run_in_threadpool(audit.capture,actor,action,entity,entity_id,outcome,client_id)
+                if path[3]=="auth":
+                    await run_in_threadpool(audit.capture,actor,action,entity,entity_id,outcome,client_id,correlation_id=request_id)
+                else:
+                    await run_in_threadpool(audit.capture,actor,action,entity,entity_id,outcome,client_id)
         except Exception:
             logging.getLogger("crm.audit").error("Audit dispatch unavailable; committed business outcome preserved")
     records.request_context.reset(context_token)

@@ -148,3 +148,7 @@ AI is an extractive deterministic fixture. OCR candidates are zero-confidence sy
 Not tested/accepted: Cognito OAuth2/real MFA, IAM/KMS/S3 policies/Object Lock, actual Data API, real AWS providers, real Lambda/SQS callback/retry behavior,30k–40k-client load,100 concurrent users,100rps browser-visible performance, Aurora failover/PITR, cloud teardown or current USD400 cost. Generic JSON records/indexed scheduler projections and local queue/filesystem are explicitly migration work. Exact original critical values remain in authorized business revisions; the audit DTO redacts client names and references the retained revision. The complete privileged audit-value access/retention policy remains a cloud security gate.
 
 One test-tool warning was emitted: FastAPI/Starlette warns that its current httpx TestClient integration is deprecated. The checked tests passed; pinning an alternative transport or compatible test-tool upgrade is maintenance work rather than cloud acceptance.
+
+# Staff authentication evidence - 17 October 2026
+
+[Actual local checks, selected rendered screens and limitations](auth-2fa/IMPLEMENTATION.md). Verification uses temporary SQLite, fresh UUID PostgreSQL schemas and an opt-in real API browser test against isolated ports8107/3106. No shared demo reset, live Cognito/provider/deployment, representative load, regulatory or phishing-resistance acceptance is claimed. Historical receipts above retain their original scope.

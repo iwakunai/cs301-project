@@ -1,5 +1,5 @@
 import { ApiClient, ApiError, EvidenceUploadRegistration } from './types';
-import { AuthSession } from '../auth/types';
+import { AuthSession, LoginChallenge, SecuritySession } from '../auth/types';
 import { EvidenceObject } from '../types';
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1';
@@ -13,12 +13,12 @@ const query = (params?: object) => {
   return values.size ? `?${values}` : '';
 };
 
-export async function request<T>(path: string, method = 'GET', body?: unknown): Promise<T> {
+export async function request<T>(path: string, method = 'GET', body?: unknown, additionalHeaders?: Record<string, string>): Promise<T> {
   const csrf = document.cookie.split('; ').find(value => value.startsWith('csrf_token='))?.split('=')[1];
   let response: Response;
   try { response = await fetch(`${baseUrl}${path}`, {
     method, credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(15000),
-    headers: { 'Accept': 'application/json', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    headers: { 'Accept': 'application/json', ...additionalHeaders, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       ...(csrf && method !== 'GET' ? { 'X-CSRF-Token': decodeURIComponent(csrf) } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   }); } catch (cause) {
@@ -46,7 +46,7 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
     const failure: ApiError = { status: response.status, code: detail?.code || 'REQUEST_FAILED',
       retryAfterSeconds: Number.isFinite(retrySeconds) ? Math.max(0, Math.min(retrySeconds, 86400)) : undefined,
       outcomeUnknown: !['GET', 'HEAD'].includes(method.toUpperCase()) && response.status >= 500,
-      message: detail?.message || (typeof detail === 'string' ? detail : `Request failed (${response.status}).`),
+      message: detail?.code === 'REAUTH_REQUIRED' ? 'Open Sign-in & security and verify your identity, then return here and try again.' : detail?.message || (typeof detail === 'string' ? detail : `Request failed (${response.status}).`),
       currentVersion: detail?.currentVersion, expectedVersion: detail?.expectedVersion };
     throw failure;
   }
@@ -56,6 +56,20 @@ export async function request<T>(path: string, method = 'GET', body?: unknown): 
 export const authApi = {
   session: () => request<AuthSession>('/auth/session'),
   login: (email: string, password: string, totp: string) => request<AuthSession>('/auth/login', 'POST', { email, password, totp }),
+  start: (email: string, password: string) => request<LoginChallenge>('/auth/login/start', 'POST', { email, password }),
+  challenge: () => request<LoginChallenge>('/auth/login/challenge'),
+  loginSetup: () => request<{ secret: string; otpauthUri: string; expiresAt: number }>('/auth/login/setup', 'POST'),
+  verify: (code: string, method: 'TOTP' | 'RECOVERY_CODE' = 'TOTP') => request<AuthSession>('/auth/login/verify', 'POST', { code, method }),
+  cancel: () => request<void>('/auth/login/cancel', 'POST'),
+  activity: () => request<AuthSession>('/auth/activity', 'POST', undefined, { 'X-User-Activity': '1' }),
+  reauthenticate: (password: string, code: string) => request<AuthSession>('/auth/reauthenticate', 'POST', { password, code }),
+  sessions: () => request<{ sessions: SecuritySession[] }>('/auth/sessions'),
+  revokeSession: (sessionId: string) => request<void>(`/auth/sessions/${id(sessionId)}`, 'DELETE'),
+  revokeOthers: () => request<void>('/auth/sessions/revoke-others', 'POST'),
+  changePassword: (password: string) => request<void>('/auth/change-password', 'POST', { password }),
+  setupMfa: () => request<{ secret: string; otpauthUri: string; expiresAt: number }>('/auth/mfa/setup', 'POST'),
+  confirmMfa: (code: string) => request<{ recoveryCodes: string[]; notice: string }>('/auth/mfa/confirm', 'POST', { code }),
+  recoveryCodes: () => request<{ recoveryCodes: string[]; notice: string }>('/auth/recovery-codes', 'POST'),
   logout: () => request<void>('/auth/logout', 'POST'),
 };
 

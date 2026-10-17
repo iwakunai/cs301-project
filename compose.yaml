@@ -20,6 +20,8 @@ services:
       SEED_PROFILE: demo
       DATABASE_URL: postgresql://crm:local-docker-only@postgres:5432/crm
       OBJECT_ROOT: /data/objects
+      AUTH_KEY_FILE: /data/objects/.auth-key
+      STAFF_APP_ORIGIN: http://localhost:3000
       SOURCE_URL: http://source:8001
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
@@ -49,7 +51,7 @@ services:
     environment:
       <<: *backend-env
       WORKER_LANE: general
-      WORKER_KINDS: NOTIFICATION,STAFF_RECOVERY,IMPORT,AUDIT,REMINDER,KYC_REVIEW
+      WORKER_KINDS: NOTIFICATION,STAFF_RECOVERY,STAFF_SECURITY_NOTICE,IMPORT,AUDIT,REMINDER,KYC_REVIEW
       PG_POOL_SIZE: "4"
     volumes: ["objects:/data/objects", "models:/data/models"]
     depends_on:

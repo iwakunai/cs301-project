@@ -21,11 +21,11 @@ function code() {
 async function signIn(page: Page) {
   await page.goto('/');
   await page.getByLabel('Staff email').fill('sarah.jenkins@staff.scroogebank.internal');
-  await page.getByLabel('Password', { exact: true }).fill('LocalOnly!301');
+  await page.getByLabel('Password', { exact: true }).fill('LocalOnly!301');await page.getByRole('button', {name: 'Continue', exact: true}).click();
   for (let attempt = 0; attempt < 2; attempt++) {
     await page.getByLabel('Authenticator code').fill(code());
-    const response = page.waitForResponse(r => r.url().endsWith('/auth/login') && r.request().method() === 'POST');
-    await page.getByRole('button', { name: 'Sign in securely' }).click();
+    const response = page.waitForResponse(r => r.url().endsWith('/auth/login/verify') && r.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Verify and sign in' }).click();
     const result = await response;
     if (result.ok()) break;
     expect(result.status(), 'Only a consumed authenticator step permits a retry; the genuine backend must be available.').toBe(401);

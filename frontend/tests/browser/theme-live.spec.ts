@@ -16,11 +16,11 @@ test('Docker production theme signs in and reads real authorized routes without 
   test.skip(process.env.LIVE_THEME_CHECK!=='1','Explicit local synthetic Docker smoke only.');
   const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
   await page.goto('/');await page.getByLabel('Staff email').fill('sarah.jenkins@staff.scroogebank.internal');
-  await page.getByLabel('Password',{exact:true}).fill('LocalOnly!301');
+  await page.getByLabel('Password',{exact:true}).fill('LocalOnly!301');await page.getByRole('button', {name: 'Continue', exact: true}).click();
   for(let attempt=0;attempt<3;attempt++) {
     await page.getByLabel('Authenticator code').fill(fixtureCode());
-    const response=page.waitForResponse(r=>r.url().endsWith('/auth/login')&&r.request().method()==='POST');
-    await page.getByRole('button',{name:'Sign in securely'}).click();const result=await response;
+    const response=page.waitForResponse(r=>r.url().endsWith('/auth/login/verify')&&r.request().method()==='POST');
+    await page.getByRole('button',{name:'Verify and sign in'}).click();const result=await response;
     if(result.ok())break;
     expect([401,429]).toContain(result.status());
     if(attempt<2)await page.waitForTimeout(result.status()===429?61000:30050-Date.now()%30000);

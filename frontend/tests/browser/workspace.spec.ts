@@ -20,11 +20,11 @@ function code() {
 async function signIn(page: Page, email: string) {
   await page.goto('/');
   await page.getByLabel('Staff email').fill(email);
-  await page.getByLabel('Password',{ exact:true }).fill('LocalOnly!301');
+  await page.getByLabel('Password',{ exact:true }).fill('LocalOnly!301');await page.getByRole('button', {name: 'Continue', exact: true}).click();
   for (let attempt=0;attempt<4;attempt++) {
     await page.getByLabel('Authenticator code').fill(code());
-    const response = page.waitForResponse(response => response.url().endsWith('/auth/login') && response.request().method()==='POST');
-    await page.getByRole('button',{name:'Sign in securely'}).click();
+    const response = page.waitForResponse(response => response.url().endsWith('/auth/login/verify') && response.request().method()==='POST');
+    await page.getByRole('button',{name:'Verify and sign in'}).click();
     const result=await response;
     if (result.ok()) break;
     expect([401,429]).toContain(result.status());
