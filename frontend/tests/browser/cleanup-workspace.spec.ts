@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
 
 const fixture = '/tests/fixtures/dated-followups.html';
 const review = (page: Page) => page.getByRole('region', { name: 'AI proposal review', exact: true });
@@ -15,6 +16,88 @@ async function openReview(page: Page) {
 }
 
 test.describe('cleanup review workspace', () => {
+  test('review has two main actions and no decision-mode selector', async ({ page }) => {
+    await page.goto(fixture + '?no-tasks');
+    await openReview(page);
+    const actions = panel(page).locator('.review-decisions').getByRole('button');
+    await expect(actions).toHaveText(['Save draft', 'Approve summary']);
+    await expect(panel(page).getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0);
+    await expect(panel(page).getByRole('button', { name: 'Needs clarification', exact: true })).toHaveCount(0);
+    await expect(panel(page).getByRole('button', { name: 'Reject draft', exact: true })).toHaveCount(0);
+    await expect(review(page).locator('.review-header-actions').getByRole('button', {name:'Save draft',exact:true})).toHaveCount(0);
+    await expect(panel(page).getByLabel('Approval note (optional)', {exact:true})).toHaveAccessibleDescription('Recorded when you approve.');
+    await expect(page.getByRole('status', {name:'Fixture decision'})).toHaveText('Decision: none; calls: 0');
+  });
+
+  test('rejection is confirmed separately, works without a summary and returns focus on cancellation', async ({ page }) => {
+    await page.goto(fixture + '?summary-unavailable&typed-issues&no-tasks');
+    await openReview(page);
+    await panel(page).getByLabel('Approval note (optional)', {exact:true}).fill('Keep my source review notes.');
+    await panel(page).getByText('More actions', {exact:true}).click();
+    await panel(page).getByRole('button', {name:'Reject draft…',exact:true}).click();
+    const confirm = page.getByRole('dialog', {name:'Reject draft?',exact:true});
+    await expect(confirm.getByText('No approved summary or tasks will be created. The original source is retained.', {exact:true})).toBeVisible();
+    await expect(confirm.getByRole('button', {name:'Back to review',exact:true})).toBeFocused();
+    await expect(page.getByRole('status', {name:'Fixture decision'})).toHaveText('Decision: none; calls: 0');
+    await page.keyboard.press('Escape');
+    await expect(panel(page).getByText('More actions', {exact:true})).toBeFocused();
+    await expect(panel(page).getByLabel('Approval note (optional)', {exact:true})).toHaveValue('Keep my source review notes.');
+    await panel(page).getByText('More actions', {exact:true}).click();
+    await panel(page).getByRole('button', {name:'Reject draft…',exact:true}).click();
+    await confirm.getByLabel('Rejection reason (optional)', {exact:true}).fill('The draft cannot be supported by the source.');
+    await confirm.getByRole('button', {name:'Reject draft',exact:true}).click();
+    await expect(page.getByRole('status', {name:'Fixture decision'})).toHaveText('Decision: REJECT; calls: 1');
+    await expect(page.getByRole('status', {name:'Fixture saves'})).toHaveText('Saves: 0');
+  });
+
+  test('unsaved changes block rejection; saving a draft never records a decision', async ({ page }) => {
+    await page.goto(fixture + '?no-tasks');
+    await openReview(page);
+    await panel(page).getByRole('button', {name:'Edit summary',exact:true}).click();
+    await panel(page).getByLabel('Proposed relationship summary').fill('The discussion and its next steps need further source review.');
+    await panel(page).getByText('More actions', {exact:true}).click();
+    await expect(panel(page).getByRole('button', {name:'Reject draft…',exact:true})).toBeDisabled();
+    await expect(panel(page).getByText('Save your changes before rejecting this draft.', {exact:true})).toBeVisible();
+    await expect(panel(page).getByRole('button', {name:'Approve summary',exact:true})).toBeDisabled();
+    await panel(page).getByRole('button', {name:'Save draft',exact:true}).click();
+    await expect(page.getByRole('status', {name:'Fixture saves'})).toHaveText('Saves: 1');
+    await expect(page.getByRole('status', {name:'Fixture decision'})).toHaveText('Decision: none; calls: 0');
+    await expect(panel(page).getByRole('button', {name:'Reject draft…',exact:true})).toBeEnabled();
+    await panel(page).getByText('More actions', {exact:true}).focus();
+    await page.keyboard.press('Escape');
+    await expect(panel(page)).toBeVisible();
+    await expect(panel(page).locator('.review-more-actions')).not.toHaveAttribute('open', '');
+  });
+
+  test('existing clarification records remain reviewable without a clarification action', async ({ page }) => {
+    await page.goto(fixture + '?clarified&no-tasks');
+    await openReview(page);
+    await expect(panel(page).getByRole('button', {name:'Needs clarification',exact:true})).toHaveCount(0);
+    await panel(page).getByRole('button', {name:'Approve summary',exact:true}).click();
+    await expect(page.getByRole('status', {name:'Fixture decision'})).toHaveText('Decision: APPROVE; calls: 1');
+  });
+
+  test('normal and rejection panels fit desktop and phone with accessible controls', async ({ page }) => {
+    for (const [width,height] of [[1440,900],[390,844]]) {
+      await page.setViewportSize({width,height});
+      await page.goto(fixture + '?selected30&typed-issues');
+      await openReview(page);
+      for (const rejection of [false,true]) {
+        if (rejection) {
+          await panel(page).getByText('More actions', {exact:true}).click();
+          await panel(page).getByRole('button', {name:'Reject draft…',exact:true}).click();
+        }
+        const dialog = page.getByRole('dialog');
+        expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+        const actions = dialog.locator('.review-decisions');
+        await actions.scrollIntoViewIfNeeded();
+        await expect(actions).toBeVisible();
+        const result = await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();
+        expect(result.violations.map(value => ({id:value.id,targets:value.nodes.map(node=>node.target)}))).toEqual([]);
+      }
+    }
+  });
+
   test('compact rows expand separately, search dates and preserve selected total across filters', async ({ page }) => {
     await page.goto(fixture + '?audio&selected30');
     const selected = list(page).getByRole('article', { name: /^Selected task/ });
@@ -136,7 +219,7 @@ test.describe('cleanup review workspace', () => {
     await expect(panel(page).getByRole('button', { name: 'Approve summary & 1 task', exact: true })).toBeDisabled();
     await expect(page.getByRole('status', { name: 'Fixture decision' })).toHaveText('Decision: none; calls: 0');
     await panel(page).getByLabel('Proposed relationship summary').fill('Participants discussed an update and supporting documents. Confirm the next steps before arranging follow-up.');
-    await panel(page).getByRole('button', { name: 'Save review draft', exact: true }).click();
+    await panel(page).getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(panel(page).getByRole('button', { name: 'Approve summary & 1 task', exact: true })).toBeEnabled();
   });
 
@@ -144,14 +227,14 @@ test.describe('cleanup review workspace', () => {
     await page.goto(fixture + '?audio&typed-issues');
     await openReview(page);
     await expect(panel(page).getByLabel(/^Flagged item \d+ resolution$/)).toHaveCount(1);
-    await expect(panel(page).getByLabel('Decision note (optional)', { exact: true })).toBeVisible();
+    await expect(panel(page).getByLabel('Approval note (optional)', { exact: true })).toBeVisible();
     await panel(page).getByRole('button', { name: 'Approve summary', exact: true }).click();
     await expect(panel(page).getByRole('alert')).toContainText('Explain how you resolved or excluded each flagged item');
     await expect(page.getByRole('status', { name: 'Fixture decision' })).toHaveText('Decision: none; calls: 0');
     await panel(page).getByLabel('Flagged item 1 outcome').selectOption('EXCLUDED');
     await panel(page).getByLabel('Flagged item 1 resolution').fill('Excluded unsupported portions after comparing with the original recording.');
     await expect(panel(page).getByRole('button', { name: 'Approve summary', exact: true })).toBeDisabled();
-    await panel(page).getByRole('button', { name: 'Save review draft', exact: true }).click();
+    await panel(page).getByRole('button', { name: 'Save draft', exact: true }).click();
     await expect(page.getByRole('status', { name: 'Fixture resolutions' })).toContainText('coverage-1');
     await expect(page.getByRole('status', { name: 'Fixture resolutions' })).toContainText('EXCLUDED');
     await panel(page).getByRole('button', { name: 'Close dialog', exact: true }).click();
@@ -175,7 +258,7 @@ test.describe('cleanup review workspace', () => {
     await review(page).getByRole('button', { name: 'Save draft', exact: true }).click();
     await openReview(page);
     await expect(panel(page).getByLabel(/^Flagged item \d+ resolution$/)).toHaveCount(0);
-    await expect(panel(page).getByLabel('Decision note (optional)', { exact: true })).toBeVisible();
+    await expect(panel(page).getByLabel('Approval note (optional)', { exact: true })).toBeVisible();
   });
 
   test('overlapping passage exposes each task with keyboard dismissal and focus return', async ({ page }) => {

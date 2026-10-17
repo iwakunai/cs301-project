@@ -5,6 +5,30 @@ from app import ai, db, records
 from test_features import api, queued_proposal
 
 
+def test_legacy_clarify_records_review_state_without_followup_dispatch_or_approval(api):
+    _, _, proposal = queued_proposal(api)
+    with db.tx() as conn:
+        before = [(row['id'], row['kind']) for row in conn.execute("SELECT id,kind FROM jobs WHERE kind!='AUDIT' ORDER BY id").fetchall()]
+    base = f"/api/v1/clients/client-1/ai-proposals/{proposal['id']}"
+    response = api.post(base + '/review', json={
+        'expectedVersion': proposal['version'], 'expectedClientVersion': 1,
+        'decision': 'CLARIFY', 'feedback': 'Confirm the actual action owner before approval.'})
+    assert response.status_code == 200, response.text
+    with db.tx() as conn:
+        after = [(row['id'], row['kind']) for row in conn.execute("SELECT id,kind FROM jobs WHERE kind!='AUDIT' ORDER BY id").fetchall()]
+        assert before == after  # Audit dispatch remains independent; no contact/model/handoff work is queued.
+        assert not records.list_records(conn, 'task', 'client-1')
+        assert not records.list_records(conn, 'approved', 'client-1')
+        saved = records.load(conn, 'proposal', proposal['id'])
+        source = records.load(conn, 'source', proposal['sourceId'])
+        assert saved['status'] == 'CLARIFICATION_REQUESTED'
+        assert source['aiStatus'] == 'PROPOSAL_READY'
+        assert saved['sourceVersion'] == source['version']
+        assert saved['staffFeedback'] == 'Confirm the actual action owner before approval.'
+    edited = api.patch(base, json={'expectedVersion': saved['version'], 'proposedSummary': 'Staff reviewed the source and clarified the action.'})
+    assert edited.status_code == 200, edited.text
+
+
 def test_dismissed_action_suggestion_is_retained_but_creates_no_task(api):
     _, _, proposal = queued_proposal(api)
     quote = proposal['sourceEvidenceQuotes'][0]

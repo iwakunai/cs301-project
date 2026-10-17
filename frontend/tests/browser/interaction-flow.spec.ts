@@ -192,7 +192,7 @@ test('real worker draft can be reviewed and approved with zero selected tasks', 
   }
   await expect(review.getByText('0 selected', { exact: true })).toBeVisible();
   await review.getByRole('button', { name: 'Review & approve', exact: true }).click();
-  await page.getByRole('dialog', { name: 'Review summary and tasks' }).getByRole('textbox', { name: /Decision note|How did you resolve/ }).fill('Reviewed the synthetic original; no follow-up action or date was agreed. Optional suggestions remain unselected.');
+  await page.getByRole('dialog', { name: 'Review summary and tasks' }).getByRole('textbox', { name: /Approval note|How did you resolve/ }).fill('Reviewed the synthetic original; no follow-up action or date was agreed. Optional suggestions remain unselected.');
   const taskIdsBefore = (await savedRows(page, '/tasks')).map(row => row.id);
   await screenshot(page, 'real-ai-zero-tasks-review.png');
   await review.getByRole('button', { name: 'Approve summary', exact: true }).click();
@@ -245,7 +245,7 @@ test.describe('review workspace',()=>{
     await expect(review(page).getByRole('article',{name:'Selected task 1',exact:true})).toBeVisible();
     await expect(page.getByRole('status',{name:'Fixture saves'})).toHaveText('Saves: 0');
     await openReview(page);await expect(reviewDialog(page).getByRole('button',{name:'Approve summary & 1 task',exact:true})).toBeDisabled();
-    await reviewDialog(page).getByRole('button',{name:'Save review draft'}).click();
+    await reviewDialog(page).getByRole('button',{name:'Save draft'}).click();
     await expect(page.getByRole('status',{name:'Fixture selected drafts'})).toContainText('2026-12-16');
     await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: none; calls: 0');
     await review(page).getByRole('button',{name:'Approve summary & 1 task',exact:true}).click();
@@ -321,7 +321,7 @@ test.describe('review workspace',()=>{
   });
   test('summary edits and decision conflicts keep local review text',async({page})=>{
     await page.goto(fixture+'?decision-conflict');await openReview(page);await reviewDialog(page).getByRole('button',{name:'Edit summary'}).click();await page.getByLabel('Proposed relationship summary').fill('Reviewed summary');
-    await reviewDialog(page).getByRole('button',{name:'Save review draft'}).click();await page.getByLabel('Decision note (optional)',{exact:true}).fill('Keep my review');await reviewDialog(page).getByRole('button',{name:'Approve summary',exact:true}).click();await expect(page.getByRole('alert')).toContainText('Synthetic version conflict.');await expect(page.getByLabel('Decision note (optional)',{exact:true})).toHaveValue('Keep my review');
+    await reviewDialog(page).getByRole('button',{name:'Save draft'}).click();await page.getByLabel('Approval note (optional)',{exact:true}).fill('Keep my review');await reviewDialog(page).getByRole('button',{name:'Approve summary',exact:true}).click();await expect(page.getByRole('alert')).toContainText('Synthetic version conflict.');await expect(page.getByLabel('Approval note (optional)',{exact:true})).toHaveValue('Keep my review');
   });
   test('close protects unfinished work and session loss stops playback',async({page})=>{
     await page.goto(fixture+'?audio');await expect(page.getByRole('button',{name:'Play recording',exact:true})).toBeEnabled();await page.getByRole('button',{name:'Play recording',exact:true}).click();
@@ -401,19 +401,19 @@ test.describe('review workspace',()=>{
   test('missing comments use accessible inline validation and clear when corrected',async({page})=>{
     mkdirSync('output/playwright/review-workspace',{recursive:true});
     for (const width of [1440,390]) {
-      await page.setViewportSize({width,height:900});await page.goto(fixture+'?no-tasks');
+      await page.setViewportSize({width,height:900});await page.goto(fixture+'?warnings&no-tasks');
       if(width<760)await page.getByRole('button',{name:'Tasks · 0 selected',exact:true}).click();
-      await openReview(page);await reviewDialog(page).getByRole('button',{name:'Needs clarification',exact:true}).click();await reviewDialog(page).getByRole('button',{name:'Mark as needing clarification',exact:true}).click();
-      const comments=page.getByLabel('What needs clarification?',{exact:true});
+      await openReview(page);await reviewDialog(page).getByRole('button',{name:'Approve summary',exact:true}).click();
+      const comments=page.getByLabel('How did you resolve the flagged items?',{exact:true});
       await expect(comments).toBeFocused();await expect(comments).toHaveAttribute('aria-invalid','true');
-      await expect(comments).toHaveAccessibleDescription('Explain what you checked or what needs clarification (at least 5 characters).');
-      await expect(page.locator('.review-comments').getByRole('alert')).toHaveText('Explain what you checked or what needs clarification (at least 5 characters).');
+      await expect(comments).toHaveAccessibleDescription(/Explain what you checked, corrected or excluded \(at least 5 characters\)/);
+      await expect(page.locator('.review-comments').getByRole('alert')).toHaveText('Explain what you checked, corrected or excluded (at least 5 characters).');
       await expect(review(page).getByText('Review needs attention',{exact:true})).toHaveCount(0);
       const result=await new AxeBuilder({page}).withTags(['wcag2a','wcag2aa','wcag21aa','wcag22aa']).analyze();expect(result.violations.map(value=>({id:value.id,nodes:value.nodes.map(node=>({target:node.target,reason:node.failureSummary}))}))).toEqual([]);
       await page.screenshot({path:`output/playwright/review-workspace/comments-error-${width}.png`,fullPage:true});
       await comments.fill('  no  ');await expect(comments).toHaveAttribute('aria-invalid','true');
       await comments.fill('Please confirm the responsible person.');await expect(comments).toHaveAttribute('aria-invalid','false');await expect(page.locator('.review-comments').getByRole('alert')).toHaveCount(0);
-      await openReview(page);await reviewDialog(page).getByRole('button',{name:'Needs clarification',exact:true}).click();await reviewDialog(page).getByRole('button',{name:'Mark as needing clarification',exact:true}).click();await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: CLARIFY; calls: 1');
+      await openReview(page);await reviewDialog(page).getByRole('button',{name:'Approve summary',exact:true}).click();await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: APPROVE; calls: 1');
     }
   });
   test('transcript reads as continuous paragraph text while only the current passage follows audio',async({page})=>{

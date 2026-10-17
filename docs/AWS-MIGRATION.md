@@ -1,3 +1,7 @@
+# Review action hierarchy - 17 October 2026
+
+The [review-action simplification](uiux-cleanup/REVIEW-ACTIONS.md) changes presentation only. Keep existing APPROVE/REJECT/CLARIFY HTTP compatibility, guarded decisions and post-outcome audit. CLARIFY records status/feedback/lineage; it does not dispatch contact, assignment or model regeneration. Routine UI exposes Save draft and approval, plus secondary confirmed rejection. No endpoint/schema/provider/worker/configuration or resource-allocation change; no new cloud acceptance claim.
+
 # How this local build moves to AWS
 
 ## Task status filters — 15 October 2026

@@ -1,3 +1,7 @@
+# Review action simplification - 17 October 2026
+
+39 scoped review browser cases and 16 isolated F4 backend cases passed. TypeScript/Vite and Docker frontend builds, eight transcript contracts, normal-bundle simulator exclusion, four repository guard regressions and desktop/mobile axe/render checks passed. The new backend regression establishes that legacy CLARIFY stores review state without dispatching contact/model/handoff work or creating approved records/tasks. [Decision, scope and renders](uiux-cleanup/REVIEW-ACTIONS.md). Earlier full-suite/model receipts below keep their original dates and scope.
+
 # Agent workspace cleanup — 16 October 2026
 
 Final full isolated backend: **421 passed, 1 native OCR skipped** on Windows. Scoped Chromium: **74 passed** (72 component cases and two rebuilt Docker login/read-only smoke cases). TypeScript/Vite and Docker builds, simulator exclusion, opt-in demo build, Compose configuration and 24 upload/transcript/calendar contracts passed. Supported 30-task and diagnostic 100-row layouts, keyboard/axe/recovery, empty summary and typed issue gates are covered. [Detailed results and actual model limitations](uiux-cleanup/IMPLEMENTATION.md). Local success is not cloud or representative model-quality acceptance. Earlier counts below are dated history.

@@ -200,7 +200,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
           onDecisionComplete={(decision) => {
             setActiveProposal(null);
             setActiveSourceForProposal(null);
-            setSuccessNotice({APPROVE: 'Draft approved. The summary and selected follow-up tasks are saved.', REJECT: 'Draft rejected. No approved interaction or follow-up tasks were created.', CLARIFY: 'Clarification requested. The draft remains unapproved and can be edited.'}[decision]);
+            setSuccessNotice({APPROVE: 'Draft approved. The summary and selected follow-up tasks are saved.', REJECT: 'Draft rejected. No approved interaction or follow-up tasks were created.', CLARIFY: 'Marked as needing clarification. The draft remains unapproved and can be edited.'}[decision]);
             if (decision === 'APPROVE') onClientChanged?.();
             fetchData();
           }}

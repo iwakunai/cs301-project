@@ -43,6 +43,7 @@ if (mode.has('audio')) {
   source.transcriptSegments=mode.has('no-timing')?[]:[{startSeconds:0,endSeconds:4,text:quotes[0]},{startSeconds:12,endSeconds:14,text:'[unrecognisable]'},{startSeconds:14,endSeconds:20,text:quotes[1]}];
 }
 if (mode.has('stale')) proposal.sourceVersion=2;
+if (mode.has('clarified')) proposal.status='CLARIFICATION_REQUESTED';
 if (mode.has('fresh-source')) proposal.sourceVersion=2;
 if (mode.has('repeated')) {source.transcribedText=quotes[0]+' '+quotes[0];source.transcriptSegments=[];}
 if (mode.has('repeated-timed')) {source.transcribedText=quotes[0]+' '+quotes[0];source.transcriptSegments=[{startSeconds:0,endSeconds:4,text:quotes[0]},{startSeconds:8,endSeconds:12,text:quotes[0]}];}

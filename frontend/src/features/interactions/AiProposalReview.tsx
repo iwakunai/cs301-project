@@ -40,6 +40,7 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
   const feedbackId = useId();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [activeAction, setActiveAction] = useState<'SAVE' | 'APPROVE' | 'REJECT' | null>(null);
   const [uncertain, setUncertain] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [editorError, setEditorError] = useState('');
@@ -48,7 +49,8 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
   const [mobileView, setMobileView] = useState<'transcript' | 'tasks'>('transcript');
   const [showFindings, setShowFindings] = useState(false);
   const [reviewOpen, setReviewOpen] = useState(false);
-  const [decisionMode, setDecisionMode] = useState<Decision>('APPROVE');
+  const [decisionMode, setDecisionMode] = useState<'APPROVE' | 'REJECT'>('APPROVE');
+  const [rejectionNote, setRejectionNote] = useState('');
   const [editSummary, setEditSummary] = useState(!proposal.proposedSummary?.trim());
   const [manualAnchors, setManualAnchors] = useState<Record<string, TranscriptAnchor>>({});
   const panel = useRef<HTMLElement>(null);
@@ -56,6 +58,8 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
   const commentsRef = useRef<HTMLTextAreaElement>(null);
   const taskList = useRef<HTMLDivElement>(null);
   const taskRefs = useRef(new Map<string, HTMLElement>());
+  const moreActions = useRef<HTMLElement>(null);
+  const cancelRejection = useRef<HTMLButtonElement>(null);
   const document = useMemo(() => transcriptDocument(source), [source]);
   const candidates = saved.proposedUndatedTasks || [];
   const legacyChecks = saved.reviewIssues === undefined ? [...new Set(saved.ambiguities || [])] : [];
@@ -67,9 +71,9 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
   const stale = saved.sourceVersion !== undefined && saved.sourceVersion !== source.version;
   const decided = !['DRAFT', 'CLARIFICATION_REQUESTED'].includes(saved.status);
   const locked = busy || uncertain || stale || decided;
-  const needsFeedback = decisionMode === 'CLARIFY' || (decisionMode === 'APPROVE' && legacyChecks.length > 0);
-  const feedbackLabel = decisionMode === 'CLARIFY' ? 'What needs clarification?' : needsFeedback ? 'How did you resolve the flagged items?' : 'Decision note (optional)';
-  useDraftGuard(dirty || !!editor || !!feedback.trim(), busy);
+  const needsFeedback = legacyChecks.length > 0;
+  const feedbackLabel = needsFeedback ? 'How did you resolve the flagged items?' : 'Approval note (optional)';
+  useDraftGuard(dirty || !!editor || !!feedback.trim() || !!rejectionNote.trim(), busy);
   useEffect(() => {
     const previous = window.document.activeElement as HTMLElement | null;
     panel.current?.focus({ preventScroll: true }); panel.current?.scrollIntoView({ block: 'start' });
@@ -131,7 +135,7 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
   }
   async function saveDraft() {
     if (locked || editor || !dirty || invalidDraft) return;
-    setBusy(true); setError('');
+    setBusy(true); setActiveAction('SAVE'); setError('');
     try {
       const next = await api.updateAiProposal(proposal.clientId, proposal.id, {
         ...(summary !== (saved.proposedSummary || '') ? { proposedSummary: summary.trim() } : {}), proposedFollowUpTasks: tasks.map(wireTask), dismissedUndatedTaskQuotes: dismissed,
@@ -139,7 +143,7 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
       }, saved.version);
       adopt(next);
     } catch (failure) { const value = failure as Partial<ApiError>; setUncertain(!!value.outcomeUnknown || value.status === 409); setError(value.message || 'The draft could not be saved. Your changes are still here.'); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setActiveAction(null); }
   }
   async function checkSaved(replace = false) {
     if (busy) return;
@@ -152,28 +156,30 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
     } catch (failure) { setError((failure as Partial<ApiError>).message || 'The saved draft could not be checked.'); }
     finally { setBusy(false); }
   }
-  async function decide() {
+  async function decide(decision: 'APPROVE' | 'REJECT') {
     if (locked || dirty || editor) return;
-    if (decisionMode === 'APPROVE' && (!summary.trim() || unresolved.length)) { setFeedbackError(!summary.trim() ? 'Write a summary before approval.' : 'Explain how you resolved or excluded each flagged item, then save the draft.'); return; }
-    if (needsFeedback && feedback.trim().length < 5) { setFeedbackError('Explain what you checked or what needs clarification (at least 5 characters).'); window.requestAnimationFrame(() => commentsRef.current?.focus()); return; }
-    setFeedbackError(''); setBusy(true); setError('');
-    try { const client = await api.getClient(proposal.clientId); await api.reviewAiProposal(proposal.clientId, proposal.id, decisionMode, feedback.trim() || undefined, saved.version, client.version); onDecisionComplete(decisionMode); }
+    if (decision === 'APPROVE' && (!summary.trim() || unresolved.length)) { setFeedbackError(!summary.trim() ? 'Write a summary before approval.' : 'Explain how you resolved or excluded each flagged item, then save the draft.'); return; }
+    if (decision === 'APPROVE' && needsFeedback && feedback.trim().length < 5) { setFeedbackError('Explain what you checked, corrected or excluded (at least 5 characters).'); window.requestAnimationFrame(() => commentsRef.current?.focus()); return; }
+    setFeedbackError(''); setBusy(true); setActiveAction(decision); setError('');
+    try { const client = await api.getClient(proposal.clientId); await api.reviewAiProposal(proposal.clientId, proposal.id, decision, (decision === 'REJECT' ? rejectionNote : feedback).trim() || undefined, saved.version, client.version); onDecisionComplete(decision); }
     catch (failure) { const value = failure as Partial<ApiError>; setError(value.message || 'The decision was not confirmed.'); if (value.outcomeUnknown || value.status === 409) setUncertain(true); }
-    finally { setBusy(false); }
+    finally { setBusy(false); setActiveAction(null); }
   }
-  function close() { if (!busy && (!(dirty || editor || feedback.trim()) || window.confirm('Discard unsaved review work and close?'))) onClose(); }
+  function close() { if (!busy && (!(dirty || editor || feedback.trim() || rejectionNote.trim()) || window.confirm('Discard unsaved review work and close?'))) onClose(); }
+  function backToReview() { setDecisionMode('APPROVE'); window.requestAnimationFrame(() => moreActions.current?.focus()); }
+  function confirmRejection() { setDecisionMode('REJECT'); setError(''); window.requestAnimationFrame(() => cancelRejection.current?.focus()); }
   function sourceLabel(anchor: TranscriptAnchor) { return anchor.start !== undefined ? `~${clock(anchor.start)}` : anchor.status === 'ambiguous' ? 'Repeated passage' : anchor.status === 'unmatched' ? 'Source match unavailable' : 'Timing unavailable'; }
   const rows: Row[] = [
     ...tasks.map((task, index) => ({ key: task.localId, index, title: task.title, description: task.description, quote: taskExcerpt(task.description), date: task.dueDate, kind: 'selected' as const, task })),
     ...candidates.flatMap((candidate, index) => selectedQuotes.includes(candidate.sourceQuote) ? [] : [{ key: `suggestion-${index}`, index, title: candidate.title, description: candidate.description, quote: candidate.sourceQuote, date: candidate.suggestedDueDate, kind: 'suggested' as const, dismissed: dismissed.includes(candidate.sourceQuote), candidate }]),
   ];
   const visibleRows = rows.filter(row => (!row.dismissed || showDismissed) && (filter === 'all' || row.kind === filter) && `${row.title} ${row.description} ${row.quote} ${row.date || ''}`.toLowerCase().includes(search.trim().toLowerCase()));
-  const decisionLabel = decisionMode === 'APPROVE' ? `Approve summary${tasks.length ? ` & ${tasks.length} task${tasks.length === 1 ? '' : 's'}` : ''}` : decisionMode === 'CLARIFY' ? 'Mark as needing clarification' : 'Reject draft';
-  const saveHelp = editor ? 'Finish or cancel the task edit first.' : invalidDraft ? 'Enter a summary and complete any resolution notes you started.' : dirty ? 'Save your draft before recording a decision.' : 'Your draft is saved. Review the summary before approval.';
+  const decisionLabel = `Approve summary${tasks.length ? ` & ${tasks.length} task${tasks.length === 1 ? '' : 's'}` : ''}`;
+  const saveHelp = editor ? 'Finish or cancel the task edit first.' : invalidDraft ? 'Enter a summary and complete any resolution notes you started.' : dirty ? 'Save your changes before approving.' : 'Draft saved. Approval is a separate step.';
   const reviewErrors = <>{error && <Alert type="error" title="Review needs attention" onDismiss={() => setError('')}>{error}</Alert>}{uncertain && <div className="review-recovery"><button type="button" disabled={busy} onClick={() => checkSaved()}>Check saved draft</button><button type="button" disabled={busy} onClick={() => checkSaved(true)}>Reload saved draft</button></div>}</>;
 
   return <section ref={panel} tabIndex={-1} className="interaction-review-workspace" aria-label="AI proposal review">
-    <header className="review-workspace-header"><div><p className="review-eyebrow">Interaction review</p><h3>{source.sourceMetadata.audioFileName || source.title || 'Interaction draft'}</h3></div><div className="review-header-actions"><span role="status">{busy ? 'Saving…' : uncertain ? 'Check saved state' : dirty ? 'Unsaved changes' : decided ? saved.status.toLowerCase() : 'Draft saved'}</span><button type="button" className="task-button task-button-primary" disabled={locked || !dirty || !!editor || invalidDraft} onClick={saveDraft}>Save draft</button><button type="button" className="review-close" aria-label="Close proposal review" disabled={busy} onClick={close}><X size={18} /></button></div></header>
+    <header className="review-workspace-header"><div><p className="review-eyebrow">Interaction review</p><h3>{source.sourceMetadata.audioFileName || source.title || 'Interaction draft'}</h3></div><div className="review-header-actions"><span role="status">{busy ? activeAction === 'APPROVE' ? 'Approving...' : activeAction === 'REJECT' ? 'Rejecting...' : activeAction === 'SAVE' ? 'Saving...' : 'Checking...' : uncertain ? 'Check saved state' : dirty ? 'Unsaved changes' : decided ? saved.status.toLowerCase() : 'Draft saved'}</span>{!reviewOpen && <button type="button" className="task-button task-button-primary" disabled={locked || !dirty || !!editor || invalidDraft} onClick={saveDraft}>{activeAction === 'SAVE' ? 'Saving...' : 'Save draft'}</button>}<button type="button" className="review-close" aria-label="Close proposal review" disabled={busy} onClick={close}><X size={18} /></button></div></header>
     {!reviewOpen && reviewErrors}
     {stale && <p role="alert">This source changed after the draft was prepared. Refresh the source and prepare a current draft before reviewing.</p>}
     <nav className="review-mobile-tabs" aria-label="Review panes"><button type="button" aria-pressed={mobileView === 'transcript'} onClick={() => setMobileView('transcript')}>Transcript</button><button type="button" aria-pressed={mobileView === 'tasks'} onClick={() => setMobileView('tasks')}>Tasks · {tasks.length} selected</button></nav>
@@ -208,23 +214,29 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
     </div>
     {saved.coverageNotice && <p className="review-subtle review-coverage" role="status">{saved.coverageNotice}</p>}
     <footer className="review-action-bar"><p>{saveHelp}</p><button type="button" className="task-button task-button-primary" disabled={busy || !!editor} onClick={() => { setDecisionMode('APPROVE'); setReviewOpen(true); }}>Review &amp; approve</button></footer>
-    <Modal isOpen={reviewOpen} onClose={() => setReviewOpen(false)} title="Review summary and tasks" description="Approval saves this summary and only the tasks you selected." maxWidth="max-w-2xl" busy={busy} unsavedChanges={false}>
+    <Modal isOpen={reviewOpen} onClose={() => decisionMode === 'REJECT' ? backToReview() : setReviewOpen(false)} title={decisionMode === 'REJECT' ? 'Reject draft?' : 'Review summary and tasks'} description={decisionMode === 'REJECT' ? 'No approved summary or tasks will be created. The original source is retained.' : 'Save unfinished changes as a draft. Approve when the summary and selected tasks are ready.'} maxWidth="max-w-2xl" busy={busy} unsavedChanges={false}>
       <div className="review-decision-panel">
         {reviewErrors}
+        {decisionMode === 'REJECT' ? <>
+          <p className="review-subtle">You can prepare a new draft from the source later.</p>
+          <label className="review-comments">Reason (optional)<textarea aria-label="Rejection reason (optional)" rows={2} maxLength={4000} disabled={locked} value={rejectionNote} onChange={event => setRejectionNote(event.target.value)} /></label>
+          <div className="review-decisions"><button ref={cancelRejection} type="button" className="task-button task-button-secondary" disabled={busy} onClick={backToReview}>Back to review</button><button type="button" className="task-button review-reject" disabled={locked || dirty || !!editor} onClick={() => decide('REJECT')}>{activeAction === 'REJECT' ? 'Rejecting...' : 'Reject draft'}</button></div>
+        </> : <>
         <section className="review-summary"><div className="review-pane-heading"><h4>Summary</h4><button type="button" disabled={locked} onClick={() => setEditSummary(value => !value)}>{editSummary ? 'Preview summary' : 'Edit summary'}</button></div>
           {saved.summaryNotice && <p className="review-subtle">{saved.summaryNotice}</p>}
           {editSummary ? <label className="review-summary-label">Summary<textarea aria-label="Proposed relationship summary" rows={5} maxLength={8000} disabled={locked} value={summary} placeholder="Summarize the discussion, outcome and next steps." onChange={event => setSummary(event.target.value)} /></label> : <p>{summary || 'Summary unavailable — write one or retry from the source.'}</p>}
           {!summary.trim() && <p className="review-field-error">Write a summary before approval.</p>}
         </section>
         <details className="review-source-compare"><summary>Compare with source</summary><p>{document.text}</p></details>
-        <section className="review-selected-overview"><h4>{tasks.length} task{tasks.length === 1 ? '' : 's'} selected</h4>{tasks.length ? <ul>{tasks.map(task => <li key={task.localId}><span>{task.title}</span><time>{task.dueDate}</time></li>)}</ul> : <p className="review-subtle">The summary can be approved without tasks.</p>}</section>
+        <section className="review-selected-overview"><h4>{tasks.length} task{tasks.length === 1 ? '' : 's'} selected</h4>{tasks.length ? <ul tabIndex={0} aria-label="Selected tasks">{tasks.map(task => <li key={task.localId}><span>{task.title}</span><time>{task.dueDate}</time></li>)}</ul> : <p className="review-subtle">The summary can be approved without tasks.</p>}</section>
         {!!saved.structuredFacts?.length && <details className="review-findings" onToggle={event => setShowFindings(event.currentTarget.open)}><summary>Source facts</summary>{saved.structuredFacts.map((fact, index) => <p key={fact.factId || index}>{fact.quote}</p>)}</details>}
         {legacyChecks.length > 0 && <section className="review-checks"><h4>Flagged items</h4><ul>{legacyChecks.map((check, index) => <li key={index}>{check}</li>)}</ul></section>}
         {issues.length > 0 && <section className="review-checks"><h4>Resolve flagged items</h4><p>Explain what you checked, corrected or excluded. Save these notes with the draft.</p>{issues.map((issue, index) => { const value = resolutions.find(item => item.issueId === issue.id); const update = (changes: Partial<Resolution>) => setResolutions(current => [...current.filter(item => item.issueId !== issue.id), { issueId: issue.id, disposition: 'RESOLVED', note: '', ...value, ...changes }]); return <div key={issue.id} className="review-issue"><p>{issue.message}</p><label>Outcome<select aria-label={`Flagged item ${index + 1} outcome`} disabled={locked} value={value?.disposition || 'RESOLVED'} onChange={event => update({ disposition: event.target.value as Resolution['disposition'] })}><option value="RESOLVED">Checked or corrected</option><option value="EXCLUDED">Excluded from this record</option></select></label><label>Resolution note<textarea aria-label={`Flagged item ${index + 1} resolution`} rows={2} maxLength={1000} disabled={locked} value={value?.note || ''} onChange={event => update({ note: event.target.value })} placeholder="Explain what you checked, corrected or excluded." /></label>{value && value.note.trim().length < 5 && <p className="review-field-error">Use at least 5 characters.</p>}</div>; })}</section>}
-        <div className="review-decision-options" aria-label="Review decision">{([{ value: 'APPROVE', label: 'Approve' }, { value: 'CLARIFY', label: 'Needs clarification' }, { value: 'REJECT', label: 'Reject draft' }] as const).map(option => <button type="button" key={option.value} aria-pressed={decisionMode === option.value} disabled={locked} onClick={() => { setDecisionMode(option.value); setFeedbackError(''); }}>{option.label}</button>)}</div>
-        <div className="review-comments"><label htmlFor={feedbackId}>{feedbackLabel}</label>{needsFeedback && <p className="review-subtle">{decisionMode === 'CLARIFY' ? 'The draft stays unapproved. No message is sent and no new draft is generated.' : 'Explain what you checked, corrected or excluded.'}</p>}<textarea id={feedbackId} ref={commentsRef} aria-invalid={!!feedbackError} aria-describedby={feedbackError ? `${feedbackId}-error` : undefined} rows={2} maxLength={4000} disabled={locked} value={feedback} onChange={event => { setFeedback(event.target.value); if (event.target.value.trim().length >= 5) setFeedbackError(''); }} />{feedbackError && <p id={`${feedbackId}-error`} className="review-field-error" role="alert">{feedbackError}</p>}</div>
+        <div className="review-comments"><label htmlFor={feedbackId}>{feedbackLabel}</label><p id={`${feedbackId}-help`} className="review-subtle">Recorded when you approve.{needsFeedback ? ' Explain what you checked, corrected or excluded.' : ''}</p><textarea id={feedbackId} ref={commentsRef} aria-invalid={!!feedbackError} aria-describedby={feedbackError ? `${feedbackId}-help ${feedbackId}-error` : `${feedbackId}-help`} rows={2} maxLength={4000} disabled={locked} value={feedback} onChange={event => { setFeedback(event.target.value); if (event.target.value.trim().length >= 5) setFeedbackError(''); }} />{feedbackError && <p id={`${feedbackId}-error`} className="review-field-error" role="alert">{feedbackError}</p>}</div>
         <p className="review-subtle" role="status">{saveHelp}</p>
-        <div className="review-decisions"><button type="button" className="task-button task-button-secondary" disabled={locked || !dirty || !!editor || invalidDraft} onClick={saveDraft}>Save review draft</button><button type="button" className="task-button task-button-primary" disabled={locked || dirty || !!editor || (decisionMode === 'APPROVE' && !summary.trim())} onClick={decide}>{busy ? 'Saving…' : decisionLabel}</button></div>
+        <div className="review-decisions"><button type="button" className="task-button task-button-secondary" disabled={locked || !dirty || !!editor || invalidDraft} onClick={saveDraft}>{activeAction === 'SAVE' ? 'Saving...' : 'Save draft'}</button><button type="button" className="task-button task-button-primary" disabled={locked || dirty || !!editor || !summary.trim()} onClick={() => decide('APPROVE')}>{activeAction === 'APPROVE' ? 'Approving...' : decisionLabel}</button></div>
+        <details className="review-more-actions" onKeyDown={event => { if (event.key === 'Escape' && event.currentTarget.open) { event.preventDefault(); event.stopPropagation(); event.currentTarget.open = false; moreActions.current?.focus(); } }}><summary ref={moreActions}>More actions</summary><button type="button" disabled={locked || dirty || !!editor} onClick={confirmRejection}>Reject draft…</button>{dirty && <p className="review-subtle">Save your changes before rejecting this draft.</p>}</details>
+        </>}
       </div>
     </Modal>
   </section>;

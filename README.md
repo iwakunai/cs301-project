@@ -1,4 +1,4 @@
-Agent UI/UX cleanup (16 October 2026): [implemented changes, issue-by-issue results and validation](docs/uiux-cleanup/IMPLEMENTATION.md), with the [original investigation](docs/uiux-cleanup/PLAN.md). Client views send less internal data; transcript/task review now has compact searchable rows and a separate summary/decision panel.
+Agent UI/UX cleanup: [17 October review-action simplification](docs/uiux-cleanup/REVIEW-ACTIONS.md) gives the panel two main actions, Save draft and Approve summary, with confirmed rejection under More actions. See the [26-issue implementation and validation](docs/uiux-cleanup/IMPLEMENTATION.md) and [original investigation](docs/uiux-cleanup/PLAN.md).
 
 Latest `srikar` frontend increment (16 October 2026): [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WORKSPACE.md), with audio navigation, immutable transcript, explicit draft saves and separate approval. Merged through PR #9 at `b1948ca`; see its progress/test receipt for scoped local verification.
 
