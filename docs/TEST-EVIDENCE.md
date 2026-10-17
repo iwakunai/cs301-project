@@ -1,6 +1,6 @@
 # AI reliability verification - 17 October 2026
 
-[Implementation and exact diagnostic scope](ai-quality/IMPLEMENTATION.md); [same-model trial results](ai-quality/RESULTS.json). Six synthetic trials produced one model draft and five labelled source-based drafts; this is not a six-of-six model semantic pass. Full isolated backend: **455 passed, 1 native OCR skipped**, 37.43 seconds; after the final optional speech-metadata hardening, focused media/retry/AI/provider regressions were rerun. Review Chromium: **41 passed**; production artifact and actual login/read-only smoke: **2 passed**. TypeScript/Vite, eight transcript contracts, normal-bundle simulator exclusion, repository guards and scoped desktop/mobile axe/render checks passed. Remaining human/audio/cloud gates are recorded with the final PR.
+[Implementation and exact diagnostic scope](ai-quality/IMPLEMENTATION.md); [same-model trial results](ai-quality/RESULTS.json). Six synthetic trials produced one model draft and five labelled source-based drafts; this is not a six-of-six model semantic pass. Full isolated backend: **460 passed, 1 native OCR skipped**, 38.03 seconds after final omission/negation and malformed-provider regressions. Review Chromium: **41 passed**; production artifact and actual login/read-only smoke: **2 passed**. TypeScript/Vite, eight transcript contracts, normal-bundle simulator exclusion, repository guards and scoped desktop/mobile axe/render checks passed. Remaining human/audio/cloud gates are recorded with the final PR.
 
 # Review action simplification - 17 October 2026
 

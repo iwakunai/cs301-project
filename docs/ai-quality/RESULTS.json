@@ -19,7 +19,7 @@
       }
     ]
   },
-  "scope": "Six direct synthetic trials / five distinct cases, one repeat; not full-worker/browser latency or independent semantic acceptance. Final validation also covers regression/HTTP/browser paths. Later changes affect task labels/route freshness/UI, not these summary rules. A final temporal-conservatism regression declines unsupported yearless/relative dates.",
+  "scope": "Six direct synthetic trials / five distinct cases, one repeat; not full-worker/browser latency or independent semantic acceptance. Final omission/negation guards were replayed against captured provider outputs; timings describe the original inference runs. Regression/HTTP/browser checks are separate. Unsupported yearless/relative dates decline.",
   "trials": [
     {
       "case": "address-unlabelled",
@@ -58,7 +58,8 @@
           "eval_duration": 4194586000,
           "reason": "UNSUPPORTED_OBJECT"
         }
-      ]
+      ],
+      "postInferenceReplay": "Final omission/negation guards validated against captured provider outputs; no further model request or latency claim."
     },
     {
       "case": "address-labelled",
@@ -97,7 +98,8 @@
           "eval_duration": 4715355000,
           "reason": "UNSUPPORTED_CERTAINTY"
         }
-      ]
+      ],
+      "postInferenceReplay": "Final omission/negation guards validated against captured provider outputs; no further model request or latency claim."
     },
     {
       "case": "no-action",
@@ -135,13 +137,14 @@
           "eval_count": 61,
           "eval_duration": 1907993000
         }
-      ]
+      ],
+      "postInferenceReplay": "Final omission/negation guards validated against captured provider outputs; no further model request or latency claim."
     },
     {
       "case": "cancelled",
       "seconds": 8.167,
       "status": "READY",
-      "summary": "The proposed statement submission was cancelled.",
+      "summary": "The proposed statement submission was cancelled. Waiting for a new date was requested.",
       "method": "SOURCE_BASED_DRAFT",
       "modelSummaryReason": "UNSUPPORTED_CERTAINTY",
       "stages": [
@@ -174,13 +177,14 @@
           "eval_duration": 2261753000,
           "reason": "UNSUPPORTED_CERTAINTY"
         }
-      ]
+      ],
+      "postInferenceReplay": "Final omission/negation guards validated against captured provider outputs; no further model request or latency claim."
     },
     {
       "case": "mixed-language",
       "seconds": 6.412,
       "status": "READY",
-      "summary": "The bill has not been sent.",
+      "summary": "The bill has not been sent. Waiting was requested for the bill.",
       "method": "SOURCE_BASED_DRAFT",
       "modelSummaryReason": "UNSUPPORTED_ACTOR",
       "stages": [
@@ -213,7 +217,8 @@
           "eval_duration": 1643019000,
           "reason": "UNSUPPORTED_ACTOR"
         }
-      ]
+      ],
+      "postInferenceReplay": "Final omission/negation guards validated against captured provider outputs; no further model request or latency claim."
     },
     {
       "case": "address-unlabelled-repeat",
@@ -252,7 +257,8 @@
           "eval_duration": 4175252000,
           "reason": "UNSUPPORTED_OBJECT"
         }
-      ]
+      ],
+      "postInferenceReplay": "Final omission/negation guards validated against captured provider outputs; no further model request or latency claim."
     }
   ],
   "aggregate": {
@@ -300,5 +306,6 @@
       "contextTruncated": false,
       "middle50Included": true
     }
-  ]
+  ],
+  "postInferenceReplay": "Final fallback guards replayed against the same captured local model outputs. Reported times are original direct model runs, not replay timings."
 }

@@ -21,6 +21,8 @@ def call(http, endpoint, payload, deadline, stages, stage):
                              timeout=httpx.Timeout(min(70, remaining), connect=5))
         response.raise_for_status()
         body = response.json()
+        if not isinstance(body, dict):
+            raise ValueError("Unexpected response envelope")
         metric = {"stage": stage, "elapsedMs": round((time.monotonic()-start)*1000)}
         for key in ("load_duration", "prompt_eval_count", "prompt_eval_duration", "eval_count", "eval_duration"):
             if type(body.get(key)) is int and body[key] >= 0:

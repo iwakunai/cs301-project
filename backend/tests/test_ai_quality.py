@@ -120,7 +120,7 @@ def test_length_limit_does_not_reject_a_three_sentence_short_summary():
 
 @pytest.mark.parametrize('source,expected,forbidden', [
     ('The address on the bill does not match the address on file. Please send a recent bill. I will send it by December 15, 2026.', 'December 15, 2026', 'scheduled'),
-    ('I have not sent the bill. Please wait for the updated bill.', 'has not been sent', 'was requested'),
+    ('I have not sent the bill. Please wait for the updated bill.', 'has not been sent', 'bill was requested'),
     ('I will send the statement on December 15, 2026. Actually, cancel that. I cannot send it yet.', 'cancelled', 'was offered'),
 ])
 def test_source_based_draft_preserves_known_meaning_without_repeating_dialogue(source, expected, forbidden):
@@ -149,3 +149,25 @@ def test_source_draft_cannot_hide_unresolved_deadline_to_appear_ready(source):
     from app.ai_fallback import prepare
     original=ai.assemble(ai.Extraction(facts=[]),source,'test')
     assert prepare(original,source)['summaryStatus']=='UNAVAILABLE'
+
+
+@pytest.mark.parametrize('source', [
+    'Please send the bill. Do not send the bill.',
+    'Please send the bill. Please review the investment statement.',
+    'Please send the bill. Please update the address.',
+])
+def test_source_draft_declines_if_a_separate_request_or_negation_would_be_omitted(source):
+    from app.ai_fallback import prepare
+    original=ai.assemble(ai.Extraction(facts=[]),source,'test')
+    assert prepare(original,source)['summaryStatus']=='UNAVAILABLE'
+
+
+def test_non_object_provider_envelope_is_a_typed_error_without_provider_text():
+    class Response:
+        def raise_for_status(self):pass
+        def json(self):return ['unexpected private envelope']
+    class Http:
+        def post(self,*args,**kwargs):return Response()
+    with pytest.raises(ai.AIError) as error:
+        ai_runtime.call(Http(),'local',{'messages':[],'options':{'num_predict':100}},time.monotonic()+10,[],'summary')
+    assert error.value.code=='AI_INVALID_OUTPUT' and 'private' not in error.value.message
