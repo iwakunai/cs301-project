@@ -51,6 +51,15 @@ def test_repair_cannot_make_a_summary_ready_by_omitting_a_material_deadline():
     assert result['aiDiagnostics']['summaryReason'] == 'MISSING_DEADLINE'
 
 
+def test_empty_model_summary_is_not_misdiagnosed_as_failed_source_extraction():
+    text='The address is outdated.'
+    original=ai.assemble(ai.Extraction(facts=[]),text,'test')
+    missing=ai.apply_summary(original,[],text)
+    assert missing['aiDiagnostics']['summaryReason']=='MISSING_SUMMARY'
+    original['unsupportedQuoteCount']=1
+    assert ai.apply_summary(original,[],text)['aiDiagnostics']['summaryReason']=='SOURCE_COVERAGE'
+
+
 def test_masking_map_restores_exact_source_anchors_without_sending_private_data():
     original = 'Please email Daniel at daniel@example.test with the new bill.'
     masked, mapping = ai.minimize_mapped(original, {'firstName': 'Daniel'})

@@ -136,8 +136,10 @@ def apply_summary(result, candidates, text):
         by_quote.setdefault(fact["quote"], []).append(fact)
     statements = []
     try:
-        if not isinstance(candidates, list) or not 1 <= len(candidates) <= 5 or result.get("unsupportedQuoteCount"):
+        if result.get("unsupportedQuoteCount"):
             raise quality.Rejected("SOURCE_COVERAGE")
+        if not isinstance(candidates, list) or not 1 <= len(candidates) <= 5:
+            raise quality.Rejected("MISSING_SUMMARY")
         for candidate in candidates:
             candidate = SummaryCandidate.model_validate(candidate)
             if any(quote not in by_quote for quote in candidate.evidenceQuotes):
