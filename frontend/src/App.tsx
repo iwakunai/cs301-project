@@ -13,6 +13,7 @@ const StaffManagement = lazy(() => import('./features/users/StaffManagement').th
 const ImportRunsView = lazy(() => import('./features/transactions/ImportRunsView').then(module => ({ default: module.ImportRunsView })));
 const AuditViewer = lazy(() => import('./features/audit/AuditViewer').then(module => ({ default: module.AuditViewer })));
 import { LoginPage, PasswordResetPage } from './auth/LoginPage';
+import { SecurityPage } from './auth/SecurityPage';
 import { Lock, LogIn, Shield, Users, ArrowRight, Download } from 'lucide-react';
 
 const AppContent: React.FC = () => {
@@ -101,7 +102,7 @@ const AppContent: React.FC = () => {
   const forbiddenClientTab = route === 'client-detail' && role === 'ADMIN' && activeClientTab !== 'overview';
   const unknownClientTab = route === 'client-detail' && !knownClientTabs.includes(activeClientTab);
   if (!allowedPage || forbiddenClientTab || unknownClientTab) {
-    const knownPage = ['dashboard','staff','clients','client-detail','audit','import-runs'].includes(route);
+    const knownPage = ['dashboard','staff','clients','client-detail','audit','import-runs','security'].includes(route);
     return <Layout currentRoute={route} onRouteChange={navigateTo} breadcrumbs={[{label:'Staff CRM',route:homeRoute}]}>
       <AccessState notFound={!knownPage || unknownClientTab} description={forbiddenClientTab ? 'Administrators can view client profiles and assignments. Accounts, transactions, conversations, evidence and KYC decisions belong to the assigned Agent.' : 'Use your workspace navigation to open a page available to your account.'} action={<button className="task-button task-button-primary" onClick={() => navigateTo(forbiddenClientTab ? `client/${activeClientId}/overview` : homeRoute)}>{forbiddenClientTab ? 'View client overview' : 'Return to my workspace'}</button>} />
     </Layout>;
@@ -126,6 +127,8 @@ const AppContent: React.FC = () => {
     breadcrumbs.push({ label: 'Protected Audit Log' });
   } else if (route === 'import-runs') {
     breadcrumbs.push({ label: 'Ingestion Runs' });
+  } else if (route === 'security') {
+    breadcrumbs.push({ label: 'Sign-in & security' });
   }
 
   return (
@@ -158,6 +161,7 @@ const AppContent: React.FC = () => {
       )}
 
       {route === 'staff' && <StaffManagement />}
+      {route === 'security' && <SecurityPage />}
 
       {route === 'audit' && <AuditViewer />}
 

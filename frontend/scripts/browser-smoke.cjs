@@ -24,9 +24,9 @@ function totp() {
   await page.screenshot({path: path.join(output,'01-Login.png'),fullPage:true});
   if (process.env.LOGIN_ONLY) { await browser.close(); console.log('Login page rendered.'); return; }
   await page.getByLabel('Staff email').fill('weiming.tan@staff.scroogebank.internal');
-  await page.getByLabel('Password',{exact:true}).fill('LocalOnly!301');
+  await page.getByLabel('Password',{exact:true}).fill('LocalOnly!301');await page.getByRole('button', {name: 'Continue', exact: true}).click();
   await page.getByLabel('Authenticator code').fill(totp());
-  await page.getByRole('button',{name:'Sign in securely'}).click();
+  await page.getByRole('button',{name:'Verify and sign in'}).click();
   await page.getByRole('heading',{name:'Your relationship workspace'}).waitFor();
   await page.getByText('Opening your secure workspace').waitFor({state:'hidden'});
   await page.getByText('Retrieving authorized records...', {exact:true}).waitFor({state:'hidden'});

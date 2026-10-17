@@ -1,3 +1,5 @@
+Staff authentication update: [split sign-in, authenticator setup, recovery and session controls](docs/auth-2fa/IMPLEMENTATION.md). Enter email/password, then the six-digit code. New staff enroll their own authenticator; all roles can open Sign-in & security. Local sessions end after15 idle minutes or1 hour overall. Existing published demo accounts remain local fixtures.
+
 AI reliability update: [same-model summary recovery and validation](docs/ai-quality/IMPLEMENTATION.md). Qwen2.5 3B is unchanged; summary-only retry preserves task choices and source-based drafts remain subject to Agent review.
 
 Agent UI/UX cleanup: [17 October review-action simplification](docs/uiux-cleanup/REVIEW-ACTIONS.md) gives the panel two main actions, Save draft and Approve summary, with confirmed rejection under More actions. See the [26-issue implementation and validation](docs/uiux-cleanup/IMPLEMENTATION.md) and [original investigation](docs/uiux-cleanup/PLAN.md).

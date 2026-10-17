@@ -37,7 +37,7 @@ require(os.environ['DATABASE_URL']=='postgresql://crm:local-docker-only@postgres
 root=Path(os.environ['OBJECT_ROOT']).resolve();require(str(root)=='/data/objects','Unexpected object root')
 with db.tx() as c:
  names=[r['tablename'] for r in c.execute("SELECT tablename FROM pg_tables WHERE schemaname='public'").fetchall()]
- allowed={'password_resets','schema_version','records','client_identities','revisions','revision_context','execution_results','credentials','sessions','login_attempts','jobs','outbox','audit_events','idempotency','uploads'}
+ allowed={'password_resets','schema_version','records','client_identities','revisions','revision_context','execution_results','credentials','sessions','login_attempts','auth_state','auth_challenges','auth_mfa_setup','auth_recovery_codes','jobs','outbox','audit_events','idempotency','uploads'}
  require(set(names)<=allowed,'Unexpected database tables')
  if names:c.execute('TRUNCATE '+','.join('"'+n+'"' for n in names))
 for child in root.iterdir():

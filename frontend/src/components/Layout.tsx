@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AssetAttribution, BrandSignature, MotionToggle } from '../brand/Brand';
 import { ClientFinder } from './ClientFinder';
 import { useAuth } from '../auth/AuthContext';
+import { SessionWarning } from '../auth/SecurityPage';
 import { confirmWorkspaceLeave } from './draftGuard';
 import { Users, Shield, FileSpreadsheet, LogOut, FolderOpen, Layers, Landmark, ChevronRight, Menu, X } from 'lucide-react';
 
@@ -12,11 +13,11 @@ interface LayoutProps {
   children: React.ReactNode;
 }
 
-export const workspaceRoutes = (role: string | null) => role === 'AGENT'
+export const workspaceRoutes = (role: string | null) => [...(role === 'AGENT'
   ? [{ route: 'dashboard', label: 'My dashboard', icon: Layers }, { route: 'clients', label: 'My clients', icon: FolderOpen }, { route: 'import-runs', label: 'Data imports', icon: FileSpreadsheet }]
   : role === 'ADMIN'
   ? [{ route: 'staff', label: 'Agent management', icon: Users }, { route: 'clients', label: 'Client directory', icon: FolderOpen }, { route: 'audit', label: 'Audit log', icon: Shield }, { route: 'import-runs', label: 'Data imports', icon: FileSpreadsheet }]
-  : role === 'ROOT' ? [{ route: 'staff', label: 'Admin management', icon: Users }] : [];
+  : role === 'ROOT' ? [{ route: 'staff', label: 'Admin management', icon: Users }] : []), ...(role ? [{ route: 'security', label: 'Sign-in & security', icon: Shield }] : [])];
 
 export const Layout: React.FC<LayoutProps> = ({ currentRoute, onRouteChange, breadcrumbs = [], children }) => {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -43,6 +44,7 @@ export const Layout: React.FC<LayoutProps> = ({ currentRoute, onRouteChange, bre
       <div className="sidebar-footer" />
     </aside>
     <div className="workspace-content">
+      <SessionWarning />
       <div role="note" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-950">Demo environment · Use synthetic data only</div>
       <header className="workspace-header">
         <nav aria-label="Breadcrumb" className="workspace-breadcrumbs"><span className="breadcrumb-home">Workspace</span>{breadcrumbs.map((crumb, index) => <React.Fragment key={index}><ChevronRight size={14} />{crumb.route ? <button onClick={() => onRouteChange(crumb.route!)}>{crumb.label}</button> : <span>{crumb.label}</span>}</React.Fragment>)}</nav>

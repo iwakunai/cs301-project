@@ -7,8 +7,8 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel, ConfigDict, Field
-from . import db, jobs, records
-from .auth import current_user, password_hash, LOCAL_PASSWORD, LOCAL_TOTP
+from . import auth_security, db, jobs, records
+from .auth import current_user, recent_user, password_hash, LOCAL_PASSWORD, LOCAL_TOTP, account as auth_account, revoke as revoke_auth
 from .errors import fail
 
 router = APIRouter(prefix="/api/v1", tags=["Core"])
@@ -137,19 +137,19 @@ def users(role: str | None = None, actor=Depends(current_user)):
 
 
 @router.post("/users",status_code=201)
-def provision(data: UserCreate, actor=Depends(current_user)):
+def provision(data: UserCreate, actor=Depends(recent_user)):
     staff_target(actor,data.model_dump())
     with db.tx() as c:
         if c.execute("SELECT user_id FROM credentials WHERE email=?",(data.email.lower(),)).fetchone():
             fail(409,"DUPLICATE_EMAIL","A staff account already uses that email.")
         user={**data.model_dump(),"id":str(uuid.uuid4()),"email":data.email.lower(),"version":1,"status":"ACTIVE","lastLoginAt":"Never","createdAt":records.now(),"updatedAt":records.now(),"assignedClientCount":0}
         records.save(c,"user",user)
-        c.execute("INSERT INTO credentials(user_id,email,password_hash,totp_secret) VALUES(?,?,?,?)",(user["id"],user["email"],password_hash(LOCAL_PASSWORD),LOCAL_TOTP))
+        c.execute("INSERT INTO credentials(user_id,email,password_hash,totp_secret,mfa_enrolled) VALUES(?,?,?,?,0)",(user["id"],user["email"],password_hash(LOCAL_PASSWORD),""))
     return user
 
 
 @router.patch("/users/{id}")
-def update_user(id: str,data: UserPatch,actor=Depends(current_user)):
+def update_user(id: str,data: UserPatch,actor=Depends(recent_user)):
     with db.tx() as c:
         user=records.load(c,"user",id);staff_target(actor,user);version(user,data.expectedVersion)
         user.update(data.model_dump(exclude_none=True,exclude={"expectedVersion"}));user["updatedAt"]=records.now()
@@ -157,8 +157,14 @@ def update_user(id: str,data: UserPatch,actor=Depends(current_user)):
 
 
 @router.post("/users/{id}/disable")
-def departure(id: str,data: Departure,actor=Depends(current_user)):
+def departure(id: str,data: Departure,actor=Depends(recent_user)):
     with db.tx() as c:
+        from .auth import user_email
+        email=user_email(c,id)
+        # Same serialization boundary as sign-in/reset. Lock before user/client
+        # writes so authentication cannot commit after departure's revocation.
+        auth_security.lock_state(c,auth_security.account_key(email))
+        c.execute("SELECT user_id FROM credentials WHERE user_id=?"+(" FOR UPDATE" if c.postgres else ""),(id,)).fetchone()
         user=records.load(c,"user",id);staff_target(actor,user);version(user,data.expectedVersion)
         clients=[cl for cl in records.list_records(c,"client") if cl["assignedAgentId"]==id and cl["status"]!="DELETED"]
         if clients:
@@ -171,17 +177,19 @@ def departure(id: str,data: Departure,actor=Depends(current_user)):
                 records.save(c,"client",cl,owner_id=target["id"],expected=cl["version"])
         user.update(status="DISABLED",updatedAt=records.now(),assignedClientCount=0)
         records.save(c,"user",user,expected=data.expectedVersion)
-        c.execute("DELETE FROM sessions WHERE user_id=?",(id,))
+        c.execute("UPDATE credentials SET security_version=security_version+1 WHERE user_id=?",(id,))
+        revoke_auth(c,id)
     return {"success":True,"reassignedCount":len(clients)}
 
 
 @router.post("/users/{id}/password-recovery")
-def password_recovery(id: str,actor=Depends(current_user)):
+def password_recovery(id: str,actor=Depends(recent_user)):
     from . import staff_recovery
     with db.tx() as c:
         target=records.load(c,"user",id);staff_target(actor,target)
-        if target["status"]!="ACTIVE":fail(409,"STAFF_DISABLED","Recovery is unavailable for disabled staff.")
-        return staff_recovery.request(c,target)
+        with auth_account(c,target["email"]) as (state,cred,target):
+            if target["status"]!="ACTIVE":fail(409,"STAFF_DISABLED","Recovery is unavailable for disabled staff.")
+            return staff_recovery.request(c,target,state=state)
 
 
 @router.get("/clients")

@@ -5,9 +5,9 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const assert = require('node:assert/strict');
-function totp() {
+function totp(secret = 'JBSWY3DPEHPK3PXP') {
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'; let bits = '';
-  for (const c of 'JBSWY3DPEHPK3PXP') bits += alphabet.indexOf(c).toString(2).padStart(5, '0');
+  for (const c of secret) bits += alphabet.indexOf(c).toString(2).padStart(5, '0');
   const key = Buffer.from(bits.match(/.{8}/g).map(byte => parseInt(byte, 2)));
   const counter = Buffer.alloc(8); counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
   const digest = crypto.createHmac('sha1', key).update(counter).digest();
@@ -21,9 +21,9 @@ function totp() {
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('http://localhost:3000');
   await page.getByLabel('Staff email').fill('marcus.lee@staff.scroogebank.internal');
-  await page.getByLabel('Password', {exact: true}).fill('LocalOnly!301');
+  await page.getByLabel('Password', {exact: true}).fill('LocalOnly!301');await page.getByRole('button', {name: 'Continue', exact: true}).click();
   await page.getByLabel('Authenticator code').fill(totp());
-  await page.getByRole('button', {name: 'Sign in securely'}).click();
+  await page.getByRole('button', {name: 'Verify and sign in'}).click();
   await page.getByRole('heading', {name: 'Relationship Manager Workforce'}).waitFor();
   const email = `browser-ui-qa-${Date.now()}@staff.scroogebank.internal`;
   const name = 'Synthetic UI QA Agent';
@@ -38,6 +38,20 @@ function totp() {
   await page.getByRole('button', {name: 'Save name', exact: true}).click();
   await row.getByText('Synthetic UI QA Reviewed', {exact: true}).waitFor();
   await page.screenshot({path: path.join(output, '12-Staff-Name-Edit.png'), fullPage: true});
+  // New staff must enroll a unique factor before password recovery is available.
+  const enrollmentContext = await browser.newContext();
+  const enrollment = await enrollmentContext.newPage();
+  await enrollment.goto('http://localhost:3000');
+  await enrollment.getByLabel('Staff email').fill(email);
+  await enrollment.getByLabel('Password', {exact: true}).fill('LocalOnly!301');
+  await enrollment.getByRole('button', {name: 'Continue', exact: true}).click();
+  await enrollment.getByRole('button', {name: 'Set up authenticator', exact: true}).click();
+  const enrollmentSecret = await enrollment.getByLabel('Manual setup key').inputValue();
+  await enrollment.getByLabel('Authenticator code', {exact: true}).fill(totp(enrollmentSecret));
+  await enrollment.getByRole('button', {name: 'Verify and enable authenticator'}).click();
+  await enrollment.getByRole('checkbox', {name: 'I have saved my recovery codes securely'}).check();
+  await enrollment.getByRole('button', {name: 'Continue', exact: true}).click();
+  await enrollmentContext.close();
   await row.getByRole('button', {name: 'Reset Pwd'}).click();
   let message;
   for (let attempts = 0; attempts < 60; attempts++) {
@@ -55,14 +69,16 @@ function totp() {
   await reset.goto(`http://localhost:3000/#reset-password/${token}`);
   await reset.getByRole('heading', {name: 'Set a new password'}).waitFor();
   await reset.screenshot({path: path.join(output, '13-Password-Recovery.png'), fullPage: true});
-  await reset.getByLabel('New password', {exact: true}).fill('LocalOnly!301');
-  await reset.getByLabel('Confirm password', {exact: true}).fill('LocalOnly!301');
-  await reset.getByLabel('Authenticator code', {exact: true}).fill(totp());
+  await reset.getByLabel('New password', {exact: true}).fill('Synthetic-Recovery-Passphrase-301');
+  await reset.getByLabel('Confirm password', {exact: true}).fill('Synthetic-Recovery-Passphrase-301');
+  // Enrollment consumes the accepted time step and adjacent replay window.
+  await reset.waitForTimeout(60_050 - Date.now() % 30_000);
+  await reset.getByLabel('Authenticator code', {exact: true}).fill(totp(enrollmentSecret));
   await reset.getByRole('button', {name: 'Update password', exact: true}).click();
   await reset.getByRole('heading', {name: 'Your password is updated'}).waitFor();
   assert.equal(new URL(reset.url()).hash, '#reset-password');
   await reset.screenshot({path: path.join(output, '14-Password-Recovery-Complete.png'), fullPage: true});
-  const replay = await resetContext.request.post('http://localhost:3000/api/v1/auth/reset-password', {data: {token, password: 'LocalOnly!301', totp: totp()}});
+  const replay = await resetContext.request.post('http://localhost:3000/api/v1/auth/reset-password', {data: {token, password: 'Synthetic-Recovery-Passphrase-301', totp: totp(enrollmentSecret)}});
   assert.equal(replay.status(), 400, 'Used recovery token was not rejected');
   await reset.getByRole('button', {name: 'Return to sign in'}).click();
   await reset.getByRole('heading', {name: 'Sign in to your workspace'}).waitFor();
@@ -72,9 +88,9 @@ function totp() {
   await row.getByText('DISABLED', {exact: true}).waitFor();
   await reset.goto('http://localhost:3000');
   await reset.getByLabel('Staff email').fill('weiming.tan@staff.scroogebank.internal');
-  await reset.getByLabel('Password', {exact: true}).fill('LocalOnly!301');
+  await reset.getByLabel('Password', {exact: true}).fill('LocalOnly!301');await reset.getByRole('button', {name: 'Continue', exact: true}).click();
   await reset.getByLabel('Authenticator code').fill(totp());
-  await reset.getByRole('button', {name: 'Sign in securely'}).click();
+  await reset.getByRole('button', {name: 'Verify and sign in'}).click();
   await reset.getByRole('heading', {name: 'Your relationship workspace'}).waitFor();
   await reset.goto('http://localhost:3000/#client/CL-2026-0042/interactions');
   await reset.getByRole('button', {name: 'Register Audio', exact: true}).click();

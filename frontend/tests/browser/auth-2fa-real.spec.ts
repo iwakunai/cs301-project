@@ -1,0 +1,85 @@
+import { expect, test } from '@playwright/test';
+import { createHmac } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+import AxeBuilder from '@axe-core/playwright';
+test.use({ screenshot: 'off', baseURL: process.env.AUTH_QA_FRONTEND_URL || 'http://127.0.0.1:3106' });
+
+// Opt-in only: requires a fresh isolated synthetic backend, never a shared demo store.
+test('isolated real HTTP login, enrollment, recovery, security and password revocation', async ({ page, browser }) => {
+  test.skip(process.env.AUTH_REAL_API !== '1', 'Run only against a disposable isolated backend.');
+  expect(process.env.AUTH_QA_ISOLATED).toBe('1');
+  const target = new URL(process.env.AUTH_QA_FRONTEND_URL || 'http://127.0.0.1:3106');
+  expect(['127.0.0.1', 'localhost']).toContain(target.hostname);
+  expect(target.port).not.toBe('3000');
+  function totp(secret = 'JBSWY3DPEHPK3PXP') {
+    const bits = [...secret].map(character => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'.indexOf(character).toString(2).padStart(5, '0')).join('');
+    const key = Buffer.from(bits.match(/.{8}/g)!.map(byte => parseInt(byte, 2)));
+    const counter = Buffer.alloc(8); counter.writeBigUInt64BE(BigInt(Math.floor(Date.now() / 30000)));
+    const hash = createHmac('sha1', key).update(counter).digest();
+    return String((hash.readUInt32BE(hash.at(-1)! & 15) & 0x7fffffff) % 1000000).padStart(6, '0');
+  }
+  const errors: string[] = []; page.on('pageerror', error => errors.push(error.message));
+  mkdirSync('output/playwright/auth-2fa', { recursive: true });
+  await page.goto('/');
+  await page.getByLabel('Staff email', { exact: true }).fill('jane.root@staff.scroogebank.internal');
+  await page.getByLabel('Password', { exact: true }).fill('LocalOnly!301');
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(page.getByRole('heading', { name: /Verify it/ })).toBeVisible();
+  await page.screenshot({ path: 'output/playwright/auth-2fa/real-mfa.png', fullPage: true });
+  const valid = totp();
+  await page.getByLabel('Authenticator code', { exact: true }).fill(String((Number(valid) + 1) % 1000000).padStart(6, '0'));
+  await page.getByRole('button', { name: 'Verify and sign in' }).click();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.getByLabel('Authenticator code', { exact: true }).fill(valid);
+  await page.getByRole('button', { name: 'Verify and sign in' }).click();
+  await expect(page.locator('#workspace-main')).toBeVisible();
+  const email = `auth-browser-${Date.now()}@example.test`;
+  const created = await page.evaluate(async email => {
+    const csrf = document.cookie.split('; ').find(value => value.startsWith('csrf_token='))!.split('=')[1];
+    const result = await fetch('/api/v1/users', { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': decodeURIComponent(csrf) }, body: JSON.stringify({ name: 'Synthetic Auth Browser', email, role: 'ADMIN' }) });
+    return result.status;
+  }, email);
+  expect(created).toBe(201);
+  const context = await browser.newContext(); const staff = await context.newPage();
+  staff.on('pageerror', error => errors.push(error.message));
+  await staff.goto(target.origin);
+  await staff.getByLabel('Staff email', { exact: true }).fill(email);
+  await staff.getByLabel('Password', { exact: true }).fill('LocalOnly!301');
+  await staff.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(staff.getByRole('heading', { name: 'Set up your authenticator' })).toBeVisible();
+  await staff.getByRole('button', { name: 'Set up authenticator', exact: true }).click();
+  const key = await staff.getByLabel('Manual setup key').inputValue();
+  expect(key.length).toBeGreaterThan(20);
+  await expect(staff.getByRole('img', { name: /Authenticator setup QR/ })).toBeVisible();
+  // Do not retain enrollment keys, QR payloads or recovery codes in browser artifacts.
+  await staff.screenshot({ path: 'output/playwright/auth-2fa/real-setup-redacted.png', fullPage: true, mask: [staff.locator('.auth-setup-key')] });
+  await staff.getByLabel('Authenticator code', { exact: true }).fill(totp(key));
+  await staff.getByRole('button', { name: 'Verify and enable authenticator' }).click();
+  await expect(staff.getByRole('heading', { name: 'Save your recovery codes' })).toBeVisible();
+  const codes = await staff.locator('.auth-recovery-codes code').allTextContents(); expect(codes.length).toBeGreaterThan(1);
+  await staff.getByRole('checkbox', { name: 'I have saved my recovery codes securely' }).check();
+  await staff.getByRole('button', { name: 'Continue', exact: true }).click();
+  await expect(staff.locator('#workspace-main')).toBeVisible();
+  await staff.getByRole('button', { name: 'Sign-in & security', exact: true }).click();
+  await expect(staff.getByRole('heading', { name: 'Sign-in & security' })).toBeVisible();
+  await expect(staff.getByText('This session', { exact: true })).toBeVisible();
+  await staff.getByLabel('Current password', { exact: true }).fill('LocalOnly!301');
+  await staff.getByLabel('Authenticator or recovery code').fill(codes[0]);
+  await staff.getByRole('button', { name: 'Verify identity' }).click();
+  await expect(staff.getByText('Identity recently verified')).toBeVisible();
+  const axe = await new AxeBuilder({ page: staff }).include('.security-page').analyze(); expect(axe.violations).toEqual([]);
+  await staff.screenshot({ path: 'output/playwright/auth-2fa/real-security.png', fullPage: true });
+  await staff.getByLabel('New password', { exact: true }).fill('Synthetic browser passphrase 72!');
+  await staff.getByLabel('Confirm new password', { exact: true }).fill('Synthetic browser passphrase 72!');
+  await staff.getByRole('button', { name: 'Update password', exact: true }).click();
+  await expect(staff.getByRole('heading', { name: 'Sign in to your workspace' })).toBeVisible();
+  await staff.getByLabel('Staff email', { exact: true }).fill(email);
+  await staff.getByLabel('Password', { exact: true }).fill('Synthetic browser passphrase 72!');
+  await staff.getByRole('button', { name: 'Continue', exact: true }).click();
+  await staff.getByRole('button', { name: 'Use a recovery code', exact: true }).click();
+  await staff.getByLabel('Recovery code', { exact: true }).fill(codes[1]);
+  await staff.getByRole('button', { name: 'Verify and sign in' }).click();
+  await expect(staff.locator('#workspace-main')).toBeVisible();
+  expect(errors).toEqual([]);
+  await context.close();
+});

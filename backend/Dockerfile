@@ -11,4 +11,4 @@ COPY fixtures ./fixtures
 RUN mkdir -p /data/objects /data/models && chown -R crm:crm /data /app
 USER crm
 ENV PYTHONUNBUFFERED=1 APP_ENV=local OBJECT_ROOT=/data/objects
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
+CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log", "--no-proxy-headers"]

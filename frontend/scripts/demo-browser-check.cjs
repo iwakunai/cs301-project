@@ -19,9 +19,9 @@ function totp() {
     const errors = []; page.on('pageerror', error => errors.push(error.message));
     await page.goto('http://localhost:3000');
     await page.getByLabel('Staff email').fill('sarah.jenkins@staff.scroogebank.internal');
-    await page.getByLabel('Password', {exact: true}).fill('LocalOnly!301');
+    await page.getByLabel('Password', {exact: true}).fill('LocalOnly!301');await page.getByRole('button', {name: 'Continue', exact: true}).click();
     await page.getByLabel('Authenticator code').fill(totp());
-    await page.getByRole('button', {name: 'Sign in securely'}).click();
+    await page.getByRole('button', {name: 'Verify and sign in'}).click();
     await page.getByRole('heading', {name: 'Your relationship workspace'}).waitFor();
     await page.goto('http://localhost:3000/#client/CL-2026-0204/evidence');
     await page.getByRole('button', {name: 'Register Document', exact: true}).click();
