@@ -1,3 +1,5 @@
+AI reliability update: [same-model summary recovery and validation](docs/ai-quality/IMPLEMENTATION.md). Qwen2.5 3B is unchanged; summary-only retry preserves task choices and source-based drafts remain subject to Agent review.
+
 Agent UI/UX cleanup: [17 October review-action simplification](docs/uiux-cleanup/REVIEW-ACTIONS.md) gives the panel two main actions, Save draft and Approve summary, with confirmed rejection under More actions. See the [26-issue implementation and validation](docs/uiux-cleanup/IMPLEMENTATION.md) and [original investigation](docs/uiux-cleanup/PLAN.md).
 
 The [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WORKSPACE.md) provides audio navigation, an immutable transcript, explicit draft saves and separate approval. Its initial implementation merged through PR #9 at `b1948ca`; the cleanup above records subsequent improvements and scoped verification.

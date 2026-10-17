@@ -6,6 +6,23 @@ import pytest
 from app import media
 
 
+def test_transcription_exposes_review_notice_without_claiming_calibrated_accuracy(tmp_path, monkeypatch):
+    import wave
+    from types import SimpleNamespace
+    path = tmp_path / 'synthetic.wav'
+    with wave.open(str(path), 'wb') as audio:
+        audio.setnchannels(1); audio.setsampwidth(2); audio.setframerate(16000)
+        audio.writeframes(b'\0\0' * 16000)
+    class Speech:
+        def transcribe(self, samples, **kwargs):
+            return iter([SimpleNamespace(start=0,end=1,text='Please send the bill.',avg_logprob=-1.5,no_speech_prob=.1)]), SimpleNamespace(language='en',language_probability=.91)
+    monkeypatch.setattr(media,'whisper_model',lambda:Speech())
+    result=media.transcribe(path,1)
+    assert result['transcribedText']=='Please send the bill.'
+    assert result['transcriptionQuality']['reviewSegmentCount']==1
+    assert 'Replay' in result['transcriptionNotice']
+
+
 def test_label_mapping_uses_document_text_and_never_invents_profile_values():
     page = {"pageNumber": 2, "lines": [{"text": "First name: Different", "confidencePercent": 93,
         "boundingBox": {"left": 10, "top": 20, "width": 200, "height": 40}},

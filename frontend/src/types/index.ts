@@ -211,6 +211,7 @@ export type InteractionChannel = 'IN_PERSON' | 'PHONE_AUDIO' | 'EMAIL' | 'WHATSA
 
 
 export interface InteractionSource {
+  transcriptionNotice?: string | null;
   attachmentIds?: string[];
   attachmentNotice?: string;
 
@@ -277,6 +278,8 @@ export interface InteractionSource {
 export interface AiProposal {
   summaryStatus?: 'READY' | 'UNAVAILABLE' | 'MANUAL';
   summaryNotice?: string | null;
+  summaryRetryable?: boolean;
+  summaryJobId?: string;
   summaryStatements?: Array<{ text: string; sourceFactIds: string[] }>;
   reviewIssues?: Array<{ id: string; kind: 'SOURCE_COVERAGE' | 'SUMMARY' | 'TASK_GUIDANCE' | 'TASK_UNCERTAINTY'; message: string; blocking: boolean; sourceQuote?: string }>;
   reviewIssueResolutions?: Array<{ issueId: string; disposition: 'RESOLVED' | 'EXCLUDED'; note: string }>;

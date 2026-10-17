@@ -252,7 +252,7 @@ def source_view(source):
     """Authorized staff evidence, not the internal ingestion/provider record."""
     fields = {"id", "clientId", "channel", "title", "rawContent", "transcribedText", "transcriptSegments",
               "durationSeconds", "aiProposalId", "aiStatus", "transcriptionStatus", "version", "createdAt",
-              "attachmentIds", "attachmentNotice"}
+              "attachmentIds", "attachmentNotice", "transcriptionNotice"}
     result = {key: value for key, value in source.items() if key in fields}
     result["sourceMetadata"] = {key: value for key, value in source.get("sourceMetadata", {}).items()
                                 if key in {"timestamp", "audioFileName", "audioDurationSeconds"}}
@@ -269,7 +269,7 @@ def source_view(source):
 
 def proposal_view(proposal):
     fields = {"id", "sourceId", "clientId", "version", "status", "sourceVersion", "proposedSummary",
-              "summaryStatus", "summaryNotice", "summaryStatements", "sourceEvidenceQuotes", "proposedClientFields",
+              "summaryStatus", "summaryNotice", "summaryRetryable", "summaryJobId", "summaryStatements", "sourceEvidenceQuotes", "proposedClientFields",
               "proposedFollowUpTasks", "proposedUndatedTasks", "dismissedUndatedTaskQuotes", "structuredFacts",
               "ambiguities", "reviewIssues", "reviewIssueResolutions", "coverageNotice", "staffFeedback",
               "createdAt", "reviewedAt"}
@@ -515,6 +515,10 @@ def request_ai(client_id: str, source_id: str, body: AiRequest, request: Request
         text = source.get("transcribedText") or source.get("rawContent")
         if not text:
             fail(422, "NO_SOURCE_TEXT", "Wait for transcription or enter a manual note.")
+        try:
+            ai.preflight(ai.minimize(text, client))
+        except ai.AIError as exc:
+            fail(422, exc.code, exc.message)
         source["aiStatus"] = "AI_REQUESTED"
         source = save(conn, "source", source, client_id, body.expectedVersion)
         job = jobs.enqueue(conn, "AI", client_id, {"sourceId": source_id,
@@ -553,7 +557,36 @@ def guard_proposal(conn, client_id, proposal):
         fail(409, "STALE_SOURCE", "Source changed after this proposal was generated.")
     if proposal["status"] not in {"DRAFT", "CLARIFICATION_REQUESTED"}:
         fail(409, "ALREADY_DECIDED", "Proposal has already been decided.")
+    if proposal.get("summaryJobId"):
+        pending = conn.execute("SELECT status FROM jobs WHERE id=?", (proposal["summaryJobId"],)).fetchone()
+        if pending and pending["status"] in {"PENDING", "RUNNING"}:
+            fail(409, "SUMMARY_PROCESSING", "Summary processing is still running. Wait for its saved result.")
     return source
+
+
+@router.post("/clients/{client_id}/ai-proposals/{proposal_id}/summary-jobs", status_code=202)
+def request_summary(client_id: str, proposal_id: str, body: AiRequest, request: Request, actor: Actor):
+    with db.tx() as conn:
+        client = authorize_client(conn, actor, client_id, write=True)
+        check_version(client, body.expectedClientVersion)
+        proposal = child(conn, "proposal", proposal_id, client_id)
+        source = guard_proposal(conn, client_id, proposal)
+        check_version(proposal, body.expectedVersion)
+        if proposal.get("clientVersion", client["version"]) != client["version"]:
+            fail(409, "STALE_CLIENT", "Profile changed after proposal generation. Prepare a new draft from current inputs.")
+        if proposal.get("proposedSummary", "").strip():
+            fail(409, "SUMMARY_EXISTS", "A summary is already saved. Edit it or prepare a separate draft from the source.")
+        try:
+            ai.preflight(ai.minimize(source.get("transcribedText") or source.get("rawContent", ""), client))
+        except ai.AIError as exc:
+            fail(422, exc.code, exc.message)
+        job = jobs.enqueue(conn, "AI", client_id, {"sourceId": source["id"], "sourceVersion": source["version"],
+            "clientVersion": client["version"], "ownerId": client["assignedAgentId"],
+            "summaryProposalId": proposal["id"], "proposalVersion": proposal["version"] + 1})
+        proposal["summaryJobId"] = job["jobId"]
+        save(conn, "proposal", proposal, client_id, body.expectedVersion)
+    mark(request, "AI_SUMMARY_REQUESTED", "AI_PROPOSAL", proposal_id, client_id)
+    return {"jobId": job["jobId"], "acceptedAt": now(), "message": "Summary retry saved. Task choices remain unchanged."}
 
 
 @router.patch("/clients/{client_id}/ai-proposals/{proposal_id}")
@@ -1233,6 +1266,22 @@ def execute_job(conn, job, media_result=None, ai_result=None):
         source = child(conn, "source", payload["sourceId"], client_id)
         check_version(source, payload["sourceVersion"])
         check_version(client, payload["clientVersion"])
+        if payload.get("summaryProposalId"):
+            proposal = child(conn, "proposal", payload["summaryProposalId"], client_id)
+            check_version(proposal, payload["proposalVersion"])
+            if proposal["status"] not in {"DRAFT", "CLARIFICATION_REQUESTED"} or proposal.get("proposedSummary", "").strip() or proposal.get("summaryJobId") != job["id"]:
+                fail(409, "STALE_SUMMARY_JOB", "The draft changed during summary processing.")
+            if not ai_result:
+                fail(422, "AI_RESULT_REQUIRED", "A real summary processing result is required.")
+            for key in ("proposedSummary", "summaryStatus", "summaryNotice", "summaryRetryable", "summaryStatements", "aiDiagnostics"):
+                if key in ai_result:
+                    proposal[key] = ai_result[key]
+            # Citations may refer to additional source context. Keep it without
+            # changing task choices, dismissals or staff issue resolutions.
+            proposal["structuredFacts"] = ai_result.get("structuredFacts", proposal.get("structuredFacts", []))
+            proposal["sourceEvidenceQuotes"] = ai_result.get("sourceEvidenceQuotes", proposal.get("sourceEvidenceQuotes", []))
+            save(conn, "proposal", proposal, client_id, payload["proposalVersion"])
+            return {"proposalId": proposal["id"], "sourceId": source["id"]}
         if source["aiStatus"] != "AI_REQUESTED":
             fail(409, "STALE_JOB_STATE", "Source is no longer awaiting AI processing.")
         text = mask_text(source.get("transcribedText") or source["rawContent"])

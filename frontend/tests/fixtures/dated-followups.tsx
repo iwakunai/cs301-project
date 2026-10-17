@@ -93,6 +93,10 @@ function Fixture() {
       return next;
     },
     getAiProposal:async()=>saved,
+    retryAiSummary:async()=>{
+      setSaved({...saved,version:saved.version+2,proposedSummary:'A progress update and a payslip were discussed.',summaryStatus:'READY',summaryNotice:'Check this draft against the source before approving.',summaryRetryable:false,summaryJobId:'fixture-summary-job'});
+      return {jobId:'fixture-summary-job'};
+    },
     listInteractionSources:async()=>[source],
     getInteractionSource:async()=>({...source,version:mode.has('fresh-source')?2:source.version}),
     listApprovedInteractions:async()=>[],
@@ -102,7 +106,7 @@ function Fixture() {
       setQueuedDraft(JSON.stringify({clientId,sourceId,expectedVersion,expectedClientVersion}));
       return {jobId:'fixture-new-job'};
     },
-    getInteractionJob: async () => ({jobId:'fixture-new-job',status:'RUNNING',progressPercent:10}),
+    getInteractionJob: async () => mode.has('retry-summary') ? ({jobId:'fixture-summary-job',status:'COMPLETED',progressPercent:100,proposalId:proposal.id}) : ({jobId:'fixture-new-job',status:'RUNNING',progressPercent:10}),
     manualSourceDecision:async (_clientId:string,_sourceId:string,_decision:string,summary:string)=>{setManualSummary(summary);return {status:'APPROVED'};},
     reviewAiProposal: async (_clientId: string, _proposalId: string, value: string) => {
       setDecisionCalls(count => count + 1);

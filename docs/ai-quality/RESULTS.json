@@ -1,0 +1,311 @@
+{
+  "date": "2026-10-17",
+  "modelChanged": false,
+  "baseCommit": "f2ca2dfb9dc0db0364600624a61fbab0623b40ac",
+  "runtime": {
+    "runtime": {
+      "version": "0.40.0"
+    },
+    "models": [
+      {
+        "name": "qwen2.5:7b",
+        "digest": "845dbda0ea48ed749caafd9e6037047aa19acfcfd82e704d7ca97d631a0b697e",
+        "size": 4683087332
+      },
+      {
+        "name": "qwen2.5:3b",
+        "digest": "357c53fb659c5076de1d65ccb0b397446227b71a42be9d1603d46168015c9e4b",
+        "size": 1929912432
+      }
+    ]
+  },
+  "scope": "Six direct synthetic trials / five distinct cases, one repeat; not full-worker/browser latency or independent semantic acceptance. Final omission/negation guards were replayed against captured provider outputs; timings describe the original inference runs. Regression/HTTP/browser checks are separate. Unsupported yearless/relative dates decline.",
+  "trials": [
+    {
+      "case": "address-unlabelled",
+      "seconds": 19.299,
+      "status": "READY",
+      "summary": "The bill showed an address mismatch. A recent bill was requested. Submission of the bill was offered by December 15th, 2026. A check and callback were offered after receipt.",
+      "method": "SOURCE_BASED_DRAFT",
+      "modelSummaryReason": "UNSUPPORTED_OBJECT",
+      "stages": [
+        {
+          "stage": "extraction",
+          "elapsedMs": 7040,
+          "load_duration": 1779105954,
+          "prompt_eval_count": 697,
+          "prompt_eval_duration": 2982048000,
+          "eval_count": 77,
+          "eval_duration": 2271573000
+        },
+        {
+          "stage": "summary",
+          "elapsedMs": 7552,
+          "load_duration": 1599592,
+          "prompt_eval_count": 794,
+          "prompt_eval_duration": 3452860000,
+          "eval_count": 129,
+          "eval_duration": 4079493000,
+          "reason": "UNSUPPORTED_OBJECT"
+        },
+        {
+          "stage": "summary_repair",
+          "elapsedMs": 4574,
+          "load_duration": 2280152,
+          "prompt_eval_count": 982,
+          "prompt_eval_duration": 367367000,
+          "eval_count": 129,
+          "eval_duration": 4194586000,
+          "reason": "UNSUPPORTED_OBJECT"
+        }
+      ],
+      "postInferenceReplay": "Final omission/negation guards validated against captured provider outputs; no further model request or latency claim."
+    },
+    {
+      "case": "address-labelled",
+      "seconds": 14.039,
+      "status": "READY",
+      "summary": "The bill showed an address mismatch. A recent bill was requested. Submission of the bill was offered by December 15, 2026. A check and callback were offered after receipt.",
+      "method": "SOURCE_BASED_DRAFT",
+      "modelSummaryReason": "UNSUPPORTED_CERTAINTY",
+      "stages": [
+        {
+          "stage": "extraction",
+          "elapsedMs": 3251,
+          "load_duration": 1290290,
+          "prompt_eval_count": 564,
+          "prompt_eval_duration": 750571000,
+          "eval_count": 81,
+          "eval_duration": 2471659000
+        },
+        {
+          "stage": "summary",
+          "elapsedMs": 5689,
+          "load_duration": 1557658,
+          "prompt_eval_count": 776,
+          "prompt_eval_duration": 1029332000,
+          "eval_count": 148,
+          "eval_duration": 4636143000,
+          "reason": "UNSUPPORTED_CERTAINTY"
+        },
+        {
+          "stage": "summary_repair",
+          "elapsedMs": 5083,
+          "load_duration": 1804677,
+          "prompt_eval_count": 986,
+          "prompt_eval_duration": 358153000,
+          "eval_count": 148,
+          "eval_duration": 4715355000,
+          "reason": "UNSUPPORTED_CERTAINTY"
+        }
+      ],
+      "postInferenceReplay": "Final omission/negation guards validated against captured provider outputs; no further model request or latency claim."
+    },
+    {
+      "case": "no-action",
+      "seconds": 6.342,
+      "status": "READY",
+      "summary": "The statement can be opened from the Documents tab. Client understands where to find it. No further action is needed.",
+      "method": "MODEL_DRAFT",
+      "modelSummaryReason": null,
+      "stages": [
+        {
+          "stage": "extraction",
+          "elapsedMs": 1973,
+          "load_duration": 1136662,
+          "prompt_eval_count": 465,
+          "prompt_eval_duration": 297895000,
+          "eval_count": 55,
+          "eval_duration": 1646365000
+        },
+        {
+          "stage": "summary",
+          "elapsedMs": 2110,
+          "load_duration": 2346052,
+          "prompt_eval_count": 631,
+          "prompt_eval_duration": 441558000,
+          "eval_count": 53,
+          "eval_duration": 1647396000,
+          "reason": "UNSUPPORTED_CERTAINTY"
+        },
+        {
+          "stage": "summary_repair",
+          "elapsedMs": 2246,
+          "load_duration": 1196004,
+          "prompt_eval_count": 746,
+          "prompt_eval_duration": 329744000,
+          "eval_count": 61,
+          "eval_duration": 1907993000
+        }
+      ],
+      "postInferenceReplay": "Final omission/negation guards validated against captured provider outputs; no further model request or latency claim."
+    },
+    {
+      "case": "cancelled",
+      "seconds": 8.167,
+      "status": "READY",
+      "summary": "The proposed statement submission was cancelled. Waiting for a new date was requested.",
+      "method": "SOURCE_BASED_DRAFT",
+      "modelSummaryReason": "UNSUPPORTED_CERTAINTY",
+      "stages": [
+        {
+          "stage": "extraction",
+          "elapsedMs": 2640,
+          "load_duration": 2409811,
+          "prompt_eval_count": 490,
+          "prompt_eval_duration": 471321000,
+          "eval_count": 67,
+          "eval_duration": 2147929000
+        },
+        {
+          "stage": "summary",
+          "elapsedMs": 2896,
+          "load_duration": 1642122,
+          "prompt_eval_count": 684,
+          "prompt_eval_duration": 629171000,
+          "eval_count": 72,
+          "eval_duration": 2252253000,
+          "reason": "UNSUPPORTED_CERTAINTY"
+        },
+        {
+          "stage": "summary_repair",
+          "elapsedMs": 2617,
+          "load_duration": 1440464,
+          "prompt_eval_count": 818,
+          "prompt_eval_duration": 344758000,
+          "eval_count": 72,
+          "eval_duration": 2261753000,
+          "reason": "UNSUPPORTED_CERTAINTY"
+        }
+      ],
+      "postInferenceReplay": "Final omission/negation guards validated against captured provider outputs; no further model request or latency claim."
+    },
+    {
+      "case": "mixed-language",
+      "seconds": 6.412,
+      "status": "READY",
+      "summary": "The bill has not been sent. Waiting was requested for the bill.",
+      "method": "SOURCE_BASED_DRAFT",
+      "modelSummaryReason": "UNSUPPORTED_ACTOR",
+      "stages": [
+        {
+          "stage": "extraction",
+          "elapsedMs": 2329,
+          "load_duration": 2164889,
+          "prompt_eval_count": 479,
+          "prompt_eval_duration": 408100000,
+          "eval_count": 63,
+          "eval_duration": 1897658000
+        },
+        {
+          "stage": "summary",
+          "elapsedMs": 2087,
+          "load_duration": 1603789,
+          "prompt_eval_count": 642,
+          "prompt_eval_duration": 458493000,
+          "eval_count": 53,
+          "eval_duration": 1613949000,
+          "reason": "UNSUPPORTED_ACTOR"
+        },
+        {
+          "stage": "summary_repair",
+          "elapsedMs": 1983,
+          "load_duration": 2195510,
+          "prompt_eval_count": 753,
+          "prompt_eval_duration": 329937000,
+          "eval_count": 53,
+          "eval_duration": 1643019000,
+          "reason": "UNSUPPORTED_ACTOR"
+        }
+      ],
+      "postInferenceReplay": "Final omission/negation guards validated against captured provider outputs; no further model request or latency claim."
+    },
+    {
+      "case": "address-unlabelled-repeat",
+      "seconds": 13.583,
+      "status": "READY",
+      "summary": "The bill showed an address mismatch. A recent bill was requested. Submission of the bill was offered by December 15th, 2026. A check and callback were offered after receipt.",
+      "method": "SOURCE_BASED_DRAFT",
+      "modelSummaryReason": "UNSUPPORTED_OBJECT",
+      "stages": [
+        {
+          "stage": "extraction",
+          "elapsedMs": 3784,
+          "load_duration": 1072278,
+          "prompt_eval_count": 697,
+          "prompt_eval_duration": 1352059000,
+          "eval_count": 77,
+          "eval_duration": 2408445000
+        },
+        {
+          "stage": "summary",
+          "elapsedMs": 5245,
+          "load_duration": 1584373,
+          "prompt_eval_count": 794,
+          "prompt_eval_duration": 1100584000,
+          "eval_count": 129,
+          "eval_duration": 4121026000,
+          "reason": "UNSUPPORTED_OBJECT"
+        },
+        {
+          "stage": "summary_repair",
+          "elapsedMs": 4537,
+          "load_duration": 1808550,
+          "prompt_eval_count": 982,
+          "prompt_eval_duration": 351298000,
+          "eval_count": 129,
+          "eval_duration": 4175252000,
+          "reason": "UNSUPPORTED_OBJECT"
+        }
+      ],
+      "postInferenceReplay": "Final omission/negation guards validated against captured provider outputs; no further model request or latency claim."
+    }
+  ],
+  "aggregate": {
+    "readyDrafts": 6,
+    "modelDrafts": 1,
+    "sourceBasedDrafts": 5,
+    "medianSeconds": 10.875,
+    "minSeconds": 6.342,
+    "maxSeconds": 19.299
+  },
+  "semanticReleaseReview": "PENDING: small diagnostic review only; 120 agent-authored records are not independent human-reviewed acceptance",
+  "counterexamples": [
+    {
+      "probe": "unsupported-arrangement",
+      "quote": "I am free on Wednesday afternoon.",
+      "candidate": "An appointment was arranged.",
+      "status": "UNAVAILABLE"
+    },
+    {
+      "probe": "reversed-negation",
+      "quote": "I sent the bill yesterday.",
+      "candidate": "A bill was not sent.",
+      "status": "UNAVAILABLE"
+    },
+    {
+      "probe": "unsupported-no-followup",
+      "quote": "Please call tomorrow.",
+      "candidate": "No follow-up is required.",
+      "status": "UNAVAILABLE"
+    },
+    {
+      "probe": "faithful-prefix",
+      "quote": "The address on file is outdated.",
+      "candidate": "The address on file needs updating.",
+      "status": "READY"
+    },
+    {
+      "probe": "greeting-prefixed-action",
+      "synthesis_passages": 1
+    },
+    {
+      "probe": "middle-coverage",
+      "total": 100,
+      "selected": 100,
+      "contextTruncated": false,
+      "middle50Included": true
+    }
+  ],
+  "postInferenceReplay": "Final fallback guards replayed against the same captured local model outputs. Reported times are original direct model runs, not replay timings."
+}

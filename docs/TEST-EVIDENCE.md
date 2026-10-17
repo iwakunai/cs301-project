@@ -1,3 +1,7 @@
+# AI reliability verification - 17 October 2026
+
+[Implementation and exact diagnostic scope](ai-quality/IMPLEMENTATION.md); [same-model trial results](ai-quality/RESULTS.json). Six synthetic trials produced one model draft and five labelled source-based drafts; this is not a six-of-six model semantic pass. Full isolated backend: **460 passed, 1 native OCR skipped**, 38.03 seconds after final omission/negation and malformed-provider regressions. Review Chromium: **41 passed**; production artifact and actual login/read-only smoke: **2 passed**. TypeScript/Vite, eight transcript contracts, normal-bundle simulator exclusion, repository guards and scoped desktop/mobile axe/render checks passed. Remaining human/audio/cloud gates are recorded with the final PR.
+
 # Review action simplification - 17 October 2026
 
 39 scoped review browser cases and 16 isolated F4 backend cases passed. TypeScript/Vite and Docker frontend builds, eight transcript contracts, normal-bundle simulator exclusion, four repository guard regressions and desktop/mobile axe/render checks passed. The new backend regression establishes that legacy CLARIFY stores review state without dispatching contact/model/handoff work or creating approved records/tasks. [Decision, scope and renders](uiux-cleanup/REVIEW-ACTIONS.md). Earlier full-suite/model receipts below keep their original dates and scope.

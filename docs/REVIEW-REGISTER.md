@@ -1,3 +1,7 @@
+# AI reliability review - 17 October 2026
+
+The user authorized implementation with no model change. Semantic counterexamples, source/date coverage, private diagnostics and guarded summary-only retry have regressions. Source-based drafts are labelled and remain unapproved; metrics and schema validity do not certify semantic quality. [Scope, evidence and open gates](ai-quality/IMPLEMENTATION.md). Role lenses are not independent human approval.
+
 # Review action hierarchy - 17 October 2026
 
 Removed misleading mode selection and duplicate approval chrome after scoped requirements/backend/UX agent reviews. Save draft and approval stay separate; rejection moves to More actions with confirmation. Ordinary clarification does not imply a nonexistent notification/handoff pipeline. API/legacy-state compatibility, audit and approval guards remain. [Rationale and verification](uiux-cleanup/REVIEW-ACTIONS.md). Another teammate still reviews the PR; these role lenses are not merge approval.
