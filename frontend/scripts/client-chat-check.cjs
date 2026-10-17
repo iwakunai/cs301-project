@@ -17,7 +17,7 @@ function totp() {
  try {
   const page=await browser.newPage({viewport:{width:1440,height:1100}});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://localhost:3000');
-  await page.getByLabel('Staff email').fill('weiming.tan@staff.scroogebank.internal');await page.getByLabel('Password',{exact:true}).fill('LocalOnly!301');await page.getByLabel('Authenticator code').fill(totp());await page.getByRole('button',{name:'Sign in securely'}).click();await page.getByRole('heading',{name:'Your relationship workspace'}).waitFor();
+  await page.getByLabel('Staff email').fill('weiming.tan@staff.scroogebank.internal');await page.getByLabel('Password',{exact:true}).fill('LocalOnly!301');await page.getByRole('button', {name: 'Continue', exact: true}).click();await page.getByLabel('Authenticator code').fill(totp());await page.getByRole('button',{name:'Verify and sign in'}).click();await page.getByRole('heading',{name:'Your relationship workspace'}).waitFor();
   await page.goto('http://localhost:3000/#client/CL-2026-0205/interactions');
   await page.getByRole('button',{name:'Open client chat simulator'}).click();
   await page.getByText('Daniel Lim',{exact:true}).last().waitFor();

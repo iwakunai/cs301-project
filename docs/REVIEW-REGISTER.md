@@ -116,3 +116,7 @@ The following remain required before claiming the whole project ready for AWS:
 ## Source receipt
 
 Read actual received `frontend/src/auth/AuthContext.tsx`, `api/index.ts`, `api/mockClient.ts`, `api/types.ts`, domain types and client/account feature screens. Read current shared context/ledger/resume, local-build skill, D/E/M/K/C dossiers, shared delivery/test contracts, fixed resource manifest and retained requirement/Q&A extracts. Directly opened original project DOCX and full Q&A workbook in the synced CS301 Project folder; confirmed **UM E5/E8, TM E15, LCC E7/E8/E15 and NF E7**. R09 comes from the brief's Feature2 Create Account action; R14 comes from LCC E14. No complete original lecture/rubric pass, new diagram visual pass, cloud deployment, production security or load pass is claimed.
+
+# Staff authentication review - 17 October 2026
+
+[Implementation and role/evidence coverage](auth-2fa/IMPLEMENTATION.md). Shared account locks replace the IP+email failure boundary and stale counter reads; lifecycle changes revoke pending authentication. Separate investigation, test and candidate-review workstreams identified and corrected concurrent initial enrollment, outstanding reset links after factor replacement, and stale recovery-method UI state. Existing role/ownership/current-staff and independent audit semantics remain. These scoped assistant reviews are not teammate approval, cloud acceptance or bank security certification.

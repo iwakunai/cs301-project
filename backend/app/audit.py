@@ -32,9 +32,11 @@ def import_processing(run):
     return result
 
 
-def capture(actor, action, entity_type, entity_id, outcome="SUCCESS", client_id=None, event_id=None, source=None, processing=None):
+def capture(actor, action, entity_type, entity_id, outcome="SUCCESS", client_id=None, event_id=None, source=None, processing=None, correlation_id=None):
     event_id = event_id or str(uuid.uuid4())
     event={"id":event_id,"timestamp":records.now(),"actorUserId":actor["id"],"actorName":actor["name"],"actorRole":actor["role"],"action":action,"entityType":entity_type,"entityId":entity_id,"outcome":outcome,"safeSummary":f"{action.replace('_',' ').title()} · {outcome.lower()}","clientReference":client_id,"ipAddress":"LOCAL"}
+    if correlation_id is not None:
+        event["requestId"]=str(uuid.UUID(correlation_id))
     if source:
         event["timestamp"] = source["created_at"]
         event["sourceRevisionId"] = source["id"]

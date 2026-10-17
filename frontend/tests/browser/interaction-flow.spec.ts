@@ -20,11 +20,11 @@ function totp() {
 async function signIn(page: Page) {
   await page.goto('/');
   await page.getByLabel('Staff email').fill('sarah.jenkins@staff.scroogebank.internal');
-  await page.getByLabel('Password', { exact: true }).fill('LocalOnly!301');
+  await page.getByLabel('Password', { exact: true }).fill('LocalOnly!301');await page.getByRole('button', {name: 'Continue', exact: true}).click();
   for (let attempt = 0; attempt < 4; attempt++) {
     await page.getByLabel('Authenticator code').fill(totp());
-    const response = page.waitForResponse(value => value.url().endsWith('/auth/login') && value.request().method() === 'POST');
-    await page.getByRole('button', { name: 'Sign in securely' }).click();
+    const response = page.waitForResponse(value => value.url().endsWith('/auth/login/verify') && value.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Verify and sign in' }).click();
     const result = await response;
     if (result.ok()) break;
     expect([401, 429], 'Respect genuine replay rejection and server login throttling').toContain(result.status());

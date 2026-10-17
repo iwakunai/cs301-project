@@ -77,8 +77,40 @@ def tx():
 
 def initialize():
     with tx() as c:
+        if c.postgres:
+            c.execute("SELECT pg_advisory_xact_lock(30120261017)")
         for sql in SCHEMA:
             c.execute(sql)
+        migrate_auth(c)
+
+
+def migrate_auth(c):
+    """Forward migration for existing local volumes; never reset domain data."""
+    if c.execute("SELECT version FROM schema_version WHERE version=2").fetchone():
+        return
+    additions = {
+        "credentials": [("security_version", "BIGINT NOT NULL DEFAULT 1"), ("mfa_enrolled", "INTEGER NOT NULL DEFAULT 1")],
+        "sessions": [("public_id", "TEXT"), ("created_at", "BIGINT NOT NULL DEFAULT 0"),
+                     ("last_activity", "BIGINT NOT NULL DEFAULT 0"), ("mfa_at", "BIGINT NOT NULL DEFAULT 0")],
+    }
+    for table, columns in additions.items():
+        if c.postgres:
+            present = {r["column_name"] for r in c.execute("SELECT column_name FROM information_schema.columns WHERE table_schema=current_schema() AND table_name=?", (table,)).fetchall()}
+        else:
+            present = {r["name"] for r in c.execute(f"PRAGMA table_info({table})").fetchall()}
+        for name, definition in columns:
+            if name not in present:
+                c.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+    # Existing sessions remain bounded by their original absolute expiry. Their
+    # idle clock starts at upgrade; old sessions must reauthenticate for changes.
+    import time
+    import uuid
+    c.execute("UPDATE sessions SET created_at=expires_at-3600,last_activity=? WHERE created_at=0", (int(time.time()),))
+    for row in c.execute("SELECT digest FROM sessions WHERE public_id IS NULL").fetchall():
+        c.execute("UPDATE sessions SET public_id=? WHERE digest=?", (uuid.uuid4().hex,row["digest"]))
+    c.execute("CREATE UNIQUE INDEX IF NOT EXISTS sessions_public_id ON sessions(public_id)")
+    c.execute("CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user_id,expires_at)")
+    c.execute("INSERT INTO schema_version(version) VALUES(2)")
 
 
 SCHEMA = [
@@ -104,6 +136,19 @@ SCHEMA = [
         digest TEXT PRIMARY KEY, user_id TEXT NOT NULL, csrf TEXT NOT NULL, expires_at BIGINT NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS login_attempts (
         id TEXT PRIMARY KEY, attempts INTEGER NOT NULL, locked_until BIGINT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS auth_state (
+        id TEXT PRIMARY KEY, state TEXT NOT NULL, updated_at BIGINT NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS auth_challenges (
+        digest TEXT PRIMARY KEY, user_id TEXT NOT NULL, security_version BIGINT NOT NULL,
+        purpose TEXT NOT NULL, expires_at BIGINT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,
+        consumed_at BIGINT, setup_secret TEXT)""",
+    "CREATE INDEX IF NOT EXISTS auth_challenges_user ON auth_challenges(user_id)",
+    """CREATE TABLE IF NOT EXISTS auth_mfa_setup (
+        session_digest TEXT PRIMARY KEY, user_id TEXT NOT NULL, security_version BIGINT NOT NULL,
+        secret TEXT NOT NULL, expires_at BIGINT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0)""",
+    """CREATE TABLE IF NOT EXISTS auth_recovery_codes (
+        digest TEXT PRIMARY KEY, user_id TEXT NOT NULL, used_at BIGINT)""",
+    "CREATE INDEX IF NOT EXISTS auth_recovery_user ON auth_recovery_codes(user_id)",
     """CREATE TABLE IF NOT EXISTS jobs (
         id TEXT PRIMARY KEY, kind TEXT NOT NULL, client_id TEXT, payload TEXT NOT NULL,
         status TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,

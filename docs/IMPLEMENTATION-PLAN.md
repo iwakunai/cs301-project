@@ -110,3 +110,7 @@ Local development avoids AWS usage charges for fixture work. Real Bedrock/OCR/tr
 ## Source receipt and limits
 
 Reviewed current handoff/decision/resume/context, local-build skill, D/E/M/K/C role dossiers, shared contracts and acceptance plan, fixed resource manifest, received frontend API/auth/types and relevant feature screens. Original `1- CS301-Project-v18.0.docx` and `Project Requirements Q&A-2627-t1.xlsx` were read from `C:/Users/keane/Documents/syncthing/documents/SMUY3S1/CS301/Project`; original Q&A values cited above were inspected directly. Retained text extracts were also read. This is a scoped implementation/security review, not a new complete lecture/rubric/diagram visual review. Runtime status is recorded separately; a checklist is not execution evidence.
+
+# Staff authentication - 17 October 2026
+
+[Local implementation and verification](auth-2fa/IMPLEMENTATION.md): dedicated password/MFA steps, atomic account/challenge/replay controls, mandatory new-staff enrollment, security settings, recovery codes, session revocation and idle/absolute deadlines. Current role/ownership, immutable evidence and explicit human approval remain. AWS identity and phishing-resistant authentication are separate deployment gates; resource allocations are unchanged.

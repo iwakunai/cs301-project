@@ -79,6 +79,9 @@ def execute(job):
     if job["kind"]=="STAFF_RECOVERY":
         from . import staff_recovery
         return staff_recovery.deliver(job)
+    if job["kind"]=="STAFF_SECURITY_NOTICE":
+        from . import staff_recovery
+        return staff_recovery.security_notice(job)
     if job["kind"]=="AI" and os.getenv("AI_PROVIDER", "DETERMINISTIC_LOCAL_FIXTURE")=="OLLAMA_LOCAL":
         from . import ai
         with db.tx() as c:
@@ -238,6 +241,8 @@ def sweep_scheduled(at=None):
     token=records.request_context.set(context)
     try:
         with db.tx() as c:
+            from .auth_security import cleanup
+            cleanup(c)
             result=features.sweep_due(c,at)
             imports.sweep_daily(c,at)
         return result
