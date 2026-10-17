@@ -1,3 +1,7 @@
+# AI summary recovery contract - 17 October 2026
+
+[Same-model reliability increment](ai-quality/IMPLEMENTATION.md) adds the guarded summary-jobs route, private diagnostic metadata, original-quote mapping and transcription review notice. Keep source/client/proposal/owner/job fencing, saved edits, explicit approval and independent audit when wiring cloud consumers. The prepared Bedrock adapter shares claim/source-draft checks but rejects multi-chunk inputs under its two-call contract; native-schema capability, chunk orchestration, provider deadline/cost and live quality remain cloud gates. Local CPU models and planned resource allocations are unchanged; no deployment.
+
 # Review action hierarchy - 17 October 2026
 
 The [review-action simplification](uiux-cleanup/REVIEW-ACTIONS.md) changes presentation only. Keep existing APPROVE/REJECT/CLARIFY HTTP compatibility, guarded decisions and post-outcome audit. CLARIFY records status/feedback/lineage; it does not dispatch contact, assignment or model regeneration. Routine UI exposes Save draft and approval, plus secondary confirmed rejection. No endpoint/schema/provider/worker/configuration or resource-allocation change; no new cloud acceptance claim.

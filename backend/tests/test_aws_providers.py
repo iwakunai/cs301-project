@@ -95,7 +95,7 @@ def test_bedrock_two_stages_share_indexed_extraction_and_synthesis_messages():
     assert not result["proposedFollowUpTasks"]
 
 
-def test_bedrock_unsupported_synthesis_retains_evidence_for_manual_summary():
+def test_bedrock_unsupported_synthesis_uses_labelled_source_draft_without_extra_provider_calls():
     sdk = client("bedrock-runtime")
     quote = "Please send an updated bill."
     with Stubber(sdk) as stub:
@@ -103,7 +103,8 @@ def test_bedrock_unsupported_synthesis_retains_evidence_for_manual_summary():
             summaryStatements=[{"text": "A bill was approved for 2027.", "evidenceQuotes": [quote]}]))))
         result = BedrockProposals(MODEL, [MODEL], client=sdk).propose({"rawContent": quote}, {})
         stub.assert_no_pending_responses()
-    assert result["summaryStatus"] == "UNAVAILABLE" and result["proposedSummary"] == ""
+    assert result["summaryStatus"] == "READY" and result["proposedSummary"] == "A recent bill was requested."
+    assert result["aiDiagnostics"]["summaryMethod"] == "SOURCE_BASED_DRAFT"
     assert result["sourceEvidenceQuotes"] == [quote] and result["proposedUndatedTasks"]
 
 

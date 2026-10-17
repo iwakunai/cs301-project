@@ -89,7 +89,13 @@ def execute(job):
             check_media_owner(c,{**job,"payload":{**job["payload"],"actorId":job["payload"]["ownerId"]}},cl)
             features.check_version(source,job["payload"]["sourceVersion"])
             features.check_version(cl,job["payload"]["clientVersion"])
-        prepared=ai.process(source,cl)
+            proposal = None
+            if job["payload"].get("summaryProposalId"):
+                proposal = records.load(c, "proposal", job["payload"]["summaryProposalId"])
+                features.check_version(proposal, job["payload"]["proposalVersion"])
+                if proposal["status"] not in {"DRAFT", "CLARIFICATION_REQUESTED"} or proposal.get("proposedSummary", "").strip():
+                    raise ai.AIError("STALE_PROPOSAL", "The draft changed before summary processing.")
+        prepared=ai.process(source,cl,proposal) if proposal else ai.process(source,cl)
         with db.tx() as c:
             check_claim(c,job)
             result=features.execute_job(c,job,ai_result=prepared)
@@ -182,7 +188,8 @@ def tick():
     except Exception as exc:
         with db.tx() as c:
             # Invalid media requires new input, not three expensive identical runs.
-            terminal=isinstance(exc,(media.MediaError,ai.AIError)) or job["attempts"]>=3
+            transient_ai = isinstance(exc, ai.AIError) and exc.code in {"AI_TRANSPORT", "AI_TIMEOUT"}
+            terminal=(isinstance(exc,(media.MediaError,ai.AIError)) and not transient_ai) or job["attempts"] >= (2 if transient_ai else 3)
             error=f"{exc.code}: {exc.message}" if isinstance(exc,(media.MediaError,ai.AIError)) else "Background processing failed; review source, state or provider."
             updated=c.execute("UPDATE jobs SET status=?,error=?,available_at=?,lease_until=NULL,updated_at=? WHERE id=? AND attempts=? AND status='RUNNING'",("FAILED" if terminal else "PENDING",error,int(time.time())+job["attempts"]*2,records.now(),job["id"],job["attempts"]))
             if updated.rowcount and terminal and job["kind"]=="AI":

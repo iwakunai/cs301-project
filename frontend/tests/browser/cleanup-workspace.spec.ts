@@ -16,6 +16,28 @@ async function openReview(page: Page) {
 }
 
 test.describe('cleanup review workspace', () => {
+  test('summary-only retry retains selected tasks and requires no approval', async ({page}) => {
+    await page.goto(fixture+'?summary-unavailable&typed-task-issue&retry-summary');
+    await openReview(page);
+    await expect(panel(page)).toContainText('1 task selected');
+    await panel(page).getByRole('textbox',{name:'Approval note (optional)',exact:true}).fill('Retain my approval note during retry.');
+    await panel(page).getByRole('button',{name:'Retry summary',exact:true}).click();
+    await expect(panel(page)).toContainText('A progress update and a payslip were discussed.');
+    await expect(panel(page)).toContainText('1 task selected');
+    await expect(panel(page).getByRole('textbox',{name:'Approval note (optional)',exact:true})).toHaveValue('Retain my approval note during retry.');
+    await expect(page.getByRole('status',{name:'Fixture decision'})).toHaveText('Decision: none; calls: 0');
+  });
+  test('unsaved task changes block summary retry until saved', async ({page}) => {
+    await page.goto(fixture+'?summary-unavailable&retry-summary');
+    await showTasks(page);
+    await list(page).locator('.review-task-expand').first().click();
+    await list(page).getByRole('button',{name:'Dismiss',exact:true}).first().click();
+    await openReview(page);
+    await expect(panel(page).getByRole('button',{name:'Retry summary',exact:true})).toBeDisabled();
+    await expect(panel(page)).toContainText('Save your task changes before retrying the summary.');
+    await panel(page).getByRole('button',{name:'Save draft',exact:true}).click();
+    await expect(panel(page).getByRole('button',{name:'Retry summary',exact:true})).toBeEnabled();
+  });
   test('review has two main actions and no decision-mode selector', async ({ page }) => {
     await page.goto(fixture + '?no-tasks');
     await openReview(page);

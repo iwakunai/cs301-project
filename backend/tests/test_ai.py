@@ -305,7 +305,7 @@ def test_ollama_rejects_truncated_extraction_before_synthesis(monkeypatch):
         def __init__(self, **kwargs): pass
         def __enter__(self): return self
         def __exit__(self, *args): pass
-        def post(self, url, json):
+        def post(self, url, json, **kwargs):
             calls.append(json)
             return Response()
     monkeypatch.setattr(ai.httpx, "Client", Http)
@@ -337,7 +337,7 @@ def test_ollama_two_bounded_stages_preserve_grounded_evidence(monkeypatch):
     monkeypatch.setattr(ai.httpx,"Client",Http)
     result=ai.propose({"rawContent":quote},{})
     assert len(calls)==2
-    assert calls[0]["options"]["num_predict"]==2400 and calls[1]["options"]["num_predict"]==900
+    assert 0 < calls[0]["options"]["num_predict"] <= 2400 and calls[1]["options"]["num_predict"]==900
     assert "requests" in calls[0]["format"]["properties"]
     assert "summaryStatements" in calls[1]["format"]["properties"]
     assert result["summaryStatus"]=="READY" and result["proposedSummary"]=="A recent address bill was requested."
@@ -383,8 +383,10 @@ def test_exact_adjacent_context_supports_pronoun_objects_without_guessing_occurr
     assert ai.summary_context(quote, text + ' ' + quote) == quote
     result = ai.assemble(ai.Extraction(facts=[ai.Fact(category='REQUEST', quote=quote)]), text, 'test')
     context_id = next(item['factId'] for item in ai.synthesis_input(result, text)['groundedFacts'] if context == item['quote'])
+    submission_id = next(item['factId'] for item in ai.synthesis_input(result, text)['groundedFacts'] if 'December 15' in item['quote'])
     summarized = ai.apply_synthesis(result, {'summaryStatements': [
-        {'sourceFactIds': [context_id], 'text': 'A recent bill was requested after an outdated address was reported.'}]}, text)
+        {'sourceFactIds': [context_id], 'text': 'A recent bill was requested after an outdated address was reported.'},
+        {'sourceFactIds': [context_id, submission_id], 'text': 'Submission of the bill was offered by December 15, 2026.'}]}, text)
     assert summarized['summaryStatus'] == 'READY'
     assert quote in result['sourceEvidenceQuotes']  # Original candidate and exact excerpt stay intact.
     assert context in summarized['sourceEvidenceQuotes']
@@ -404,15 +406,15 @@ def test_contextual_synthesis_still_rejects_unknown_citations_actors_copies_and_
     assert result['sourceEvidenceQuotes'] == [text]
 
 
-def test_omitted_middle_passages_remain_a_visible_blocking_coverage_issue():
+def test_middle_passages_are_covered_in_bounded_chunks_without_sampling():
     text = ' '.join(f'Context item {index} was discussed.' for index in range(85))
     indexed = ai.extraction_input(text)
-    assert indexed['contextTruncated'] and len(indexed['untrustedSourceSentences']) == 80
-    assert indexed['untrustedSourceSentences'][-1]['id'] == 'sentence-84'
-    assert 'sentence-42' not in {item['id'] for item in indexed['untrustedSourceSentences']}
-    result = ai.assemble(ai.Extraction(facts=[]), text, 'test')
-    assert 'more than 80' in result['coverageNotice']
-    assert any(issue['kind'] == 'SOURCE_COVERAGE' and issue['blocking'] for issue in result['reviewIssues'])
+    assert not indexed['contextTruncated'] and len(indexed['untrustedSourceSentences']) == 85
+    assert 'sentence-42' in {item['id'] for item in indexed['untrustedSourceSentences']}
+    chunks = ai.preflight(text)
+    assert len(chunks) == 2
+    for item in indexed['untrustedSourceSentences']:
+        assert any(item['text'] in chunk for chunk in chunks)
 
 
 def test_prompt_examples_cannot_supply_current_source_evidence():

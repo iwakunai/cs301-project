@@ -40,7 +40,9 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
   const feedbackId = useId();
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [activeAction, setActiveAction] = useState<'SAVE' | 'APPROVE' | 'REJECT' | null>(null);
+  const [activeAction, setActiveAction] = useState<'SAVE' | 'APPROVE' | 'REJECT' | 'RETRY' | null>(null);
+  const [summaryJobId, setSummaryJobId] = useState(proposal.summaryJobId);
+  const [summaryCheck, setSummaryCheck] = useState(0);
   const [uncertain, setUncertain] = useState(false);
   const [editor, setEditor] = useState<Editor | null>(null);
   const [editorError, setEditorError] = useState('');
@@ -80,6 +82,33 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
     return () => { if (previous?.isConnected) previous.focus({ preventScroll: true }); };
   }, []);
   useEffect(() => { if (editor) { taskList.current?.scrollTo({ top: 0 }); editorRef.current?.focus({ preventScroll: true }); } }, [!!editor]);
+  useEffect(() => {
+    if (!summaryJobId) return;
+    let cancelled = false, checks = 0, checking = false;
+    setBusy(true); setActiveAction('RETRY');
+    const timer = window.setInterval(async () => {
+      if (checking || cancelled) return;
+      checking = true;
+      try {
+        if (++checks > 225) throw new Error('Processing continues on the server. Check the saved draft later.');
+        const job = await api.getInteractionJob(proposal.clientId, summaryJobId);
+        if (cancelled) return;
+        if (job.status === 'COMPLETED' || job.status === 'FAILED') {
+          window.clearInterval(timer);
+          const next = await api.getAiProposal(proposal.clientId, proposal.id);
+          if (cancelled) return;
+          adopt(next); setEditSummary(!next.proposedSummary?.trim()); setSummaryJobId(undefined);
+          if (job.status === 'FAILED') setError('Summary processing did not finish. Your saved tasks are unchanged. Write a summary or retry.');
+          setBusy(false); setActiveAction(null);
+        }
+      } catch (failure) {
+        if (cancelled) return;
+        window.clearInterval(timer); setError((failure as Error).message || 'The saved result could not be checked.');
+        setUncertain(true); setBusy(false); setActiveAction(null);
+      } finally { checking = false; }
+    }, 1000);
+    return () => { cancelled = true; window.clearInterval(timer); };
+  }, [summaryJobId, summaryCheck]);
 
   const annotations = useMemo<ReviewAnnotation[]>(() => [
     ...tasks.flatMap(task => { const quote = taskExcerpt(task.description); return quote ? [{ key: task.localId, title: task.title, kind: 'selected' as const, anchor: manualAnchors[task.localId] || anchorQuote(document.text, document.blocks, quote) }] : []; }),
@@ -145,13 +174,27 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
     } catch (failure) { const value = failure as Partial<ApiError>; setUncertain(!!value.outcomeUnknown || value.status === 409); setError(value.message || 'The draft could not be saved. Your changes are still here.'); }
     finally { setBusy(false); setActiveAction(null); }
   }
+  async function retrySummary() {
+    if (locked || dirty || editor || summary.trim()) return;
+    setBusy(true); setActiveAction('RETRY'); setError('');
+    try {
+      const client = await api.getClient(proposal.clientId);
+      const accepted = await api.retryAiSummary(proposal.clientId, proposal.id, saved.version, client.version);
+      setSummaryJobId(accepted.jobId);
+    } catch (failure) {
+      const value = failure as Partial<ApiError>;
+      setUncertain(!!value.outcomeUnknown || value.status === 409);
+      setError(value.message || 'The retry could not be confirmed. Check the saved draft before trying again.');
+      setBusy(false); setActiveAction(null);
+    }
+  }
   async function checkSaved(replace = false) {
     if (busy) return;
     if (replace && !window.confirm('Discard local edits and load the saved draft?')) return;
     setBusy(true);
     try {
       const next = await api.getAiProposal(proposal.clientId, proposal.id);
-      if (replace || signature(summary, tasks, dismissed, resolutions) === signature(next.proposedSummary || '', next.proposedFollowUpTasks, next.dismissedUndatedTaskQuotes || [], next.reviewIssueResolutions || [])) { adopt(next); setUncertain(false); setError(''); setEditor(null); }
+      if (replace || signature(summary, tasks, dismissed, resolutions) === signature(next.proposedSummary || '', next.proposedFollowUpTasks, next.dismissedUndatedTaskQuotes || [], next.reviewIssueResolutions || [])) { adopt(next); setSummaryJobId(next.summaryJobId); setSummaryCheck(value => value + 1); setUncertain(false); setError(''); setEditor(null); }
       else setError('The saved draft differs from your local edits. Your edits are kept; reload the saved draft when ready.');
     } catch (failure) { setError((failure as Partial<ApiError>).message || 'The saved draft could not be checked.'); }
     finally { setBusy(false); }
@@ -175,7 +218,7 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
   ];
   const visibleRows = rows.filter(row => (!row.dismissed || showDismissed) && (filter === 'all' || row.kind === filter) && `${row.title} ${row.description} ${row.quote} ${row.date || ''}`.toLowerCase().includes(search.trim().toLowerCase()));
   const decisionLabel = `Approve summary${tasks.length ? ` & ${tasks.length} task${tasks.length === 1 ? '' : 's'}` : ''}`;
-  const saveHelp = editor ? 'Finish or cancel the task edit first.' : invalidDraft ? 'Enter a summary and complete any resolution notes you started.' : dirty ? 'Save your changes before approving.' : 'Draft saved. Approval is a separate step.';
+  const saveHelp = activeAction === 'RETRY' ? 'Preparing the summary. Saved task choices are kept.' : editor ? 'Finish or cancel the task edit first.' : invalidDraft ? 'Enter a summary and complete any resolution notes you started.' : dirty ? 'Save your changes before approving.' : 'Draft saved. Approval is a separate step.';
   const reviewErrors = <>{error && <Alert type="error" title="Review needs attention" onDismiss={() => setError('')}>{error}</Alert>}{uncertain && <div className="review-recovery"><button type="button" disabled={busy} onClick={() => checkSaved()}>Check saved draft</button><button type="button" disabled={busy} onClick={() => checkSaved(true)}>Reload saved draft</button></div>}</>;
 
   return <section ref={panel} tabIndex={-1} className="interaction-review-workspace" aria-label="AI proposal review">
@@ -223,7 +266,10 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
           <div className="review-decisions"><button ref={cancelRejection} type="button" className="task-button task-button-secondary" disabled={busy} onClick={backToReview}>Back to review</button><button type="button" className="task-button review-reject" disabled={locked || dirty || !!editor} onClick={() => decide('REJECT')}>{activeAction === 'REJECT' ? 'Rejecting...' : 'Reject draft'}</button></div>
         </> : <>
         <section className="review-summary"><div className="review-pane-heading"><h4>Summary</h4><button type="button" disabled={locked} onClick={() => setEditSummary(value => !value)}>{editSummary ? 'Preview summary' : 'Edit summary'}</button></div>
-          {saved.summaryNotice && <p className="review-subtle">{saved.summaryNotice}</p>}
+          {source.transcriptionNotice && <p className="review-subtle">{source.transcriptionNotice}</p>}
+          {activeAction === 'RETRY' ? <p className="review-subtle" role="status">Preparing a new summary. Your saved task choices are kept.</p> : saved.summaryNotice ? <p className="review-subtle">{saved.summaryNotice}</p> : !summary.trim() && <p className="review-subtle">The source and task suggestions are available. A reliable summary still needs to be prepared.</p>}
+          {!summary.trim() && saved.summaryRetryable !== false && <button type="button" className="task-button task-button-secondary" disabled={locked || dirty || !!editor} onClick={retrySummary}>{activeAction === 'RETRY' ? 'Preparing summary...' : 'Retry summary'}</button>}
+          {!summary.trim() && dirty && <p className="review-subtle">Save your task changes before retrying the summary.</p>}
           {editSummary ? <label className="review-summary-label">Summary<textarea aria-label="Proposed relationship summary" rows={5} maxLength={8000} disabled={locked} value={summary} placeholder="Summarize the discussion, outcome and next steps." onChange={event => setSummary(event.target.value)} /></label> : <p>{summary || 'Summary unavailable — write one or retry from the source.'}</p>}
           {!summary.trim() && <p className="review-field-error">Write a summary before approval.</p>}
         </section>

@@ -838,6 +838,10 @@ export class MockApiClient implements ApiClient {
     };
   }
 
+  async retryAiSummary(): Promise<AsyncAcceptedJob> {
+    throw new Error('Summary processing needs the connected server. Write a summary in this offline demo.');
+  }
+
   async getInteractionJob(clientId: string, jobId: string) {
     await delay(100);
     const job = this.activeJobs.get(jobId);

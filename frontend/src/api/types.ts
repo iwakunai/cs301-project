@@ -125,6 +125,7 @@ export interface ApiClient {
   ): Promise<InteractionSource>;
   registerAudioUpload(clientId: string, fileName: string, fileSizeBytes: number, mimeType: string): Promise<EvidenceUploadRegistration>;
   queueAiJob(clientId: string, sourceId: string, expectedVersion: number, expectedClientVersion: number): Promise<AsyncAcceptedJob>;
+  retryAiSummary(clientId: string, proposalId: string, expectedVersion: number, expectedClientVersion: number): Promise<AsyncAcceptedJob>;
   getInteractionJob(clientId: string, jobId: string): Promise<{
     jobId: string;
     status: 'PENDING' | 'RUNNING' | 'COMPLETED' | 'FAILED';

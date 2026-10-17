@@ -80,9 +80,13 @@ class BedrockProposals:
 
     def propose(self, source, client_profile):
         started = time.monotonic()
-        text = ai.minimize(source.get("transcribedText") or source.get("rawContent", ""), client_profile)
-        if not text.strip() or len(text) > 12000:
-            raise ai.AIError("AI_INPUT_LIMIT", "Use nonempty interaction text within 12,000 characters or manual review.")
+        original = source.get("transcribedText") or source.get("rawContent", "")
+        text, mapping = ai.minimize_mapped(original, client_profile)
+        chunks = ai.preflight(text)
+        # This prepared adapter has a two-call deadline contract. Cloud chunk
+        # orchestration must be wired before accepting multi-chunk sources.
+        if len(chunks) > 1:
+            raise ai.AIError("AI_INPUT_LIMIT", "Use a shorter interaction for this cloud adapter or write a summary.")
         response = _call(self.client, "converse", modelId=self.model,
             system=[{"text": ai.EXTRACTION_INSTRUCTIONS}],
             messages=[{"role": "user", "content": [{"text": json.dumps(ai.extraction_input(text))}]}],
@@ -109,12 +113,15 @@ class BedrockProposals:
                     content = "".join(block["text"] for block in blocks)
                     if len(content.encode()) <= 12000:
                         result = ai.apply_synthesis(result, json.loads(content), text)
-            except (CloudProviderError, ValueError, KeyError, TypeError):
+            except (CloudProviderError, ValueError, KeyError, TypeError) as exc:
                 # Evidence extraction succeeded; retain it for manual summary.
                 # No hidden retries or extractive transcript fallback.
-                pass
+                result = ai.unavailable(result, "TRANSPORT" if isinstance(exc, CloudProviderError) else "MALFORMED")
+        if result['summaryStatus'] != 'READY':
+            from ..ai_fallback import prepare
+            result = prepare(result, text)
         result.update(provider="BEDROCK_CONVERSE", maskingNotice="Known profile fields and identifier patterns were masked before Bedrock. This is minimization, not complete anonymization. All output requires Agent review.")
-        return result
+        return ai.restore_original_quotes(result, original, text, mapping)
 
 
 class TextractDocuments:
