@@ -1,6 +1,6 @@
 # Transcript and task review workspace - 16 October 2026
 
-This replaces the compact panel on the `srikar` branch. The user approved Save draft separately from approval, a prefilled task editor after text selection, and an immutable transcript. Backend code, APIs, provider configuration, storage, jobs and architecture allocations are unchanged.
+This replaces the earlier compact panel. The user approved Save draft separately from approval, a prefilled task editor after text selection, and an immutable transcript. Backend code, APIs, provider configuration, storage, jobs and architecture allocations were unchanged by this increment. See the later [review-action simplification](../uiux-cleanup/REVIEW-ACTIONS.md) for the current decision controls.
 
 ## Completed workflow
 
@@ -66,8 +66,8 @@ Selected synthetic renders: [desktop](transcript-desktop.png), [mobile transcrip
 | Wiki/architecture and existing API review | Complete; F4, shared contracts, query/update skills and frontend/AI/integration/audit/test responsibility lenses used |
 | Player, immutable transcript, task workflow and recovery | Complete |
 | Scoped automated and visual verification | Complete as recorded above |
-| Branch preparation | `srikar` contains the preceding UI branch and fetched main; normal branch push, no main push or self-merge |
-| New PR | None requested or created; existing branch PRs update when their branch is pushed |
-| Main integration | Pending teammate review/merge |
+| Integration baseline | Included the preceding UI implementation and fetched main without discarding commits |
+| Publication | Application PR #9 |
+| Main integration | Merged as `b1948ca156da2f2c4474088793bae0805f5645a3` |
 
-Role references are design/checking lenses, not independent reviewers. Directly affected wiki knowledge is proposed with the exact application commit, preserving the merged-main baseline and historical receipts. The user's no-new-PR instruction controls publication for this task.
+Role references are design/checking lenses, not independent reviewers. Directly affected wiki knowledge cites exact application commits, preserving dated receipts. The verification above describes this increment rather than later changes.

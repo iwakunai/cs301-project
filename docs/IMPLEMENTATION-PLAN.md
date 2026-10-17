@@ -2,7 +2,7 @@
 
 [Implemented action hierarchy](uiux-cleanup/REVIEW-ACTIONS.md): Save draft plus explicit approval, with confirmed rejection under More actions. Routine Needs clarification is removed because the existing command only records review state, not follow-up dispatch. Server compatibility and architecture remain unchanged.
 
-Current Agent workspace increment (16 October 2026): [26-issue cleanup implementation](uiux-cleanup/IMPLEMENTATION.md) adds public response projections, guarded demo capabilities, separate summary synthesis and typed review resolutions alongside compact searchable task review. The earlier transcript workspace merged through PR #9 at `b1948ca`. The new increment is on its own review branch; the Core/worker architecture below remains.
+Current Agent workspace increment (16 October 2026): [26-issue cleanup implementation](uiux-cleanup/IMPLEMENTATION.md) adds public response projections, guarded demo capabilities, separate summary synthesis and typed review resolutions alongside compact searchable task review. The earlier transcript workspace merged through PR #9 at `b1948ca`. The linked receipt records verification and remaining acceptance gates; the Core/worker architecture below remains.
 
 # Build the CRM locally, then migrate the tested seams
 

@@ -7,7 +7,7 @@ The requested outcome is an Agent workspace with clear banking information, conc
 ## Baseline and review scope
 
 - Application checkout: `C:/solarc/wiki/Scrooge-Bank-CRM`.
-- Fetched application main: `b1948ca156da2f2c4474088793bae0805f5645a3`, the merge of PR #9. Clean local and remote `srikar` were fast-forwarded to this commit. No feature code changed during synchronization.
+- Fetched application main: `b1948ca156da2f2c4474088793bae0805f5645a3`, the merge of PR #9. The clean integration checkout was synchronized to this commit. No feature code changed during synchronization.
 - Planning branch: `plan/production-uiux-cleanup-2026-10-16`, based on that main commit.
 - Wiki checkout: `C:/solarc/wiki/CS301LLMWIKI`, clean main `59c82877824bf1d366d6046ac030c423eceab22d`, matching its fetched remote. Its current-status article still calls app PR #9 open; fetched Git ancestry supersedes that publication snapshot. This plan does not rewrite historical wiki records.
 - Read app/wikis' AGENTS, team/cross-repository workflows, app implementation/migration/review/test plans, wiki schema/index/current feature cards/shared contracts, original course brief/Q&A extracts, frontend/upload/review documentation and current source/tests.
@@ -160,7 +160,7 @@ Run relevant backend and frontend contract checks, TypeScript/Vite build, change
 
 ## Checks actually performed for this plan
 
-- Remote fetch, clean-tree/ancestry verification, fast-forward and push of `srikar`: completed. Local and origin/srikar equal fetched main `b1948ca`.
+- Baseline remote fetch, clean-tree/ancestry verification and synchronization: completed at fetched main `b1948ca` before implementation.
 - Existing isolated AI tests: **44 passed** (`python -B -m pytest tests/test_ai.py -q -p no:cacheprovider`).
 - Existing isolated F4 review tests: **5 passed**, with empty TEST_DATABASE_URL and deterministic fixture provider. These do not contact the runtime store/model.
 - Existing Playwright `interaction-flow.spec.ts --grep 'review workspace'`: **23 passed in 12.9 seconds**, against isolated localhost:3106 page-memory fixtures. These verify existing behavior, not the proposed redesign.

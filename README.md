@@ -1,6 +1,6 @@
 Agent UI/UX cleanup: [17 October review-action simplification](docs/uiux-cleanup/REVIEW-ACTIONS.md) gives the panel two main actions, Save draft and Approve summary, with confirmed rejection under More actions. See the [26-issue implementation and validation](docs/uiux-cleanup/IMPLEMENTATION.md) and [original investigation](docs/uiux-cleanup/PLAN.md).
 
-Latest `srikar` frontend increment (16 October 2026): [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WORKSPACE.md), with audio navigation, immutable transcript, explicit draft saves and separate approval. Merged through PR #9 at `b1948ca`; see its progress/test receipt for scoped local verification.
+The [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WORKSPACE.md) provides audio navigation, an immutable transcript, explicit draft saves and separate approval. Its initial implementation merged through PR #9 at `b1948ca`; the cleanup above records subsequent improvements and scoped verification.
 
 # Scrooge Global Bank CRM — local integration build
 

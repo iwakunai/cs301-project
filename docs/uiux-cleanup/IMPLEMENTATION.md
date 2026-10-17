@@ -2,7 +2,7 @@
 
 **17 October follow-up:** [two main review actions and secondary confirmed rejection](REVIEW-ACTIONS.md) supersede the original decision selector described below. Legacy CLARIFY remains an API compatibility path; it is no longer a routine UI action.
 
-Implemented on `ui/agent-workspace-cleanup-2026-10-16`, based on application main `b1948ca156da2f2c4474088793bae0805f5645a3`. Local and remote `srikar` were synchronized to that main before work. This implements the [investigated issue register](PLAN.md); review and merge remain separate publication steps.
+Implemented in commits `56789a4` and `93d5545`, based on application main `b1948ca156da2f2c4474088793bae0805f5645a3`. This implements the [investigated issue register](PLAN.md); review and main integration remain separate publication steps.
 
 ## Completed issue register
 
