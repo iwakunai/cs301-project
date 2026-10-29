@@ -1,0 +1,24 @@
+* text=auto
+*.py text eol=lf
+*.sh text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.ts text eol=lf
+*.tsx text eol=lf
+*.html text eol=lf
+*.conf text eol=lf
+Dockerfile text eol=lf
+*.png binary
+*.webp binary
+*.jpg binary
+*.jpeg binary
+*.pdf binary
+*.tiff binary
+*.wav binary
+*.webm binary
+*.mp3 binary
+*.docx binary
+*.xlsx binary
+*.drawio binary

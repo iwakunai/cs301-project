@@ -1,0 +1,165 @@
+import { ApiClient, ApiError, EvidenceUploadRegistration } from './types';
+import { AuthSession, LoginChallenge, SecuritySession } from '../auth/types';
+import { EvidenceObject } from '../types';
+
+const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1';
+const id = encodeURIComponent;
+const client = (clientId: string) => `/clients/${id(clientId)}`;
+const query = (params?: object) => {
+  const values = new URLSearchParams();
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined && value !== '') values.set(key, String(value));
+  });
+  return values.size ? `?${values}` : '';
+};
+
+export async function request<T>(path: string, method = 'GET', body?: unknown, additionalHeaders?: Record<string, string>): Promise<T> {
+  const csrf = document.cookie.split('; ').find(value => value.startsWith('csrf_token='))?.split('=')[1];
+  let response: Response;
+  try { response = await fetch(`${baseUrl}${path}`, {
+    method, credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(15000),
+    headers: { 'Accept': 'application/json', ...additionalHeaders, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+      ...(csrf && method !== 'GET' ? { 'X-CSRF-Token': decodeURIComponent(csrf) } : {}) },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  }); } catch (cause) {
+    const timeout = cause instanceof DOMException && ['TimeoutError', 'AbortError'].includes(cause.name);
+    const outcomeUnknown = !['GET', 'HEAD'].includes(method.toUpperCase());
+    throw { status: 0, code: timeout ? 'REQUEST_TIMEOUT' : 'NETWORK_UNAVAILABLE', outcomeUnknown,
+      message: outcomeUnknown ? 'The response was lost. Check the record or upload status before submitting again; the action may have reached the server.' : timeout ? 'The request exceeded its 15-second time limit. Refresh this view to try again.' : 'The connection could not be completed. Check your connection and try again.' } satisfies ApiError;
+  }
+  let data: any = null;
+  if (response.status !== 204) {
+    try { data = await response.json(); } catch {
+      if (response.ok) throw { status: 0, code: 'INVALID_RESPONSE', outcomeUnknown: !['GET', 'HEAD'].includes(method.toUpperCase()), message: 'The response could not be read. If you were saving, check the record before submitting again.' } satisfies ApiError;
+    }
+  }
+  if (!response.ok) {
+    if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('crm-session-expired'));
+    const detail = data?.detail || data;
+    if (detail?.code === 'STAFF_DISABLED') window.dispatchEvent(new Event('crm-session-expired'));
+    if (detail?.code === 'FORBIDDEN_OWNERSHIP' && location.hash.startsWith('#client/')) {
+      window.dispatchEvent(new Event('crm-ownership-lost'));
+      location.hash = '#clients';
+    }
+    const retryHeader = response.headers.get('Retry-After');
+    const retrySeconds = retryHeader ? /^\d+$/.test(retryHeader) ? Number(retryHeader) : Math.ceil((Date.parse(retryHeader) - Date.now()) / 1000) : 0;
+    const failure: ApiError = { status: response.status, code: detail?.code || 'REQUEST_FAILED',
+      retryAfterSeconds: Number.isFinite(retrySeconds) ? Math.max(0, Math.min(retrySeconds, 86400)) : undefined,
+      outcomeUnknown: !['GET', 'HEAD'].includes(method.toUpperCase()) && response.status >= 500,
+      message: detail?.code === 'REAUTH_REQUIRED' ? 'Open Sign-in & security and verify your identity, then return here and try again.' : detail?.message || (typeof detail === 'string' ? detail : `Request failed (${response.status}).`),
+      currentVersion: detail?.currentVersion, expectedVersion: detail?.expectedVersion };
+    throw failure;
+  }
+  return data as T;
+}
+
+export const authApi = {
+  session: () => request<AuthSession>('/auth/session'),
+  login: (email: string, password: string, totp: string) => request<AuthSession>('/auth/login', 'POST', { email, password, totp }),
+  start: (email: string, password: string) => request<LoginChallenge>('/auth/login/start', 'POST', { email, password }),
+  challenge: () => request<LoginChallenge>('/auth/login/challenge'),
+  loginSetup: () => request<{ secret: string; otpauthUri: string; expiresAt: number }>('/auth/login/setup', 'POST'),
+  verify: (code: string, method: 'TOTP' | 'RECOVERY_CODE' = 'TOTP') => request<AuthSession>('/auth/login/verify', 'POST', { code, method }),
+  cancel: () => request<void>('/auth/login/cancel', 'POST'),
+  activity: () => request<AuthSession>('/auth/activity', 'POST', undefined, { 'X-User-Activity': '1' }),
+  reauthenticate: (password: string, code: string) => request<AuthSession>('/auth/reauthenticate', 'POST', { password, code }),
+  sessions: () => request<{ sessions: SecuritySession[] }>('/auth/sessions'),
+  revokeSession: (sessionId: string) => request<void>(`/auth/sessions/${id(sessionId)}`, 'DELETE'),
+  revokeOthers: () => request<void>('/auth/sessions/revoke-others', 'POST'),
+  changePassword: (password: string) => request<void>('/auth/change-password', 'POST', { password }),
+  setupMfa: () => request<{ secret: string; otpauthUri: string; expiresAt: number }>('/auth/mfa/setup', 'POST'),
+  confirmMfa: (code: string) => request<{ recoveryCodes: string[]; notice: string }>('/auth/mfa/confirm', 'POST', { code }),
+  recoveryCodes: () => request<{ recoveryCodes: string[]; notice: string }>('/auth/recovery-codes', 'POST'),
+  logout: () => request<void>('/auth/logout', 'POST'),
+};
+
+export const httpApiClient: ApiClient = {
+  listOperationsJobs: () => request('/operations/jobs'),
+  listReminders: clientId => request(`${client(clientId)}/reminders`),
+  receiveChannelDemo: (clientId, message) => request(`${client(clientId)}/channel-demo`, 'POST', message),
+  listUsers: role => request(`/users${query({ role })}`),
+  provisionUser: data => request('/users', 'POST', data),
+  updateUser: (userId, updates, expectedVersion) => request(`/users/${id(userId)}`, 'PATCH', { name: updates.name, expectedVersion }),
+  disableAndReassign: (userId, reassignToUserId, reason, expectedVersion) => request(`/users/${id(userId)}/disable`, 'POST', { reassignToUserId, reason, expectedVersion }),
+  requestPasswordRecovery: userId => request(`/users/${id(userId)}/password-recovery`, 'POST'),
+  listClients: params => request(`/clients${query(params)}`),
+  getClient: clientId => request(client(clientId)),
+  createClient: data => request('/clients', 'POST', data),
+  updateClient: (clientId, data, expectedVersion) => request(client(clientId), 'PATCH', { ...data, expectedVersion }),
+  manualVerification: (clientId, notes, expectedVersion) => request(`${client(clientId)}/verify`, 'POST', { notes, expectedVersion }),
+  softDeleteClient: (clientId, reason, expectedVersion) => request(client(clientId), 'DELETE', { reason, expectedVersion }),
+  listAccounts: clientId => request(`${client(clientId)}/accounts`),
+  getAccount: accountId => request(`/accounts/${id(accountId)}`),
+  createAccount: (clientId, data) => request(`${client(clientId)}/accounts`, 'POST', data),
+  closeAccount: (accountId, reason, expectedVersion) => request(`/accounts/${id(accountId)}/close`, 'POST', { reason, expectedVersion }),
+  listTransactions: (accountId, params) => request(`/accounts/${id(accountId)}/transactions${query(params)}`),
+  listImportRuns: params => request(`/import-runs${query(params)}`),
+  getImportRun: runId => request(`/import-runs/${id(runId)}`),
+  startImportRun: date => request('/import-runs', 'POST', { date }),
+  listInteractionSources: clientId => request(`${client(clientId)}/interaction-sources`),
+  getInteractionSource: (clientId, sourceId) => request(`${client(clientId)}/interaction-sources/${id(sourceId)}`),
+  createInteractionSource: (clientId, data) => request(`${client(clientId)}/interaction-sources`, 'POST', data),
+  registerAudioUpload: (clientId, fileName, fileSizeBytes, mimeType) => request(`${client(clientId)}/audio-uploads`, 'POST', { fileName, fileSizeBytes, mimeType }),
+  queueAiJob: (clientId, sourceId, expectedVersion, expectedClientVersion) => request(`${client(clientId)}/interaction-sources/${id(sourceId)}/ai-jobs`, 'POST', { expectedVersion, expectedClientVersion }),
+  retryAiSummary: (clientId, proposalId, expectedVersion, expectedClientVersion) => request(`${client(clientId)}/ai-proposals/${id(proposalId)}/summary-jobs`, 'POST', { expectedVersion, expectedClientVersion }),
+  getInteractionJob: (clientId, jobId) => request(`${client(clientId)}/interaction-jobs/${id(jobId)}`),
+  getAiProposal: (clientId, proposalId) => request(`${client(clientId)}/ai-proposals/${id(proposalId)}`),
+  updateAiProposal: (clientId, proposalId, updates, expectedVersion) => request(`${client(clientId)}/ai-proposals/${id(proposalId)}`, 'PATCH', { ...updates, expectedVersion }),
+  reviewAiProposal: (clientId, proposalId, decision, feedback, expectedVersion, expectedClientVersion) => request(`${client(clientId)}/ai-proposals/${id(proposalId)}/review`, 'POST', { decision, feedback, expectedVersion, expectedClientVersion }),
+  manualSourceDecision: (clientId, sourceId, decision, manualSummary, tasks, expectedVersion, expectedClientVersion) => request(`${client(clientId)}/interaction-sources/${id(sourceId)}/manual-decision`, 'POST', { decision, manualSummary, tasks, expectedVersion, expectedClientVersion }),
+  listApprovedInteractions: clientId => request(`${client(clientId)}/approved-interactions`),
+  listFollowUpTasks: clientId => request(`${client(clientId)}/tasks`),
+  createFollowUpTask: (clientId, task) => request(`${client(clientId)}/tasks`, 'POST', task),
+  updateFollowUpTask: (clientId, taskId, updates, expectedVersion) => request(`${client(clientId)}/tasks/${id(taskId)}`, 'PATCH', { ...updates, expectedVersion }),
+  registerEvidenceUpload: (clientId, docType, fileName, fileSizeBytes, mimeType) => request(`${client(clientId)}/evidence-uploads`, 'POST', { documentType: docType, fileName, fileSizeBytes, mimeType }),
+  uploadFile: (registration, file, progress) => uploadFile(registration, file, progress),
+  getDocumentJob: (clientId, jobId) => request(`${client(clientId)}/document-jobs/${id(jobId)}`),
+  getOnboardingReview: clientId => request(`${client(clientId)}/onboarding`),
+  setDeclarations: (clientId, notes, expectedVersion, structured) => request(`${client(clientId)}/onboarding/declarations`, 'PUT', { notes, expectedVersion, ...structured }),
+  reopenOnboarding: (clientId, reason, expectedVersion) => request(`${client(clientId)}/onboarding/reopen`, 'POST', { reason, expectedVersion }),
+  decideOnboarding: (clientId, decision, notes, candidateOverrides, expectedVersion, expectedClientVersion, candidateDecisions) => request(`${client(clientId)}/onboarding/decision`, 'PUT', { decision, notes, candidateOverrides, expectedVersion, expectedClientVersion, candidateDecisions }),
+  getEvidenceAccessUrl: evidenceId => request(`/evidence/${id(evidenceId)}/access`),
+  getKycReview: clientId => request(`${client(clientId)}/kyc`),
+  saveRiskInputs: (clientId, inputs, reason, expectedVersion) => request(`${client(clientId)}/kyc/risk-inputs`, 'PUT', { ...inputs, reason, expectedVersion }),
+  proposeRiskAssessment: (clientId, expectedVersion) => request(`${client(clientId)}/kyc/propose-risk`, 'POST', { expectedVersion }),
+  confirmRiskAssessment: (clientId, confirmedBand, reason, nextReviewDate, expectedVersion) => request(`${client(clientId)}/kyc/confirm-risk`, 'PUT', { confirmedBand, reason, nextReviewDate, expectedVersion }),
+  recordContactAttempt: (clientId, channel, target, expectedVersion, contactEvidence) => request(`${client(clientId)}/kyc/contacts`, 'POST', { channel, target, expectedVersion, contactEvidence }),
+  recordClientResponse: (clientId, evidenceNotes, expectedVersion, contactAttemptId) => request(`${client(clientId)}/kyc/response`, 'POST', { evidenceNotes, expectedVersion, contactAttemptId }),
+  setKycHold: (clientId, reason, expectedVersion) => request(`${client(clientId)}/kyc/hold`, 'POST', { reason, expectedVersion }),
+  resolveKycHold: (clientId, reason, expectedVersion) => request(`${client(clientId)}/kyc/resolve-hold`, 'POST', { reason, expectedVersion }),
+  completeKycReview: (clientId, confirmedBand, nextReviewDate, evidenceNotes, expectedVersion) => request(`${client(clientId)}/kyc/complete`, 'PUT', { confirmedBand, nextReviewDate, evidenceNotes, expectedVersion }),
+  queryAuditEvents: params => request(`/audit-events${query(params)}`),
+};
+
+function uploadFile(registration: EvidenceUploadRegistration, file: File, progress?: (percent: number) => void): Promise<Pick<EvidenceObject, 'id' | 'uploadStatus' | 'uploadedAt'>> {
+  return new Promise((resolve, reject) => {
+    const upload = new XMLHttpRequest();
+    upload.open('PUT', registration.directUploadUrl);
+    upload.timeout = 120000;
+    upload.withCredentials = new URL(registration.directUploadUrl, location.href).origin === location.origin;
+    if (upload.withCredentials) {
+      const csrf = document.cookie.split('; ').find(value => value.startsWith('csrf_token='))?.split('=')[1];
+      if (csrf) upload.setRequestHeader('X-CSRF-Token', decodeURIComponent(csrf));
+    }
+    Object.entries(registration.requiredHeaders).forEach(([name, value]) => upload.setRequestHeader(name, value));
+    upload.upload.onprogress = event => { if (event.lengthComputable) progress?.(Math.round(event.loaded / event.total * 100)); };
+    upload.onerror = () => reject({ status: 0, code: 'UPLOAD_NETWORK', message: 'Upload connection failed. Check whether the original was accepted before retrying.' });
+    upload.ontimeout = () => reject({ status: 0, code: 'UPLOAD_TIMEOUT', message: 'Upload response timed out. Check whether the original was accepted before retrying.' });
+    upload.onabort = () => reject({ status: 0, code: 'UPLOAD_NETWORK', message: 'The transfer was interrupted. Its acceptance is not confirmed.' });
+    upload.onload = () => {
+      let data; try { data = upload.responseText ? JSON.parse(upload.responseText) : null; } catch { data = null; }
+      if (upload.status >= 200 && upload.status < 300) resolve(data);
+      else {
+        if (upload.status === 401) window.dispatchEvent(new Event('crm-session-expired'));
+        const detail = data?.detail || data;
+        if (detail?.code === 'STAFF_DISABLED') window.dispatchEvent(new Event('crm-session-expired'));
+        if (detail?.code === 'FORBIDDEN_OWNERSHIP' && location.hash.startsWith('#client/')) {
+          window.dispatchEvent(new Event('crm-ownership-lost'));
+          location.hash = '#clients';
+        }
+        reject({ ...(data?.detail || data || {}), status: upload.status, code: upload.status >= 500 || upload.status === 0 ? 'UPLOAD_NETWORK' : data?.detail?.code || data?.code || 'UPLOAD_REJECTED', message: data?.detail?.message || data?.message || `Upload rejected (${upload.status}).` });
+      }
+    };
+    upload.send(file);
+  });
+}

@@ -1,0 +1,72 @@
+{
+  "passed": true,
+  "scope": "actual local model over actual Whisper transcript, not HTTP approval",
+  "transcriptSha256": "eb15854db5e3a4a237b5b010112e76544185997a41a7e1f66ea01f05cd336a65",
+  "elapsedSeconds": 20.8,
+  "result": {
+    "proposedSummary": "Concern: I'm a bit concerned about the timeline. I'd hoped to have everything sorted this month. Is there anything holding it up that I can help with?\nRequest: Could you send a recent bill showing Democrescent so I can check the address and the issue day. Ness, I've got the latest utility bill on my laptop. I'll send that over after this call.\nRequest: Could I get that to you by Tuesday, October 13th? Yes, October 13th works. I'll make a note that you're sending the payslip by then.\nRequest: Also, I'm a little nervous about sending personal documents around. Is there a way to send them through the application instead of attaching everything to a long email thread?\nRequest: You can use the upload option for the documents we need. Please only send the relevant pages. I'll review the originals and the details we've extracted before anything is approved.\nRequest: I'd appreciate a quick update, even if the review isn't finished yet. Otherwise, I keep checking my inbox and wondering whether I've missed something.\nRequest: Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three. Tuesday afternoon might work, but let me check my calendar before we settle on a time.\nRequest: I'll confirm the date and time in the update so we don't end up with two different expectations. Great, so I'll send the new utility bill today and the payslip on October 13th. You'll give me an update on October 12th and confirm whether we can speak on Tuesday. That's right. I'll also check the address discrepancy and the funding evidence evidence and let you know if we need anything else. Thanks for walking through it with me. No problem. Thanks for explaining it. I feel much clearer about what happens next. I'll look out for your message on Monday. Speak soon.",
+    "sourceEvidenceQuotes": [
+      "I'm a bit concerned about the timeline. I'd hoped to have everything sorted this month. Is there anything holding it up that I can help with?",
+      "Could you send a recent bill showing Democrescent so I can check the address and the issue day. Ness, I've got the latest utility bill on my laptop. I'll send that over after this call.",
+      "Could I get that to you by Tuesday, October 13th? Yes, October 13th works. I'll make a note that you're sending the payslip by then.",
+      "Also, I'm a little nervous about sending personal documents around. Is there a way to send them through the application instead of attaching everything to a long email thread?",
+      "You can use the upload option for the documents we need. Please only send the relevant pages. I'll review the originals and the details we've extracted before anything is approved.",
+      "I'd appreciate a quick update, even if the review isn't finished yet. Otherwise, I keep checking my inbox and wondering whether I've missed something.",
+      "Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three. Tuesday afternoon might work, but let me check my calendar before we settle on a time.",
+      "I'll confirm the date and time in the update so we don't end up with two different expectations. Great, so I'll send the new utility bill today and the payslip on October 13th. You'll give me an update on October 12th and confirm whether we can speak on Tuesday. That's right. I'll also check the address discrepancy and the funding evidence evidence and let you know if we need anything else. Thanks for walking through it with me. No problem. Thanks for explaining it. I feel much clearer about what happens next. I'll look out for your message on Monday. Speak soon."
+    ],
+    "proposedClientFields": {},
+    "proposedFollowUpTasks": [],
+    "structuredFacts": [
+      {
+        "category": "CONCERN",
+        "quote": "I'm a bit concerned about the timeline. I'd hoped to have everything sorted this month. Is there anything holding it up that I can help with?"
+      },
+      {
+        "category": "REQUEST",
+        "quote": "Could you send a recent bill showing Democrescent so I can check the address and the issue day. Ness, I've got the latest utility bill on my laptop. I'll send that over after this call."
+      },
+      {
+        "category": "REQUEST",
+        "quote": "Could I get that to you by Tuesday, October 13th? Yes, October 13th works. I'll make a note that you're sending the payslip by then."
+      },
+      {
+        "category": "REQUEST",
+        "quote": "Also, I'm a little nervous about sending personal documents around. Is there a way to send them through the application instead of attaching everything to a long email thread?"
+      },
+      {
+        "category": "REQUEST",
+        "quote": "You can use the upload option for the documents we need. Please only send the relevant pages. I'll review the originals and the details we've extracted before anything is approved."
+      },
+      {
+        "category": "REQUEST",
+        "quote": "I'd appreciate a quick update, even if the review isn't finished yet. Otherwise, I keep checking my inbox and wondering whether I've missed something."
+      },
+      {
+        "category": "REQUEST",
+        "quote": "Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three. Tuesday afternoon might work, but let me check my calendar before we settle on a time."
+      },
+      {
+        "category": "REQUEST",
+        "quote": "I'll confirm the date and time in the update so we don't end up with two different expectations. Great, so I'll send the new utility bill today and the payslip on October 13th. You'll give me an update on October 12th and confirm whether we can speak on Tuesday. That's right. I'll also check the address discrepancy and the funding evidence evidence and let you know if we need anything else. Thanks for walking through it with me. No problem. Thanks for explaining it. I feel much clearer about what happens next. I'll look out for your message on Monday. Speak soon."
+      }
+    ],
+    "ambiguities": [
+      "Clarify the absolute date: Could I get that to you by Tuesday, October 13th? Yes, October 13th works. I'll make a note that you're sending the payslip by then.",
+      "Clarify the absolute date: Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three. Tuesday afternoon might work, but let me check my calendar before we settle on a time.",
+      "Clarify the absolute date: I'll confirm the date and time in the update so we don't end up with two different expectations. Great, so I'll send the new utility bill today and the payslip on October 13th. You'll give me an update on October 12th and confirm whether we can speak on Tuesday. That's right. I'll also check the address discrepancy and the funding evidence evidence and let you know if we need anything else. Thanks for walking through it with me. No problem. Thanks for explaining it. I feel much clearer about what happens next. I'll look out for your message on Monday. Speak soon.",
+      "Agent must choose a grounded due date: Could you send a recent bill showing Democrescent so I can check the address and the issue day. Ness, I've got the latest utility bill on my laptop. I'll send that over after this call.",
+      "Agent must choose a grounded due date: Could I get that to you by Tuesday, October 13th? Yes, October 13th works. I'll make a note that you're sending the payslip by then.",
+      "Agent must choose a grounded due date: Also, I'm a little nervous about sending personal documents around. Is there a way to send them through the application instead of attaching everything to a long email thread?",
+      "Agent must choose a grounded due date: You can use the upload option for the documents we need. Please only send the relevant pages. I'll review the originals and the details we've extracted before anything is approved.",
+      "Agent must choose a grounded due date: I'd appreciate a quick update, even if the review isn't finished yet. Otherwise, I keep checking my inbox and wondering whether I've missed something.",
+      "Agent must choose a grounded due date: Could we also have a short call next week, maybe Tuesday afternoon, once I've sent the I'm usually free after three. Tuesday afternoon might work, but let me check my calendar before we settle on a time.",
+      "Agent must choose a grounded due date: I'll confirm the date and time in the update so we don't end up with two different expectations. Great, so I'll send the new utility bill today and the payslip on October 13th. You'll give me an update on October 12th and confirm whether we can speak on Tuesday. That's right. I'll also check the address discrepancy and the funding evidence evidence and let you know if we need anything else. Thanks for walking through it with me. No problem. Thanks for explaining it. I feel much clearer about what happens next. I'll look out for your message on Monday. Speak soon."
+    ],
+    "provider": "OLLAMA_LOCAL",
+    "model": "qwen2.5:1.5b",
+    "inputSha256": "ccb221415b625e2aa5358dd62b38ec7690922ff200e8759794ba75c38f418c50",
+    "maskingNotice": "Known profile fields and identifier patterns were masked before the local model. This is minimization, not complete anonymization. All output requires Agent review."
+  },
+  "notice": "Category quality requires human review. Natural-language dates do not establish automatic dated tasks."
+}

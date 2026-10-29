@@ -1,0 +1,121 @@
+{
+  "syntheticOnly": true,
+  "capturedAt": "2026-10-08T15:22:50.150860+00:00",
+  "sourceId": "595a4308-5f6e-44ae-9994-bd7e68994353",
+  "title": "amelia-client-request.webm",
+  "sourceVersion": 4,
+  "transcriptionStatus": "COMPLETED",
+  "actualTranscript": "Hi Sarah, any update on my application? Could you get back to me by Monday, December 14th, 2026? I'll send my payslip on Tuesday, December 15th, 2026.",
+  "aiStatus": "PROPOSAL_READY",
+  "proposal": {
+    "ambiguities": [
+      "The model returned 2 unsupported quotes. These were omitted; review the source for missed or incorrect information before approval.",
+      "Agent must confirm the action and responsible person before selecting this optional follow-up.",
+      "Confirm who requested or promised this action: Could you get back to me by Monday, December 14th, 2026?",
+      "Confirm who requested or promised this action: I'll send my payslip on Tuesday, December 15th, 2026."
+    ],
+    "clientId": "CL-2026-0204",
+    "clientVersion": 1,
+    "createdAt": "2026-10-08T15:19:04.131685+00:00",
+    "dismissedUndatedTaskQuotes": [],
+    "id": "PROP-ad6a513d8f4b4d73b1dfefca1c3cbcc4",
+    "inputSha256": "3fc05f75158e30561c94f0aabac981067eb2dbff7de51b6ab26811e25d25474d",
+    "maskingNotice": "Known profile fields and identifier patterns were masked before the local model. This is minimization, not complete anonymization. All output requires Agent review.",
+    "model": "qwen2.5:3b",
+    "proposedClientFields": {},
+    "proposedFollowUpTasks": [],
+    "proposedSummary": "Request: Could you get back to me by Monday, December 14th, 2026?\nUnattributed Commitment: I'll send my payslip on Tuesday, December 15th, 2026.\nUnattributed Commitment: Could you get back to me by Monday, December 14th, 2026?\nDeadline: Monday, December 14th, 2026",
+    "proposedUndatedTasks": [
+      {
+        "clarificationRequired": [
+          "Agent must confirm the action and responsible person before selecting this optional follow-up.",
+          "Confirm who requested or promised this action: Could you get back to me by Monday, December 14th, 2026?"
+        ],
+        "dateClarificationReason": null,
+        "dateProvenance": {
+          "needsAgentConfirmation": true,
+          "sourceText": "December 14th, 2026",
+          "yearSource": "EXPLICIT_IN_QUOTE"
+        },
+        "deadlineText": "Could you get back to me by Monday, December 14th, 2026?",
+        "description": "Could you get back to me by Monday, December 14th, 2026?",
+        "sourceCategory": "REQUEST",
+        "sourceQuote": "Could you get back to me by Monday, December 14th, 2026?",
+        "speaker": "UNKNOWN",
+        "suggestedDueDate": "2026-12-14",
+        "title": "Could you get back to me by Monday, December 14th, 2026?"
+      },
+      {
+        "clarificationRequired": [
+          "Agent must confirm the action and responsible person before selecting this optional follow-up.",
+          "Confirm who requested or promised this action: I'll send my payslip on Tuesday, December 15th, 2026."
+        ],
+        "dateClarificationReason": null,
+        "dateProvenance": {
+          "needsAgentConfirmation": true,
+          "sourceText": "December 15th, 2026",
+          "yearSource": "EXPLICIT_IN_QUOTE"
+        },
+        "deadlineText": "I'll send my payslip on Tuesday, December 15th, 2026.",
+        "description": "I'll send my payslip on Tuesday, December 15th, 2026.",
+        "sourceCategory": "UNATTRIBUTED_COMMITMENT",
+        "sourceQuote": "I'll send my payslip on Tuesday, December 15th, 2026.",
+        "speaker": "UNKNOWN",
+        "suggestedDueDate": "2026-12-15",
+        "title": "I'll send my payslip on Tuesday, December 15th, 2026."
+      }
+    ],
+    "provider": "OLLAMA_LOCAL",
+    "sourceEvidenceQuotes": [
+      "Could you get back to me by Monday, December 14th, 2026?",
+      "I'll send my payslip on Tuesday, December 15th, 2026.",
+      "Monday, December 14th, 2026"
+    ],
+    "sourceId": "595a4308-5f6e-44ae-9994-bd7e68994353",
+    "sourceVersion": 4,
+    "status": "DRAFT",
+    "structuredFacts": [
+      {
+        "category": "REQUEST",
+        "quote": "Could you get back to me by Monday, December 14th, 2026?",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "UNATTRIBUTED_COMMITMENT",
+        "quote": "I'll send my payslip on Tuesday, December 15th, 2026.",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "UNATTRIBUTED_COMMITMENT",
+        "quote": "Could you get back to me by Monday, December 14th, 2026?",
+        "speaker": "UNKNOWN"
+      },
+      {
+        "category": "DEADLINE",
+        "quote": "Monday, December 14th, 2026",
+        "speaker": "UNKNOWN"
+      }
+    ],
+    "unsupportedQuoteCount": 2,
+    "version": 3
+  },
+  "authoritativeInteractionCount": 0,
+  "authoritativeTaskCount": 0,
+  "browserChecks": [
+    "actual revised WebM upload and Whisper recognition",
+    "actual Qwen2.5:3b proposal",
+    "recommended 2026-12-14 edited to 2026-12-16 then restored without saving",
+    "second suggestion dismissed without opening its form then restored",
+    "selected tasks remain zero; proposal not approved"
+  ],
+  "semanticLimitations": [
+    "Actual model repeated a request as an unattributed commitment and returned two unsupported quotes; exact unsupported quotes omitted, human review remains mandatory"
+  ],
+  "screenshots": [
+    "screenshots/24-december-date-editable.jpg",
+    "screenshots/25-december-date-recommended.jpg"
+  ],
+  "originalOctoberSourcePreserved": true,
+  "resetRun": false,
+  "awsCalls": false
+}

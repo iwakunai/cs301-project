@@ -1,0 +1,320 @@
+"""Opt-in AWS providers; no database writes, approvals or long polling.
+
+Callers must persist job/source bindings and recheck ownership, versions and job
+leases before applying these results. A supplied source digest is registered
+lineage, not proof that this adapter independently hashed the original bytes.
+"""
+import hashlib
+import json
+import math
+import re
+import time
+
+from botocore.exceptions import BotoCoreError, ClientError
+
+from .. import ai, media
+from .common import CloudConfigurationError, make_client, require_sg_arn
+
+
+class CloudProviderError(ValueError):
+    def __init__(self, code, message):
+        self.code = code
+        super().__init__(message)
+
+
+def _call(client, method, **params):
+    try:
+        return getattr(client, method)(**params)
+    except ClientError as exc:
+        code = exc.response.get("Error", {}).get("Code", "")
+        if code == "ConflictException":
+            raise CloudProviderError("CONFLICT_RECONCILE_REQUIRED", "Provider job name exists; reconcile its saved binding before reuse.") from None
+        raise CloudProviderError("PROVIDER_REQUEST_FAILED", "AWS provider request failed; reconcile saved state before retrying.") from None
+    except BotoCoreError:
+        raise CloudProviderError("PROVIDER_OUTCOME_UNKNOWN", "AWS request outcome is unknown; reconcile saved state before retrying.") from None
+
+
+def _bucket(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]", value):
+        raise CloudConfigurationError("Expected a configured S3 bucket name.")
+    return value
+
+
+def _key(value):
+    if not isinstance(value, str) or not value or len(value.encode()) > 1024 or any(ord(char) < 32 for char in value):
+        raise CloudConfigurationError("Expected a bounded registered S3 object key.")
+    return value
+
+
+def _version(value):
+    if not isinstance(value, str) or not value or value == "null" or len(value) > 1024:
+        raise CloudConfigurationError("A registered non-null S3 object version is required.")
+    return value
+
+
+def _digest(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[a-f0-9]{64}", value):
+        raise CloudConfigurationError("Expected the registered SHA-256 digest.")
+    return value
+
+
+def _token(*parts):
+    if any(not isinstance(part, str) or not part or len(part) > 2048 for part in parts):
+        raise CloudConfigurationError("Stable provider identity requires bounded nonempty registered fields.")
+    return hashlib.sha256(json.dumps(parts, separators=(",", ":")).encode()).hexdigest()
+
+
+class BedrockProposals:
+    """Explicit allowlist must come from trusted server config, never a browser."""
+    def __init__(self, model_arn, allowed_models, *, max_tokens=2400, client=None):
+        if (not isinstance(model_arn, str) or not re.fullmatch(
+                r"arn:aws:bedrock:ap-southeast-1::foundation-model/[A-Za-z0-9.:-]+", model_arn)
+                or not isinstance(allowed_models, (list, tuple, set, frozenset)) or model_arn not in allowed_models):
+            raise CloudConfigurationError("Choose an explicitly allowlisted Singapore foundation model; profiles are prohibited.")
+        if type(max_tokens) is not int or not 256 <= max_tokens <= 2400:
+            raise CloudConfigurationError("Bedrock output token limit must be 256–2400.")
+        self.model, self.max_tokens = model_arn, max_tokens
+        # Two stages, at most 75s read + 3s connect each, no SDK retries.
+        # A cloud worker must also enforce its enclosing job/lease deadline.
+        self.client = client if client is not None else make_client("bedrock-runtime", read_timeout=75)
+
+    def propose(self, source, client_profile):
+        started = time.monotonic()
+        original = source.get("transcribedText") or source.get("rawContent", "")
+        text, mapping = ai.minimize_mapped(original, client_profile)
+        chunks = ai.preflight(text)
+        # This prepared adapter has a two-call deadline contract. Cloud chunk
+        # orchestration must be wired before accepting multi-chunk sources.
+        if len(chunks) > 1:
+            raise ai.AIError("AI_INPUT_LIMIT", "Use a shorter interaction for this cloud adapter or write a summary.")
+        response = _call(self.client, "converse", modelId=self.model,
+            system=[{"text": ai.EXTRACTION_INSTRUCTIONS}],
+            messages=[{"role": "user", "content": [{"text": json.dumps(ai.extraction_input(text))}]}],
+            inferenceConfig={"maxTokens": self.max_tokens, "temperature": 0})
+        blocks = response.get("output", {}).get("message", {}).get("content", [])
+        if response.get("stopReason") != "end_turn" or not blocks or any(set(block) != {"text"} for block in blocks):
+            raise ai.AIError("AI_INCOMPLETE_OUTPUT", "Model output was incomplete or unsupported; review manually or retry.")
+        content = "".join(block["text"] for block in blocks)
+        if len(content.encode()) > 32000:
+            raise ai.AIError("AI_OUTPUT_LIMIT", "Model output exceeded its bound.")
+        try:
+            result = ai.assemble_output(json.loads(content), text, self.model, source)
+        except ValueError:
+            raise ai.AIError("AI_INVALID_OUTPUT", "Model output did not satisfy grounded proposal validation.") from None
+        if result["summaryStatus"] != "READY" and not result["unsupportedQuoteCount"] and time.monotonic() - started < 85:
+            try:
+                messages = ai.synthesis_messages(result, text)
+                synthesis = _call(self.client, "converse", modelId=self.model,
+                    system=[{"text": messages[0]["content"] + "\nOutput schema: " + json.dumps(ai.synthesis_schema(result, text))}],
+                    messages=[{"role": message["role"], "content": [{"text": message["content"]}]} for message in messages[1:]],
+                    inferenceConfig={"maxTokens": min(900, self.max_tokens), "temperature": 0})
+                blocks = synthesis.get("output", {}).get("message", {}).get("content", [])
+                if synthesis.get("stopReason") == "end_turn" and blocks and all(set(block) == {"text"} for block in blocks):
+                    content = "".join(block["text"] for block in blocks)
+                    if len(content.encode()) <= 12000:
+                        result = ai.apply_synthesis(result, json.loads(content), text)
+            except (CloudProviderError, ValueError, KeyError, TypeError) as exc:
+                # Evidence extraction succeeded; retain it for manual summary.
+                # No hidden retries or extractive transcript fallback.
+                result = ai.unavailable(result, "TRANSPORT" if isinstance(exc, CloudProviderError) else "MALFORMED")
+        if result['summaryStatus'] != 'READY':
+            from ..ai_fallback import prepare
+            result = prepare(result, text)
+        result.update(provider="BEDROCK_CONVERSE", maskingNotice="Known profile fields and identifier patterns were masked before Bedrock. This is minimization, not complete anonymization. All output requires Agent review.")
+        return ai.restore_original_quotes(result, original, text, mapping)
+
+
+class TextractDocuments:
+    def __init__(self, input_bucket, notification_topic_arn, notification_role_arn, *, client=None):
+        self.bucket = _bucket(input_bucket)
+        self.topic = require_sg_arn(notification_topic_arn, "sns")
+        if not isinstance(notification_role_arn, str) or not re.fullmatch(r"arn:aws:iam::\d{12}:role/[A-Za-z0-9_+=,.@/-]+", notification_role_arn):
+            raise CloudConfigurationError("Expected the Textract notification IAM role ARN.")
+        self.role = notification_role_arn
+        self.client = client if client is not None else make_client("textract")
+
+    def start(self, job_key, key, version, source_sha256):
+        key, version, digest = _key(key), _version(version), _digest(source_sha256)
+        token = _token("textract", job_key, self.bucket, key, version, digest, self.topic, self.role)
+        response = _call(self.client, "start_document_analysis",
+            DocumentLocation={"S3Object": {"Bucket": self.bucket, "Name": key, "Version": version}},
+            FeatureTypes=["FORMS", "TABLES"], ClientRequestToken=token, JobTag=token,
+            NotificationChannel={"SNSTopicArn": self.topic, "RoleArn": self.role})
+        job_id = response.get("JobId")
+        if not isinstance(job_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", job_id):
+            raise CloudProviderError("PROVIDER_OUTCOME_UNKNOWN", "OCR start returned no valid provider job identity; reconcile the saved request token before retrying.")
+        return {"jobId": job_id, "requestToken": token, "status": "PENDING",
+                "sourceSha256": digest, "sourceBucket": self.bucket, "sourceKey": key, "sourceVersion": version}
+
+    def collect(self, job_id, source_sha256, *, page_dimensions):
+        """Dimensions come from the registered original's trusted render metadata."""
+        _token(job_id)
+        digest = _digest(source_sha256)
+        pages, seen_tokens, block_ids, text_size = {}, set(), set(), 0
+        next_token, expected_pages = None, None
+        for _ in range(32):
+            params = {"JobId": job_id, "MaxResults": 1000}
+            if next_token is not None:
+                params["NextToken"] = next_token
+            response = _call(self.client, "get_document_analysis", **params)
+            status = response.get("JobStatus")
+            if status == "IN_PROGRESS" and not pages and next_token is None:
+                return {"jobId": job_id, "status": "PENDING"}
+            if status != "SUCCEEDED" or response.get("Warnings"):
+                raise media.MediaError("OCR_INCOMPLETE", "OCR failed, remains incomplete or has page warnings; no partial result was accepted.")
+            page_count = response.get("DocumentMetadata", {}).get("Pages", 0)
+            if type(page_count) is not int or not 1 <= page_count <= media.MAX_PAGES:
+                raise media.MediaError("DOCUMENT_LIMIT", "OCR document exceeds the supported page bound.")
+            if (not isinstance(page_dimensions, dict)
+                    or any(type(number) is not int for number in page_dimensions)
+                    or set(page_dimensions) != set(range(1, page_count + 1))):
+                raise media.MediaError("OCR_INVALID_RESULT", "OCR page numbers/count disagree with registered rendered page dimensions.")
+            if expected_pages is not None and expected_pages != page_count:
+                raise media.MediaError("OCR_INVALID_RESULT", "OCR page count changed during collection.")
+            expected_pages = page_count
+            for number in range(1, page_count + 1):
+                dimensions = page_dimensions.get(number) if isinstance(page_dimensions, dict) else None
+                if not isinstance(dimensions, (list, tuple)) or len(dimensions) != 2 or any(type(size) is not int or size <= 0 for size in dimensions) or dimensions[0] * dimensions[1] > media.MAX_PIXELS:
+                    raise media.MediaError("OCR_DIMENSIONS_REQUIRED", "Registered rendered page dimensions are required to map OCR coordinates.")
+                pages.setdefault(number, {"pageNumber": number, "width": dimensions[0], "height": dimensions[1], "lines": []})
+            for block in response.get("Blocks", []):
+                identity = block.get("Id")
+                if not identity or identity in block_ids or len(block_ids) >= 20000:
+                    raise media.MediaError("OCR_INVALID_RESULT", "OCR returned duplicate, missing or excessive block identities.")
+                block_ids.add(identity)
+                if block.get("BlockType") != "LINE":
+                    continue
+                number, text = block.get("Page"), block.get("Text", "")
+                box, confidence = block.get("Geometry", {}).get("BoundingBox", {}), block.get("Confidence", 0)
+                if number not in pages or not isinstance(text, str) or any(
+                        type(box.get(key)) not in (float, int) or not math.isfinite(box[key]) or not 0 <= box[key] <= 1
+                        for key in ("Left", "Top", "Width", "Height")):
+                    raise media.MediaError("OCR_INVALID_RESULT", "OCR returned invalid line coordinates or page identity.")
+                if type(confidence) not in (float, int) or not math.isfinite(confidence) or not 0 <= confidence <= 100:
+                    raise media.MediaError("OCR_INVALID_RESULT", "OCR returned invalid confidence.")
+                if box["Left"] + box["Width"] > 1.000001 or box["Top"] + box["Height"] > 1.000001:
+                    raise media.MediaError("OCR_INVALID_RESULT", "OCR line exceeds its normalized page canvas.")
+                text_size += len(text)
+                if text_size > media.MAX_TEXT:
+                    raise media.MediaError("DOCUMENT_LIMIT", "OCR text exceeds 64,000 characters.")
+                pages[number]["lines"].append({"text": text, "blockId": identity, "confidencePercent": confidence,
+                    "boundingBox": {name.lower(): box[name] * pages[number]["width" if name in {"Left", "Width"} else "height"] for name in ("Left", "Top", "Width", "Height")}})
+            next_token = response.get("NextToken")
+            if not next_token:
+                break
+            if next_token in seen_tokens:
+                raise media.MediaError("OCR_INVALID_RESULT", "OCR repeated a pagination token; no partial result was accepted.")
+            seen_tokens.add(next_token)
+        else:
+            raise media.MediaError("DOCUMENT_LIMIT", "OCR pagination exceeds the bounded collection limit.")
+        ordered = [pages[number] for number in sorted(pages)]
+        for page in ordered:
+            page["text"] = "\n".join(line["text"] for line in page["lines"])
+        text = "\n\n".join(page["text"] for page in ordered)
+        if len(text) > media.MAX_TEXT:
+            raise media.MediaError("DOCUMENT_LIMIT", "OCR text including layout separators exceeds its bound.")
+        if not text.strip():
+            raise media.MediaError("NO_DOCUMENT_TEXT", "No readable OCR text; use clearer originals or manual review.")
+        return {"provider": "AWS_TEXTRACT", "rawText": text, "pages": ordered, "sourceSha256": digest,
+            "notice": "AWS OCR, not document authentication. Coordinates use supplied registered render dimensions; SHA-256 is supplied registered lineage. All candidates require human review."}
+
+
+class TranscribeAudio:
+    """Processing keys MUST be immutable by IAM/bucket policy until completion.
+
+    Transcribe MediaFileUri has no S3 VersionId field. Version preflight detects
+    existing changes but cannot prevent concurrent replacement; production wiring
+    must enforce immutable processing keys. Output event registration must bind
+    this saved job to the exact output version before collect is called.
+    """
+    def __init__(self, input_bucket, output_bucket, kms_key_arn, *, language_code="en-SG", client=None, s3_client=None):
+        self.input_bucket, self.output_bucket = _bucket(input_bucket), _bucket(output_bucket)
+        self.kms_key = require_sg_arn(kms_key_arn, "kms", "key/")
+        if language_code not in {"en-SG", "en-US", "en-GB"}:
+            raise CloudConfigurationError("Choose a reviewed English transcription language.")
+        self.language = language_code
+        self.client = client if client is not None else make_client("transcribe")
+        self.s3 = s3_client if s3_client is not None else make_client("s3")
+
+    def start(self, job_key, key, version, source_sha256, *, duration_seconds, media_format="wav"):
+        key, version, digest = _key(key), _version(version), _digest(source_sha256)
+        if type(duration_seconds) not in (float, int) or not math.isfinite(duration_seconds) or not 0 < duration_seconds <= media.MAX_AUDIO_SECONDS:
+            raise media.MediaError("AUDIO_LIMIT", "Registered measured audio duration must be within ten minutes.")
+        if not key.startswith("processing/" + digest + "/") or re.search(r"[^A-Za-z0-9_./-]", key):
+            raise CloudConfigurationError("Transcribe requires a registered content-addressed processing key.")
+        if media_format not in {"wav", "mp3", "mp4", "flac", "ogg", "amr", "webm", "m4a"}:
+            raise CloudConfigurationError("Unsupported registered Transcribe media format.")
+        exact = _call(self.s3, "head_object", Bucket=self.input_bucket, Key=key, VersionId=version)
+        latest = _call(self.s3, "head_object", Bucket=self.input_bucket, Key=key)
+        if exact.get("VersionId") != version or latest.get("VersionId") != version:
+            raise media.MediaError("STALE_MEDIA_SOURCE", "Registered processing version is no longer the current immutable input.")
+        token = _token("transcribe", job_key, self.input_bucket, key, version, digest,
+            self.output_bucket, self.kms_key, self.language, media_format)
+        name, output_key = "crm-" + token, "transcripts/" + token + ".json"
+        response = _call(self.client, "start_transcription_job", TranscriptionJobName=name, LanguageCode=self.language,
+            MediaFormat=media_format, Media={"MediaFileUri": "s3://" + self.input_bucket + "/" + key},
+            OutputBucketName=self.output_bucket, OutputKey=output_key, OutputEncryptionKMSKeyId=self.kms_key,
+            Settings={"ShowSpeakerLabels": False})
+        started = response.get("TranscriptionJob")
+        if (not isinstance(started, dict) or started.get("TranscriptionJobName") != name
+                or started.get("TranscriptionJobStatus") not in {"QUEUED", "IN_PROGRESS", "COMPLETED", "FAILED"}):
+            raise CloudProviderError("PROVIDER_OUTCOME_UNKNOWN", "Transcription start returned an invalid job binding or state; reconcile the saved job identity before retrying.")
+        if started["TranscriptionJobStatus"] == "FAILED":
+            raise media.MediaError("TRANSCRIPTION_FAILED", "Transcription start reported failure; inspect saved job state or use manual review.")
+        return {"jobId": name, "status": "PENDING", "sourceSha256": digest, "sourceVersion": version,
+            "sourceBucket": self.input_bucket, "sourceKey": key,
+            "outputBucket": self.output_bucket, "outputKey": output_key}
+
+    def status(self, job_id):
+        if not isinstance(job_id, str) or not re.fullmatch(r"crm-[a-f0-9]{64}", job_id):
+            raise CloudConfigurationError("Expected a saved stable transcription job identity.")
+        response = _call(self.client, "get_transcription_job", TranscriptionJobName=job_id)["TranscriptionJob"]
+        if response.get("TranscriptionJobName") != job_id:
+            raise media.MediaError("TRANSCRIPT_INVALID_RESULT", "Provider returned a different job identity.")
+        state = response.get("TranscriptionJobStatus")
+        if state in {"QUEUED", "IN_PROGRESS"}:
+            return {"jobId": job_id, "status": "PENDING"}
+        if state != "COMPLETED":
+            raise media.MediaError("TRANSCRIPTION_FAILED", "Transcription failed; inspect saved job state and retry or use manual review.")
+        return {"jobId": job_id, "status": "COMPLETED"}
+
+    def collect(self, job_id, output_key, output_version, source_sha256):
+        digest, version = _digest(source_sha256), _version(output_version)
+        if not isinstance(job_id, str) or not re.fullmatch(r"crm-[a-f0-9]{64}", job_id) or output_key != "transcripts/" + job_id.removeprefix("crm-") + ".json":
+            raise CloudConfigurationError("Transcript output key does not match the saved job.")
+        state = self.status(job_id)
+        if state["status"] != "COMPLETED":
+            return state
+        response = _call(self.s3, "get_object", Bucket=self.output_bucket, Key=output_key, VersionId=version)
+        body = response["Body"]
+        try:
+            size = response.get("ContentLength")
+            if (type(size) is not int or not 0 < size <= 1_000_000
+                    or response.get("VersionId") != version):
+                raise media.MediaError("TRANSCRIPT_INVALID_RESULT", "Transcript version or bounded positive declared size is invalid.")
+            data = bytearray()
+            # Read one byte beyond the declaration to prove EOF rather than
+            # accepting a valid JSON prefix of an incomplete/oversized stream.
+            while len(data) <= size:
+                part = body.read(min(65536, size + 1 - len(data)))
+                if not part:
+                    break
+                data.extend(part)
+            if len(data) != size:
+                raise media.MediaError("TRANSCRIPT_INVALID_RESULT", "Transcript bytes disagree with the declared size.")
+        except (BotoCoreError, OSError):
+            raise CloudProviderError("TRANSCRIPT_READ_FAILED", "Registered transcript could not be read completely; retry its exact version.") from None
+        finally:
+            body.close()
+        try:
+            value = json.loads(data)
+            if value.get("jobName") != job_id or value.get("status") != "COMPLETED":
+                raise ValueError()
+            text = value["results"]["transcripts"][0]["transcript"]
+            if not isinstance(text, str) or not text.strip() or len(text) > 32000:
+                raise ValueError()
+        except (ValueError, KeyError, TypeError, IndexError, AttributeError):
+            raise media.MediaError("TRANSCRIPT_INVALID_RESULT", "Transcript JSON was invalid, empty, oversized or belonged to another job.") from None
+        return {"provider": "AWS_TRANSCRIBE", "transcribedText": text, "transcriptSegments": [],
+            "language": self.language, "model": "AWS_TRANSCRIBE", "sourceSha256": digest,
+            "notice": "AWS speech recognition requires Agent review. No verified speaker identification; SHA-256 is supplied registered lineage. Output is bound to the registered S3 version."}

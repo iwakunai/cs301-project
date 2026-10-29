@@ -1,0 +1,48 @@
+{
+  "date": "2026-10-08",
+  "passed": true,
+  "documents": [
+    {
+      "name": "daniel-brokerage-portfolio",
+      "documentType": "BROKERAGE_STATEMENT",
+      "client": "Daniel Lim",
+      "clientId": "CL-2026-0205",
+      "renderedHeight": 1123
+    },
+    {
+      "name": "amelia-property-sale",
+      "documentType": "PROPERTY_SALE_DOC",
+      "client": "Amelia Tan",
+      "clientId": "CL-2026-0204",
+      "renderedHeight": 1123
+    },
+    {
+      "name": "lucas-business-ownership",
+      "documentType": "BUSINESS_OWNERSHIP_DOC",
+      "client": "Lucas Wong",
+      "clientId": "CL-2026-0207",
+      "renderedHeight": 1123
+    },
+    {
+      "name": "lucas-company-financials",
+      "documentType": "COMPANY_FINANCIAL_STATEMENT",
+      "client": "Lucas Wong",
+      "clientId": "CL-2026-0207",
+      "renderedHeight": 1123
+    },
+    {
+      "name": "priya-estate-distribution",
+      "documentType": "INHERITANCE_GIFT_DOC",
+      "client": "Priya Raman",
+      "clientId": "CL-2026-0206",
+      "renderedHeight": 1123
+    },
+    {
+      "name": "daniel-employer-verification",
+      "documentType": "EMPLOYER_LETTER",
+      "client": "Daniel Lim",
+      "clientId": "CL-2026-0205",
+      "renderedHeight": 1123
+    }
+  ]
+}

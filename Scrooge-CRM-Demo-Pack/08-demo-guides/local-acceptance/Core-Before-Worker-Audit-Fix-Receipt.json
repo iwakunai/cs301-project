@@ -1,0 +1,64 @@
+{
+  "timestamp": "2026-10-08T05:09:29.396717+00:00",
+  "scope": "isolated actual HTTP/Core and controlled source/audit fault cases",
+  "database": "disposable SQLite, not live PostgreSQL",
+  "ui": "not inspected by this script",
+  "cases": [
+    {
+      "case": "staff_lifecycle",
+      "status": "PASS",
+      "details": {
+        "operations": "Root create/update/disable Administrator; wrong responsibility/root mutation/stale version denied"
+      },
+      "seconds": 0.765
+    },
+    {
+      "case": "departure_reassignment",
+      "status": "PASS",
+      "details": {
+        "reassigned": 3,
+        "sessionsRevoked": true
+      },
+      "seconds": 0.485
+    },
+    {
+      "case": "client_validation",
+      "status": "PASS",
+      "details": {
+        "validatedCases": 7,
+        "newClientInactive": true
+      },
+      "seconds": 0.5
+    },
+    {
+      "case": "account_lifecycle",
+      "status": "PASS",
+      "details": {
+        "steps": "unverified denial \u2192 manual verify \u2192 account \u2192 stale/nonzero denial \u2192 controlled fresh zero \u2192 closure \u2192 retained soft deletion",
+        "controlledSourceBalanceInjection": true
+      },
+      "seconds": 0.578
+    },
+    {
+      "case": "source_integrity",
+      "status": "PASS",
+      "details": {
+        "hashSizeURLFailuresRejected": true,
+        "httpTransport": "controlled server responses; not live source"
+      },
+      "seconds": 0.344
+    },
+    {
+      "case": "audit_import_requirements",
+      "status": "FAIL",
+      "error": "Protected audit lacks F3 required metadata: acceptedCount, completedAt, rejectedCount, rejectionDetails, startedAt, totalRecordsProcessed",
+      "seconds": 0.359
+    },
+    {
+      "case": "audit_actual_import_worker",
+      "status": "FAIL",
+      "error": "Real worker audit lacks F3 metadata: acceptedCount, completedAt, rejectedCount, startedAt, status, totalRecordsProcessed",
+      "seconds": 0.438
+    }
+  ]
+}

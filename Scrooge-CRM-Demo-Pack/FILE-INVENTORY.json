@@ -1,0 +1,1234 @@
+{
+  "syntheticOnly": true,
+  "generatedArtifactsExcludedFromHashes": [
+    "FILE-INVENTORY.json",
+    "INDEX.html"
+  ],
+  "files": [
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/01-passport.jpg",
+      "bytes": 464755,
+      "sha256": "a2eeda478147bbb501891347c074e23277e6677e2c00fa0e528d514ff67ef117"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/01-passport.pdf",
+      "bytes": 203385,
+      "sha256": "38a1028ee48f00ff548d6dfe314f9ac820c9a8cf6bff58721fd7490c882b2782"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/01-passport.png",
+      "bytes": 1745311,
+      "sha256": "ddaf5bf6a02dd4ea1e968058ce863b6832619776c6c6731b0e0828fe5adb5a5c"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/02-proof-of-address.html",
+      "bytes": 6254,
+      "sha256": "d9c1fcdf128cccb8d9cefdd7342478b3a0ffaf2b4ccd22fc80ce171f6e6b741b"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/02-proof-of-address.jpg",
+      "bytes": 286597,
+      "sha256": "8629db23b59d36ad3fcca73b20f7c79116f9effa6d9529987ba41f3ca65fca49"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/02-proof-of-address.pdf",
+      "bytes": 58122,
+      "sha256": "bf98ffaf6d3a0e30491b49632b8b49309ba823bac90370ba04923132797b4b89"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/02-proof-of-address.png",
+      "bytes": 171102,
+      "sha256": "4502bedcb0b9abe5f569747e58bf54515e6122885891e04508f261cd28ce5812"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/03-bank-statement.html",
+      "bytes": 6341,
+      "sha256": "7340c52dfcac98264cd439407052e87b3d5bb388b08353c4d67d96df1ca19c04"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/03-bank-statement.jpg",
+      "bytes": 289014,
+      "sha256": "7cee3f3d854e1c07b5ee04436dba4f5482a78976a6f66a2c507abe0e6439bdcd"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/03-bank-statement.pdf",
+      "bytes": 98718,
+      "sha256": "6a84d2989233a4a911845ce226589ae226279b6cc3894b08b44a2b283516465d"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/03-bank-statement.png",
+      "bytes": 170977,
+      "sha256": "ee67bdf037ce109169e68587e8b87a57272e0acaa550de68395089230d594e02"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/04-payslip.html",
+      "bytes": 6449,
+      "sha256": "d61bd9ae218ff320a7aa110c9debfa421f3c57ecac570eb9a8a01f73e5433163"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/04-payslip.jpg",
+      "bytes": 305972,
+      "sha256": "611f987f474e3952493c4256d7cc3ca75bf158a250e2625b5e1d00df88a58bbd"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/04-payslip.pdf",
+      "bytes": 55927,
+      "sha256": "1db6c70c64c56bf17766b8bd97afe1a9c79f892b8dd93c10d8fe7780468f12d7"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/04-payslip.png",
+      "bytes": 145747,
+      "sha256": "07857dccbf38d57ec075171990fd153aa8af007629b4b87032c7d4646cd479e1"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/05-source-of-wealth.html",
+      "bytes": 6581,
+      "sha256": "f2a52ff4a0ed2166600752aa3eada3c332f73be652b5916bd82cfbdb1fdab1fe"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/05-source-of-wealth.jpg",
+      "bytes": 365282,
+      "sha256": "17955e799135294a812e499637baca77679f00b9975c4270cf190ab70a2e02b5"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/05-source-of-wealth.pdf",
+      "bytes": 49931,
+      "sha256": "87a0cbcb70e4563c23ce9cf5198509144fb404e5bf432589da86317148ff99ec"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/05-source-of-wealth.png",
+      "bytes": 212314,
+      "sha256": "3dff65517bcfdbb64459d0cb6a0045b366e9bbd73d3fccee92f886a472ad6020"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/06-incorporation.html",
+      "bytes": 6421,
+      "sha256": "d16928ce23b90060f0e482b278c7056efe10811333f196a437aa990329ef8b31"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/06-incorporation.jpg",
+      "bytes": 344726,
+      "sha256": "9a8c27aa2bfb6edbb692251ca426536751277f187cbaabf2ec532f2ef6023962"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/06-incorporation.pdf",
+      "bytes": 46566,
+      "sha256": "5a2a70f36abfab685bef90c3f3223a424096edca05829dc92c40ae56295a8d79"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0204-Amelia-Tan/06-incorporation.png",
+      "bytes": 188894,
+      "sha256": "7f94d2b00e305549e2cdaa1c7b1e42ed19b42cb8b856dfd4da57d0475456197a"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/01-passport.jpg",
+      "bytes": 499094,
+      "sha256": "1d1de8167eee4bfdde3bf02399431a8c9015d89eadf5b4154ffa99f001395dbb"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/01-passport.pdf",
+      "bytes": 208562,
+      "sha256": "c2ac9f4a28a3e0c36c5eca36ebf79a7275e3678bd8c8439667fdecf21b5b199c"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/01-passport.png",
+      "bytes": 2015604,
+      "sha256": "9ddd3be233bb323a15c9c91142f16b6cec9646c0b410148ae47dc255057cfcc3"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/02-proof-of-address.html",
+      "bytes": 6255,
+      "sha256": "8d258778a3c2de7305e77542af98923389fcec75e0aaaa72c0bb973f072a61bf"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/02-proof-of-address.jpg",
+      "bytes": 286654,
+      "sha256": "443a7c39d9247925be65c8e4d4e23f49d37e21bfa38288041357cd70bebd125f"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/02-proof-of-address.pdf",
+      "bytes": 58483,
+      "sha256": "b16f46e89e42c50286ad0a4a60636b56020e5e86a6fbff1dd12b6fc919120736"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/02-proof-of-address.png",
+      "bytes": 171195,
+      "sha256": "9f73bea562cc04a8534f05a8e8e5f0593034f7e36fc3ffd654601bf9673df64b"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/03-bank-statement.html",
+      "bytes": 6342,
+      "sha256": "e049e866d61c1f7cd6b59bc5a4019d2c5c6adef382d41ec1b76cc7ea261501f6"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/03-bank-statement.jpg",
+      "bytes": 289297,
+      "sha256": "af5825f112e903c0fc0f4b59ff9259ba7e79c3c9cb15e6a8de179cd6629cc721"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/03-bank-statement.pdf",
+      "bytes": 98734,
+      "sha256": "d1e601f47597db47951a618603a587465a88039c78ab9a4461b608d65a052636"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/03-bank-statement.png",
+      "bytes": 170776,
+      "sha256": "7a977198b10cf6e10df49e23fc1bbdc4a12038cc34f0521269c7f933d718fa5d"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/04-payslip.html",
+      "bytes": 6450,
+      "sha256": "ccea0c5511d0ea32ba2b0777c36f8dc570e17947dc16b3cdec8ececbb321a284"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/04-payslip.jpg",
+      "bytes": 306566,
+      "sha256": "6b5c1548054833c60c9be86502123381563bc54e667d911d93c7fb97811118cb"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/04-payslip.pdf",
+      "bytes": 55562,
+      "sha256": "441282433a30ce105e471808118f51b226258e9932e3b447131bfa0c7b893cac"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/04-payslip.png",
+      "bytes": 145997,
+      "sha256": "2ce6cd193dbe3643026d73d7d28c47b1d90fe762e422702fb9336747acccba0b"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/05-source-of-wealth.html",
+      "bytes": 6582,
+      "sha256": "92426879e62b28335e2a5a7d0bb0c46eb0d3ece6f86d39d5589d5295f2618151"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/05-source-of-wealth.jpg",
+      "bytes": 366020,
+      "sha256": "dc8562331743a54da4f666bf9733d1827aee56bc4b8ba9c72267ebfdc96a2edb"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/05-source-of-wealth.pdf",
+      "bytes": 49927,
+      "sha256": "9f5f80b01c438ccfaed0960f02007e105cbd6f487346c8195d77ac1ad660d1da"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/05-source-of-wealth.png",
+      "bytes": 212990,
+      "sha256": "ec7a743742615a7ab7e81ebe041b119a8f3f91943c7af701c37137a05177e6fc"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/06-incorporation.html",
+      "bytes": 6423,
+      "sha256": "28bdc3eec1a44cca1badbbd7c724b7587f9fb16634e808710c485c0c010a12b6"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/06-incorporation.jpg",
+      "bytes": 345797,
+      "sha256": "aa7f31af1146eb045f5d6f6fd5fa184ae26e228689243c1c29462501f1b20535"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/06-incorporation.pdf",
+      "bytes": 46349,
+      "sha256": "2a295e2294b193d08589878088e8f103a2a146f0b8725c38c403bc5634d43f66"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0205-Daniel-Lim/06-incorporation.png",
+      "bytes": 189632,
+      "sha256": "f377a298a49c02220850930d317d518b29363de9f1604805a49f5b855bcd2186"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/01-passport.jpg",
+      "bytes": 502658,
+      "sha256": "839f502293830046673b40b827f89b32bbdb15c87b2632df95078d1405a5bccf"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/01-passport.pdf",
+      "bytes": 208799,
+      "sha256": "6802da82afa04c7be077564d02a534a2affffdf827ec3749a9c32ecad1bbdc56"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/01-passport.png",
+      "bytes": 2070993,
+      "sha256": "f4604824c1ed718fb16806be8da4939067f6f34182543ab94e238d25262f214c"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/02-proof-of-address.html",
+      "bytes": 6253,
+      "sha256": "7c39aaa5be8560a37c91069e061f1bc8b6c8d330d90576c8ddbc6dd2ca0b2709"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/02-proof-of-address.jpg",
+      "bytes": 286367,
+      "sha256": "111893a8a6c1649cc6ec3485d0a0336a83e4009f6819b201bd6947aa19f1da9d"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/02-proof-of-address.pdf",
+      "bytes": 58451,
+      "sha256": "69894c15615eebc1b22982208eac3057b12a544100fdad72452c5fbe4ea67582"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/02-proof-of-address.png",
+      "bytes": 170738,
+      "sha256": "e805d4b27525a22167891e8c0323ba48088bec71c527927dca7475bcc829f812"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/03-bank-statement.html",
+      "bytes": 6340,
+      "sha256": "fdd44a09e3ebd04dddd5e43c6474190ab1da695c369a6d0c6915b6babc1497d0"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/03-bank-statement.jpg",
+      "bytes": 288892,
+      "sha256": "b3581e60b7005b88025b206b9cd4ed687a912a3ec4b0dfd3ee1bc40a761d2692"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/03-bank-statement.pdf",
+      "bytes": 98986,
+      "sha256": "afc5274ea5a4cdaec9253ee940ac2851cc82290bc5031ba23b39157cfec9de8f"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/03-bank-statement.png",
+      "bytes": 170774,
+      "sha256": "5bd5b4a6bfa3312100b40808d1d61890fd4f5d4fa75d0cf0bf69306a02fd682c"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/04-payslip.html",
+      "bytes": 6448,
+      "sha256": "605c6c62346049985b1200f4ea894133cf49d9600734cec896e2a8114d5c15b5"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/04-payslip.jpg",
+      "bytes": 306251,
+      "sha256": "e4f7c94dcb30cbcb6f9942acb132c91aae530122c790a22847d919c57589b996"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/04-payslip.pdf",
+      "bytes": 55556,
+      "sha256": "85e0c18f6a846975bfc25dfdb491f12c0f6b7daab6ead5f229607cbfb1dd918a"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/04-payslip.png",
+      "bytes": 146271,
+      "sha256": "5fbd7e305394b4802ad7e16c988aff9f234e4afffc71dc2974515cea1530a473"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/05-source-of-wealth.html",
+      "bytes": 6580,
+      "sha256": "0637c91a54a5b8eba59a4a1ba7001759414c0436dea5c56b95111e5d8d1811aa"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/05-source-of-wealth.jpg",
+      "bytes": 365372,
+      "sha256": "ece5fc1cf27f04878948d2825b1501efc7e12e2a4e285c52f0ed8de84c0c77d4"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/05-source-of-wealth.pdf",
+      "bytes": 50240,
+      "sha256": "3cff1b966c837255486bc03793042519575fbd78bff5b2f604fd41d6c3f18699"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/05-source-of-wealth.png",
+      "bytes": 212566,
+      "sha256": "5db5799ef2aac0bf47a446e04e533e41fcd53586605399075afdb5f28d6dddb0"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/06-incorporation.html",
+      "bytes": 6419,
+      "sha256": "d8390e024dccbc5d2b9f825c3c561d3e56b1bd1121291f32e08694eb5fe47825"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/06-incorporation.jpg",
+      "bytes": 344811,
+      "sha256": "2ad6f702e217e3333fd3c6c566a5419d699a2786f7d36caec32a6e1046358cea"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/06-incorporation.pdf",
+      "bytes": 46736,
+      "sha256": "851b47697766563744a36333bf1f6a88d39def9b0bf8716d46214af5955ea0a5"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0206-Priya-Raman/06-incorporation.png",
+      "bytes": 188870,
+      "sha256": "d3114d50d4e25ac65c3bc40e36f7ca17a03d6810a4f4ea70021b8c7df00ab587"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/01-passport.jpg",
+      "bytes": 564073,
+      "sha256": "48057307f309fadc556e0cc537687261f0ddca78349bd57fb1cbd06cde138d99"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/01-passport.pdf",
+      "bytes": 232178,
+      "sha256": "51aa352bfa7b2c03cf652f14238d1c814d2b3cf1f681ad50847e341dff4a6777"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/01-passport.png",
+      "bytes": 2207657,
+      "sha256": "88ffe3105db9bd991b4bb8e45bc93fbf32dd5f8c2cbf5578aec49870a68f378a"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/02-proof-of-address.html",
+      "bytes": 6252,
+      "sha256": "ee156d65331fa45a56e9735ef7bd8726453d65845c38fdeedb614cda84b5eed3"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/02-proof-of-address.jpg",
+      "bytes": 286261,
+      "sha256": "497b9784319a07f894f33a122408929c1be72ee85fc63ba7616cd0972294cf31"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/02-proof-of-address.pdf",
+      "bytes": 58117,
+      "sha256": "0f29637ca87e662e6118dea29378732f39583da636971f5a928604f38e21908d"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/02-proof-of-address.png",
+      "bytes": 171536,
+      "sha256": "8c281ff9fcf69aec9c3c92bafe3ce89264f5a5b4daf1262eb3cdf259ad3b70c1"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/03-bank-statement.html",
+      "bytes": 6339,
+      "sha256": "12685c13cd1af8a131b48a95ce112b9be3443a364eba9690ad1e7bf409044f32"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/03-bank-statement.jpg",
+      "bytes": 288639,
+      "sha256": "b71e8e9d0c6c928c8c3fd509b68e779e60ed65bde539c419e9fdcef908ef6596"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/03-bank-statement.pdf",
+      "bytes": 99619,
+      "sha256": "6978f6317716d5b2c93f04c32172894f3c330a38656a3fdf4af8581df03d8b11"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/03-bank-statement.png",
+      "bytes": 171117,
+      "sha256": "761b9ad7f679f6c3fe492fc01796426b9f8f99f310ac260ebbbe33168f5620ed"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/04-payslip.html",
+      "bytes": 6447,
+      "sha256": "4b23432af44cdafd30254f23f4ceee1056a2a318e10b8a1d2777910c41f925ce"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/04-payslip.jpg",
+      "bytes": 305603,
+      "sha256": "755e374bbc55eae2a5f865072b47098bfd36d65594fcc3178035959e3697e238"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/04-payslip.pdf",
+      "bytes": 56633,
+      "sha256": "ed800034bbc2bfe5a081474a46b0968d657a7239a9cad3f9e1e682b6e5260081"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/04-payslip.png",
+      "bytes": 146523,
+      "sha256": "d7bb7b228998f860103fe545bebd83780f30a36dd1f136106e786a4c4d55f3c7"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/05-source-of-wealth.html",
+      "bytes": 6579,
+      "sha256": "84990476d6db03686d8898ee94e230c8bec030a27f646e7024756700404de3b8"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/05-source-of-wealth.jpg",
+      "bytes": 365108,
+      "sha256": "6c32540e1b039b08be5a992b77dd12c3cae9791c30a44f3f1bd5a55def206bda"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/05-source-of-wealth.pdf",
+      "bytes": 50108,
+      "sha256": "698a463e47e59d0c4d0e51f3e184dfb717369d61a11b6b858f3d0a84b8874399"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/05-source-of-wealth.png",
+      "bytes": 213185,
+      "sha256": "ae59d457ffac8d7432674603cd1960bff5eb1e8b6f1f656f4bde26e11ad4ece3"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/06-incorporation.html",
+      "bytes": 6417,
+      "sha256": "82760c8ab396167d85297de8537d93a4b2cf6bce1fbeaaef575b370cba868ed9"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/06-incorporation.jpg",
+      "bytes": 344547,
+      "sha256": "70d80be009fec4ca2abed3856ce247b0a1ff97d1ff0aa02d46b98ae168f9435f"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/06-incorporation.pdf",
+      "bytes": 47206,
+      "sha256": "8a80282957d6ce64f1410daf4725d414638859c12a2b64986f1cb1423ab2df27"
+    },
+    {
+      "path": "01-client-documents/CL-2026-0207-Lucas-Wong/06-incorporation.png",
+      "bytes": 189365,
+      "sha256": "5d3bcc189f9d22af3cd954fc228ab5b06aa4137ed535a0d3f0d22ff83d395a05"
+    },
+    {
+      "path": "02-discrepancy-and-failures/amelia-conflicting-address.html",
+      "bytes": 5979,
+      "sha256": "6aca0afe995ee9cf92f7b56ff5468320ad7c22da26dc8b4b896489e26bbf70ef"
+    },
+    {
+      "path": "02-discrepancy-and-failures/amelia-conflicting-address.jpg",
+      "bytes": 247725,
+      "sha256": "b369ad78b0c92617366bad6dcb0b0c92c5d20db40af31705b201981b9daba93c"
+    },
+    {
+      "path": "02-discrepancy-and-failures/amelia-conflicting-address.pdf",
+      "bytes": 57046,
+      "sha256": "6817a84a15daa4f6ffe1e098dc355e0c7232657bb794dbc7a7227674d040b9eb"
+    },
+    {
+      "path": "02-discrepancy-and-failures/amelia-conflicting-address.png",
+      "bytes": 148275,
+      "sha256": "2bc827862db44de2b561a26435938d9acb52a96a3073991d2f9f07eb29dbc442"
+    },
+    {
+      "path": "02-discrepancy-and-failures/corrupt-document.png",
+      "bytes": 65,
+      "sha256": "732053b696d7b6b80e5b9696ea26ebc2a418a83f325e185f391e1f248d7d8017"
+    },
+    {
+      "path": "02-discrepancy-and-failures/corrupt-recording.webm",
+      "bytes": 52,
+      "sha256": "13d9b56cca32fe37ecad3591e5fe2d35c289632831b2e151a8e485df89e46ea6"
+    },
+    {
+      "path": "03-meeting-audio/amelia-onboarding-meeting-transcript.txt",
+      "bytes": 4797,
+      "sha256": "fe3e117f2605277001c3e603d9820a5ffcdb151ff0e035b1a6c80b5525aac376"
+    },
+    {
+      "path": "03-meeting-audio/amelia-onboarding-meeting.wav",
+      "bytes": 11700100,
+      "sha256": "1c3d9ec5ac03a2b35d1b706c1d61119f30b010d0ec2e6b3d900ae5fc8193e95f"
+    },
+    {
+      "path": "03-meeting-audio/amelia-onboarding-meeting.webm",
+      "bytes": 2333629,
+      "sha256": "c65f48701dbb9b7ab962d2f0bed2298cd773463f4bc652ed8fc0a87cdccb766a"
+    },
+    {
+      "path": "03-meeting-audio/daniel-document-follow-up-transcript.txt",
+      "bytes": 631,
+      "sha256": "25c3255b100e99e310754ff137c0299f61c4639cc21d2116dc23088e37aab2bb"
+    },
+    {
+      "path": "03-meeting-audio/daniel-document-follow-up.wav",
+      "bytes": 1564940,
+      "sha256": "73ac85824e3f24ddddc0114d66b52c67c2e70d089923ca6916d8f5a694556978"
+    },
+    {
+      "path": "03-meeting-audio/daniel-document-follow-up.webm",
+      "bytes": 286999,
+      "sha256": "1dfe8b3679bb3c340a1193bb25fa6a835b1414eb37bbacaa98bca6e8f59d24cb"
+    },
+    {
+      "path": "03-voice-memos/amelia-client-request-transcript.txt",
+      "bytes": 266,
+      "sha256": "235fa2fe6101a786709c7363b3e38b5430828d6f4723adcc7b16bb9fb02b258d"
+    },
+    {
+      "path": "03-voice-memos/amelia-client-request.wav",
+      "bytes": 675720,
+      "sha256": "018f03964bb03e4862774a2d3430a81288d03ddda79d74386796ed179c168048"
+    },
+    {
+      "path": "03-voice-memos/amelia-client-request.webm",
+      "bytes": 135177,
+      "sha256": "5acac1a9bc40fbec9b3c9ab50ebe9b3c2afcae0e5617e5fb05170895225560a8"
+    },
+    {
+      "path": "03-voice-memos/lucas-ambiguous-follow-up-transcript.txt",
+      "bytes": 209,
+      "sha256": "2f16e8e32f7dd2fdbf045f98330065e47faa589d88d625b8334f90b1084ec361"
+    },
+    {
+      "path": "03-voice-memos/lucas-ambiguous-follow-up.wav",
+      "bytes": 465800,
+      "sha256": "f759d85f6c0047f3057190fb6932b37e4036f67f005e8a59861c779d0aabfbec"
+    },
+    {
+      "path": "03-voice-memos/lucas-ambiguous-follow-up.webm",
+      "bytes": 91308,
+      "sha256": "bbf66f243a3933a63f2aeff844ea790e86d421a995a402c7f54982d695805121"
+    },
+    {
+      "path": "03-voice-memos/priya-agent-meeting-notes-transcript.txt",
+      "bytes": 213,
+      "sha256": "3a78d061a44bd05789661e93d96c95b5ed7ef850ef7a95db4cd608a37d7d2c9b"
+    },
+    {
+      "path": "03-voice-memos/priya-agent-meeting-notes.wav",
+      "bytes": 352648,
+      "sha256": "8e9e761bf261f8bcd43f4af80b706ddfa8c00e2c18a39ecd1aef4995b8e18a44"
+    },
+    {
+      "path": "03-voice-memos/priya-agent-meeting-notes.webm",
+      "bytes": 69635,
+      "sha256": "71894a8a8718ff4b66ad7058a8cbdcdf2927317550569d7cb5ada852c27d1eb3"
+    },
+    {
+      "path": "04-channel-messages/ai-explicit-date-input.txt",
+      "bytes": 292,
+      "sha256": "dd4a951a2c3187117eaab134d9d8e64fc117ba162f1bb1e510e07f4cd96860fd"
+    },
+    {
+      "path": "04-channel-messages/amelia-email-body.txt",
+      "bytes": 201,
+      "sha256": "58318c689b8cc5dc3b78f48fa351e3067cd0ee95c5cfd3e6355f8a514e397784"
+    },
+    {
+      "path": "04-channel-messages/amelia-email-with-attachment.eml",
+      "bytes": 122943,
+      "sha256": "270bcb6cdd4d5e3d88576908c4d2b04b5fe481aeb6558bced9780a6bb830725f"
+    },
+    {
+      "path": "04-channel-messages/amelia-whatsapp-message.txt",
+      "bytes": 159,
+      "sha256": "69c3d3cfd1b6e18dfc046bdcab81d6f749b15e7f31b51990c0d0c0b394097aaa"
+    },
+    {
+      "path": "05-mainframe-source/complete-export-2026-10-07.json",
+      "bytes": 1208,
+      "sha256": "65a3e66120ca6aac5249b232b354d29464eebdfc8fcdb1bdd5c120f0e200fd3f"
+    },
+    {
+      "path": "05-mainframe-source/manifest-2026-10-07.json",
+      "bytes": 268,
+      "sha256": "d0e287b878e7c53cb3a2bec00931b58af3410cf75d33cabfa72eb4e6ef177f24"
+    },
+    {
+      "path": "05-mainframe-source/README.md",
+      "bytes": 390,
+      "sha256": "3e7eb3ccc71ea243a6549ef0426063117571f88c32aeba1c1f8afe12e2b39d0b"
+    },
+    {
+      "path": "05-mainframe-source/synthetic-source-export.json",
+      "bytes": 1319,
+      "sha256": "c5212d0073eb46a32ec702078a715cd099fe9ae3bcd69962dcfc213e69fa1875"
+    },
+    {
+      "path": "06-audio-provenance/en_US-ljspeech-medium-MODEL_CARD.txt",
+      "bytes": 517,
+      "sha256": "fbee1529c89d36b3fe76d7e9f3f832dce17f44900a52d76a9bda735654766b4d"
+    },
+    {
+      "path": "06-audio-provenance/en_US-ryan-medium-MODEL_CARD.txt",
+      "bytes": 306,
+      "sha256": "3a24ae5f7aa856199f338ad9af784cda796734f397f7e1b4a1bd3c07d06945b1"
+    },
+    {
+      "path": "07-uhnw-scenarios/amelia-property-sale.html",
+      "bytes": 2742,
+      "sha256": "1f57c9d1d5deffbd20b86705edbf80809a34f8f2781059e3bea2f9401b85d234"
+    },
+    {
+      "path": "07-uhnw-scenarios/amelia-property-sale.jpg",
+      "bytes": 241695,
+      "sha256": "b464b9c97ca5b766c5d36458606838cd9a566aeaa4b1d3c472c98350353b5dc0"
+    },
+    {
+      "path": "07-uhnw-scenarios/amelia-property-sale.pdf",
+      "bytes": 40680,
+      "sha256": "6fe6070d635ba573273594fdec0612fc1580ab41d0786490daa43a6c14253430"
+    },
+    {
+      "path": "07-uhnw-scenarios/amelia-property-sale.png",
+      "bytes": 138016,
+      "sha256": "fc4f1cb9997f7e9041f26cafa84b02feeb98fe1291263a51dd570b5e1116588e"
+    },
+    {
+      "path": "07-uhnw-scenarios/daniel-brokerage-portfolio.html",
+      "bytes": 2655,
+      "sha256": "9e7f3aecc0f549f06515a044a2841d8fa443c0c73562d15d938c912ad6b0e02f"
+    },
+    {
+      "path": "07-uhnw-scenarios/daniel-brokerage-portfolio.jpg",
+      "bytes": 218169,
+      "sha256": "5633d1bf845dd07f4cf21cdb0418fc357858744be158ba10b54892e4456cff6e"
+    },
+    {
+      "path": "07-uhnw-scenarios/daniel-brokerage-portfolio.pdf",
+      "bytes": 52224,
+      "sha256": "559c01195aa6d7f9ac069eea54596323385ad81b37501a2a8ac2e5677ab21d0e"
+    },
+    {
+      "path": "07-uhnw-scenarios/daniel-brokerage-portfolio.png",
+      "bytes": 121997,
+      "sha256": "49cd372850643d424c245d08d35424c481b120796d9c15b4a110760d96d65c40"
+    },
+    {
+      "path": "07-uhnw-scenarios/daniel-employer-verification.html",
+      "bytes": 2854,
+      "sha256": "25ee345f0e1565732d8db208ea64e3ce6dde0dce5455121a8120b97139941874"
+    },
+    {
+      "path": "07-uhnw-scenarios/daniel-employer-verification.jpg",
+      "bytes": 261138,
+      "sha256": "a87b430956e4468b5602bf3ea6a6e9345acfba69432c99053d43d36c740e5273"
+    },
+    {
+      "path": "07-uhnw-scenarios/daniel-employer-verification.pdf",
+      "bytes": 48841,
+      "sha256": "7de89e648e14d180c155f7f22cf175af42bbc23411839e7ba39de72180a558c2"
+    },
+    {
+      "path": "07-uhnw-scenarios/daniel-employer-verification.png",
+      "bytes": 150580,
+      "sha256": "1b73a78301b94c5eed1a9d3e9abd1a745276bf94a53dbcaa4d8131f561702b09"
+    },
+    {
+      "path": "07-uhnw-scenarios/lucas-business-ownership.html",
+      "bytes": 2655,
+      "sha256": "fe3959373aa43a853c54f1589c7450caeb33638b62b60382ccc63fb04ece5cdc"
+    },
+    {
+      "path": "07-uhnw-scenarios/lucas-business-ownership.jpg",
+      "bytes": 241808,
+      "sha256": "082908a93be331ffe7d58cc663d11846eecde99284c56bdd70e05cc5f12324a8"
+    },
+    {
+      "path": "07-uhnw-scenarios/lucas-business-ownership.pdf",
+      "bytes": 50906,
+      "sha256": "a09ad53de6852470e6f9f0c07860193435f116de73c70b4ac3fb0f6c861a274a"
+    },
+    {
+      "path": "07-uhnw-scenarios/lucas-business-ownership.png",
+      "bytes": 130969,
+      "sha256": "0a5e99cb33b814954fdfcd7a5d090f66f014de5905168ecbf3ce9de6e2ffa716"
+    },
+    {
+      "path": "07-uhnw-scenarios/lucas-company-financials.html",
+      "bytes": 2932,
+      "sha256": "83e6f8edaf6c9d129e07fda9677f780d2e45567903eec6b52aa16a0cd9404214"
+    },
+    {
+      "path": "07-uhnw-scenarios/lucas-company-financials.jpg",
+      "bytes": 254994,
+      "sha256": "b3b48dabb01a4a5c9bfe45b661efd32668f1e68abb18ed2a666a241a47e0e9c9"
+    },
+    {
+      "path": "07-uhnw-scenarios/lucas-company-financials.pdf",
+      "bytes": 70584,
+      "sha256": "8fa2c457534397f28bbbf3593e81de30470fe8bf244296f3d48d2512f05e54ed"
+    },
+    {
+      "path": "07-uhnw-scenarios/lucas-company-financials.png",
+      "bytes": 148657,
+      "sha256": "b0e14e76ef9bd8af5a5245e34ae5de55100459d842d9fe4a12b4d1e2027395e1"
+    },
+    {
+      "path": "07-uhnw-scenarios/ocr-smoke-receipt.json",
+      "bytes": 1976,
+      "sha256": "d36aad7167dee04649bfddde250c7da4d417386f8712c2918bef1fff80813697"
+    },
+    {
+      "path": "07-uhnw-scenarios/priya-estate-distribution.html",
+      "bytes": 2692,
+      "sha256": "f8ea65b96bc9c6a1785bd706d8f30b3a2d668fb11c7abc6908779af2bd0e9131"
+    },
+    {
+      "path": "07-uhnw-scenarios/priya-estate-distribution.jpg",
+      "bytes": 237565,
+      "sha256": "d62c76eee6289a35d9b54f5265d60bb186c755227280dabf945cf5de5ad69ccb"
+    },
+    {
+      "path": "07-uhnw-scenarios/priya-estate-distribution.pdf",
+      "bytes": 41042,
+      "sha256": "5c269ff164a9b64e294bc2718ad1e6bc26e66255422d606784d81860a1304ba5"
+    },
+    {
+      "path": "07-uhnw-scenarios/priya-estate-distribution.png",
+      "bytes": 129396,
+      "sha256": "04da87a93415e39e29b92d7c5a5c0086fda8b97a37bfc7bf32fd976c0d500c5b"
+    },
+    {
+      "path": "07-uhnw-scenarios/render-receipt.json",
+      "bytes": 1233,
+      "sha256": "dc19a5273e9d94540d88ed3b377531c04633add5261b8a249acc1986995933b7"
+    },
+    {
+      "path": "08-demo-guides/ARCHITECTURE-IMPLEMENTATION-CHECKPOINT.html",
+      "bytes": 10052,
+      "sha256": "a45d7ce9b512001544e8b5f1aa94ea6582203dd6eccde5b658b274d5c3cee398"
+    },
+    {
+      "path": "08-demo-guides/ARCHITECTURE-IMPLEMENTATION-CHECKPOINT.md",
+      "bytes": 7975,
+      "sha256": "bcde6603b73ad462ad9ce6c252101bb8cc0e67f25b8ed3fd55b2e5838255a1db"
+    },
+    {
+      "path": "08-demo-guides/AWS-MIGRATION.html",
+      "bytes": 33972,
+      "sha256": "6ab5130016b3cad0168fbf3905f697ef40e56d63e7b0d0bbef2127a4d6841bd0"
+    },
+    {
+      "path": "08-demo-guides/AWS-MIGRATION.md",
+      "bytes": 30759,
+      "sha256": "9c1f90e20489904c814de1634203dbd8fd00dbb8e0e77205a75b970e2837b08b"
+    },
+    {
+      "path": "08-demo-guides/DEMO-DATA-RESET.html",
+      "bytes": 4002,
+      "sha256": "a4f93a4d012e65c4d25342006cab7f5ab5204ffaa31079b430eea036cbeb9dad"
+    },
+    {
+      "path": "08-demo-guides/DEMO-DATA-RESET.md",
+      "bytes": 2645,
+      "sha256": "1d8611f1de6ea9a1774a07dc8e7b6117d81222f1ab999b74ffb66d3b12e129f8"
+    },
+    {
+      "path": "08-demo-guides/Demo-Real-Media-Review.json",
+      "bytes": 1550,
+      "sha256": "cc605364dbdce4a5b8384eda77b27ccc60e95daea3f2766fe9a6c8c431c1e2ae"
+    },
+    {
+      "path": "08-demo-guides/Demo-Reset-Receipt.json",
+      "bytes": 1405,
+      "sha256": "99a0073f835c061972e4cd3dbc168032be138b78ce3df8c4afa785a7568fba6f"
+    },
+    {
+      "path": "08-demo-guides/DEMO-RUNBOOK.html",
+      "bytes": 9558,
+      "sha256": "444a896eaf20ff423cf150952a4074f116a73f1dee93a2ab18d4b0bcd924bac0"
+    },
+    {
+      "path": "08-demo-guides/DEMO-RUNBOOK.md",
+      "bytes": 7891,
+      "sha256": "98dc654d4376e5d86cca201948dc6620f0450d7ea748bf291befabaa8365e124"
+    },
+    {
+      "path": "08-demo-guides/F4-IMPLEMENTATION-UPDATE.html",
+      "bytes": 14721,
+      "sha256": "ae281233a019676a973d36d91a7e9f315076cb5cb84417bec7e6685067a9ab59"
+    },
+    {
+      "path": "08-demo-guides/F4-IMPLEMENTATION-UPDATE.md",
+      "bytes": 12960,
+      "sha256": "77c5ff47bf8b1bcfb427e85c0d39c584accdfe3e317245002b208c4484073b9c"
+    },
+    {
+      "path": "08-demo-guides/F5-IMPLEMENTATION-UPDATE.html",
+      "bytes": 12099,
+      "sha256": "f0711076dd2cadf9adf9510fc11d4d59465fd5feafef3e6d55d06338934f1b57"
+    },
+    {
+      "path": "08-demo-guides/F5-IMPLEMENTATION-UPDATE.md",
+      "bytes": 10379,
+      "sha256": "24338e3bf4061eaa0ca98f228b8635f565616677eeb4c7f9340dc71a7dec95e7"
+    },
+    {
+      "path": "08-demo-guides/F5-Runtime-Acceptance-Receipt.json",
+      "bytes": 57331,
+      "sha256": "73d3dc2b185de7e48bc50c75496b7257dd3d06ddd230917b8c541f7dcc3dce52"
+    },
+    {
+      "path": "08-demo-guides/F6-IMPLEMENTATION-UPDATE.html",
+      "bytes": 14271,
+      "sha256": "6ba84d3376268c6696f3c0913ea9714d5e4b77624bac62070fe92f33aa76da81"
+    },
+    {
+      "path": "08-demo-guides/F6-IMPLEMENTATION-UPDATE.md",
+      "bytes": 11542,
+      "sha256": "94e76e4f12b9a227daa83ac1fe7da872fb5a2d1114d9b6e5dc6e3d364d804876"
+    },
+    {
+      "path": "08-demo-guides/FOLLOW-UP-TASKS-WALKTHROUGH.html",
+      "bytes": 7856,
+      "sha256": "b5458a8ec0fe5503be3f9940a274c23e070f211a74a3aa77605867ceac000b5e"
+    },
+    {
+      "path": "08-demo-guides/FOLLOW-UP-TASKS-WALKTHROUGH.md",
+      "bytes": 6307,
+      "sha256": "bd971d94ed3ae9709e7a76df28db98ff7b6d632d65604a71a148c891c12ede62"
+    },
+    {
+      "path": "08-demo-guides/IMPLEMENTATION-ISSUE-REGISTER.html",
+      "bytes": 11378,
+      "sha256": "29f806641f30d1d0b611fc2611556949137951cdc9316f4db1d7e2636d1a5785"
+    },
+    {
+      "path": "08-demo-guides/IMPLEMENTATION-ISSUE-REGISTER.md",
+      "bytes": 8977,
+      "sha256": "dc3667e45d056a065a19ddcf3f846361f7f479a3e172d6ce1924f5bfa192678a"
+    },
+    {
+      "path": "08-demo-guides/INPUTS-AND-KYC-TEST-MATRIX.html",
+      "bytes": 16296,
+      "sha256": "c5147a6a85341d16bd4960477ce5e83be524d01a224431528cde959b34d38810"
+    },
+    {
+      "path": "08-demo-guides/INPUTS-AND-KYC-TEST-MATRIX.md",
+      "bytes": 13192,
+      "sha256": "e06a96996620be674832c6da88f0068d1bbc3962573262636f0f2a285aee8af4"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Browser-Workflow-Receipt.json",
+      "bytes": 2609,
+      "sha256": "14e84343722ef828a9d23f220b364a21f076ace75cbfba6746285bd9ef040ab5"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Core-Admin-Before-Fix-Receipt.json",
+      "bytes": 939,
+      "sha256": "6c034b54beb67e48544db5776b04dcd308d13017739bce0966fee7864d5bfae1"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Core-Before-Audit-Fix-Receipt.json",
+      "bytes": 1761,
+      "sha256": "37ab783ecdd99a992e44fd89f1cab98e30bfa1278d6a85888cafe17235db18d2"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Core-Before-Worker-Audit-Fix-Receipt.json",
+      "bytes": 2010,
+      "sha256": "ef11aa988649b70f0b1ab290b590f69db970a0bc9b058a5386c997e5b3702c0e"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Core-Isolated-After-Fix.xml",
+      "bytes": 4870,
+      "sha256": "148bfcb418a214edee279a03b924e29a295ce4f9b2412898267cd4cbfdb74525"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Core-Receipt.json",
+      "bytes": 2012,
+      "sha256": "054fb1c95f01594167259184d69533a723f0147204e475ace5d65a40f6c866e8"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Core-Regression-After-Fix.xml",
+      "bytes": 1210,
+      "sha256": "8fe5aad69b1e8f168ca61632484d85ef879c09a9f118c1a549f9754aca1c16c2"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Core-Review.md",
+      "bytes": 12819,
+      "sha256": "5f4e3cef298e20cebd733f30149d62e4d84b847579c36df8885178521c046194"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Core-Runtime-Receipt.json",
+      "bytes": 1119,
+      "sha256": "6cc99f9bff2902f36e3781656383ab9e509c71f914df1946e178c21edfa26484"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/December-Follow-Up-Backend-Receipt.xml",
+      "bytes": 23293,
+      "sha256": "084f2e14b302f21fa8849a916a54168e96498069b1d5dc84d05005846eef8ac5"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/December-Follow-Up-Browser-Receipt.json",
+      "bytes": 5688,
+      "sha256": "09a5d613b178b797f919d47caab9f2f611dfd6c55c06c86f4c952e82dd26d693"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Dismissal-UI-Receipt.json",
+      "bytes": 746,
+      "sha256": "9958724c3d9af991e4867ddcb7674a8b434c74ced35fa77c1810aa0c94d01b05"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/F6-Defect-Fix-Receipt.json",
+      "bytes": 3678,
+      "sha256": "275eb0e51754614b38e0352b12a603cb0e6048f2fdef067efb2b6b4d45afd123"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/F6-Runtime-Receipt.json",
+      "bytes": 1422,
+      "sha256": "ff09c55d92f865de21cc89a9209821b3be0b1e4d3e6e11b907968428f2ea77dc"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Integrated-Backend-Receipt.xml",
+      "bytes": 20910,
+      "sha256": "86c85ba37b4d8247510855f464f5906ed08735f5b6f2f402c552dac5ee2a2656"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Integrated-Source-Hashes.json",
+      "bytes": 2186,
+      "sha256": "ec6c04121755a2b49a9ad7dfdfcbbbd75b3d25fed8f7360aa7ec99374e1fcd3a"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/Review.html",
+      "bytes": 8101,
+      "sha256": "da0891042686c84c4e8043aea5377e26f27b932b7d50c93c9913efe6c45f670b"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/01-invalid-login.jpg",
+      "bytes": 81362,
+      "sha256": "cbe893a99e253dced3fbfbfbc3385eda27ac3de40e0068e0e478386fb2120c9a"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/02-before-seeded-statuses.jpg",
+      "bytes": 98326,
+      "sha256": "8e7ffffed3d95d04694c5471ed42c9048176fe1ff2b41036d50a355051372d15"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/03-after-clean-statuses.jpg",
+      "bytes": 101974,
+      "sha256": "fb29e14a8b2610b18995d549c52aa2ffb4b0f820aa83672351efd9288da53bc8"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/04-age-validation.jpg",
+      "bytes": 83295,
+      "sha256": "18370e42c28db6414d020896ed99334a1123e5a9a5658c02016adc62ed42cea0"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/05-account-verification-guard.jpg",
+      "bytes": 89727,
+      "sha256": "ec0fc8a025c4e4107e6601e9681f0104c117f8f2fa84b4ad2a979fcfb1367b16"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/06-manual-verification-risk-still-pending.jpg",
+      "bytes": 103729,
+      "sha256": "a7d60f012984342b0064275f707a52d39665a9eaa2c1b8ce90d407a1982d44fe"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/07-created-account-stale-closure-guard.jpg",
+      "bytes": 99353,
+      "sha256": "e292045f7a51ba8e5d52c92166886e95fa28ae5dde691c24a1b58679696de301"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/08-kyc-unknown-factors-not-low.jpg",
+      "bytes": 141954,
+      "sha256": "c5dc657960f2a36bf4994d68b028bbe2cd130fbdef7e5a610302e245b893b199"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/09-kyc-premature-completion-refused.jpg",
+      "bytes": 69957,
+      "sha256": "b777b2c54ab3c761748c5d299fa414615304f2e0305dd728c32bb652ed89986e"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/10-long-meeting-upload-pending.jpg",
+      "bytes": 119732,
+      "sha256": "b962a9da7ac6744280e531269c20571e668c30ec6c57cd436bf155e15f258c9d"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/11-draft-pending-transcript-refused.jpg",
+      "bytes": 127357,
+      "sha256": "5f63765c220843fd40b1e0b2c03040adad7afd81dbc457a2622b6940ad31fe15"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/12-real-whisper-transcript.jpg",
+      "bytes": 164212,
+      "sha256": "3d5467c957217a17806b640769824f0fd294b9e21c3191bd1171b248d1c677ed"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/13-reviewed-task-proposal-dismissed-extras.jpg",
+      "bytes": 189763,
+      "sha256": "9dbe93b440d04c20f1478603b4185d97bd1174d9d52526d2021bfb4d49321c7d"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/14-task-edit-controls.jpg",
+      "bytes": 112296,
+      "sha256": "b78862805d14c058fe626480bf1b8f2a1a4512bd2dda28046f51906889e601c8"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/15-dismissed-task-hidden.jpg",
+      "bytes": 99640,
+      "sha256": "bfb62761e054c2936b049def4c5b2d98722c1082e4d8835174885e12f7feb5ef"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/16-dismissed-task-history-restore.jpg",
+      "bytes": 108437,
+      "sha256": "ad8f4e9535b93ebcf17b42a1ac2291b75145df733ab8913b690407f966f57f14"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/17-restored-follow-up-task.jpg",
+      "bytes": 112278,
+      "sha256": "50906e94638f51e2947c515d0ec11a2d26f56784008c1dc67034152afb319ab3"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/18-dismissed-task-history.jpg",
+      "bytes": 111706,
+      "sha256": "cc88e0d691294635ae695483202310c69e8a95dbf4af9b603e0bd96acb423e68"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/19-restored-task-no-alerts.jpg",
+      "bytes": 114542,
+      "sha256": "8d844ac02421d80fdef2eec278b9be17e91f287eabcfc09309826f0b4878498f"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/20-safe-import-audit-metadata.jpg",
+      "bytes": 152168,
+      "sha256": "67fb58b10b0417a49ff976aed0758c413ad3acba80bc8d216e050f3647339d06"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/21-completed-kyc-current-controls.jpg",
+      "bytes": 139299,
+      "sha256": "8a15f7750fb9124ce0ccace7487c3620aa28f1caa31ee08b5afca812f290efe0"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/22-approved-original-evidence.jpg",
+      "bytes": 144947,
+      "sha256": "d7498d6de3818e03000528ccb0b6ba4891a6cd40f1f040395a1fc0a418cf7d33"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/23-full-reset-empty-interactions.jpg",
+      "bytes": 108149,
+      "sha256": "752187834e2f959912411dc1c8f7eb319cc97c9374c70dea68d22d51259f0dd5"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/24-december-date-editable.jpg",
+      "bytes": 138568,
+      "sha256": "5119822cb6d78edfa7910b3406c75918c43ae1d47ce764b85819557c1d9f40e1"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/25-december-date-recommended.jpg",
+      "bytes": 138638,
+      "sha256": "da193631ea94faedc6420502b0f1990f1dd7ff56cee9f91fc259329082dd1773"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/26-dismiss-exact-suggestion-undo.jpg",
+      "bytes": 156902,
+      "sha256": "ce0b9b015ac7781ff428c72f9fa722ac3ea7dfb5b4135b95aaca9749bd2d534d"
+    },
+    {
+      "path": "08-demo-guides/local-acceptance/screenshots/27-separated-suggestion-cards.jpg",
+      "bytes": 152488,
+      "sha256": "2a45980a040778ddeafad8dfca2dadd5382f199caf69d0c27a17c9d8cb1dc785"
+    },
+    {
+      "path": "08-demo-guides/Local-Client-Chat-Browser-Receipt.json",
+      "bytes": 454,
+      "sha256": "debb6984b0c5581ff7c09390406f542da2ed2a68c24ba7f3b069a19740c2c9a6"
+    },
+    {
+      "path": "08-demo-guides/Local-Client-Chat-Simulator.png",
+      "bytes": 493057,
+      "sha256": "dd3397b4a54b46ef195a91b7ce1148abd8d149ed6a047f4fd245f3cb58874553"
+    },
+    {
+      "path": "08-demo-guides/Local-KYC-Demo-Receipt.json",
+      "bytes": 2048,
+      "sha256": "d82677d67b96708ea0bc606334e990439038e81078a61e68335ecd83145ee299"
+    },
+    {
+      "path": "08-demo-guides/PROJECT-DEMO-PLAN-15-MINUTES.html",
+      "bytes": 12333,
+      "sha256": "ba2b9d2fecb3c912c7c176635a7a231c1259e36f168b93aac8b02d6c8c8f4b32"
+    },
+    {
+      "path": "08-demo-guides/PROJECT-DEMO-PLAN-15-MINUTES.md",
+      "bytes": 10343,
+      "sha256": "c8f008b2eec3eeec0dbdbb132b52cb3ae3d8a3c28b8e78cb99c259f2058b6e20"
+    },
+    {
+      "path": "08-demo-guides/TEST-EVIDENCE.html",
+      "bytes": 15037,
+      "sha256": "08629555774e8e7b6a268d05f6d8c727ad62d7bd6886ed98e94def9f16a715de"
+    },
+    {
+      "path": "08-demo-guides/TEST-EVIDENCE.md",
+      "bytes": 13175,
+      "sha256": "dfbc6088bf6c53ecef90e43cba93e2969e6686af52710edf43315626d9de321d"
+    },
+    {
+      "path": "09-verification-history/asset-validation-receipt.json",
+      "bytes": 4101,
+      "sha256": "6b7574d56c418aed1c2c13121b9a83d4385bb6488549cfa3e64f5459e6b3cd6f"
+    },
+    {
+      "path": "09-verification-history/audio-before-december-2026/long-meeting-transcription-receipt-38bb638d2a31.json",
+      "bytes": 15478,
+      "sha256": "38bb638d2a31a3b8db6af259f0be150596b46f18eec8fd4fc7f0044c3b6fecb7"
+    },
+    {
+      "path": "09-verification-history/audio-before-december-2026/neural-audio-receipt-f7da7be8c3de.json",
+      "bytes": 4301,
+      "sha256": "f7da7be8c3de3463ed3d26f8b92f1ebfd72c1163eefe170cb9c7a9b2f848075c"
+    },
+    {
+      "path": "09-verification-history/audio-before-december-2026/neural-audio-transcription-receipt-d1852212c4ae.json",
+      "bytes": 3184,
+      "sha256": "d1852212c4aee884e57759050396028dd774013683b5fa5525ea19bb7e1eccab"
+    },
+    {
+      "path": "09-verification-history/audio-before-december-2026/README.txt",
+      "bytes": 166,
+      "sha256": "10afb7a051b5e7be431197747c2da3e9e56ae4602f77549c31f5fe363e7b9431"
+    },
+    {
+      "path": "09-verification-history/README.md",
+      "bytes": 394,
+      "sha256": "3bddc8e755ea2b8d4a5ec9d4129c7728a7f481bfac00ec2a8f7931ce84d44c3f"
+    },
+    {
+      "path": "ai-3b-diagnostic-receipt.json",
+      "bytes": 3600,
+      "sha256": "b2da8563b844a81eed246fb7026116547ddbb1a1dcae05aeb1332b6b053cef4c"
+    },
+    {
+      "path": "asset-inventory.json",
+      "bytes": 47782,
+      "sha256": "2e5d5cc76fd42e559d52f8df5b8bf2b9bec145911c48a0b7300972428e40e1f3"
+    },
+    {
+      "path": "client-profiles.json",
+      "bytes": 1533,
+      "sha256": "aa9a302b880da686e1fdedfa154c7f07e9f0ea24f4d2ca24344bcb0fe1893bc3"
+    },
+    {
+      "path": "document-ocr-receipt.json",
+      "bytes": 5872,
+      "sha256": "05ed52dd49cda09e32bc74703161ec92a8b267454b4a46f948b495afa30fe362"
+    },
+    {
+      "path": "document-render-receipt.json",
+      "bytes": 2279,
+      "sha256": "2ec9cf8396f93f884adb503146369e3313b349862bf9e7fb2bbe6b02e89825cf"
+    },
+    {
+      "path": "DOCUMENT-REQUIREMENTS.md",
+      "bytes": 4484,
+      "sha256": "b8719740d116d4db106417ad58d1ca4b52a6c74da2ee04dc48514f671ac58828"
+    },
+    {
+      "path": "labelled-note-ai-3b-receipt.json",
+      "bytes": 7363,
+      "sha256": "39296da1d071cd549df0020a3cd62eb1408e0a9c0f3ac510c6a17bd33a489198"
+    },
+    {
+      "path": "long-meeting-ai-3b-receipt.json",
+      "bytes": 12569,
+      "sha256": "61e2fa3739289fd67d69871bbaceb369bf1812058d6b81ec90b308c95f6b4dae"
+    },
+    {
+      "path": "long-meeting-ai-quality-receipt.json",
+      "bytes": 4456,
+      "sha256": "6d9ade080a7ed5de30e352b522521daf6190e377a2d974592dac23bb97a41a1a"
+    },
+    {
+      "path": "long-meeting-ai-receipt.json",
+      "bytes": 9745,
+      "sha256": "056a7024588de073b8e4134bedf4a33d2d12ff0b03e87ee72c8408482bcdb4b2"
+    },
+    {
+      "path": "long-meeting-transcription-receipt.json",
+      "bytes": 16509,
+      "sha256": "cb396ede22fa91c3d9669bc9abadd7a970fcbb8b52fc87bf00bf2eb975c213cb"
+    },
+    {
+      "path": "neural-audio-receipt.json",
+      "bytes": 4671,
+      "sha256": "6c5b0061797127f847691f1b8ee319c41fa347a2ae353fe02ac504cb11a24c37"
+    },
+    {
+      "path": "neural-audio-transcription-receipt.json",
+      "bytes": 7583,
+      "sha256": "d2f342240dfa45015bf5d2b073fa655ba46cbf757b41b4d3217f34050dde979b"
+    },
+    {
+      "path": "passport-ocr-receipt.json",
+      "bytes": 25570,
+      "sha256": "3748694324eb7afbd9455c0cff7d9fc231ef25dd708991f783eb8d5f3a2f59d5"
+    },
+    {
+      "path": "README.md",
+      "bytes": 9386,
+      "sha256": "077f57a2fa4b10655d902cb95ae0799eacecfb5e7a14db0337f8045791767492"
+    },
+    {
+      "path": "SUPPLEMENTAL-SCENARIOS.md",
+      "bytes": 3550,
+      "sha256": "f70742f9e8f202ae8970c3f86dfbb9b1d877bd1d05a000c04895ff742d40850a"
+    }
+  ]
+}

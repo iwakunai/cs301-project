@@ -1,0 +1,74 @@
+{
+  "date": "2026-10-17",
+  "source_application_commit": "49dc6fa9fcfc8439d698089d5fac8fc751fd0a5e",
+  "branch": "keane-and-srikar",
+  "previous_implementation_import_commit": "4b268b9c454a3294a028fd3baf1f324133cbeaf6",
+  "source_heads": {
+    "original_course_main": "28f9f2aaab2d0c11a050b29c167b344cc4ae06df",
+    "merged_application_main": "4670cf7a36c1cb80903b98f2e1512eee535795a2",
+    "dated_followup_application_head": "3ba54d87041868edf3a7c2a21b31bac0e598a86d",
+    "task_filter_application_head": "674eeb3fed6e739bd72c5d725ed451382ab33cc7"
+  },
+  "architecture_sha256": "7ab406d6da8f7e0ea728aed28bbf623be8e9b1a47310c9f2e08eb4bea80f7587",
+  "preview_provenance": "Unchanged native previews from the matching4October resource-baseline drawing. Copied originals, not rerendered or newly visually accepted by this delivery.",
+  "previews": [
+    {
+      "page": 1,
+      "file": "architecture-previews/page-1.png",
+      "sha256": "357dbdad88e6fb1923f59348ea91ab26974f3b323babdf019095b1f82f344f16"
+    },
+    {
+      "page": 2,
+      "file": "architecture-previews/page-2.png",
+      "sha256": "564152c5f6d876b0d93ddbba3495d44e7ba9a3e8f5d0887d3596b4abee566baa"
+    },
+    {
+      "page": 3,
+      "file": "architecture-previews/page-3.png",
+      "sha256": "08caf3cda31fa521d1ad5da5eff25c1c552ac921858f87f2616214333b1be1d0"
+    },
+    {
+      "page": 4,
+      "file": "architecture-previews/page-4.png",
+      "sha256": "9dd78d66b6f32cfce486a5a4569751521c6d36d8c4c87321c4e794bf51504e35"
+    },
+    {
+      "page": 5,
+      "file": "architecture-previews/page-5.png",
+      "sha256": "190a7682f2a362309e312f81c475a28645e87c32fc897dce92933b99f16cfca5"
+    },
+    {
+      "page": 6,
+      "file": "architecture-previews/page-6.png",
+      "sha256": "e9de293b3a264f772c72487b73379d8e3f0003032afc6b4f4c6a20d4d86fe213"
+    },
+    {
+      "page": 7,
+      "file": "architecture-previews/page-7.png",
+      "sha256": "cb42dfcd2eb5be3b6ef2ab6a307967bd26a043849b609833a3d419c7fb446a19"
+    }
+  ],
+  "scope": "Local CRM with Agent workspace, transcript/audio review and AI reliability updates, plus prepared AWS adapters; not AWS-deployed.",
+  "historical_verification_2026_10_15": {
+    "windows_backend": "359 passed /1nativeOCRskip /1existingwarning,38.77s",
+    "focused_f4": "57passed, independent review",
+    "frontend_build": "PASS",
+    "upload_contracts": 8,
+    "repository_guard_cases": 4,
+    "compose": "PASS",
+    "application_ci": "https://github.com/kweeyf/Scrooge-Bank-CRM/actions/runs/38608221957",
+    "current_task_backend": "9passed/1existingwarning; integration rerun15October2026",
+    "all_filter_ui": "Actual synthetic component render confirms All clears only shortcut and retains Status/search. Earlier desktop/320/390 status-filter screenshots are dated evidence."
+  },
+  "verification": {
+    "windows_backend": "460 passed /1 native OCR skip /1 existing warning in37.93s",
+    "frontend_build": "PASS",
+    "upload_contracts": 8,
+    "transcript_contracts": 8,
+    "normal_build_excludes_demo_simulators": "PASS",
+    "compose": "PASS",
+    "source_ci": "https://github.com/kweeyf/Scrooge-Bank-CRM/actions/runs/39012851783",
+    "scope": "Fresh local transfer checks; application code matches the named source. No fresh visual/model/cloud acceptance claimed."
+  },
+  "future_final_head": "Use git rev-parse HEAD for this updated branch; the earlier ZIP remains its dated snapshot."
+}

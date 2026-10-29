@@ -1,0 +1,16 @@
+{
+  "checkedAt": "2026-10-07T13:42:00.301Z",
+  "clientId": "b09c5a02-7e58-4e53-9311-c66a31dd93d2",
+  "scope": [
+    "MFA login",
+    "client creation",
+    "account creation",
+    "source note",
+    "durable AI fixture job",
+    "human approval",
+    "approved timeline",
+    "onboarding view"
+  ],
+  "pageErrors": [],
+  "apiFailures": []
+}

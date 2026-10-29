@@ -1,0 +1,45 @@
+{
+  "syntheticOnly": true,
+  "awsCalls": false,
+  "clientId": "CL-2026-0205",
+  "checks": [
+    {
+      "case": "Unknown factors do not become confirmed LOW",
+      "passed": true
+    },
+    {
+      "case": "Confirmation alone cannot complete review",
+      "code": "ACTUAL_RESPONSE_REQUIRED",
+      "passed": true
+    },
+    {
+      "case": "Contact anchor, actual response, HOLD refusal/resolution, completion and duplicate refusal",
+      "passed": true
+    }
+  ],
+  "scope": "Actual authenticated HTTP KYC with scripted synthetic Agent decisions; no OCR upload or real client contact",
+  "passed": true,
+  "reusedEvidenceIds": [
+    "651598ea-17a1-4163-aa18-8a34e7ce6392",
+    "ba2985d2-9516-4715-8ce9-1712c934ebb6",
+    "bb40b797-0ea4-4dd8-99f4-878731cea9c1",
+    "e8466431-6f93-4156-94c6-fb0862081b79"
+  ],
+  "onboardingVersion": 14,
+  "final": {
+    "reviewStatus": "COMPLETED",
+    "reviewVersion": 9,
+    "confirmedBand": "LOW",
+    "nextReviewDate": "2027-04-06",
+    "responseDeadlineDate": "2026-10-22",
+    "completionHistory": [
+      {
+        "completedAt": "2026-10-08T10:13:49.672862+00:00",
+        "completedByStaffName": "Tan Wei Ming (Senior RM)",
+        "confirmedRiskBand": "LOW",
+        "nextReviewDate": "2027-04-06",
+        "evidenceNotes": "Synthetic Agent reviewed original approved evidence and the actual recorded response."
+      }
+    ]
+  }
+}

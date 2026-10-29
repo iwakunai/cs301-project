@@ -1,0 +1,56 @@
+name: CRM checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - name: Tracked-file safety
+        run: |
+          python scripts/check-repository.py
+          python scripts/test-repository-check.py
+      - name: Backend dependencies and native OCR
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-eng fonts-dejavu-core
+          python -m pip install -r backend/requirements-dev.txt
+      - name: Isolated backend tests
+        working-directory: backend
+        run: python -m pytest tests -q
+      - name: Frontend dependency install
+        working-directory: frontend
+        run: npm ci --no-fund --no-audit
+      - name: Frontend types and build
+        working-directory: frontend
+        run: |
+          npm run build
+          npm run test:demo-bundle
+      - name: Upload and selection recovery contracts
+        working-directory: frontend
+        run: |
+          npm run test:uploads
+          npm run test:review
+      - name: Install Chromium for isolated frontend feedback checks
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Feedback, motion and interaction review browser regressions
+        working-directory: frontend
+        env:
+          START_FEEDBACK_SERVER: '1'
+          FRONTEND_URL: http://127.0.0.1:3105
+        run: |
+          npx playwright test tests/browser/scrooge-feedback.spec.ts tests/browser/brand-components.spec.ts
+          npx playwright test tests/browser/interaction-flow.spec.ts --grep 'review workspace'
+          npx playwright test tests/browser/cleanup-workspace.spec.ts tests/browser/client-cleanup.spec.ts tests/browser/demo-capabilities.spec.ts tests/browser/staff-copy.spec.ts
+          npx playwright test tests/browser/auth-2fa.spec.ts
+      - name: Compose configuration
+        run: docker compose config --quiet

@@ -1,0 +1,34 @@
+{
+  "date": "2026-10-13",
+  "baselineCommit": "c3142a9c3f9066e91c61fe47ffef3f0cab2112aa",
+  "scope": "Local synthetic data; existing isolated services; no AWS or physical-device acceptance.",
+  "browserRegression": {
+    "startTime": "2026-10-13T13:44:41.574Z",
+    "duration": 151002.60499999998,
+    "expected": 8,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "uploadContractChecks": 8,
+  "manualAutomation": [
+    "Capture method switching and retained note/audio drafts",
+    "Invalid format and explicit document categories",
+    "Partial document batch with genuine invalid-byte rejection",
+    "Interrupted transfer: one registration and two PUT attempts",
+    "Real audio original and worker transcription",
+    "Synthetic browser microphone: start/pause/resume/stop",
+    "Recording limit with accelerated browser clock",
+    "Permission-denial recovery using a synthetic getUserMedia rejection",
+    "Real local chat and MIME intake with evidence/audio attachments",
+    "Channel size limit and preserved document handoff",
+    "Selected axe rules on audio/inbound dialogs; zero violations",
+    "Desktop and 390px mobile screenshot inspection"
+  ],
+  "limits": [
+    "Synthetic microphone and accelerated clock do not establish physical-device behavior",
+    "No moderated bank-agent or full assistive-technology study",
+    "No resumable uploads, durable browser drafts or new processing-retry endpoint",
+    "No full provider, load, bank or cloud acceptance"
+  ]
+}

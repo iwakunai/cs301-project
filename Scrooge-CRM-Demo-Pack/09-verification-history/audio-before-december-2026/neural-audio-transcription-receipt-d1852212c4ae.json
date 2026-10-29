@@ -1,0 +1,81 @@
+{
+  "passed": true,
+  "audioGeneratedBy": "PIPER_LOCAL_NEURAL",
+  "listenedByAgent": false,
+  "checks": [
+    {
+      "file": "03-voice-memos/amelia-client-request.webm",
+      "sha256": "bd56530da83206546ab39d508ef48f4870ba4087cfb54a3c206201caab66923d",
+      "provider": "FASTER_WHISPER_LOCAL",
+      "transcribedText": "Hi Sarah, just checking any update on my application, could you get back to me by Monday? I'll send over my payslip tomorrow.",
+      "transcriptSegments": [
+        {
+          "startSeconds": 0.0,
+          "endSeconds": 6.12,
+          "text": "Hi Sarah, just checking any update on my application, could you get back to me by Monday?"
+        },
+        {
+          "startSeconds": 6.12,
+          "endSeconds": 8.56,
+          "text": "I'll send over my payslip tomorrow."
+        }
+      ],
+      "language": "en",
+      "durationSeconds": 9.19,
+      "model": "small",
+      "notice": "Real CPU speech recognition; Agent must inspect errors. No speaker identification or cloud call."
+    },
+    {
+      "file": "03-meeting-audio/daniel-document-follow-up.webm",
+      "sha256": "c3b376800f57438388b13718bfa5ddbf5db1de890bbe28cc2e5e1c464a411e3d",
+      "provider": "FASTER_WHISPER_LOCAL",
+      "transcribedText": "Hi Daniel, thanks for sending your documents. No problem. Did you have a chance to look at them? Yes, the address on your bill doesn't match what we have on file. Oh, I moved last month. I think I sent you the old bill. Could you send a recent one with your new address? Sure, I'll find it tonight and send it over tomorrow. Thence, I'll check it when it comes in and give you a call. Sounds good. I'm free on Wednesday afternoon.",
+      "transcriptSegments": [
+        {
+          "startSeconds": 0.0,
+          "endSeconds": 2.64,
+          "text": "Hi Daniel, thanks for sending your documents."
+        },
+        {
+          "startSeconds": 2.64,
+          "endSeconds": 6.32,
+          "text": "No problem. Did you have a chance to look at them?"
+        },
+        {
+          "startSeconds": 6.32,
+          "endSeconds": 9.96,
+          "text": "Yes, the address on your bill doesn't match what we have on file."
+        },
+        {
+          "startSeconds": 9.96,
+          "endSeconds": 14.76,
+          "text": "Oh, I moved last month. I think I sent you the old bill."
+        },
+        {
+          "startSeconds": 14.76,
+          "endSeconds": 17.28,
+          "text": "Could you send a recent one with your new address?"
+        },
+        {
+          "startSeconds": 17.28,
+          "endSeconds": 21.12,
+          "text": "Sure, I'll find it tonight and send it over tomorrow."
+        },
+        {
+          "startSeconds": 21.12,
+          "endSeconds": 24.32,
+          "text": "Thence, I'll check it when it comes in and give you a call."
+        },
+        {
+          "startSeconds": 24.32,
+          "endSeconds": 28.08,
+          "text": "Sounds good. I'm free on Wednesday afternoon."
+        }
+      ],
+      "language": "en",
+      "durationSeconds": 28.12,
+      "model": "small",
+      "notice": "Real CPU speech recognition; Agent must inspect errors. No speaker identification or cloud call."
+    }
+  ]
+}

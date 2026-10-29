@@ -1,0 +1,40 @@
+{
+  "date": "2026-10-09",
+  "scope": "Frontend responsive layout and action hierarchy. No backend, API, database schema or AWS resource changes.",
+  "changes": [
+    "Follow-up tasks use cards with attached progress and management action groups instead of a wide table.",
+    "Task status requests disable overlapping actions while pending. Existing expected-version and reminder fields remain.",
+    "Navigation collapses below 1024px with labelled menu button; native client section selector replaces overflowing tabs.",
+    "Touch targets at least 44px on compact layouts; form fields use 16px text; dialogs scroll within viewport.",
+    "Interaction capture actions use two columns, source metadata and status groups wrap.",
+    "Evidence and AI decision actions use a primary full-width action plus two secondary actions on compact layouts."
+  ],
+  "checks": {
+    "frontend": "Docker build: TypeScript --noEmit and Vite passed; rebuilt frontend served at localhost:3000.",
+    "backend": "9 passed / 1 pre-existing TestClient deprecation warning; tests/test_task_lifecycle.py and tests/test_f4_review.py, 1.46 seconds.",
+    "browser": [
+      "Tasks and interactions inspected at 320px and 390px.",
+      "Tasks inspected at 768px tablet and normal 1922px desktop.",
+      "Mobile menu open/close, client section selection, create/edit dialog open/cancel, history checkbox and refresh exercised.",
+      "Mobile chat dialog opened/closed; no message or microphone capture submitted.",
+      "Document decision and risk review screens visually inspected at 390px.",
+      "No full-document horizontal overflow on inspected task/interaction/document pages; other data tables keep local horizontal scrolling."
+    ]
+  },
+  "dataPreservation": "No reset, task save/state change, upload, message submission or approval was performed. The current browser already shows one approved Amelia interaction and one pending task; this review did not create that approval.",
+  "limitations": [
+    "Viewport emulation is not physical iOS/Android device acceptance or virtual-keyboard testing.",
+    "Admin/Root pages and all populated document/table cases were not exhaustively tested.",
+    "AI decision CSS is included and built, but no new draft was created solely to inspect it; current Amelia source is approved.",
+    "No AWS, performance, cloud identity or cloud security acceptance claimed."
+  ],
+  "screenshots": [
+    "29-mobile-task-actions.jpg",
+    "30-mobile-edit-task.jpg",
+    "31-mobile-interaction-actions.jpg",
+    "32-tablet-task-layout.jpg",
+    "33-mobile-document-decisions.jpg",
+    "34-narrow-phone-interactions.jpg",
+    "35-desktop-task-layout.jpg"
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "reviewDate": "2026-10-08",
+  "scope": "Read-only files and real provider smoke; no live DB writes",
+  "clients": [
+    {
+      "clientId": "CL-2026-0204",
+      "nameMatch": true,
+      "ownerMatch": true,
+      "addressMatch": true,
+      "seedDateOfBirth": "1990-04-15",
+      "documentCategoryCount": 6
+    },
+    {
+      "clientId": "CL-2026-0205",
+      "nameMatch": true,
+      "ownerMatch": true,
+      "addressMatch": true,
+      "seedDateOfBirth": "1990-04-15",
+      "documentCategoryCount": 6
+    },
+    {
+      "clientId": "CL-2026-0206",
+      "nameMatch": true,
+      "ownerMatch": true,
+      "addressMatch": true,
+      "seedDateOfBirth": "1990-04-15",
+      "documentCategoryCount": 6
+    },
+    {
+      "clientId": "CL-2026-0207",
+      "nameMatch": true,
+      "ownerMatch": true,
+      "addressMatch": true,
+      "seedDateOfBirth": "1990-04-15",
+      "documentCategoryCount": 6
+    }
+  ],
+  "fileCountAtReview": 101,
+  "allUnder20MiB": true,
+  "oversizeFiles": [],
+  "emailAttachments": [
+    {
+      "name": "02-proof-of-address.png",
+      "bytes": 90379,
+      "documentType": "PROOF_OF_ADDRESS"
+    }
+  ],
+  "emailAttachmentsUnder1MiB": true,
+  "inventoryHashMismatches": [],
+  "providerReceipt": "Demo-Real-Media-Review.json",
+  "limitations": [
+    "Passport DOB at first review1990-04-15 vs seed1985-04-15; root notified to fix",
+    "Speech date rendered October12th2026; strict ISO-date tasks need written source/manual review",
+    "No document authenticity, fraud, AWS acceptance or full app workflow proof"
+  ]
+}

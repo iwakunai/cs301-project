@@ -1,0 +1,17 @@
+{
+  "scope": "actual app SQL schema + synthetic registered original/job/outbox backup and restore",
+  "awsCalls": false,
+  "auroraPitrAcceptance": false,
+  "multiAzAcceptance": false,
+  "passed": true,
+  "corruptionDetected": true,
+  "sqlSnapshotMatches": true,
+  "originalSha256Matches": true,
+  "restoredJobStatus": "PENDING",
+  "restoredOutboxStatus": "PENDING",
+  "restoreSeconds": 0.505,
+  "dumpBytes": 23589,
+  "notice": "Only isolated synthetic entities were restored. No live service outage, full production restore, provider resumption, RPO/RTO guarantee or AWS failover is implied.",
+  "disposableSchemaAndBackupsRemoved": true,
+  "finishedAtEpochSeconds": 1791383743
+}

@@ -1,0 +1,158 @@
+# AI reliability verification - 17 October 2026
+
+[Implementation and exact diagnostic scope](ai-quality/IMPLEMENTATION.md); [same-model trial results](ai-quality/RESULTS.json). Six synthetic trials produced one model draft and five labelled source-based drafts; this is not a six-of-six model semantic pass. Full isolated backend: **460 passed, 1 native OCR skipped**, 38.03 seconds after final omission/negation and malformed-provider regressions. Review Chromium: **41 passed**; production artifact and actual login/read-only smoke: **2 passed**. TypeScript/Vite, eight transcript contracts, normal-bundle simulator exclusion, repository guards and scoped desktop/mobile axe/render checks passed. Remaining human/audio/cloud gates are recorded with the final PR.
+
+# Review action simplification - 17 October 2026
+
+39 scoped review browser cases and 16 isolated F4 backend cases passed. TypeScript/Vite and Docker frontend builds, eight transcript contracts, normal-bundle simulator exclusion, four repository guard regressions and desktop/mobile axe/render checks passed. The new backend regression establishes that legacy CLARIFY stores review state without dispatching contact/model/handoff work or creating approved records/tasks. [Decision, scope and renders](uiux-cleanup/REVIEW-ACTIONS.md). Earlier full-suite/model receipts below keep their original dates and scope.
+
+# Agent workspace cleanup — 16 October 2026
+
+Final full isolated backend: **421 passed, 1 native OCR skipped** on Windows. Scoped Chromium: **74 passed** (72 component cases and two rebuilt Docker login/read-only smoke cases). TypeScript/Vite and Docker builds, simulator exclusion, opt-in demo build, Compose configuration and 24 upload/transcript/calendar contracts passed. Supported 30-task and diagnostic 100-row layouts, keyboard/axe/recovery, empty summary and typed issue gates are covered. [Detailed results and actual model limitations](uiux-cleanup/IMPLEMENTATION.md). Local success is not cloud or representative model-quality acceptance. Earlier counts below are dated history.
+
+# Transcript workspace - 16 October 2026
+
+51 scoped Playwright cases passed: 23 workspace, 25 feedback/motion and three Docker production/login/read-only smoke cases. Eight transcript/anchor, eight upload and eight calendar checks, nine isolated backend review/task tests, and local/Docker frontend builds passed. Responsive default/editor axe checks and selected screenshot inspection passed. The backend is unchanged. See [behavior, progress, limits and evidence](interaction-review/TRANSCRIPT-WORKSPACE.md). The earlier compact-panel receipt below is historical and superseded for this branch.
+
+# Compact interaction review - 16 October 2026
+
+35 scoped Playwright cases passed (7 compact-review, 25 feedback/motion, 3 Docker/login/read-only smoke). Five backend F4 review tests, eight upload contracts, eight calendar checks and local/Docker frontend builds passed. Default/editor layouts had scoped axe checks and visual inspection. No business approval or live model run was performed. See [scope and screenshots](interaction-review/README.md).
+
+# Theme refinement - 15 October 2026
+
+28 scoped Chromium Playwright cases passed: 25 isolated feedback/motion cases and three Docker production/login/read-only checks. Quotes and decorative tips are removed; only full-page loaders animate. TypeScript/Vite and Docker builds, eight upload contracts and eight calendar checks passed. Full-page, component and responsive not-found screenshots were visually reviewed. See [receipt and limits](scrooge-theme/Verification.json).
+
+# Scrooge theme feedback - 15 October 2026
+
+27 scoped Chromium Playwright cases passed: 24 component/isolated HTTP cases and three normal Docker/login/read-only smoke cases. Local TypeScript/Vite, Docker frontend build, eight upload contracts and eight KYC calendar checks passed. Four responsive not-found layouts and five production login layouts had scoped axe checks; selected screenshots were visually inspected. No business record creation, approval or demo reset was performed by this smoke. See [receipt and limits](scrooge-theme/Verification.json).
+
+# Course source transfer — 17 October 2026
+
+Imported exact application source `49dc6fa9fcfc8439d698089d5fac8fc751fd0a5e`. Fresh Windows backend run: **460 passed, 1 native OCR skipped, 1 existing Starlette/httpx warning in37.93seconds**. TypeScript/Vite build, eight upload checks, eight transcript checks, normal-release demo exclusion and Compose configuration pass. Application code matches the source; course setup/documentation and previous deletions remain separate. No fresh visual/model/AWS acceptance, Docker restart, demo reset or team PR creation. Earlier receipts below retain their dated scopes.
+
+# Follow-up task filters — 15 October 2026
+
+Actual isolated component status/search/shortcuts/reset/transitions/failure/keyboard checks passed. Desktop and320/390px rendered inspection passed after correcting inherited control sizing; no phone overflow, final toolbar control containers44px. TypeScript/Vite build and8upload checks pass;9existing backend task/F4-review cases pass with1existing deprecation warning. See [scoped evidence and actual screenshots](task-filters/README.md). No live demo mutation, Docker restart, cloud call or independent reviewer claimed.
+
+# Dated follow-up correction — 15 October 2026
+
+Final combined Windows local/AWS-adapter suite after integration with merged adapter main: **359 passed, 1 native OCR skipped, 1 existing Starlette/httpx warning in 38.77 seconds**. Frontend TypeScript/Vite build passed; eight upload/selection contracts, four repository-guard tests, 607 tracked-file scan and Compose configuration passed. No real AWS/provider call or shared demo mutation. Linux CI for the published correction is reported separately.
+
+Focused AI/F4/local-extension suite: **57 passed**, one existing Starlette warning. Independent backend review passed the scoped source/date/approval/bounds correction. Root rendered the actual review component with clearly labelled synthetic, page-memory API data: visible Dec14/15 prefill, native edit14→16 retained on selecting a draft, second date unchanged, dismiss/undo preserved the first draft; no approval/live data mutation. Styled desktop/390px checks passed; phone document/client widths both375px. See [scope, known limits and actual screenshots](f4-dated-followups/README.md). Final combined adapter/local suite is recorded separately after integration. No fresh actual model/cloud/full-workflow acceptance claimed.
+
+# AWS adapter preparation — 14 October 2026
+
+Final Windows isolated backend run after provider acknowledgement corrections: **340 passed, 1 native-OCR test skipped, 1 existing Starlette/httpx deprecation warning in 29.03 seconds**. This includes 161 new AWS-boundary cases and the existing 180-case local suite. AWS tests inject clients/Stubber responses, use dummy credentials and prohibit SDK/JWKS network calls. No real AWS service was called or resource deployed.
+
+Three specialists implemented Data API, identity/private S3 and Bedrock/Textract/Transcribe. Independent cross-review reproduced and fixed incomplete OCR page sets, truncated transcript streams, async SQS callbacks acknowledged without execution and provider start-acknowledgement validation. Messaging rerun after review: 26 passed; provider owner final suite: 40 passed. Independent Data API/identity/storage cross-review found no blocker within its scoped review. This is scoped contract/security review, not whole-project/cloud approval.
+
+Linux CI at adapter code commit `729bbc6b1f0455312f59437a024bd24bbf5d5921`: **341 backend tests passed in 31.22 seconds**, including native OCR. Repository guard/four guard tests, frontend TypeScript/Vite build, eight upload/selection contracts and Compose validation passed. [Actual CI run](https://github.com/kweeyf/Scrooge-Bank-CRM/actions/runs/38569400615). This is CI acceptance of the named scopes, not live AWS validation.
+
+See [AWS-ADAPTERS.md](AWS-ADAPTERS.md) for the actual service boundaries and remaining integration gates. Local FastAPI/auth/database/files/workers remain unchanged. The existing cloud-startup refusal is explicitly regression-tested even with AWS adapter opt-in enabled. Frontend/Compose behavior is unchanged; no new browser workflow acceptance or shared demo reset is claimed. The separate local adapter-check Docker build was stopped after the user said they were rebuilding Docker, to avoid competing builds. Its media-dependency cache reuse was observed, but no completed image-build or image-smoke-test acceptance is claimed; the user's containers/volumes/rebuilds were not stopped.
+
+# Upload and interaction capture — 13 October 2026
+
+Eight interaction/evidence/role/browser cases and eight upload/selection contract checks passed for the shared capture controls. Real local intake, OCR/transcription, human decisions and partial-invalid-original rejection remain genuine backend outcomes. Recording/permission/limit checks have explicitly synthetic or accelerated scope. See [the upload receipt and screenshots](upload-experience/README.md) for exact scope and remaining gaps; earlier redesign receipts below remain historical.
+
+# Frontend redesign — 13 October 2026
+
+The frontend code verified on 13 October 2026 preserves the real HTTP/auth/domain boundary. Final consolidated Chromium/component suite: 10 passed and one production-only case intentionally skipped; that case separately passed against the final default production preview. Real OCR/Ollama, source hashes, guarded and positive evidence/KYC completion, human-draft preservation, saved header consistency, version conflicts, role denials, five-viewports and scoped axe checks were exercised on isolated synthetic QA data. Unchanged isolated backend suite: 180 passed including native OCR. TypeScript/default/demo builds, calendar checks under three timezones, four repository-guard tests and Compose configuration passed. See [full dated verification and limits](frontend-redesign/Verification.md), [safe browser receipt](frontend-redesign/Browser-Receipt.json) and [actual selected screenshots](frontend-redesign/screenshots/README.md). No shared demo reset, backend/API/auth adapter change or AWS acceptance.
+
+# Role and tab UI acceptance — 9 October 2026
+
+Actual Agent, Operations Admin and Root Admin browser review completed in the canonical local application. All seven Agent client sections, account→transaction selection/filter, Admin read-only overview/private-route restriction, staff search/dialogs, audit next-page/filter, import details, protected Root controls and denied client/audit routes were inspected. Staff creation/deactivation/recovery and business decisions were not submitted in the running demo. The existing approved Amelia meeting and pending task were preserved; Agent overview/default viewport restored.
+
+Fixed shared role routing/explicit errors, tab purpose guide, responsive staff cards, dialog-local errors, audit pagination/search, current portfolio counts, confirmed-risk filtering, disabled styling and misleading local/cloud/sign-in/deactivation wording. Actual phone inspection found transaction selector overflow (454px page at390px); corrected selector/filter re-renders measured375px at390px and305px at320px (scrollbar width). See local-acceptance/Role-UI-Review.md, Role-UI-Receipt.json, screenshots36–59 and ROLE-AND-TAB-WALKTHROUGH.md.
+
+Scoped backend40tests PASS (20.72s; one existing Starlette/httpx warning); final frontend Docker TypeScript/Vite PASS (3.68s Vite). Containers refreshed without resetting volumes. Full provider semantic quality, all mutation/state/device/accessibility checks, project mixed-load/recovery, stable audit snapshots and cloud adapters/security/cost acceptance remain open. Current risk filter projection/index performance and authoritative staff sign-in timestamps are migration follow-ups. No AWS/Draw.io/resource-allocation change.
+
+# Responsive workspace — 9 October 2026
+
+Frontend Docker TypeScript/Vite passed; nine existing task lifecycle/F4 review checks passed (1.46s). Actual 320/390px phone, 768px tablet and normal desktop inspections found and fixed squashed capture controls, fragmented source statuses, uneven decision buttons and tablet sidebar crowding. Menu/select navigation, task dialog open/cancel, history and refresh exercised without record mutations. See local-acceptance/Responsive-UI-Review.md and Responsive-UI-Receipt.json. Physical device, all-role/populated-state and fresh AI draft visual acceptance remain open.
+
+# Current local implementation evidence — 8 October 2026
+
+## Visible decision validation — 9 October 2026
+
+Reproduced actual APPROVE with blank comments on the user’s current draft: server returned the ambiguity-review requirement, while the old error was outside the button viewport. Fixed frontend: focus/highlight review comments, local validation for approval/clarification, adjacent decision/API errors and distinct success wording. Docker TypeScript/Vite build passed; existing5HTTP review regressions passed in1.17s. Actual browser verified blank approval and clarification show different visible errors; entering sufficient comments clears validation. Temporary check text was cleared without submitting a decision. User’s draft remains unapproved and its1selected task retained. Screenshot28 and Decision-Feedback-UI-Receipt.json. No new live approval, rejection, clarification, reset or cloud acceptance claimed.
+
+
+## Latest explicit local reset — 8 October 2026, 23:45 Singapore
+
+At the user’s request to wipe the demo, the reset script completed at15:45:51UTC. Fresh verified state:4UNVERIFIED/INACTIVEclients,4staff,2accounts; zero sources/proposals/interactions/tasks/onboarding/KYC/registereduploads/sessions. Models and source demo inputs preserved. Restarted schedules generated1new syntheticimport/2transactions and new raw/auditobjects; this is expected. All earlier screenshots/rehearsal data are historical; nothing is currently prepared/approved. See Demo-Reset-Receipt.json.
+
+
+## Dismissal UI clarity — 8 October 2026
+
+Frontend-only change: numbered bordered suggestion cards, “Dismiss this” button inside each card, explicit accessible source-specific labels, exact-title undo notification and compact dismissed history. TypeScript/Vite Docker build passed and the updated frontend is running. Actual browser dismissed one named candidate in the existing meeting, displayed that exact candidate in Undo, restored it, and opened/closed dismissed history. The user's original two dismissals remained; selected tasks remained zero. Screenshots26/27. No source, backend, task approval or cloud allocation changed; the177-test backend receipt remains the preceding backend check, not a new UI test suite.
+
+## December follow-up correction — current scoped code checks
+
+The full final native backend run passed **177 tests, 1 skipped** in 26.68 seconds; one pre-existing TestClient deprecation warning. The native OCR skip still requires native Tesseract. Receipt: `local-acceptance/December-Follow-Up-Backend-Receipt.xml`. TypeScript/Vite Docker frontend build and refreshed backend images passed. New regressions cover optional ISO/named dates, explicit/assumed years, no rollover, weekday/invalid/multiple/relative/tentative date refusal, and generic/prohibition remarks staying out of tasks. An independent isolated API check proved dismissal without a date and approval with one summary/zero tasks.
+
+Five regenerated December 2026 audio sets were checked by actual local Whisper with source hashes, no reference transcript substitution. This verifies recognized month/year presence, not complete semantic/diarization quality. The actual browser test uploaded Amelia’s new WebM, completed real Whisper/Qwen processing, displayed 14/15 December recommendations, edited 14→16→14, and dismissed/restored the second suggestion without opening its date form. Both actions remain unselected; no authoritative tasks/interactions were created. Current receipt: `local-acceptance/December-Follow-Up-Browser-Receipt.json`; screenshots 24/25. The model still repeated a request as an unattributed commitment and omitted two unsupported quotes; semantic accuracy is not accepted. the earlier October source remains unchanged. No reset ran in this correction pass.
+
+## Latest runtime reset — 8 October 2026, 11:54 UTC
+
+At the user's explicit “do it” instruction, the full local reset completed. The4demo clients are now UNVERIFIED/INACTIVE; uploaded originals, interactions, AI proposals, tasks, OCR/onboarding/KYC/decision/reminder state were cleared. Downloaded Whisper/Ollama model caches, code and demo inputs were preserved. A fresh scheduled synthetic import populated2transactions; this is expected. Fresh Sarah login and Amelia's empty Interactions & AI sources / approved timeline0 were visually verified. Current receipt: canonicalapp docs/Demo-Reset-Receipt.json; screenshot docs/local-acceptance/screenshots/23-full-reset-empty-interactions.jpg. Earlier Daniel/Amelia completed workflow receipts/screenshots are now historical execution evidence, not live prepared outcomes. No AWS reset/deletion occurred.
+
+
+
+This dated section supersedes same-day older69/136/147/149-check totals and old identity-completeness risk. Older results below are historical by code/data version.
+
+- **Final integrated native suite:160 passed,1 skipped; latest33.52 seconds.** Exact JUnit receipt: local-acceptance/Integrated-Backend-Receipt.xml. The single native OCR skip needs native Tesseract; actual Linux OCR is separately exercised. One existing TestClient/httpx deprecation warning remains.
+- Final feature corrections have51SQLite F5 checks and17isolated PostgreSQL reconciliation checks; F6 scoped76SQLite and76isolated PostgreSQL checks, plus actual24calendar-function checks across UTC/LosAngeles/Singapore. Final build/status results are recorded with the implementer updates. F6-Defect-Fix-Receipt.json includes the rollback/audit proof; the160-test run includes that regression.
+- Actual browser login/create/age/verification/account guards and actual meeting→transcription→model→human-edited approval→linked task were exercised. Four undated suggestions were dismissed. Saved Edit/Dismiss/history/Restore and rebuilt reminder preference were inspected in screenshots. Review local-acceptance/Browser-Workflow-Receipt.json and Review.html.
+- Actual Admin import showed safe counts/timestamps (2accepted/0rejected) without monetary fields. Protected audit metadata/repair/privacy also have isolated/realPG/runtime receipts in local-acceptance.
+- Actual Daniel F5 receipt records4originals, real Tesseract/hash/version lineage, monetary/currency findings and14approved facts. The subsequent actual F6 receipt reused those4originals, explicit factors/current confirmation/contact/response/HOLD/resolution/completion. These live receipts predate the later separation of F5 evidence approval from F2 manual verification and due-task/audit fixes; they are not a fresh rerun of that entire live chain. New behavior has meaningful isolated/PG regressions and the runtime script now requires separate manual verification.
+- Docker backend and frontend TypeScript/Vite builds passed;8localservices run. No late reset erased the prepared actual demo state.
+
+**Still open:** actual model semantic quality (wrong category/speaker commitments were corrected by a person); representative mixed/rendered performance; durable large-import checkpoints/full recovery; current confirmed risk directory filter; genuine Cognito/IAM/DataAPI/S3KMS/SQS/provider/cloud deployment/security; paid AWS budget remeasurement and teardown verification. Synthetic specimens/regex masking do not prove banking authenticity/encryption/anonymization. Not every demo matrix row/file was executed.
+
+## Earlier scoped evidence — historical
+
+# Local implementation evidence — 7 October 2026
+
+## Current expansion evidence — 8 October 2026
+
+This section supersedes the historical fixture-only runtime statements below. Current Compose runs eight services and real local Tesseract/Whisper/Ollama providers; local credentials, source data and customer inputs remain synthetic. No AWS deployment or bank-production acceptance is claimed.
+
+- Final native backend run: **69 passed, 1 skipped**, with one existing TestClient deprecation warning. The skipped native OCR check requires native Tesseract; actual Linux-container OCR was exercised separately.
+- Frontend TypeScript/Vite and current Docker builds passed. Actual browser chat accepted text, a genuine voice WebM and a passport JPEG; all thirteen document categories appeared. A 2 MB PNG was correctly blocked by the 1 MiB chat limit. See `Local-Client-Chat-Browser-Receipt.json` and its screenshot.
+- Actual KYC HTTP/worker check: missing-evidence refusal; exact original bytes; real OCR of Priya's passport/address; thirteen explicit candidate decisions, including one manual correction; profile unchanged before approval; verification and MEDIUM→LOW prototype risk; refusal to complete without an actual response. Amelia's genuine contradictory/repeated document produced mismatch, conflict, declaration and duplicate-byte flags. See `Local-KYC-Demo-Receipt.json`. Scripted synthetic Agent decisions are test actions, not real identity verification.
+- Four redesigned passport originals were read by the actual OCR provider. Supporting/UHNW document renders and representative PNG/JPEG/PDF OCR checks have exact receipts in `demo-pack/`. Recognized text is not a validated financial or legal claim.
+- Actual Whisper processed the natural 4-minute-18-second meeting in 26.7 seconds on the tested local CPU, plus short neural voice notes. The receipts contain actual transcripts and source hashes. Reference transcripts are never substituted for provider output; no subjective listening-quality sign-off is claimed.
+- The final demo reset clears local runtime records/uploads/sessions/jobs/Mailpit, restores four clients/four staff/two accounts, and preserves downloaded models. Background imports legitimately create new records after the zero-count receipt. Earlier receipts describe their actual test executions; those business records are intentionally removed by reset.
+
+See the maintained `AWS-MIGRATION.md`, `PROJECT-DEMO-PLAN-15-MINUTES.md` and `INPUTS-AND-KYC-TEST-MATRIX.md` for current scope and remaining work. In particular, full financial/date/nationality extraction, authenticity checks, sanctions/PEP screening, whole mixed-load latency, cloud security and cloud recovery are not proved by these tests.
+
+These are scoped results from actual code execution. The application is a local integration foundation, not an accepted AWS implementation or bank production system.
+
+The complete36-test backend suite was also rerun from the final application folder. Browser receipts include the Docker-served copy. An earlier workflow timeout caused by sleeping for every background job was corrected by delaying only fixture processing jobs; the complete browser workflow subsequently passed. Any retained failure screenshot is historical evidence, not the current result.
+
+| Check | Evidence | Result |
+|---|---|---|
+| Backend tests on isolated SQLite stores | `python -m pytest tests -q` | 36 passed:11 feature,19 independent security,6 delivery/source/recovery checks |
+| Feature checks on real Docker PostgreSQL | `TEST_DATABASE_URL=... python -m pytest tests/test_features.py -q` |11 passed; private test schemas were removed after testing |
+| Feature + delivery checks on PostgreSQL | `TEST_DATABASE_URL=... pytest tests/test_features.py tests/test_delivery.py -q` |17 passed on real PostgreSQL |
+| Frontend type/build | `npm run build` includes TypeScript check and Vite production build | Passed |
+| Dependency installation | `npm ci` inside Linux frontend Docker build | Passed,0 vulnerabilities reported by npm at that execution |
+| Local Linux container builds | API/worker/source Python image and frontend Nginx image | Passed; runtime startup from final copied folder separately checked |
+| Final application folder | Six Docker services started from `Scrooge-Bank-CRM`; API reports PostgreSQL and `awsReady: false` | Passed |
+| Docker source and persistence | `scripts/docker-integration-check.py`; `docs/Docker-Integration-Receipt.json` | Five source rows accepted; Admin received403 on a known account; SQL session and import state survived API/worker restart |
+| Real browser integration | `frontend/qa/Browser-Smoke-Receipt.json` and workflow/evidence receipts | Actual password/TOTP login, dashboard, client creation, verification, account creation, note, durable fixture job, human approval, timeline, tasks/KYC and real uploaded bytes checked; no browser errors in those scopes |
+| Mobile view | Browser smoke at390px width | No page horizontal overflow in checked directory view |
+
+The security reviewer found actual defects after the initial green run. Regression checks now cover lost actor context, audit failure after HTTP/worker business success, stale-owner email suppression before SMTP, no-op updates, normalized duplicate phone/email, filtered client-name audit payloads, CSRF, role/owner and version/parallel-write guards. Reviews were performed by real assigned agents; this is not a claim that every named project role independently approved the entire application.
+
+Delivery checks exercise business+job intent rollback together, worker crash after an AI domain commit and repeat receipt, stable audit repair identity/original time with redacted names, transaction-reference conflict rejection, invalid status/balance-owner/currency rejection and expired claim rejection. PostgreSQL schema/load/security parity outside the checked cases remains unproven.
+
+AI is an extractive deterministic fixture. OCR candidates are zero-confidence synthetic projections, not recognized document text. Transcription is labelled fixture text. MIME and signed mock WhatsApp intake are implemented locally; real SES receipt/SigV4/provider IAM is not. SMTP acceptance is captured in Mailpit and does not establish SES delivery or actual client response.
+
+Not tested/accepted: Cognito OAuth2/real MFA, IAM/KMS/S3 policies/Object Lock, actual Data API, real AWS providers, real Lambda/SQS callback/retry behavior,30k–40k-client load,100 concurrent users,100rps browser-visible performance, Aurora failover/PITR, cloud teardown or current USD400 cost. Generic JSON records/indexed scheduler projections and local queue/filesystem are explicitly migration work. Exact original critical values remain in authorized business revisions; the audit DTO redacts client names and references the retained revision. The complete privileged audit-value access/retention policy remains a cloud security gate.
+
+One test-tool warning was emitted: FastAPI/Starlette warns that its current httpx TestClient integration is deprecated. The checked tests passed; pinning an alternative transport or compatible test-tool upgrade is maintenance work rather than cloud acceptance.
+
+# Staff authentication evidence - 17 October 2026
+
+[Actual local checks, selected rendered screens and limitations](auth-2fa/IMPLEMENTATION.md). Verification uses temporary SQLite, fresh UUID PostgreSQL schemas and an opt-in real API browser test against isolated ports8107/3106. No shared demo reset, live Cognito/provider/deployment, representative load, regulatory or phishing-resistance acceptance is claimed. Historical receipts above retain their original scope.
