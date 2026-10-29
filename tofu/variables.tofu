@@ -92,3 +92,20 @@ variable "audit_default_retention_days" {
     error_message = "Retention days cannot be negative."
   }
 }
+
+variable "local_dev_callback_urls" {
+  description = "Optional localhost OAuth callback URLs for development. Empty by default; only http://localhost URLs are accepted."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for u in var.local_dev_callback_urls : startswith(u, "http://localhost")])
+    error_message = "Only http://localhost callback URLs may be supplied here."
+  }
+}
+
+variable "cognito_deletion_protection" {
+  description = "Keep true until teardown is explicitly authorized."
+  type        = bool
+  default     = true
+}
