@@ -5,8 +5,6 @@
 locals {
   browser_upload_buckets = toset(["evidence", "audio"])
 
-  bucket_arns = { for k, n in local.bucket_names : k => "arn:aws:s3:::${n}" }
-
   # Policies are built from names (known at plan time), not from resource attributes.
   bucket_policies = {
     for k, n in local.bucket_names : k => {

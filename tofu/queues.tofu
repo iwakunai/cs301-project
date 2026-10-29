@@ -2,16 +2,6 @@
 # Keys are the diagram IDs. Redrive wiring uses separate resources and ARNs built from
 # names, so there is no create-time cycle between a queue and its DLQ.
 
-locals {
-  queue_names = merge(
-    { for k in keys(local.work_queues) : k => "${var.project}-${var.environment}-${k}" },
-    { for k in keys(local.work_queues) : "dlq-${k}" => "${var.project}-${var.environment}-dlq-${k}" },
-    { for k in keys(local.delivery_failure_queues) : k => "${var.project}-${var.environment}-${k}" },
-  )
-
-  queue_arns = { for k, n in local.queue_names : k => "arn:aws:sqs:${local.region}:${var.allowed_account_id}:${n}" }
-}
-
 resource "aws_sqs_queue" "this" {
   for_each = local.queue_names
 
