@@ -101,3 +101,15 @@ variable "log_retention_days" {
   type        = number
   default     = 14
 }
+
+variable "api_rate_limit" {
+  description = "Steady-state requests per second for the CRM API stage. Provisional until the load test."
+  type        = number
+  default     = 150
+}
+
+variable "api_burst_limit" {
+  description = "Burst requests for the CRM API stage. Provisional until the load test."
+  type        = number
+  default     = 300
+}

@@ -1,4 +1,17 @@
-mock_provider "aws" {}
+mock_provider "aws" {
+  # The provider validates ARN-shaped attributes, so computed ARNs need ARN-shaped fake values.
+  mock_resource "aws_api_gateway_rest_api" {
+    defaults = {
+      execution_arn = "arn:aws:execute-api:ap-southeast-1:123456789012:mockrestapi"
+    }
+  }
+
+  mock_resource "aws_apigatewayv2_api" {
+    defaults = {
+      execution_arn = "arn:aws:execute-api:ap-southeast-1:123456789012:mockhttpapi"
+    }
+  }
+}
 
 mock_provider "aws" {
   alias = "us_east_1"
@@ -314,5 +327,222 @@ run "bucket_access_comes_with_key_access_and_secret_values_stay_references" {
   assert {
     condition     = alltrue([for fn, f in aws_lambda_function.this : !contains(keys(one(f.environment).variables), "AWS_REGION")])
     error_message = "AWS_REGION is reserved by Lambda."
+  }
+}
+
+run "queue_triggers_report_batch_failures_and_start_disabled" {
+  command = plan
+
+  assert {
+    condition     = length(aws_lambda_event_source_mapping.this) == 13
+    error_message = "One mapping per work queue when every slice is enabled."
+  }
+
+  assert {
+    condition = alltrue([for m in aws_lambda_event_source_mapping.this :
+      m.function_response_types == toset(["ReportBatchItemFailures"]) && m.batch_size >= 1 && m.batch_size <= 10
+    ])
+    error_message = "Partial batch responses on, bounded batch sizes."
+  }
+
+  assert {
+    condition     = alltrue([for m in aws_lambda_event_source_mapping.this : m.enabled == false])
+    error_message = "Mappings ship disabled until event_sources_enabled is set."
+  }
+
+  assert {
+    condition     = aws_lambda_event_source_mapping.this["audit-q"].function_name == "scrooge-crm-dev-audit-writer" && aws_lambda_event_source_mapping.this["audit-q"].event_source_arn == "arn:aws:sqs:ap-southeast-1:123456789012:scrooge-crm-dev-audit-q"
+    error_message = "Each queue triggers its manifest-declared consumer."
+  }
+}
+
+run "event_sources_can_be_switched_on_explicitly" {
+  command = plan
+
+  variables {
+    event_sources_enabled = true
+  }
+
+  assert {
+    condition     = alltrue([for m in aws_lambda_event_source_mapping.this : m.enabled == true])
+    error_message = "event_sources_enabled turns every deployed mapping on."
+  }
+}
+
+run "audit_capture_failures_go_to_the_failure_queue" {
+  command = plan
+
+  assert {
+    condition     = one(aws_lambda_function_event_invoke_config.capture[0].destination_config).on_failure[0].destination == "arn:aws:sqs:ap-southeast-1:123456789012:scrooge-crm-dev-capture-failure"
+    error_message = "Asynchronous capture failures land in the capture-failure queue."
+  }
+}
+
+run "ten_schedules_all_disabled_with_fixed_payloads" {
+  command = plan
+
+  assert {
+    condition     = length(aws_scheduler_schedule.this) == 10
+    error_message = "Ten schedule responsibilities."
+  }
+
+  assert {
+    condition     = alltrue([for s in aws_scheduler_schedule.this : s.state == "DISABLED"])
+    error_message = "Schedules ship DISABLED."
+  }
+
+  assert {
+    condition = alltrue([for k, s in aws_scheduler_schedule.this :
+      one(s.target).input == jsonencode(module.manifest.schedules[k].payload) &&
+      one(s.target).arn == module.manifest.function_arns[module.manifest.schedules[k].target] &&
+      one(one(s.target).dead_letter_config).arn == "arn:aws:sqs:ap-southeast-1:123456789012:scrooge-crm-dev-schedule-failure"
+    ])
+    error_message = "Payloads are fixed by the manifest, targets are exact functions, failures dead-letter."
+  }
+
+  assert {
+    condition     = aws_scheduler_schedule.this["lifecycle-repair"].schedule_expression_timezone == "Asia/Singapore"
+    error_message = "Calendar-day schedules use the Singapore day."
+  }
+
+  assert {
+    condition     = jsondecode(aws_scheduler_schedule.this["lifecycle-repair"].target[0].input).mode == "LIFECYCLE_REPAIR"
+    error_message = "The privileged lifecycle mode comes from the schedule, never an HTTP body."
+  }
+}
+
+run "schedules_can_be_enabled_explicitly" {
+  command = plan
+
+  variables {
+    schedules_enabled = true
+  }
+
+  assert {
+    condition     = alltrue([for s in aws_scheduler_schedule.this : s.state == "ENABLED"])
+    error_message = "schedules_enabled switches every deployed schedule on."
+  }
+}
+
+run "scheduler_role_can_invoke_only_the_ten_targets" {
+  command = plan
+
+  assert {
+    condition = toset(flatten([for s in jsondecode(aws_iam_role_policy.scheduler[0].policy).Statement : s.Resource if contains(s.Action, "lambda:InvokeFunction")])) == toset([
+      for t in distinct([for s in module.manifest.schedules : s.target]) : module.manifest.function_arns[t]
+    ])
+    error_message = "The scheduler role may invoke exactly the scheduled functions."
+  }
+
+  assert {
+    condition     = jsondecode(aws_iam_role.scheduler[0].assume_role_policy).Statement[0].Principal.Service == "scheduler.amazonaws.com"
+    error_message = "Only EventBridge Scheduler assumes the scheduler role."
+  }
+}
+
+run "only_deployed_slices_get_triggers_and_schedules" {
+  command = plan
+
+  variables {
+    enabled_slices = ["core-audit"]
+  }
+
+  assert {
+    condition     = toset(keys(aws_lambda_event_source_mapping.this)) == toset(["audit-q", "auth-q"])
+    error_message = "Only core-audit consumers get queue triggers."
+  }
+
+  assert {
+    condition     = toset(keys(aws_scheduler_schedule.this)) == toset(["outbox-publish", "audit-repair", "lifecycle-repair"])
+    error_message = "Only schedules targeting deployed functions exist."
+  }
+}
+
+run "crm_api_authorizes_everything_except_health_and_the_signed_webhook" {
+  command = plan
+
+  assert {
+    condition = alltrue([for k, m in aws_api_gateway_method.crm :
+      m.authorization == (contains(["health", "whatsapp"], k) ? "NONE" : "COGNITO_USER_POOLS")
+    ])
+    error_message = "Cognito authorizer on every route except /health and the HMAC-verified webhook."
+  }
+
+  assert {
+    condition     = toset(keys(aws_api_gateway_method.crm)) == toset(["proxy", "health", "whatsapp"])
+    error_message = "Catch-all, health and WhatsApp webhook routes."
+  }
+
+  assert {
+    condition     = aws_api_gateway_integration.crm["whatsapp"].uri == "arn:aws:apigateway:ap-southeast-1:lambda:path/2015-03-31/functions/${module.manifest.function_arns["wa-adapter"]}/invocations"
+    error_message = "The webhook route invokes the WhatsApp adapter, not Core."
+  }
+
+  assert {
+    condition     = aws_api_gateway_domain_name.crm[0].security_policy == "TLS_1_2"
+    error_message = "TLS 1.2 minimum on the API domain."
+  }
+}
+
+run "source_api_requires_sigv4" {
+  command = plan
+
+  assert {
+    condition     = aws_apigatewayv2_route.source[0].authorization_type == "AWS_IAM"
+    error_message = "The independent source API uses IAM (SigV4), never public access."
+  }
+
+  assert {
+    condition     = length(aws_iam_role_policy.fetch_source_api) == 1
+    error_message = "Only the fetch role is granted execute-api access to the source API."
+  }
+}
+
+run "apis_may_only_be_invoked_by_api_gateway_for_three_functions" {
+  command = plan
+
+  assert {
+    condition     = toset(keys(aws_lambda_permission.api)) == toset(["core", "wa-adapter", "manifest"])
+    error_message = "Only Core, the WhatsApp adapter and the manifest function have API Gateway invoke permission."
+  }
+
+  assert {
+    condition     = alltrue([for p in aws_lambda_permission.api : p.principal == "apigateway.amazonaws.com"])
+    error_message = "API Gateway is the only invoking principal."
+  }
+}
+
+run "apis_absent_when_their_functions_are_not_deployed" {
+  command = plan
+
+  variables {
+    enabled_slices = ["reminders-kyc-notify"]
+  }
+
+  assert {
+    condition     = length(aws_api_gateway_method.crm) == 0 && length(aws_apigatewayv2_api.source) == 0
+    error_message = "No API without its integration functions."
+  }
+}
+
+run "reserved_concurrency_is_unset_by_default" {
+  command = plan
+
+  assert {
+    condition     = alltrue([for f in aws_lambda_function.this : f.reserved_concurrent_executions == null])
+    error_message = "No reserved concurrency until the account quota allows it."
+  }
+}
+
+run "reserved_concurrency_applies_only_where_requested" {
+  command = plan
+
+  variables {
+    reserved_concurrency = { core = 5 }
+  }
+
+  assert {
+    condition     = aws_lambda_function.this["core"].reserved_concurrent_executions == 5 && aws_lambda_function.this["publisher"].reserved_concurrent_executions == null
+    error_message = "Reserved concurrency follows the variable per function."
   }
 }

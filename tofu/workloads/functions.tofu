@@ -24,6 +24,7 @@ locals {
     for fn in keys(module.manifest.functions) : fn => merge(
       lookup(local.stack.backend_env, fn, {}),
       local.resource_env[fn],
+      fn == "fetch" && local.source_enabled ? { SOURCE_API_URL = aws_apigatewayv2_api.source[0].api_endpoint } : {},
     )
   }
 }
