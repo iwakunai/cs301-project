@@ -1,0 +1,318 @@
+mock_provider "aws" {}
+
+mock_provider "aws" {
+  alias = "us_east_1"
+}
+
+# Fixture standing in for the foundation stack's `stack` output (no state is read).
+override_data {
+  target = data.terraform_remote_state.foundation
+  values = {
+    outputs = {
+      stack = {
+        zone_id               = "Z0000000000000000000"
+        cert_arn_cloudfront   = "arn:aws:acm:us-east-1:123456789012:certificate/00000000-0000-0000-0000-000000000001"
+        cert_arn_api          = "arn:aws:acm:ap-southeast-1:123456789012:certificate/00000000-0000-0000-0000-000000000002"
+        cognito_user_pool_arn = "arn:aws:cognito-idp:ap-southeast-1:123456789012:userpool/ap-southeast-1_example"
+        cognito_client_id     = "exampleclientid"
+        kms_key_arn           = "arn:aws:kms:ap-southeast-1:123456789012:key/00000000-0000-0000-0000-000000000003"
+        aurora_cluster_arn    = "arn:aws:rds:ap-southeast-1:123456789012:cluster:scrooge-crm-dev"
+        aurora_secret_arn     = "arn:aws:secretsmanager:ap-southeast-1:123456789012:secret:rds!cluster-example-AbCdEf"
+        ecr_repository_url    = "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/scrooge-crm-dev"
+        textract_topic_arn    = "arn:aws:sns:ap-southeast-1:123456789012:AmazonTextract-scrooge-crm-dev"
+        textract_role_arn     = "arn:aws:iam::123456789012:role/scrooge-crm-dev-textract-sns"
+        alert_topic_arn       = "arn:aws:sns:ap-southeast-1:123456789012:scrooge-crm-dev-alerts"
+        ses_identity_arn      = "arn:aws:ses:ap-southeast-1:123456789012:identity/crm.example.test"
+        ses_configuration_set = "scrooge-crm-dev"
+        queue_urls = {
+          ingestion            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-ingestion"
+          "mime-q"             = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-mime-q"
+          "audio-q"            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-audio-q"
+          "audio-result-q"     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-audio-result-q"
+          "ai-q"               = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-ai-q"
+          "reminder-q"         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-reminder-q"
+          "doc-q"              = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-doc-q"
+          "doc-result-q"       = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-doc-result-q"
+          "kyc-q"              = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-kyc-q"
+          "notify-q"           = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-notify-q"
+          "feedback-q"         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-feedback-q"
+          "auth-q"             = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-auth-q"
+          "audit-q"            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-audit-q"
+          "dlq-ingestion"      = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-ingestion"
+          "dlq-mime-q"         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-mime-q"
+          "dlq-audio-q"        = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-audio-q"
+          "dlq-audio-result-q" = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-audio-result-q"
+          "dlq-ai-q"           = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-ai-q"
+          "dlq-reminder-q"     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-reminder-q"
+          "dlq-doc-q"          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-doc-q"
+          "dlq-doc-result-q"   = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-doc-result-q"
+          "dlq-kyc-q"          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-kyc-q"
+          "dlq-notify-q"       = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-notify-q"
+          "dlq-feedback-q"     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-feedback-q"
+          "dlq-auth-q"         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-auth-q"
+          "dlq-audit-q"        = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-audit-q"
+          "capture-failure"    = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-capture-failure"
+          "target-failure"     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-target-failure"
+          "schedule-failure"   = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-schedule-failure"
+        }
+        backend_env = {
+          core = {
+            APP_ENV              = "aws"
+            AWS_ADAPTERS_ENABLED = "1"
+            AURORA_CLUSTER_ARN   = "arn:aws:rds:ap-southeast-1:123456789012:cluster:scrooge-crm-dev"
+          }
+        }
+        proposed_env = {
+          buckets = {
+            AWS_BUCKET_SPA        = "scrooge-crm-dev-spa-123456789012"
+            AWS_BUCKET_SOURCE_S3  = "scrooge-crm-dev-source-s3-123456789012"
+            AWS_BUCKET_RAW        = "scrooge-crm-dev-raw-123456789012"
+            AWS_BUCKET_QUARANTINE = "scrooge-crm-dev-quarantine-123456789012"
+            AWS_BUCKET_MIME       = "scrooge-crm-dev-mime-123456789012"
+            AWS_BUCKET_AUDIO      = "scrooge-crm-dev-audio-123456789012"
+            AWS_BUCKET_TRANSCRIPT = "scrooge-crm-dev-transcript-123456789012"
+            AWS_BUCKET_EVIDENCE   = "scrooge-crm-dev-evidence-123456789012"
+            AWS_BUCKET_TRAIL_S3   = "scrooge-crm-dev-trail-s3-123456789012"
+            AWS_BUCKET_AUDIT_S3   = "scrooge-crm-dev-audit-s3-123456789012"
+            AWS_BUCKET_ARTIFACTS  = "scrooge-crm-dev-artifacts-123456789012"
+          }
+          queues = {
+            AWS_QUEUE_URL_INGESTION          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-ingestion"
+            AWS_QUEUE_URL_MIME_Q             = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-mime-q"
+            AWS_QUEUE_URL_AUDIO_Q            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-audio-q"
+            AWS_QUEUE_URL_AUDIO_RESULT_Q     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-audio-result-q"
+            AWS_QUEUE_URL_AI_Q               = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-ai-q"
+            AWS_QUEUE_URL_REMINDER_Q         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-reminder-q"
+            AWS_QUEUE_URL_DOC_Q              = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-doc-q"
+            AWS_QUEUE_URL_DOC_RESULT_Q       = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-doc-result-q"
+            AWS_QUEUE_URL_KYC_Q              = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-kyc-q"
+            AWS_QUEUE_URL_NOTIFY_Q           = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-notify-q"
+            AWS_QUEUE_URL_FEEDBACK_Q         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-feedback-q"
+            AWS_QUEUE_URL_AUTH_Q             = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-auth-q"
+            AWS_QUEUE_URL_AUDIT_Q            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-audit-q"
+            AWS_QUEUE_URL_DLQ_INGESTION      = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-ingestion"
+            AWS_QUEUE_URL_DLQ_MIME_Q         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-mime-q"
+            AWS_QUEUE_URL_DLQ_AUDIO_Q        = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-audio-q"
+            AWS_QUEUE_URL_DLQ_AUDIO_RESULT_Q = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-audio-result-q"
+            AWS_QUEUE_URL_DLQ_AI_Q           = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-ai-q"
+            AWS_QUEUE_URL_DLQ_REMINDER_Q     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-reminder-q"
+            AWS_QUEUE_URL_DLQ_DOC_Q          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-doc-q"
+            AWS_QUEUE_URL_DLQ_DOC_RESULT_Q   = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-doc-result-q"
+            AWS_QUEUE_URL_DLQ_KYC_Q          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-kyc-q"
+            AWS_QUEUE_URL_DLQ_NOTIFY_Q       = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-notify-q"
+            AWS_QUEUE_URL_DLQ_FEEDBACK_Q     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-feedback-q"
+            AWS_QUEUE_URL_DLQ_AUTH_Q         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-auth-q"
+            AWS_QUEUE_URL_DLQ_AUDIT_Q        = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-dlq-audit-q"
+            AWS_QUEUE_URL_CAPTURE_FAILURE    = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-capture-failure"
+            AWS_QUEUE_URL_TARGET_FAILURE     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-target-failure"
+            AWS_QUEUE_URL_SCHEDULE_FAILURE   = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/scrooge-crm-dev-schedule-failure"
+          }
+        }
+      }
+    }
+  }
+}
+
+variables {
+  environment        = "dev"
+  owner              = "team-g4-t1"
+  allowed_account_id = "123456789012"
+  domain_name        = "crm.example.test"
+  foundation_state = {
+    bucket = "example-state-bucket"
+    key    = "scrooge-crm/foundation/terraform.tfstate"
+    region = "ap-southeast-1"
+  }
+  enabled_slices = ["core-audit", "imports", "channels", "documents-audio", "ai", "reminders-kyc-notify"]
+  image_digests = {
+    core              = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    publisher         = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    capture           = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "audit-writer"    = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "auth-worker"     = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    manifest          = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    fetch             = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    processor         = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "email-adapter"   = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "wa-adapter"      = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "audio-start"     = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "audio-result"    = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "doc-start"       = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "doc-result"      = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "ai-worker"       = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "reminder-due"    = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "reminder-worker" = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "due-sweep"       = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "kyc-worker"      = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "notify-worker"   = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+    "feedback-worker" = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}
+
+run "nothing_is_deployed_by_default" {
+  command = plan
+
+  variables {
+    enabled_slices = []
+  }
+
+  assert {
+    condition     = length(aws_lambda_function.this) == 0 && length(aws_iam_role.this) == 0
+    error_message = "With no enabled slices no function or role exists."
+  }
+}
+
+run "twenty_one_image_functions_outside_the_vpc" {
+  command = plan
+
+  assert {
+    condition     = length(aws_lambda_function.this) == 21
+    error_message = "All 21 Lambda deployments exist when every slice is enabled."
+  }
+
+  assert {
+    condition = alltrue([for f in aws_lambda_function.this :
+      f.package_type == "Image" && strcontains(f.image_uri, "@sha256:") && length(f.vpc_config) == 0
+    ])
+    error_message = "Functions are digest-pinned container images and run outside the VPC."
+  }
+
+  assert {
+    condition     = length(distinct([for r in aws_iam_role.this : r.name])) == 21
+    error_message = "One role per function."
+  }
+}
+
+run "image_reference_must_be_a_digest" {
+  command = plan
+
+  variables {
+    image_digests = {
+      core = "latest"
+    }
+  }
+
+  expect_failures = [var.image_digests]
+}
+
+run "slice_names_must_exist" {
+  command = plan
+
+  variables {
+    enabled_slices = ["no-such-slice"]
+  }
+
+  expect_failures = [var.enabled_slices]
+}
+
+run "no_wildcard_actions_and_wildcard_resources_only_where_unavoidable" {
+  command = plan
+
+  assert {
+    condition = alltrue([for fn, p in aws_iam_role_policy.this :
+      alltrue([for s in jsondecode(p.policy).Statement :
+        !contains(s.Action, "*") && alltrue([for a in s.Action : !endswith(a, ":*")])
+      ])
+    ])
+    error_message = "No service-wide or global wildcard actions."
+  }
+
+  assert {
+    condition = alltrue([for fn, p in aws_iam_role_policy.this :
+      alltrue([for s in jsondecode(p.policy).Statement :
+        !contains(s.Resource, "*") || alltrue([for a in s.Action : contains(["textract:StartDocumentAnalysis", "textract:GetDocumentAnalysis"], a)])
+      ])
+    ])
+    error_message = "Resource '*' is allowed only for Textract async calls, which have no resource-level permissions."
+  }
+}
+
+run "only_the_manifest_function_lacks_crm_database_access" {
+  command = plan
+
+  assert {
+    condition = alltrue([for fn, p in aws_iam_role_policy.this :
+      anytrue([for s in jsondecode(p.policy).Statement : contains(s.Action, "rds-data:ExecuteStatement")]) == (fn != "manifest")
+    ])
+    error_message = "Every function except the independent manifest function may use the Data API."
+  }
+}
+
+run "only_audio_start_can_write_processing_input" {
+  command = plan
+
+  assert {
+    condition = alltrue([for fn, p in aws_iam_role_policy.this :
+      anytrue([for s in jsondecode(p.policy).Statement :
+        contains(s.Action, "s3:PutObject") && anytrue([for r in s.Resource :
+          contains(["arn:aws:s3:::scrooge-crm-dev-audio-123456789012/processing/*", "arn:aws:s3:::scrooge-crm-dev-audio-123456789012/*"], r)
+        ])
+      ]) == (fn == "audio-start")
+    ])
+    error_message = "Only Audio Start may write audio/processing (the bucket policy denies everyone else too)."
+  }
+}
+
+run "only_audit_capture_is_invocable" {
+  command = plan
+
+  assert {
+    condition = alltrue([for fn, p in aws_iam_role_policy.this :
+      alltrue([for s in jsondecode(p.policy).Statement :
+        !contains(s.Action, "lambda:InvokeFunction") || s.Resource == ["arn:aws:lambda:ap-southeast-1:123456789012:function:scrooge-crm-dev-capture"]
+      ])
+    ])
+    error_message = "The only invocable function is Audit Capture; Audit Writer is queue-driven only."
+  }
+
+  assert {
+    condition     = anytrue([for s in jsondecode(aws_iam_role_policy.this["core"].policy).Statement : contains(s.Action, "lambda:InvokeFunction")])
+    error_message = "Core dispatches independent audit capture after its outcomes."
+  }
+
+  assert {
+    condition     = !anytrue([for s in jsondecode(aws_iam_role_policy.this["publisher"].policy).Statement : contains(s.Action, "lambda:InvokeFunction")])
+    error_message = "The publisher does not invoke functions."
+  }
+}
+
+run "each_queue_has_exactly_one_consumer_role" {
+  command = plan
+
+  assert {
+    condition = alltrue([for q, c in module.manifest.work_queues :
+      alltrue([for fn, p in aws_iam_role_policy.this :
+        anytrue([for s in jsondecode(p.policy).Statement :
+          contains(s.Action, "sqs:ReceiveMessage") && contains(s.Resource, "arn:aws:sqs:ap-southeast-1:123456789012:scrooge-crm-dev-${q}")
+        ]) == (fn == c.consumer)
+      ])
+    ])
+    error_message = "Only the manifest-declared consumer can receive from each work queue."
+  }
+}
+
+run "bucket_access_comes_with_key_access_and_secret_values_stay_references" {
+  command = plan
+
+  assert {
+    condition = alltrue([for fn in ["core", "audio-start", "audio-result", "audit-writer"] :
+      anytrue([for s in jsondecode(aws_iam_role_policy.this[fn].policy).Statement : contains(s.Action, "kms:Decrypt")])
+    ])
+    error_message = "Functions that read encrypted buckets can decrypt with the bucket key."
+  }
+
+  assert {
+    condition = alltrue([for fn, f in aws_lambda_function.this :
+      alltrue([for k, v in one(f.environment).variables :
+        !strcontains(upper(k), "PASSWORD") && !strcontains(upper(k), "TOKEN") &&
+        (!(strcontains(upper(k), "SECRET") || strcontains(upper(k), "KEY")) || endswith(k, "_ARN") || endswith(k, "_ID") || endswith(k, "_NAME"))
+      ])
+    ])
+    error_message = "Environment variables carry references (ARNs, IDs, names), never secret values."
+  }
+
+  assert {
+    condition     = alltrue([for fn, f in aws_lambda_function.this : !contains(keys(one(f.environment).variables), "AWS_REGION")])
+    error_message = "AWS_REGION is reserved by Lambda."
+  }
+}
