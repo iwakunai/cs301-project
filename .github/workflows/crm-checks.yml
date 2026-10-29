@@ -67,6 +67,12 @@ jobs:
       - name: Format
         working-directory: tofu
         run: tofu fmt -check -recursive
+      - name: No bucket event triggers
+        run: |
+          if grep -rn --include='*.tofu' 'aws_s3_bucket_notification' tofu; then
+            echo "S3 notifications are not part of the allocation; they risk self-triggering loops." >&2
+            exit 1
+          fi
       - name: Foundation validate and test
         working-directory: tofu
         run: |

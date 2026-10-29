@@ -85,4 +85,11 @@ locals {
   }
 
   bucket_names = { for k, b in local.buckets : k => "${var.project}-${var.environment}-${k}-${var.allowed_account_id}" }
+
+  # Role names are derived, not looked up, so bucket policies can reference roles that the
+  # workloads stack creates later without a cross-stack dependency.
+  role_names = { for k, f in local.functions : k => "${var.project}-${var.environment}-${k}" }
+  role_arns  = { for k, n in local.role_names : k => "arn:aws:iam::${var.allowed_account_id}:role/${n}" }
+
+  trail_name = "${var.project}-${var.environment}"
 }

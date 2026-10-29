@@ -81,3 +81,14 @@ variable "db_skip_final_snapshot" {
   type        = bool
   default     = false
 }
+
+variable "audit_default_retention_days" {
+  description = "Default GOVERNANCE retention for the protected audit bucket. 0 sets no default (the writer supplies per-object retention). Never Compliance mode."
+  type        = number
+  default     = 0
+
+  validation {
+    condition     = var.audit_default_retention_days >= 0
+    error_message = "Retention days cannot be negative."
+  }
+}
