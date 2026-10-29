@@ -18,6 +18,16 @@ locals {
           Resource  = [local.bucket_arns[k], "${local.bucket_arns[k]}/*"]
           Condition = { Bool = { "aws:SecureTransport" = "false" } }
         }],
+        # CloudFront OAC read access. The distribution is created by the workloads stack, so its ARN
+        # does not exist yet: scope by account instead. One distribution exists per environment.
+        k == "spa" ? [{
+          Sid       = "CloudFrontOacRead"
+          Effect    = "Allow"
+          Principal = { Service = "cloudfront.amazonaws.com" }
+          Action    = "s3:GetObject"
+          Resource  = "${local.bucket_arns[k]}/*"
+          Condition = { StringLike = { "AWS:SourceArn" = "arn:aws:cloudfront::${var.allowed_account_id}:distribution/*" } }
+        }] : [],
         # audio/ = accepted originals, processing/ = verified immutable provider input.
         k == "audio" ? [{
           Sid       = "DenyProcessingWritesExceptAudioStart"

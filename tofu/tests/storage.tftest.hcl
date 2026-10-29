@@ -128,3 +128,27 @@ run "browser_cors_is_explicit" {
     error_message = "Only the original-document and original-audio buckets accept browser uploads."
   }
 }
+
+run "spa_bucket_is_readable_only_through_cloudfront_oac" {
+  command = plan
+
+  assert {
+    condition = anytrue([for s in jsondecode(aws_s3_bucket_policy.this["spa"].policy).Statement :
+      try(
+        s.Effect == "Allow" &&
+        s.Principal.Service == "cloudfront.amazonaws.com" &&
+        s.Action == "s3:GetObject" &&
+        startswith(s.Condition.StringLike["AWS:SourceArn"], "arn:aws:cloudfront::123456789012:distribution/"),
+        false
+      )
+    ])
+    error_message = "The SPA origin allows only CloudFront (OAC) in this account to read objects."
+  }
+
+  assert {
+    condition = alltrue([for k, p in aws_s3_bucket_policy.this :
+      k == "spa" || !anytrue([for s in jsondecode(p.policy).Statement : try(s.Principal.Service == "cloudfront.amazonaws.com", false)])
+    ])
+    error_message = "No bucket other than the SPA origin is readable by CloudFront."
+  }
+}

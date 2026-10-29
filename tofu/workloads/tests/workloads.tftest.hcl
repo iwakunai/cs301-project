@@ -6,6 +6,12 @@ mock_provider "aws" {
     }
   }
 
+  mock_resource "aws_cloudfront_function" {
+    defaults = {
+      arn = "arn:aws:cloudfront::123456789012:function/mock-spa-routing"
+    }
+  }
+
   mock_resource "aws_apigatewayv2_api" {
     defaults = {
       execution_arn = "arn:aws:execute-api:ap-southeast-1:123456789012:mockhttpapi"
@@ -544,5 +550,120 @@ run "reserved_concurrency_applies_only_where_requested" {
   assert {
     condition     = aws_lambda_function.this["core"].reserved_concurrent_executions == 5 && aws_lambda_function.this["publisher"].reserved_concurrent_executions == null
     error_message = "Reserved concurrency follows the variable per function."
+  }
+}
+
+run "one_distribution_one_oac_https_only" {
+  command = plan
+
+  assert {
+    condition     = aws_cloudfront_origin_access_control.spa.signing_behavior == "always" && aws_cloudfront_origin_access_control.spa.origin_access_control_origin_type == "s3"
+    error_message = "One S3 OAC that always signs requests."
+  }
+
+  assert {
+    condition     = aws_cloudfront_distribution.this.aliases == toset(["crm.example.test"])
+    error_message = "The distribution answers on the SPA host."
+  }
+
+  assert {
+    condition     = one(aws_cloudfront_distribution.this.default_cache_behavior).viewer_protocol_policy == "redirect-to-https" && alltrue([for b in aws_cloudfront_distribution.this.ordered_cache_behavior : b.viewer_protocol_policy == "https-only"])
+    error_message = "Redirect browsers to HTTPS and refuse plain HTTP on the API path."
+  }
+
+  assert {
+    condition     = one(aws_cloudfront_distribution.this.viewer_certificate).minimum_protocol_version == "TLSv1.2_2021" && one(aws_cloudfront_distribution.this.viewer_certificate).ssl_support_method == "sni-only"
+    error_message = "TLS 1.2 minimum with SNI."
+  }
+}
+
+run "api_errors_are_not_rewritten_to_the_spa" {
+  command = plan
+
+  assert {
+    condition     = length(aws_cloudfront_distribution.this.custom_error_response) == 0
+    error_message = "Distribution-wide error rewriting would turn API 403/404 responses into index.html."
+  }
+
+  assert {
+    condition     = length(one(aws_cloudfront_distribution.this.default_cache_behavior).function_association) == 1 && one(one(aws_cloudfront_distribution.this.default_cache_behavior).function_association).event_type == "viewer-request"
+    error_message = "SPA routing is a viewer-request function on the default behavior only."
+  }
+
+  assert {
+    condition     = alltrue([for b in aws_cloudfront_distribution.this.ordered_cache_behavior : length(b.function_association) == 0 && b.path_pattern == "/api/*"])
+    error_message = "The API path has no rewrite function."
+  }
+}
+
+run "origins_are_the_spa_bucket_and_the_api_only" {
+  command = plan
+
+  assert {
+    condition = toset([for o in aws_cloudfront_distribution.this.origin : o.domain_name]) == toset([
+      "scrooge-crm-dev-spa-123456789012.s3.ap-southeast-1.amazonaws.com",
+      "api.crm.example.test",
+    ])
+    error_message = "Origins are the SPA origin bucket (B01) and the API host; never the build-artifacts bucket (B11)."
+  }
+}
+
+run "spa_only_distribution_without_the_api_slice" {
+  command = plan
+
+  variables {
+    enabled_slices = []
+  }
+
+  assert {
+    condition     = length(aws_cloudfront_distribution.this.origin) == 1 && length(aws_cloudfront_distribution.this.ordered_cache_behavior) == 0
+    error_message = "Without Core there is no API origin or behavior."
+  }
+}
+
+run "waf_protects_the_distribution" {
+  command = plan
+
+  assert {
+    condition     = aws_wafv2_web_acl.this.scope == "CLOUDFRONT" && length(aws_wafv2_web_acl.this.rule) == 3
+    error_message = "One CLOUDFRONT-scope web ACL with managed rules plus a rate limit."
+  }
+
+  assert {
+    condition     = anytrue([for r in aws_wafv2_web_acl.this.rule : length(one(r.statement).rate_based_statement) == 1])
+    error_message = "A per-IP rate-based rule is included."
+  }
+}
+
+run "csp_names_exact_origins" {
+  command = plan
+
+  assert {
+    condition     = !strcontains(one(one(aws_cloudfront_response_headers_policy.spa.security_headers_config).content_security_policy).content_security_policy, "*")
+    error_message = "The CSP uses no wildcard sources."
+  }
+
+  assert {
+    condition     = strcontains(one(one(aws_cloudfront_response_headers_policy.spa.security_headers_config).content_security_policy).content_security_policy, "https://scrooge-crm-dev-evidence-123456789012.s3.ap-southeast-1.amazonaws.com") && strcontains(one(one(aws_cloudfront_response_headers_policy.spa.security_headers_config).content_security_policy).content_security_policy, "https://scrooge-crm-dev-123456789012.auth.ap-southeast-1.amazoncognito.com")
+    error_message = "connect-src lists the exact upload buckets and the Cognito domain."
+  }
+
+  assert {
+    condition     = strcontains(one(one(aws_cloudfront_response_headers_policy.spa.security_headers_config).content_security_policy).content_security_policy, "frame-ancestors 'none'")
+    error_message = "Framing stays denied."
+  }
+}
+
+run "dns_points_both_hosts_at_their_front_doors" {
+  command = plan
+
+  assert {
+    condition     = aws_route53_record.spa.name == "crm.example.test" && aws_route53_record.spa.type == "A" && aws_route53_record.spa6.type == "AAAA"
+    error_message = "The SPA host has A and AAAA aliases to CloudFront."
+  }
+
+  assert {
+    condition     = aws_route53_record.api[0].name == "api.crm.example.test" && aws_route53_record.api[0].type == "A"
+    error_message = "The API host aliases the regional API domain."
   }
 }
