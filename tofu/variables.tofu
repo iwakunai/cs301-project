@@ -28,3 +28,56 @@ variable "domain_name" {
   description = "Route 53 domain for the SPA, API and SES identity."
   type        = string
 }
+
+variable "availability_zones" {
+  description = "Exactly two Singapore AZs for the private database subnets."
+  type        = list(string)
+  default     = ["ap-southeast-1a", "ap-southeast-1b"]
+
+  validation {
+    condition     = length(var.availability_zones) == 2 && length(distinct(var.availability_zones)) == 2
+    error_message = "Provide exactly two distinct availability zones."
+  }
+}
+
+variable "vpc_cidr" {
+  description = "CIDR for the database-only VPC."
+  type        = string
+  default     = "10.20.0.0/16"
+}
+
+variable "db_engine_version" {
+  description = "Aurora PostgreSQL engine version. Null lets AWS pick its default; pin and confirm Data API support before any apply."
+  type        = string
+  default     = null
+}
+
+variable "db_min_acu" {
+  description = "Aurora Serverless v2 minimum capacity (standing cost; see docs/OPENTOFU.md)."
+  type        = number
+  default     = 0.5
+}
+
+variable "db_max_acu" {
+  description = "Aurora Serverless v2 maximum capacity."
+  type        = number
+  default     = 4
+}
+
+variable "db_backup_retention_days" {
+  description = "Automated backup retention in days (supports point-in-time restore tests)."
+  type        = number
+  default     = 1
+}
+
+variable "db_deletion_protection" {
+  description = "Keep true until teardown is explicitly authorized."
+  type        = bool
+  default     = true
+}
+
+variable "db_skip_final_snapshot" {
+  description = "Set true only for authorized no-retention teardown."
+  type        = bool
+  default     = false
+}
