@@ -109,3 +109,25 @@ variable "cognito_deletion_protection" {
   type        = bool
   default     = true
 }
+
+variable "alert_email" {
+  description = "Address for budget and alarm alerts. The SNS email subscription stays pending until the recipient confirms it (M13)."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.alert_email))
+    error_message = "alert_email must be a valid email address."
+  }
+}
+
+variable "budget_usd" {
+  description = "Monthly cost budget limit in USD. An alert is not a spending cap."
+  type        = number
+  default     = 400
+}
+
+variable "create_cloudtrail" {
+  description = "Set false if an organization trail already records this account's management events."
+  type        = bool
+  default     = true
+}

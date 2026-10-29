@@ -9,6 +9,7 @@ variables {
   owner              = "team-g4-t1"
   allowed_account_id = "123456789012"
   domain_name        = "crm.example.test"
+  alert_email        = "alerts@example.test"
 }
 
 run "every_bucket_is_private_encrypted_and_tls_only" {
