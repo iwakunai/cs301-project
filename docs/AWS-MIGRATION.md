@@ -130,7 +130,7 @@ Durable job/notification intents share the relevant business transaction. Audit 
 
 ## 4. Define infrastructure with one owner
 
-Use SAM/CloudFormation as the recommended Lambda-focused ownership path unless the team deliberately chooses Terraform instead. Do not let both manage the same resources. Add the deployment template only after identity/provider/schema choices are resolved; a fake empty template would give false confidence.
+**PROPOSED at `bad9871` (branch `infra/opentofu-aws-2026-10-29`, not merged):** OpenTofu is the single IaC owner, replacing the earlier SAM/CloudFormation recommendation (SAM/CloudFormation is not selected). Do not let two tools manage the same resources. The definitions in `tofu/` are not deployed; the workloads stack deploys nothing until a slice is enabled, and triggers and schedules start disabled. See [OPENTOFU.md](OPENTOFU.md) for the layout, the manual (non-OpenTofu) items, open decisions and the offline checks. Offline tests are not deployment, IAM, cost or provider acceptance.
 
 Allocate the planned **21 functions** to their actual responsibilities: Core, Publisher, AuditCapture/Reconciler, independent Manifest, import Fetch/Processor, Email/WhatsApp adapters, AudioStart/Result, AIWorker, ReminderDue/Worker, DocumentStart/Result, KYCDue/Worker, Notification/Feedback, AuthAudit and AuditWriter. Several local worker functions currently run in one development process. Split their deployment/event adapters and IAM permissions during migration; do not split ordinary client CRUD into separate deployments.
 
@@ -172,7 +172,7 @@ Project source-of-truth remains the current decision ledger, original brief/Q&A,
 |---|---|---|
 | 1 — Freeze local contracts | Save OpenAPI/typed DTOs, domain tests, demo expectations and versioned schema; inventory environment variables | Repeatable local behavior, no frontend-only fake completion |
 | 2 — Separate entry/adapters | Keep shared domain modules; add explicit HTTP, SQS, provider callback and trusted Scheduler entry points, plus database/object/identity/provider boundaries | Tests reject HTTP bodies pretending to be scheduled events; production config refuses local credentials/providers |
-| 3 — One IaC owner | Add reviewed SAM/CloudFormation resource definitions, parameterized environment, tags, outputs and least-privilege policies. Terraform is an alternative deliberate team choice | All manifest resources/dependencies allocated; security/retention/cost selections resolved; no duplicate ownership |
+| 3 — One IaC owner | OpenTofu resource definitions (PROPOSED at `bad9871`): parameterized environment, tags, outputs and least-privilege policies in `tofu/` (foundation) and `tofu/workloads/`; see OPENTOFU.md. SAM/CloudFormation not selected | All manifest resources/dependencies allocated; security/retention/cost selections resolved; no duplicate ownership |
 | 4 — Package | Separate Lambda-compatible Linux image/handler from Uvicorn development Dockerfile; build architecture consistently; add unit/build CI | Invoke actual API Gateway/event envelopes locally, test malformed events and failure responses |
 | 5 — First cloud slice | Cognito → Core → Data API client CRUD → independent audit; S3/CloudFront frontend | MFA/revocation/owner denial, transaction rollback/ambiguity, actual browser and audit receipt pass |
 | 6 — Async slices | SQS publisher/consumer → import; exact-version S3 → document/audio start/result; Bedrock → human proposal; reminders/KYC/notifications | Duplicate/out-of-order/stale events, result pagination, timeouts, recovery and DLQ replay pass for each slice |
@@ -191,6 +191,8 @@ Do not remove `main.py`'s current AWS startup guard merely to make deployment st
 4. If AWS resource count or usage changes, update the architecture/manifest and cost assumptions before cloud approval. A documentation update does not reprice the budget automatically.
 
 ### Change log
+
+- **29 October 2026, OpenTofu proposal:** Added offline-tested OpenTofu definitions for the fixed allocation (21 functions, 11 buckets, 29 queues, 2 APIs, 10 schedules, Aurora/Data API, Cognito, CloudFront/OAC/WAF) on branch `infra/opentofu-aws-2026-10-29`, PROPOSED at `bad9871`, plus [OPENTOFU.md](OPENTOFU.md) listing what stays manual. No AWS resources were created, no plan or apply was run, and no live acceptance, IAM, cost or provider claim is made. No endpoint, table, worker kind, schedule or resource count changed; PROPOSED environment-variable names and a Lambda handler contract are recorded there for later code.
 
 - **8 October 2026, demo expansion:** Added explicit PAYSLIP and SOURCE_OF_WEALTH_DECLARATION upload/channel metadata categories. Preserve these categories through S3 upload registrations, document jobs and provider-result mapping. They reuse the existing document-processing path, add no planned Lambda or bucket, and do not substitute for mandatory photo ID/address evidence or prove financial claims. Compose now explicitly uses the clean demo seed/source profile; exclude all published local credentials and runtime records from AWS releases.
 

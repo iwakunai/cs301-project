@@ -1,0 +1,80 @@
+# OpenTofu infrastructure: what is defined, what stays manual
+
+**Status: PROPOSED** on branch `infra/opentofu-aws-2026-10-29` (code commit `bad9871`, based on `keane-and-srikar` at `724f4b2`). Nothing here has been planned against AWS or applied. No AWS resources exist because of it. All checks are offline (`tofu fmt`, `tofu validate`, `tofu test` with mock providers). They show that the configuration is internally consistent and matches the fixed manifest. They do not show that it deploys, that IAM works at runtime, what it costs, or that any provider behaves as assumed. `AGENTS.md` still requires an explicit later request and a reviewable resource/permission/cost plan before any deployment.
+
+The allocation follows [the fixed resource manifest](../architecture/Fixed-Resource-Manifest.md): 21 Lambda deployments, 11 buckets, 29 queues, 2 APIs, 10 schedules, one Aurora cluster (writer + reader), one Cognito pool, one CloudFront distribution + OAC, one WAF web ACL, one ECR repository, two ACM certificates. Counts are asserted by tests.
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `tofu/modules/manifest` | Single source of truth: bucket, queue, function, schedule and permission data, plus derived names/ARNs. Both stacks read it. |
+| `tofu/` (the existing starter, extended in place) | **foundation** stack: KMS, VPC + Aurora (Data API), Cognito, the 11 buckets, the 29 queues, ECR, Route 53/ACM/SES, Textract SNS, EventBridge rules, CloudTrail, alarms, budget. Emits `stack` and `backend_env` outputs. |
+| `tofu/workloads/` | **workloads** stack: the 21 Lambdas and per-function roles, SQS triggers, 10 schedules, the CRM REST API and the source HTTP API, CloudFront + OAC + WAF, DNS aliases. Reads the foundation's outputs through remote state. |
+| `tofu/tests`, `tofu/workloads/tests` | Offline tests. |
+
+Two stacks because a Lambda image must exist in ECR before the function can be created: foundation creates the repository, a release step pushes images, workloads references them by digest.
+
+## Manual configuration (not OpenTofu)
+
+Record the owner and the date next to each item as it is done.
+
+| # | Item | Why it is manual | Owner / date |
+|---|---|---|---|
+| M1 | AWS account, root MFA, billing access; confirm the target account ID | The stack cannot create the account it lives in. The old starter's untracked local state mentions account `426909276917`; confirm the intended account and set `allowed_account_id`. | |
+| M2 | Human deploy access (IAM Identity Center or IAM users/groups) | The identity that runs `tofu` must exist first. | |
+| M3 | Remote state bucket (versioned, encrypted, public access blocked) | Chicken-and-egg. Backend is `s3` with `use_lockfile = true` (OpenTofu 1.10+, no DynamoDB). Copy `tofu/backend.hcl.example` to the git-ignored `backend.hcl`. | |
+| M4 | Domain registration, and NS delegation if registered outside Route 53 | Registrar action. The zone and records are OpenTofu; if Route 53 registered the domain, `tofu import aws_route53_zone.this <zone-id>` rather than creating a second zone. | |
+| M5 | SES sandbox exit and sandbox recipient verification | Support request, not API-driven. Domain identity and DKIM are OpenTofu. | |
+| M6 | Bedrock first-use/Marketplace acceptance; confirm the chosen model is invokable in `ap-southeast-1`; quotas | Account-level, and model availability is an open gate. The workloads stack takes `bedrock_model_arn` (in-region ARN only) and grants nothing while it is empty. | |
+| M7 | Service quota increases (Lambda concurrency, Textract, Transcribe) | Approval is human. A new account's low Lambda concurrency makes `reserved_concurrency` fail at apply, so it defaults to unset. | |
+| M8 | Aurora application role, grants, schema migrations, synthetic seed | SQL, run through the Data API by a migration runner (not part of this change). D04 grants are an open gate. | |
+| M9 | First Root administrator in Cognito (admin-create-user, TOTP) and the matching SQL staff row | Separate controlled bootstrap; credentials must never enter state. | |
+| M10 | Secret values (WhatsApp/channel signing key) | OpenTofu creates only the empty secret container. Set the value with the CLI. | |
+| M11 | Build and push Lambda images to ECR; supply digests as `image_digests` | Build output, not infrastructure. | |
+| M12 | Upload the compiled SPA to B01 and invalidate CloudFront | `aws s3 sync` + `create-invalidation` in a release step. | |
+| M13 | Confirm the SNS email subscription for alerts | Needs a click in the inbox; until then no alert is delivered. | |
+| M14 | Teardown with Governance-lock bypass of B10, residual-charge inspection, AWS Calculator repricing | Needs explicit human approval. | |
+
+## Order of operations (humans run these; nothing here is automated)
+
+1. M1-M4. Confirm the account and domain.
+2. `tofu -chdir=tofu init -backend-config=backend.hcl`, then review `plan`, then (only when authorized) `apply` for **foundation**. Variables with no default: `environment`, `owner`, `allowed_account_id`, `domain_name`, `alert_email`. Put values in a git-ignored `*.tfvars`.
+3. M5, M8, M9, M13.
+4. M11: build images, push to the ECR repository from the foundation output `ecr_repository_url`, record digests.
+5. **workloads** with `enabled_slices = []` first (deploys nothing), then enable one slice at a time, only after its handlers exist: `core-audit`, `imports`, `channels`, `documents-audio`, `ai`, `reminders-kyc-notify`. A slice creates its functions, roles, log groups, queue triggers and schedules. Triggers start disabled (`event_sources_enabled = false`) and schedules start `DISABLED` (`schedules_enabled = false`); switch them on separately after the slice's acceptance tests.
+6. M12.
+
+## Open decisions and known gaps
+
+- **Application gaps (not infrastructure).** There are no Lambda entry points: `backend/app/main.py` refuses to start when `AWS_LAMBDA_FUNCTION_NAME` is set, and the guard must stay. The image command `app.lambda_handlers.<function_id>.handler` is a PROPOSED contract. `S3PrivateObjects.from_env` reads one `AWS_PRIVATE_BUCKET` while the manifest has separate evidence, audio, transcript and audit buckets; the `AWS_BUCKET_*`, `AWS_QUEUE_URL_*`, `BEDROCK_MODEL_ARN`, `TEXTRACT_*`, `SES_*` and `CHANNEL_SIGNING_SECRET_NAME` variables are PROPOSED names with no consuming code yet. Lambda reserves `AWS_REGION`/`AWS_DEFAULT_REGION`, so they are not set.
+- **Publisher destinations.** The manifest says six destination purposes; the job kinds imply eight. The role currently allows all eight (`ingestion, audio-q, doc-q, ai-q, notify-q, audit-q, reminder-q, kyc-q`). Confirm and narrow.
+- **Standing cost.** Aurora Serverless v2 (minimum ACU variable, writer + reader), WAF rules, CloudFront, the Aurora managed secret, one KMS key. None is priced; the USD400 budget (Weeks 5-12, no credits) is not re-proven. A budget alert is not a spending cap.
+- **KMS and secrets allocation.** One bucket key and one signing-key secret container are proposed; the older "four keys + three secrets" assumption was never approved.
+- **WAF scope.** One web ACL, CLOUDFRONT scope, attached to the distribution. The managed common rule set's body-size rule is set to count because API JSON bodies can exceed 8 KB; tune after load tests. Direct requests to `api.<domain>` bypass the WAF (Cognito/Core checks still apply); restricting the API to CloudFront traffic is open.
+- **Cognito authorizer.** API Gateway's authorizer is a second layer over Core's own token validation. Whether it accepts the access token with `authorization_scopes = ["openid"]` needs live testing; if not, drop the authorizer and rely on Core.
+- **Unencrypted Textract topic.** Completion messages carry job and object identifiers only; the SNS topic is not KMS-encrypted so Textract can publish to it.
+- **Channel transport (C11).** The WhatsApp webhook path `/api/v1/channels/whatsapp` is a placeholder. Email receipt (MX, receipt rule set, B05 bucket policy for SES) is not defined; SES allows one active receipt rule set per region.
+- **Audit retention.** B10 enables Object Lock. A default retention exists only if `audit_default_retention_days > 0`, and it is always GOVERNANCE, never Compliance.
+- **API Gateway access logs** need an account-level CloudWatch role and are not created.
+- **Local starter state.** `tofu/terraform.tfstate*` from the starter are untracked and ignored; they list no resources. They are unused once the S3 backend is configured; decline any offer to migrate them.
+
+## Teardown (runbook only; nothing here runs)
+
+1. Set `schedules_enabled = false`, `event_sources_enabled = false`; stop ingress; drain or deliberately discard queues.
+2. Disable protections explicitly: `db_deletion_protection = false`, `cognito_deletion_protection = false`, and `db_skip_final_snapshot = true` only if the no-retention decision applies. Buckets use `force_destroy = false`, so empty them first, including every object version and delete marker. B10 needs the approved Governance bypass (M14).
+3. `tofu destroy` **workloads**, then **foundation**.
+4. Inspect for residue: ECR images, log groups, buckets, snapshots, secrets (pending-deletion windows), KMS keys (deletion window), DNS records, certificates, queues. Stack deletion alone does not prove no residual charge.
+
+## Moving to automated apply later
+
+CI currently has no AWS credentials and runs only `fmt`, `validate` and `test`. To automate apply later, bootstrap a GitHub OIDC provider and a role by hand, then add an approval-gated workflow. The stack code does not need to change. That also needs a change to the "no deployment in CI" rule in `AGENTS.md`.
+
+## Checks
+
+```sh
+cd tofu && tofu fmt -check -recursive && tofu init -backend=false && tofu validate && tofu test
+cd workloads && tofu init -backend=false && tofu validate && tofu test
+```
+
+Never run `apply`/`destroy` for validation. Run with no AWS credentials in the environment.
