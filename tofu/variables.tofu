@@ -1,7 +1,7 @@
 variable "project" {
   description = "Short project name used in resource names and tags."
   type        = string
-  default     = "scrooge-crm"
+  default     = "g4t1-crm"
 }
 
 variable "environment" {
