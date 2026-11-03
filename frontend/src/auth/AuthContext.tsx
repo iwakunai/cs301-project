@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { AuthSession, AuthContextType } from './types';
 import { authApi } from '../api/httpClient';
 import type { ApiError } from '../api/types';
+import * as cognito from './cognito';
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<AuthSession | null>(null);
@@ -21,6 +22,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
   const expire = useCallback((broadcast = true) => {
     lifecycle.current++;
+    if (cognito.cognitoMode) cognito.clearTokens();
     setSession(null); setIdleWarning(false); setIsSessionExpired(true);
     if (broadcast) channel.current?.postMessage('signed-out');
   }, []);
@@ -34,13 +36,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     channel.current = connection;
     if (connection) connection.onmessage = event => { if (event.data === 'signed-out' || event.data === 'session-changed') expire(false); };
     const onExpired = () => expire();
+    // Cognito: recent sign-in required (staff changes). Confirm first: the managed login replaces this page.
+    const onReauth = () => {
+      if (window.confirm('For security, sign in again to confirm this change. Unsaved input on this page will be lost. Continue?')) {
+        void cognito.login({ prompt: 'login', returnHash: window.location.hash });
+      }
+    };
     window.addEventListener('crm-session-expired', onExpired);
-    return () => { connection?.close(); window.removeEventListener('crm-session-expired', onExpired); };
+    window.addEventListener('crm-reauth-required', onReauth);
+    return () => { connection?.close(); window.removeEventListener('crm-session-expired', onExpired); window.removeEventListener('crm-reauth-required', onReauth); };
   }, [expire]);
   useEffect(() => {
     let active = true;
     const epoch = lifecycle.current;
     setIsLoading(true); setSessionError(null);
+    // Cognito: the callback page signs in; without a refresh token there is nothing to resume.
+    if (cognito.cognitoMode && (cognito.isCallback() || (!cognito.currentAccessToken() && !cognito.hasRefreshToken()))) {
+      setIsLoading(false);
+      return () => { active = false; };
+    }
     authApi.session().then(value => { if (active && epoch === lifecycle.current) acceptSession(value); }).catch((error: ApiError) => {
       if (active && (!error.status || error.status >= 500)) setSessionError(error);
     }).finally(() => { if (active) setIsLoading(false); });
@@ -77,7 +91,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => { clearInterval(timer); clearInterval(poll); document.removeEventListener('visibilitychange', check); window.removeEventListener('focus', check); events.forEach(event => window.removeEventListener(event, heartbeat)); };
   }, [session, expire, refreshSession, staySignedIn]);
   const signIn = async (email: string, password: string, totp: string) => acceptSession(await authApi.login(email, password, totp), true);
-  const signOut = async () => { await authApi.logout(); expire(); setIsSessionExpired(false); window.location.hash = '#login'; };
+  const signOut = async () => {
+    if (cognito.cognitoMode) {
+      // Revoke the CRM session row, then the refresh token, then end the managed-login session.
+      try { await authApi.logout(); } catch { /* the Cognito logout below still ends the sign-in */ }
+      lifecycle.current++; channel.current?.postMessage('signed-out');
+      await cognito.logout(); // revokes the refresh token before clearing it, then leaves the page
+      return;
+    }
+    await authApi.logout(); expire(); setIsSessionExpired(false); window.location.hash = '#login';
+  };
   return <AuthContext.Provider value={{ session, currentUser: session?.user || null, role: session?.user.role || null,
     isLoading, signIn, signOut, acceptSession, refreshSession, staySignedIn, idleWarning, isSessionExpired, sessionError, retrySession: () => setSessionAttempt(value => value + 1) }}>{children}</AuthContext.Provider>;
 };

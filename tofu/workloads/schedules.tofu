@@ -1,6 +1,7 @@
 # Ten scheduled responsibilities. Payloads are fixed in the manifest: the HTTP entry never
 # selects a privileged mode from a request body. All schedules are DISABLED unless
-# schedules_enabled is set, and only targets that are deployed get a schedule.
+# schedules_enabled is set (schedule_state_overrides wins per schedule), and only targets that are
+# deployed get a schedule.
 
 locals {
   scheduled = { for k, s in module.manifest.schedules : k => s if contains(keys(local.deployed), s.target) }
@@ -49,7 +50,7 @@ resource "aws_scheduler_schedule" "this" {
   for_each = local.scheduled
 
   name                         = "${var.project}-${var.environment}-${each.key}"
-  state                        = var.schedules_enabled ? "ENABLED" : "DISABLED"
+  state                        = lookup(var.schedule_state_overrides, each.key, var.schedules_enabled) ? "ENABLED" : "DISABLED"
   schedule_expression          = each.value.expression
   schedule_expression_timezone = "Asia/Singapore"
 

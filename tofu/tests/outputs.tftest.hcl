@@ -66,3 +66,19 @@ run "source_functions_get_no_crm_database_access" {
     error_message = "The independent manifest function never receives CRM database configuration."
   }
 }
+
+run "core_audit_workers_receive_database_configuration" {
+  command = plan
+
+  assert {
+    condition = alltrue([for fn in ["publisher", "capture", "audit-writer", "auth-worker"] :
+      alltrue([for k in ["AURORA_CLUSTER_ARN", "AURORA_SECRET_ARN", "AURORA_DATABASE"] : contains(keys(local.backend_env[fn]), k)])
+    ])
+    error_message = "The core-audit workers read CRM SQL through the Data API (backend/app/runtime.py requires AURORA_*)."
+  }
+
+  assert {
+    condition     = alltrue([for fn in ["publisher", "capture", "audit-writer", "auth-worker"] : !contains(keys(local.backend_env[fn]), "COGNITO_CLIENT_ID")])
+    error_message = "Only Core verifies staff tokens."
+  }
+}

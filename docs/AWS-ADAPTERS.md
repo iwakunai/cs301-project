@@ -28,6 +28,13 @@ All implementation files below are under `backend/app/aws`. Their Python classes
 
 No complete Cognito provisioning/recovery, SigV4 source HTTP client, Scheduler entry, CloudWatch/CloudTrail provisioning, CloudFront deployment or infrastructure stack is supplied here. Those remain migration tasks in the existing architecture.
 
+## core-audit slice additions — 3 November 2026 (PROPOSED, `aws/day1-core-audit`)
+
+- `identity.VerifiedIdentity` now also carries `auth_time`, `origin_jti` and `jti`, all required. `origin_jti` keys the CRM cloud session across refreshes; `auth_time` drives the 1-hour absolute limit and the 300-second recent-sign-in check.
+- `data_api.DuplicateKey(DataAPIError)` is raised when the provider reports a unique-constraint violation. The provider message is classified (`sqlstate_class = "UNIQUE_VIOLATION"`) and then dropped. The API maps it to 409 `DUPLICATE_IDENTITY`, like the local drivers.
+- `cognito_admin.CognitoStaffAdmin`: `create(email, name, reuse_unmapped=…)` (Cognito emails the temporary password; an existing user is reused only when the email matches and no staff mapping exists), `disable(sub)` (+ global sign-out), `enable(sub)`, `is_enabled(sub)`. Errors expose only the provider error code.
+- These adapters are now wired into the runtime under `APP_ENV=aws` (`app/db_dataapi.py`, `app/auth_cloud.py`, `app/lambda_handlers/`). Offline tests only; see [the core-audit record](aws-core-audit/README.md).
+
 ## Run locally without changing the demo
 
 The backend Docker image now includes `requirements-aws.txt` (Boto3 and PyJWT crypto support). Its command still starts local Uvicorn; it is **not a Lambda-compatible image**. Compose and the frontend are unchanged. Existing cloud-startup guards remain: `AWS_ADAPTERS_ENABLED=1` cannot bypass the refusal to start local fixture identity/storage/providers as an AWS runtime.

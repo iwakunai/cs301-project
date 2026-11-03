@@ -2,6 +2,7 @@
 import base64
 from contextlib import contextmanager
 import hmac
+import json
 import re
 import secrets
 import time
@@ -9,7 +10,7 @@ from urllib.parse import quote
 from typing import Literal
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
-from . import auth_security as security, db, records
+from . import auth_security as security, db, records, runtime
 from .auth_security import password_hash, verify_password
 from .errors import fail
 from .capabilities import session_policy
@@ -50,6 +51,10 @@ def account(c, email):
 
 
 def user_email(c, user_id):
+    if runtime.is_cloud():
+        # No credentials table on cloud: Cognito holds the sign-in identity.
+        row = c.execute("SELECT data FROM records WHERE kind='user' AND id=?", (user_id,)).fetchone()
+        return json.loads(row["data"]).get("email", "") if row else ""
     row = c.execute("SELECT email FROM credentials WHERE user_id=?", (user_id,)).fetchone()
     return row["email"] if row else ""
 
@@ -91,6 +96,9 @@ def require_session(c, request, user):
 
 
 def current_user(request: Request):
+    if runtime.is_cloud():
+        from . import auth_cloud
+        return auth_cloud.current_user_cloud(request)
     with db.tx() as c:
         row = session_row(c, request)
         if not row:
@@ -330,6 +338,9 @@ def login(data: Login, request: Request, response: Response):
 
 @router.get("/session")
 def session(request: Request, actor=Depends(current_user)):
+    if runtime.is_cloud():
+        from . import auth_cloud
+        return auth_cloud.session(request, actor)
     with db.tx() as c:
         return session_dto(require_session(c, request, actor), actor)
 
@@ -338,6 +349,9 @@ def session(request: Request, actor=Depends(current_user)):
 def activity(request: Request, actor=Depends(current_user)):
     if request.headers.get("X-User-Activity") != "1":
         fail(400, "ACTIVITY_REQUIRED", "Use the foreground session control to continue.")
+    if runtime.is_cloud():
+        from . import auth_cloud
+        return auth_cloud.activity(request, actor)
     with db.tx() as c:
         row = require_session(c, request, actor)
         c.execute("UPDATE sessions SET last_activity=? WHERE digest=?", (int(time.time()), row["digest"]))
@@ -354,6 +368,10 @@ def recent(c, request, user):
 
 
 def recent_user(request: Request, actor=Depends(current_user)):
+    if runtime.is_cloud():
+        from . import auth_cloud
+        auth_cloud.require_recent(request)
+        return actor
     with db.tx() as c:
         recent(c, request, actor)
     return actor
@@ -539,6 +557,9 @@ def reset_password(data: ResetPassword, request: Request):
 
 @router.post("/logout")
 def logout(request: Request, response: Response, actor=Depends(current_user)):
+    if runtime.is_cloud():
+        from . import auth_cloud
+        return auth_cloud.logout(request, actor)
     with db.tx() as c:
         c.execute("DELETE FROM sessions WHERE digest=?", (security.digest(request.cookies[COOKIE]),))
     response.delete_cookie(COOKIE, path="/")

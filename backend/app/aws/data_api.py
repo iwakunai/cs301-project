@@ -26,6 +26,8 @@ from .common import CloudConfigurationError, make_client, require_sg_arn
 class DataAPIError(RuntimeError):
     """Invalid adapter contract/result, without SQL or parameter values in text."""
 
+    sqlstate_class = None
+
     def __init__(self, message, *, code=None, http_status=None):
         super().__init__(message)
         self.code, self.http_status = code, http_status
@@ -33,6 +35,13 @@ class DataAPIError(RuntimeError):
 
 class CommitOutcomeUnknown(DataAPIError):
     """Commit may have succeeded: reconcile by durable business identity."""
+
+
+class DuplicateKey(DataAPIError):
+    """Unique constraint violation; the statement failed and the transaction rolls back."""
+
+
+_UNIQUE_VIOLATION = "duplicate key value violates unique constraint"
 
 
 def _safe_sdk_error(message, error, error_type=DataAPIError):
@@ -46,7 +55,15 @@ def _safe_sdk_error(message, error, error_type=DataAPIError):
     status = metadata.get("HTTPStatusCode") if isinstance(metadata, dict) else None
     if isinstance(status, bool) or not isinstance(status, int) or not 100 <= status <= 599:
         status = None
-    return error_type(message, code=code, http_status=status)
+    # Classify only; the provider message can quote key values and is never kept.
+    provider_message = details.get("Message") if isinstance(details, dict) else None
+    sqlstate_class = ("UNIQUE_VIOLATION" if isinstance(provider_message, str)
+                      and _UNIQUE_VIOLATION in provider_message else None)
+    if sqlstate_class == "UNIQUE_VIOLATION" and error_type is DataAPIError:
+        error_type = DuplicateKey
+    result = error_type(message, code=code, http_status=status)
+    result.sqlstate_class = sqlstate_class
+    return result
 
 
 def identifier(value):

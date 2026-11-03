@@ -68,6 +68,28 @@ variable "schedules_enabled" {
   default     = false
 }
 
+variable "schedule_state_overrides" {
+  description = "Schedule key => enabled, overriding schedules_enabled for that schedule (e.g. { lifecycle-repair = false } until staff disable is verified end to end in the account)."
+  type        = map(bool)
+  default     = {}
+
+  validation {
+    condition     = alltrue([for k in keys(var.schedule_state_overrides) : contains(["import-fetch", "reminder-due", "kyc-due", "outbox-publish", "audit-repair", "lifecycle-repair", "audio-start-repair", "audio-result-repair", "doc-start-repair", "doc-result-repair"], k)])
+    error_message = "schedule_state_overrides keys must be manifest schedule names."
+  }
+}
+
+variable "enabled_job_kinds" {
+  description = "Job kinds the publisher sends to SQS (ENABLED_JOB_KINDS). Add a kind only when its consumer slice is deployed."
+  type        = list(string)
+  default     = ["AUDIT"]
+
+  validation {
+    condition     = length(var.enabled_job_kinds) > 0 && alltrue([for k in var.enabled_job_kinds : contains(["AUDIT"], k)])
+    error_message = "The publisher code maps only AUDIT to a queue (backend/app/lambda_handlers/publisher.py QUEUE_ENV)."
+  }
+}
+
 variable "reserved_concurrency" {
   description = "Function ID => reserved concurrent executions. Leave empty until the account concurrency quota is raised (docs/OPENTOFU.md, M7)."
   type        = map(number)

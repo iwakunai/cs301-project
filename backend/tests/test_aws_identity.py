@@ -12,6 +12,8 @@ from app.aws.identity import CognitoAccessTokenValidator, InvalidAccessToken
 POOL = "ap-southeast-1_DemoPool"
 CLIENT = "democlient123"
 SUBJECT = "10d3fc24-9b11-42e0-b852-b9eab411e302"
+ORIGIN = "6c0b1f9e-2a51-4d47-9c1e-3f6f1f1f2a10"
+JTI = "a4c1b7e3-63b2-4c55-8f2c-0f0d7f2c9b11"
 ISSUER = "https://cognito-idp.ap-southeast-1.amazonaws.com/" + POOL
 
 
@@ -24,7 +26,8 @@ def keys():
 def token(keys, **changes):
     now = int(time.time())
     claims = {"iss": ISSUER, "sub": SUBJECT, "client_id": CLIENT, "token_use": "access",
-              "iat": now - 10, "exp": now + 600, "cognito:groups": ["ROOT"], **changes}
+              "iat": now - 10, "exp": now + 600, "auth_time": now - 60, "origin_jti": ORIGIN, "jti": JTI,
+              "cognito:groups": ["ROOT"], **changes}
     return jwt.encode(claims, keys[0], algorithm="RS256", headers={"kid": "known-key"})
 
 
@@ -38,20 +41,25 @@ def validator(keys):
 def test_identity_contains_no_authorization_from_token_groups(keys):
     identity = validator(keys).verify(token(keys))
     assert identity.subject == SUBJECT and identity.client_id == CLIENT
-    assert set(asdict(identity)) == {"subject", "client_id", "issued_at", "expires_at"}
+    assert set(asdict(identity)) == {"subject", "client_id", "issued_at", "expires_at",
+                                     "auth_time", "origin_jti", "jti"}
+    assert identity.origin_jti == ORIGIN and identity.jti == JTI
 
 
 @pytest.mark.parametrize("changes", [
     {"iss": "https://attacker.invalid"}, {"client_id": "differentclient"},
     {"token_use": "id"}, {"exp": 1}, {"iat": int(time.time()) + 600},
     {"sub": CLIENT}, {"sub": ""}, {"sub": None}, {"iat": True}, {"exp": "9999999999"},
+    {"auth_time": "1"}, {"auth_time": int(time.time()) + 600}, {"origin_jti": "not-a-uuid"},
+    {"origin_jti": None}, {"jti": 7},
 ])
 def test_wrong_claims_are_rejected(keys, changes):
     with pytest.raises(InvalidAccessToken, match="^Invalid access token\\.$"):
         validator(keys).verify(token(keys, **changes))
 
 
-@pytest.mark.parametrize("missing", ["exp", "iat", "sub", "client_id", "token_use", "iss"])
+@pytest.mark.parametrize("missing", ["exp", "iat", "sub", "client_id", "token_use", "iss",
+                                     "auth_time", "origin_jti", "jti"])
 def test_required_claims(keys, missing):
     claims = jwt.decode(token(keys), keys[1], algorithms=["RS256"], options={"verify_aud": False})
     del claims[missing]

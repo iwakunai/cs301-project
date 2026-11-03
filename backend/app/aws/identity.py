@@ -24,6 +24,9 @@ class VerifiedIdentity:
     client_id: str
     issued_at: int
     expires_at: int
+    auth_time: int
+    origin_jti: str
+    jti: str
 
 
 class CognitoAccessTokenValidator:
@@ -60,16 +63,25 @@ class CognitoAccessTokenValidator:
                 raise InvalidAccessToken("Invalid access token.")
             claims = jwt.decode(token, self._key_resolver(kid), algorithms=["RS256"], issuer=self.issuer,
                                 options={"verify_aud": False,
-                                         "require": ["iss", "exp", "iat", "sub", "client_id", "token_use"]})
+                                         "require": ["iss", "exp", "iat", "sub", "client_id", "token_use",
+                                                     "auth_time", "origin_jti", "jti"]})
             if claims["token_use"] != "access" or claims["client_id"] != self.client_id:
                 raise InvalidAccessToken("Invalid access token.")
             if type(claims["iat"]) is not int or type(claims["exp"]) is not int or claims["exp"] <= claims["iat"]:
                 raise InvalidAccessToken("Invalid access token.")
+            # auth_time is the sign-in (password + MFA) time; refreshes keep it and origin_jti.
+            if type(claims["auth_time"]) is not int or claims["auth_time"] > claims["iat"]:
+                raise InvalidAccessToken("Invalid access token.")
+            for name in ("origin_jti", "jti"):
+                if not isinstance(claims[name], str):
+                    raise InvalidAccessToken("Invalid access token.")
+                UUID(claims[name])
             # Staff subjects are user UUIDs; do not accept client-credentials M2M subjects.
             if not isinstance(claims["sub"], str):
                 raise InvalidAccessToken("Invalid access token.")
             UUID(claims["sub"])
-            return VerifiedIdentity(claims["sub"], claims["client_id"], claims["iat"], claims["exp"])
+            return VerifiedIdentity(claims["sub"], claims["client_id"], claims["iat"], claims["exp"],
+                                    claims["auth_time"], claims["origin_jti"], claims["jti"])
         except (jwt.PyJWTError, ValueError, TypeError, KeyError, OSError):
             # Never include the original token/provider exception in client-visible errors.
             raise InvalidAccessToken("Invalid access token.") from None

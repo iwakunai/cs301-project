@@ -1,6 +1,6 @@
 # One container-image Lambda per manifest entry, outside the VPC (Data API, no NAT).
-# PROPOSED handler contract (no Lambda entry points exist at commit 724f4b2): every image exposes
-# app.lambda_handlers.<function_id_with_underscores>.handler, selected by the image command.
+# Handler contract: every image exposes app.lambda_handlers.<function_id_with_underscores>.handler,
+# selected by the image command (backend/app/lambda_handlers; only the core-audit slice is implemented).
 
 locals {
   handler_commands = { for fn in keys(module.manifest.functions) : fn => ["app.lambda_handlers.${replace(fn, "-", "_")}.handler"] }
@@ -13,6 +13,10 @@ locals {
     for fn, f in module.manifest.functions : fn => merge(
       { for b in setunion(keys(f.buckets_read), keys(f.buckets_write)) : "AWS_BUCKET_${upper(replace(b, "-", "_"))}" => module.manifest.bucket_names[b] },
       { for q in concat(local.consumed_queue[fn], f.queues_send) : "AWS_QUEUE_URL_${upper(replace(q, "-", "_"))}" => local.stack.queue_urls[q] },
+      # S3PrivateObjects writes with SSE-KMS under this key and derives the expected bucket owner from it.
+      length(f.buckets_read) + length(f.buckets_write) == 0 ? {} : { AWS_KMS_KEY_ARN = local.stack.kms_key_arn },
+      # The publisher bridges only reviewed kinds whose consumers are deployed; the rest stay PENDING.
+      fn == "publisher" ? { ENABLED_JOB_KINDS = join(",", var.enabled_job_kinds) } : {},
       contains(f.provider, "bedrock") && var.bedrock_model_arn != "" ? { BEDROCK_MODEL_ARN = var.bedrock_model_arn } : {},
       contains(f.provider, "textract_start") ? { TEXTRACT_SNS_TOPIC_ARN = local.stack.textract_topic_arn, TEXTRACT_PUBLISH_ROLE_ARN = local.stack.textract_role_arn } : {},
       contains(f.provider, "ses_send") ? { SES_IDENTITY_ARN = local.stack.ses_identity_arn, SES_CONFIGURATION_SET_NAME = local.stack.ses_configuration_set } : {},

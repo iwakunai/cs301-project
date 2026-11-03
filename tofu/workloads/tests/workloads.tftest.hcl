@@ -667,3 +667,67 @@ run "dns_points_both_hosts_at_their_front_doors" {
     error_message = "The API host aliases the regional API domain."
   }
 }
+
+run "lifecycle_repair_can_stay_disabled_while_other_schedules_run" {
+  command = plan
+
+  variables {
+    schedules_enabled        = true
+    schedule_state_overrides = { "lifecycle-repair" = false }
+  }
+
+  assert {
+    condition = alltrue([for k, s in aws_scheduler_schedule.this :
+      s.state == (k == "lifecycle-repair" ? "DISABLED" : "ENABLED")
+    ])
+    error_message = "A per-schedule override keeps lifecycle-repair DISABLED while every other schedule is enabled."
+  }
+}
+
+run "schedule_overrides_must_name_manifest_schedules" {
+  command = plan
+
+  variables {
+    schedule_state_overrides = { "not-a-schedule" = true }
+  }
+
+  expect_failures = [var.schedule_state_overrides]
+}
+
+run "handlers_get_the_bucket_key_and_publisher_gets_reviewed_job_kinds" {
+  command = plan
+
+  assert {
+    condition = alltrue([for fn in ["core", "audit-writer"] :
+      one(aws_lambda_function.this[fn].environment).variables.AWS_KMS_KEY_ARN == "arn:aws:kms:ap-southeast-1:123456789012:key/00000000-0000-0000-0000-000000000003"
+    ])
+    error_message = "Functions with bucket access receive the bucket KMS key ARN."
+  }
+
+  assert {
+    condition     = !contains(keys(one(aws_lambda_function.this["publisher"].environment).variables), "AWS_KMS_KEY_ARN")
+    error_message = "Functions without bucket access get no key reference."
+  }
+
+  assert {
+    condition     = one(aws_lambda_function.this["publisher"].environment).variables.ENABLED_JOB_KINDS == "AUDIT"
+    error_message = "The publisher sends only reviewed job kinds."
+  }
+
+  assert {
+    condition = alltrue([for k in ["AWS_BUCKET_AUDIT_S3", "AWS_QUEUE_URL_AUDIT_Q", "AWS_KMS_KEY_ARN"] :
+      contains(keys(one(aws_lambda_function.this["audit-writer"].environment).variables), k)
+    ])
+    error_message = "The audit writer gets the bucket, queue and key variables backend/app/lambda_handlers/audit_writer.py reads (Aurora variables come from the foundation backend_env)."
+  }
+}
+
+run "unreviewed_job_kinds_are_refused" {
+  command = plan
+
+  variables {
+    enabled_job_kinds = ["AUDIT", "AI"]
+  }
+
+  expect_failures = [var.enabled_job_kinds]
+}

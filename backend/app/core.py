@@ -1,13 +1,15 @@
 import hashlib
 import json
+import logging
 import re
+import time
 import uuid
 from datetime import date, datetime, timedelta, timezone
 from decimal import Decimal, InvalidOperation
 from typing import Literal
 from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel, ConfigDict, Field
-from . import auth_security, db, jobs, records
+from . import auth_security, db, jobs, records, runtime
 from .auth import current_user, recent_user, password_hash, LOCAL_PASSWORD, LOCAL_TOTP, account as auth_account, revoke as revoke_auth
 from .errors import fail
 
@@ -136,9 +138,38 @@ def users(role: str | None = None, actor=Depends(current_user)):
         return staff
 
 
+def email_in_use(c, email):
+    # ponytail: full staff scan; replace with an indexed email lookup if staff grows past demo scale.
+    return any(u.get("email","").lower()==email for u in records.list_records(c,"user"))
+
+
+def provision_cloud(data, actor):
+    """Cognito user first (it emails the temporary password), then SQL user + mapping."""
+    from . import auth_cloud
+    from .aws.cognito_admin import StaffIdentityError
+    email=data.email.lower()
+    with db.tx() as c:
+        if email_in_use(c,email):fail(409,"DUPLICATE_EMAIL","A staff account already uses that email.")
+    def unmapped(sub):
+        with db.tx() as c:return not c.execute("SELECT user_id FROM staff_identities WHERE sub=?",(sub,)).fetchone()
+    try:
+        sub=auth_cloud.staff_admin().create(email,data.name,reuse_unmapped=unmapped)
+    except StaffIdentityError as exc:
+        if exc.code=="UsernameExistsException":fail(409,"DUPLICATE_EMAIL","A staff account already uses that email.")
+        logging.getLogger("crm.auth").error("Staff identity provisioning failed [%s]",exc.code)
+        fail(503,"IDENTITY_PROVIDER_UNAVAILABLE","Staff sign-in could not be created. Try again shortly.")
+    with db.tx() as c:
+        if email_in_use(c,email):fail(409,"DUPLICATE_EMAIL","A staff account already uses that email.")
+        user={**data.model_dump(),"id":str(uuid.uuid4()),"email":email,"version":1,"status":"ACTIVE","lastLoginAt":"Never","createdAt":records.now(),"updatedAt":records.now(),"assignedClientCount":0}
+        records.save(c,"user",user)
+        c.execute("INSERT INTO staff_identities(sub,user_id,created_at) VALUES(?,?,?)",(sub,user["id"],int(time.time())))
+    return user
+
+
 @router.post("/users",status_code=201)
 def provision(data: UserCreate, actor=Depends(recent_user)):
     staff_target(actor,data.model_dump())
+    if runtime.is_cloud():return provision_cloud(data,actor)
     with db.tx() as c:
         if c.execute("SELECT user_id FROM credentials WHERE email=?",(data.email.lower(),)).fetchone():
             fail(409,"DUPLICATE_EMAIL","A staff account already uses that email.")
@@ -158,13 +189,18 @@ def update_user(id: str,data: UserPatch,actor=Depends(recent_user)):
 
 @router.post("/users/{id}/disable")
 def departure(id: str,data: Departure,actor=Depends(recent_user)):
+    cloud,sub=runtime.is_cloud(),None
     with db.tx() as c:
-        from .auth import user_email
-        email=user_email(c,id)
-        # Same serialization boundary as sign-in/reset. Lock before user/client
-        # writes so authentication cannot commit after departure's revocation.
-        auth_security.lock_state(c,auth_security.account_key(email))
-        c.execute("SELECT user_id FROM credentials WHERE user_id=?"+(" FOR UPDATE" if c.postgres else ""),(id,)).fetchone()
+        if cloud:
+            # Every cloud request rechecks SQL status, so this row lock is the boundary.
+            c.execute("SELECT id FROM records WHERE kind='user' AND id=? FOR UPDATE",(id,)).fetchone()
+        else:
+            from .auth import user_email
+            email=user_email(c,id)
+            # Same serialization boundary as sign-in/reset. Lock before user/client
+            # writes so authentication cannot commit after departure's revocation.
+            auth_security.lock_state(c,auth_security.account_key(email))
+            c.execute("SELECT user_id FROM credentials WHERE user_id=?"+(" FOR UPDATE" if c.postgres else ""),(id,)).fetchone()
         user=records.load(c,"user",id);staff_target(actor,user);version(user,data.expectedVersion)
         clients=[cl for cl in records.list_records(c,"client") if cl["assignedAgentId"]==id and cl["status"]!="DELETED"]
         if clients:
@@ -177,8 +213,19 @@ def departure(id: str,data: Departure,actor=Depends(recent_user)):
                 records.save(c,"client",cl,owner_id=target["id"],expected=cl["version"])
         user.update(status="DISABLED",updatedAt=records.now(),assignedClientCount=0)
         records.save(c,"user",user,expected=data.expectedVersion)
-        c.execute("UPDATE credentials SET security_version=security_version+1 WHERE user_id=?",(id,))
-        revoke_auth(c,id)
+        if cloud:
+            from . import auth_cloud
+            auth_cloud.revoke_user_sessions(c,id)
+            sub=auth_cloud.subject_for(c,id)
+        else:
+            c.execute("UPDATE credentials SET security_version=security_version+1 WHERE user_id=?",(id,))
+            revoke_auth(c,id)
+    if sub:
+        # After commit: SQL DISABLED already blocks every request; LIFECYCLE_REPAIR retries this.
+        from . import auth_cloud
+        from .aws.cognito_admin import StaffIdentityError
+        try:auth_cloud.staff_admin().disable(sub)
+        except StaffIdentityError as exc:logging.getLogger("crm.auth").error("Staff identity disable deferred to repair [%s]",exc.code)
     return {"success":True,"reassignedCount":len(clients)}
 
 

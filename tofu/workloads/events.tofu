@@ -1,6 +1,5 @@
-# Queue triggers. Mappings exist only for deployed consumers and start disabled: the current
-# image refuses to start when AWS_LAMBDA_FUNCTION_NAME is set (backend/app/main.py), so nothing
-# may consume messages until a real handler exists for that function.
+# Queue triggers. Mappings exist only for deployed consumers and start disabled. Enable them only
+# for slices whose handlers exist (backend/app/lambda_handlers: audit-q is consumed; auth-q is only acknowledged).
 
 locals {
   # Bounded batches. Heavy or order-sensitive consumers take fewer messages per invocation.

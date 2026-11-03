@@ -1,7 +1,8 @@
 """Local SQL adapter. PostgreSQL in Compose; SQLite for portable development/tests.
 
-This is deliberately not an Aurora Data API adapter. The AWS migration must
-implement and verify Data API transactions rather than replace a URL.
+With APP_ENV=aws, tx() yields app.db_dataapi.DataApiConnection over an explicit
+Aurora Data API transaction instead; schema changes then come from versioned
+backend/migrations, never initialize().
 """
 import os
 import sqlite3
@@ -49,6 +50,12 @@ class Connection:
 
 @contextmanager
 def tx():
+    if os.getenv("APP_ENV", "local") == "aws":
+        # Aurora Data API; app.runtime refuses DATABASE_URL/SQLITE_PATH on cloud.
+        from . import db_dataapi
+        with db_dataapi.api().transaction() as t:
+            yield db_dataapi.DataApiConnection(t)
+        return
     url = os.getenv("DATABASE_URL", "")
     if url.startswith("postgres"):
         # Local direct SQL only. Data API has its own transaction adapter;

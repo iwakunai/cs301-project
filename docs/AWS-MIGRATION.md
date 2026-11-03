@@ -1,3 +1,15 @@
+# core-audit cloud slice — 3 November 2026 (PROPOSED on `aws/day1-core-audit`, based on `096951e`)
+
+Code for the first cloud slice; **nothing applied to AWS**. [What changed, design choices, offline evidence and in-account acceptance checks](aws-core-audit/README.md).
+
+- **Runtime:** `APP_ENV=aws` selects Aurora Data API (`db_dataapi.DataApiConnection`, `?`→`:pN`), Cognito bearer identity (`auth_cloud`) and fails closed on any local adapter, provider or fixture file (`runtime.assert_runtime`). Local Compose/SQLite behaviour is unchanged.
+- **Tables (migrations, not `db.initialize`):** `staff_identities`, `cloud_sessions`, `audit_deliveries`, `schema_migrations`; `outbox.lease_until`, `outbox.attempts`. Runner `scripts/migrate.py` (plan by default).
+- **Endpoints on cloud:** session/activity/logout backed by `cloud_sessions`. Login, password, MFA, recovery, session list/revoke and `/users/{id}/password-recovery` → 404 `MANAGED_BY_IDENTITY_PROVIDER`. Staff provision/departure call Cognito admin APIs.
+- **Workers:** Lambda entries for `core` (HTTP + `LIFECYCLE_REPAIR`), `publisher` (`PUBLISH`, AUDIT only), `capture` (`REPAIR`), `audit-writer` (`audit-q` → B10), `auth-worker` (acknowledge only). The other 16 refuse. Audit capture stays **in-process** in Core; the asynchronous capture invoke path is not built.
+- **Configuration:** `ENABLED_JOB_KINDS`, `AWS_KMS_KEY_ARN`, `DATA_API_MAX_RESPONSE_BYTES` (backend); `VITE_AUTH_MODE`, `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID` (public, frontend); `CLOUD_DEV_ORIGIN` (dev server only, Origin rewrite).
+- **OpenTofu:** `enabled_job_kinds`, `schedule_state_overrides` (e.g. keep `lifecycle-repair` DISABLED until staff disable is verified in the account), KMS key env. Resource counts are unchanged (21 functions, 11 buckets, 29 queues, 2 APIs, 10 schedules).
+- **Open:** in-account acceptance checks not run; live Aurora contract tests (`tests/live`) not run; client IP not captured on cloud; failed sign-ins not audited on cloud (auth-worker only acknowledges). Two foundation `tofu test` runs fail on the base infra commit `096951e` as well.
+
 # AI summary recovery contract - 17 October 2026
 
 [Same-model reliability increment](ai-quality/IMPLEMENTATION.md) adds the guarded summary-jobs route, private diagnostic metadata, original-quote mapping and transcription review notice. Keep source/client/proposal/owner/job fencing, saved edits, explicit approval and independent audit when wiring cloud consumers. The prepared Bedrock adapter shares claim/source-draft checks but rejects multi-chunk inputs under its two-call contract; native-schema capability, chunk orchestration, provider deadline/cost and live quality remain cloud gates. Local CPU models and planned resource allocations are unchanged; no deployment.

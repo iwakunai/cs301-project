@@ -200,4 +200,5 @@ def test_aws_opt_in_does_not_bypass_cloud_runtime_guard():
     env = {**os.environ, "APP_ENV": "aws", "AWS_ADAPTERS_ENABLED": "1"}
     result = subprocess.run([sys.executable, "-c", "import app.main"], env=env, capture_output=True, text=True)
     assert result.returncode != 0
-    assert "Local fixture identity/storage/providers cannot launch on AWS" in result.stderr
+    # app.runtime refuses: no Aurora/Cognito configuration, and the repo's fixture credentials exist.
+    assert "Cloud startup refused" in result.stderr and "fixture seed files" in result.stderr
