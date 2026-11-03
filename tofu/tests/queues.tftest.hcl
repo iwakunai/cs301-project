@@ -36,7 +36,7 @@ run "every_work_queue_redrives_to_its_own_dlq" {
 
   assert {
     condition = alltrue([for k, r in aws_sqs_queue_redrive_policy.this :
-      jsondecode(r.redrive_policy).deadLetterTargetArn == "arn:aws:sqs:ap-southeast-1:123456789012:scrooge-crm-dev-dlq-${k}"
+      jsondecode(r.redrive_policy).deadLetterTargetArn == "arn:aws:sqs:ap-southeast-1:123456789012:g4t1-crm-dev-dlq-${k}"
     ])
     error_message = "Each work queue must dead-letter to its matching dlq-* queue."
   }

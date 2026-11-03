@@ -83,7 +83,7 @@
 - Create: `tofu/backend.hcl.example`, `tofu/tests/scaffold.tftest.hcl`
 
 **Interfaces:**
-- Produces: variables `project` (default `"scrooge-crm"`), `environment`, `owner`, `allowed_account_id`, and `local.tags`. The AWS providers are the default (`ap-southeast-1`) and `aws.us_east_1`.
+- Produces: variables `project` (default `"g4t1-crm"`), `environment`, `owner`, `allowed_account_id`, and `local.tags`. The AWS providers are the default (`ap-southeast-1`) and `aws.us_east_1`.
 
 - [ ] **Step 0: Create the working branch.** Run `git status` and confirm the tree is clean (it was at `724f4b2`), then `git switch -c infra/opentofu-aws-2026-10-29` from `keane-and-srikar`. Copy this plan to `docs/superpowers/plans/2026-10-29-opentofu-aws-integration.md` and commit it as the branch's first commit. Run `env | grep -i '^AWS_'` and expect no credentials; if any are set, unset them in the shell used for the tofu checks.
 - [ ] **Step 1: Write the failing test.** `scaffold.tftest.hcl` uses `mock_provider "aws" {}` and `mock_provider "aws" { alias = "us_east_1" }` with `command = plan`. Assert `local.tags` has the keys `Project`, `Environment`, `Owner`, `ManagedBy`, and that the default region is `ap-southeast-1`.

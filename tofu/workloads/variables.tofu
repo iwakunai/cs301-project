@@ -1,6 +1,6 @@
 variable "project" {
   type    = string
-  default = "scrooge-crm"
+  default = "g4t1-crm"
 }
 
 variable "environment" {

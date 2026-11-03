@@ -106,7 +106,7 @@ run "audio_processing_prefix_is_write_protected" {
         s.Effect == "Deny" &&
         contains(s.Action, "s3:PutObject") &&
         endswith(s.Resource, "/processing/*") &&
-        s.Condition.StringNotEquals["aws:PrincipalArn"] == "arn:aws:iam::123456789012:role/scrooge-crm-dev-audio-start",
+        s.Condition.StringNotEquals["aws:PrincipalArn"] == "arn:aws:iam::123456789012:role/g4t1-crm-dev-audio-start",
         false
       )
     ])
