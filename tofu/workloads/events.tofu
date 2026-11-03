@@ -10,6 +10,9 @@ locals {
     audio-result-q = 5
     notify-q       = 5
   }
+
+  # Per-queue cap on parallel invocations, taken from the consumer's scaling (null = no cap).
+  queue_concurrency = { for q, c in module.manifest.work_queues : q => local.scaling[c.consumer].max_queue_concurrency }
 }
 
 resource "aws_lambda_event_source_mapping" "this" {
@@ -23,7 +26,24 @@ resource "aws_lambda_event_source_mapping" "this" {
   # The handler returns failed delivery IDs only (backend/app/aws/messaging.py process_sqs_batch).
   function_response_types = ["ReportBatchItemFailures"]
 
-  depends_on = [aws_lambda_function.this, aws_iam_role_policy.this]
+  # Caps parallel invocations this queue may cause (per-function, from the manifest). Without it a backlog can
+  # fan out to the account limit and overload Aurora Data API or the provider APIs.
+  dynamic "scaling_config" {
+    for_each = local.queue_concurrency[each.key] == null ? [] : [local.queue_concurrency[each.key]]
+
+    content {
+      maximum_concurrency = scaling_config.value
+    }
+  }
+
+  lifecycle {
+    precondition {
+      condition     = local.queue_concurrency[each.key] == null || (local.queue_concurrency[each.key] >= 2 && local.queue_concurrency[each.key] <= 1000)
+      error_message = "max_queue_concurrency must be null or between 2 and 1000 (SQS event source limit)."
+    }
+  }
+
+  depends_on = [module.function, aws_iam_role_policy.this]
 }
 
 # Asynchronous capture invocations that fail after retries are kept, not dropped.
@@ -40,5 +60,5 @@ resource "aws_lambda_function_event_invoke_config" "capture" {
     }
   }
 
-  depends_on = [aws_lambda_function.this]
+  depends_on = [module.function]
 }

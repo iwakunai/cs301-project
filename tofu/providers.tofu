@@ -93,7 +93,7 @@ resource "aws_ecr_lifecycle_policy" "this" {
 resource "aws_sqs_queue_policy" "this" {
   for_each = local.queue_sender_statements
 
-  queue_url = aws_sqs_queue.this[each.key].id
+  queue_url = local.queue_urls[each.key]
   policy    = jsonencode({ Version = "2012-10-17", Statement = each.value })
 }
 
@@ -171,7 +171,7 @@ resource "aws_cloudtrail" "this" {
   enable_log_file_validation = true
   is_multi_region_trail      = false
 
-  depends_on = [aws_s3_bucket_policy.this, aws_kms_alias.buckets]
+  depends_on = [module.bucket["trail-s3"], aws_kms_alias.buckets]
 }
 
 output "ecr_repository_url" {

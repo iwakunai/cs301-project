@@ -73,5 +73,5 @@ resource "aws_scheduler_schedule" "this" {
     }
   }
 
-  depends_on = [aws_lambda_function.this, aws_iam_role_policy.scheduler]
+  depends_on = [module.function, aws_iam_role_policy.scheduler]
 }

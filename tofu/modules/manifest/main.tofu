@@ -10,18 +10,19 @@ locals {
   slices = ["core-audit", "imports", "channels", "documents-audio", "ai", "reminders-kyc-notify"]
 
   # sse = "kms" uses the shared bucket key; the SPA origin uses SSE-S3 so CloudFront OAC can read it.
+  # browser_upload = true adds an exact-origin CORS rule for signed-URL uploads straight from the SPA.
   buckets = {
-    spa        = { id = "B01", sse = "s3", versioned = false, object_lock = false }
-    source-s3  = { id = "B02", sse = "kms", versioned = true, object_lock = false }
-    raw        = { id = "B03", sse = "kms", versioned = true, object_lock = false }
-    quarantine = { id = "B04", sse = "kms", versioned = true, object_lock = false }
-    mime       = { id = "B05", sse = "kms", versioned = true, object_lock = false }
-    audio      = { id = "B06", sse = "kms", versioned = true, object_lock = false }
-    transcript = { id = "B07", sse = "kms", versioned = true, object_lock = false }
-    evidence   = { id = "B08", sse = "kms", versioned = true, object_lock = false }
-    trail-s3   = { id = "B09", sse = "kms", versioned = true, object_lock = false }
-    audit-s3   = { id = "B10", sse = "kms", versioned = true, object_lock = true }
-    artifacts  = { id = "B11", sse = "kms", versioned = true, object_lock = false }
+    spa        = { id = "B01", sse = "s3", versioned = false, object_lock = false, browser_upload = false }
+    source-s3  = { id = "B02", sse = "kms", versioned = true, object_lock = false, browser_upload = false }
+    raw        = { id = "B03", sse = "kms", versioned = true, object_lock = false, browser_upload = false }
+    quarantine = { id = "B04", sse = "kms", versioned = true, object_lock = false, browser_upload = false }
+    mime       = { id = "B05", sse = "kms", versioned = true, object_lock = false, browser_upload = false }
+    audio      = { id = "B06", sse = "kms", versioned = true, object_lock = false, browser_upload = true }
+    transcript = { id = "B07", sse = "kms", versioned = true, object_lock = false, browser_upload = false }
+    evidence   = { id = "B08", sse = "kms", versioned = true, object_lock = false, browser_upload = true }
+    trail-s3   = { id = "B09", sse = "kms", versioned = true, object_lock = false, browser_upload = false }
+    audit-s3   = { id = "B10", sse = "kms", versioned = true, object_lock = true, browser_upload = false }
+    artifacts  = { id = "B11", sse = "kms", versioned = true, object_lock = false, browser_upload = false }
   }
 
   # consumer = function that reads the queue. max_receive is the redrive limit to the matching DLQ.
@@ -65,6 +66,13 @@ locals {
     queues_send   = []
     invokes       = []
     provider      = []
+
+    # Scaling, per function. provisioned_concurrency pre-warms environments (bills while idle).
+    # max_queue_concurrency caps parallel invocations the function's queue may cause (2-1000), which
+    # protects Aurora Data API and provider rate limits; null means no cap. Reserved concurrency depends
+    # on the account quota, so it is an operator input (var.reserved_concurrency), not manifest data.
+    provisioned_concurrency = 0
+    max_queue_concurrency   = null
   }
 
   publisher_destinations = ["ingestion", "audio-q", "doc-q", "ai-q", "notify-q", "audit-q", "reminder-q", "kyc-q"]

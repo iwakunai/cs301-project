@@ -90,10 +90,30 @@ variable "enabled_job_kinds" {
   }
 }
 
+variable "account_concurrency_limit" {
+  description = "The account's Lambda concurrency quota. AWS keeps at least 100 of it unreserved, so reservations may total at most this minus 100. New accounts can start far lower than the default 1000 (docs/OPENTOFU.md, M7)."
+  type        = number
+  default     = 1000
+}
+
 variable "reserved_concurrency" {
   description = "Function ID => reserved concurrent executions. Leave empty until the account concurrency quota is raised (docs/OPENTOFU.md, M7)."
   type        = map(number)
   default     = {}
+
+  validation {
+    condition     = sum(concat([0], values(var.reserved_concurrency))) <= var.account_concurrency_limit - 100
+    error_message = "Reserved concurrency may total at most account_concurrency_limit minus 100; AWS keeps 100 unreserved."
+  }
+}
+
+variable "function_scaling" {
+  description = "Function ID => scaling overrides on top of the manifest. provisioned_concurrency pre-warms environments (bills while idle); max_queue_concurrency (2-1000) caps parallel invocations the function's queue may cause. Reserved concurrency is separate (reserved_concurrency)."
+  type = map(object({
+    provisioned_concurrency = optional(number)
+    max_queue_concurrency   = optional(number)
+  }))
+  default = {}
 }
 
 variable "bedrock_model_arn" {

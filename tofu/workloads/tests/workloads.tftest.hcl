@@ -176,7 +176,7 @@ run "nothing_is_deployed_by_default" {
   }
 
   assert {
-    condition     = length(aws_lambda_function.this) == 0 && length(aws_iam_role.this) == 0
+    condition     = length(module.function) == 0 && length(aws_iam_role.this) == 0
     error_message = "With no enabled slices no function or role exists."
   }
 }
@@ -185,13 +185,13 @@ run "twenty_one_image_functions_outside_the_vpc" {
   command = plan
 
   assert {
-    condition     = length(aws_lambda_function.this) == 21
+    condition     = length(module.function) == 21
     error_message = "All 21 Lambda deployments exist when every slice is enabled."
   }
 
   assert {
-    condition = alltrue([for f in aws_lambda_function.this :
-      f.package_type == "Image" && strcontains(f.image_uri, "@sha256:") && length(f.vpc_config) == 0
+    condition = alltrue([for f in module.function :
+      f.package_type == "Image" && strcontains(f.image_uri, "@sha256:") && f.in_vpc == false
     ])
     error_message = "Functions are digest-pinned container images and run outside the VPC."
   }
@@ -321,8 +321,8 @@ run "bucket_access_comes_with_key_access_and_secret_values_stay_references" {
   }
 
   assert {
-    condition = alltrue([for fn, f in aws_lambda_function.this :
-      alltrue([for k, v in one(f.environment).variables :
+    condition = alltrue([for fn, f in module.function :
+      alltrue([for k, v in f.environment_variables :
         !strcontains(upper(k), "PASSWORD") && !strcontains(upper(k), "TOKEN") &&
         (!(strcontains(upper(k), "SECRET") || strcontains(upper(k), "KEY")) || endswith(k, "_ARN") || endswith(k, "_ID") || endswith(k, "_NAME"))
       ])
@@ -331,7 +331,7 @@ run "bucket_access_comes_with_key_access_and_secret_values_stay_references" {
   }
 
   assert {
-    condition     = alltrue([for fn, f in aws_lambda_function.this : !contains(keys(one(f.environment).variables), "AWS_REGION")])
+    condition     = alltrue([for fn, f in module.function : !contains(keys(f.environment_variables), "AWS_REGION")])
     error_message = "AWS_REGION is reserved by Lambda."
   }
 }
@@ -535,7 +535,7 @@ run "reserved_concurrency_is_unset_by_default" {
   command = plan
 
   assert {
-    condition     = alltrue([for f in aws_lambda_function.this : f.reserved_concurrent_executions == null])
+    condition     = alltrue([for f in module.function : f.reserved_concurrent_executions == null])
     error_message = "No reserved concurrency until the account quota allows it."
   }
 }
@@ -548,7 +548,7 @@ run "reserved_concurrency_applies_only_where_requested" {
   }
 
   assert {
-    condition     = aws_lambda_function.this["core"].reserved_concurrent_executions == 5 && aws_lambda_function.this["publisher"].reserved_concurrent_executions == null
+    condition     = module.function["core"].reserved_concurrent_executions == 5 && module.function["publisher"].reserved_concurrent_executions == null
     error_message = "Reserved concurrency follows the variable per function."
   }
 }
@@ -699,24 +699,24 @@ run "handlers_get_the_bucket_key_and_publisher_gets_reviewed_job_kinds" {
 
   assert {
     condition = alltrue([for fn in ["core", "audit-writer"] :
-      one(aws_lambda_function.this[fn].environment).variables.AWS_KMS_KEY_ARN == "arn:aws:kms:ap-southeast-1:123456789012:key/00000000-0000-0000-0000-000000000003"
+      module.function[fn].environment_variables.AWS_KMS_KEY_ARN == "arn:aws:kms:ap-southeast-1:123456789012:key/00000000-0000-0000-0000-000000000003"
     ])
     error_message = "Functions with bucket access receive the bucket KMS key ARN."
   }
 
   assert {
-    condition     = !contains(keys(one(aws_lambda_function.this["publisher"].environment).variables), "AWS_KMS_KEY_ARN")
+    condition     = !contains(keys(module.function["publisher"].environment_variables), "AWS_KMS_KEY_ARN")
     error_message = "Functions without bucket access get no key reference."
   }
 
   assert {
-    condition     = one(aws_lambda_function.this["publisher"].environment).variables.ENABLED_JOB_KINDS == "AUDIT"
+    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT"
     error_message = "The publisher sends only reviewed job kinds."
   }
 
   assert {
     condition = alltrue([for k in ["AWS_BUCKET_AUDIT_S3", "AWS_QUEUE_URL_AUDIT_Q", "AWS_KMS_KEY_ARN"] :
-      contains(keys(one(aws_lambda_function.this["audit-writer"].environment).variables), k)
+      contains(keys(module.function["audit-writer"].environment_variables), k)
     ])
     error_message = "The audit writer gets the bucket, queue and key variables backend/app/lambda_handlers/audit_writer.py reads (Aurora variables come from the foundation backend_env)."
   }
@@ -730,4 +730,76 @@ run "unreviewed_job_kinds_are_refused" {
   }
 
   expect_failures = [var.enabled_job_kinds]
+}
+
+run "scaling_is_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = alltrue([for f in module.function : f.provisioned_concurrent_executions == null])
+    error_message = "No provisioned concurrency unless asked for."
+  }
+
+  assert {
+    condition     = alltrue([for m in aws_lambda_event_source_mapping.this : length(m.scaling_config) == 0])
+    error_message = "No queue concurrency cap unless asked for."
+  }
+}
+
+run "scaling_overrides_apply_per_function" {
+  command = plan
+
+  variables {
+    function_scaling = {
+      core         = { provisioned_concurrency = 2 }
+      audit-writer = { max_queue_concurrency = 5 }
+    }
+  }
+
+  assert {
+    condition     = module.function["core"].provisioned_concurrent_executions == 2 && module.function["publisher"].provisioned_concurrent_executions == null
+    error_message = "Provisioned concurrency applies only to the function that asks for it."
+  }
+
+  assert {
+    condition     = one(aws_lambda_event_source_mapping.this["audit-q"].scaling_config).maximum_concurrency == 5 && length(aws_lambda_event_source_mapping.this["auth-q"].scaling_config) == 0
+    error_message = "A queue cap follows its consumer function only."
+  }
+}
+
+run "queue_concurrency_below_two_is_rejected" {
+  command = plan
+
+  variables {
+    function_scaling = {
+      audit-writer = { max_queue_concurrency = 1 }
+    }
+  }
+
+  expect_failures = [aws_lambda_event_source_mapping.this["audit-q"]]
+}
+
+run "reservations_must_leave_one_hundred_unreserved" {
+  command = plan
+
+  variables {
+    account_concurrency_limit = 1000
+    reserved_concurrency      = { core = 600, publisher = 301 }
+  }
+
+  expect_failures = [var.reserved_concurrency]
+}
+
+run "reservations_within_the_quota_are_accepted" {
+  command = plan
+
+  variables {
+    account_concurrency_limit = 1000
+    reserved_concurrency      = { core = 600, publisher = 300 }
+  }
+
+  assert {
+    condition     = module.function["core"].reserved_concurrent_executions == 600
+    error_message = "Reservations up to quota minus 100 are accepted."
+  }
 }

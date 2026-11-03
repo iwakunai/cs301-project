@@ -217,7 +217,7 @@ resource "aws_lambda_permission" "api" {
   principal     = "apigateway.amazonaws.com"
   source_arn    = each.key == "manifest" ? "${aws_apigatewayv2_api.source[0].execution_arn}/*/*" : "${aws_api_gateway_rest_api.crm[0].execution_arn}/*/*"
 
-  depends_on = [aws_lambda_function.this]
+  depends_on = [module.function]
 }
 
 # Fetch is the only caller of the source API. Its ARN exists only after creation, so this policy is

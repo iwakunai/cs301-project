@@ -42,7 +42,7 @@ locals {
   # PROPOSED names; the workloads stack hands each function only the resources its role may use.
   proposed_resource_env = {
     buckets = { for k, n in local.bucket_names : "AWS_BUCKET_${upper(replace(k, "-", "_"))}" => n }
-    queues  = { for k, u in aws_sqs_queue.this : "AWS_QUEUE_URL_${upper(replace(k, "-", "_"))}" => u.url }
+    queues  = { for k, u in local.queue_urls : "AWS_QUEUE_URL_${upper(replace(k, "-", "_"))}" => u }
   }
 }
 
@@ -69,7 +69,7 @@ output "stack" {
     bucket_arns           = local.bucket_arns
     kms_key_arn           = aws_kms_key.buckets.arn
     queue_arns            = local.queue_arns
-    queue_urls            = { for k, q in aws_sqs_queue.this : k => q.url }
+    queue_urls            = local.queue_urls
     aurora_cluster_arn    = aws_rds_cluster.this.arn
     aurora_secret_arn     = one(aws_rds_cluster.this.master_user_secret[*].secret_arn)
     ecr_repository_url    = aws_ecr_repository.this.repository_url
