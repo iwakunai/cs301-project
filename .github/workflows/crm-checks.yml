@@ -87,3 +87,10 @@ jobs:
             tofu validate
             tofu test
           fi
+      - name: Module validate and test
+        run: |
+          for m in tofu/modules/*/; do
+            if [ -d "$m/tests" ]; then
+              (cd "$m" && tofu init -backend=false -input=false && tofu validate && tofu test)
+            fi
+          done
