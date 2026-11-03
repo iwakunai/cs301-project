@@ -16,7 +16,7 @@ domain_name        = "crm.example.com"
 # Where the foundation state lives: the bucket and key from tofu/backend.hcl.
 foundation_state = {
   bucket = "REPLACE-WITH-STATE-BUCKET"
-  key    = "scrooge-crm/foundation/terraform.tfstate"
+  key    = "g4t1-crm/foundation/terraform.tfstate"
   region = "ap-southeast-1"
 }
 

@@ -31,9 +31,8 @@ db_engine_version = "16.15"
 
 # --- Must match tofu/workloads/dev.tfvars ----------------------------------------------------
 
-# Resource name prefix. Set it explicitly in BOTH stacks: their defaults differ
-# (foundation "g4t1-crm", workloads "scrooge-crm"), and workloads derives bucket, queue and
-# role names from this value.
+# Resource name prefix. Set it explicitly in BOTH stacks: workloads derives bucket, queue and
+# role names from this value, so the two must match (both default to "g4t1-crm").
 project = "g4t1-crm"
 
 # --- Optional (defaults shown) ---------------------------------------------------------------

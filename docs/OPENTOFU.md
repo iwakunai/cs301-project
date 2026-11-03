@@ -11,7 +11,8 @@ The allocation follows [the fixed resource manifest](../architecture/Fixed-Resou
 | `tofu/modules/manifest` | Single source of truth: bucket, queue, function, schedule and permission data, plus derived names/ARNs. Both stacks read it. |
 | `tofu/` (the existing starter, extended in place) | **foundation** stack: KMS, VPC + Aurora (Data API), Cognito, the 11 buckets, the 29 queues, ECR, Route 53/ACM/SES, Textract SNS, EventBridge rules, CloudTrail, alarms, budget. Emits `stack` and `backend_env` outputs. |
 | `tofu/workloads/` | **workloads** stack: the 21 Lambdas and per-function roles, SQS triggers, 10 schedules, the CRM REST API and the source HTTP API, CloudFront + OAC + WAF, DNS aliases. Reads the foundation's outputs through remote state. |
-| `tofu/tests`, `tofu/workloads/tests` | Offline tests. |
+| `tofu/modules/s3-bucket`, `sqs-work-queue`, `lambda-function` | Reusable building blocks: a private, encrypted, TLS-only bucket; a work queue with its own dead-letter queue; a digest-pinned image Lambda with its log group and optional provisioned concurrency. The stacks call them with `for_each` over the manifest. |
+| `tofu/tests`, `tofu/workloads/tests`, `tofu/modules/*/tests` | Offline tests. Stack tests assert on module outputs (a test cannot see resources inside a child module); each module also has its own tests. |
 
 Two stacks because a Lambda image must exist in ECR before the function can be created: foundation creates the repository, a release step pushes images, workloads references them by digest.
 
@@ -39,7 +40,7 @@ Record the owner and the date next to each item as it is done.
 ## Order of operations (humans run these; nothing here is automated)
 
 1. M1-M4. Confirm the account and domain.
-2. `tofu -chdir=tofu init -backend-config=backend.hcl`, then review `plan`, then (only when authorized) `apply` for **foundation**. Variables with no default: `environment`, `owner`, `allowed_account_id`, `domain_name`, `alert_email`. Put values in a git-ignored `*.tfvars`: start from `tofu/dev.tfvars.example` and `tofu/workloads/dev.tfvars.example` (plus `tofu/workloads/backend.hcl.example` for the workloads state key). Set `project` explicitly in both stacks; their defaults differ (`g4t1-crm` foundation, `scrooge-crm` workloads since `096951e`).
+2. `tofu -chdir=tofu init -backend-config=backend.hcl`, then review `plan`, then (only when authorized) `apply` for **foundation**. Variables with no default: `environment`, `owner`, `allowed_account_id`, `domain_name`, `alert_email`. Put values in a git-ignored `*.tfvars`: start from `tofu/dev.tfvars.example` and `tofu/workloads/dev.tfvars.example` (plus `tofu/workloads/backend.hcl.example` for the workloads state key). Set `project` explicitly in both stacks; it must match (both default to `g4t1-crm`).
 3. M5, M8, M9, M13.
 4. M11: build images, push to the ECR repository from the foundation output `ecr_repository_url`, record digests.
 5. **workloads** with `enabled_slices = []` first (deploys nothing), then enable one slice at a time, only after its handlers exist: `core-audit`, `imports`, `channels`, `documents-audio`, `ai`, `reminders-kyc-notify`. A slice creates its functions, roles, log groups, queue triggers and schedules. Triggers start disabled (`event_sources_enabled = false`) and schedules start `DISABLED` (`schedules_enabled = false`); switch them on separately after the slice's acceptance tests. `schedule_state_overrides` keeps one schedule in a chosen state regardless of `schedules_enabled` (e.g. `{ "lifecycle-repair" = false }` until staff disable is verified in the account). `enabled_job_kinds` (default `["AUDIT"]`) limits what the publisher sends.
@@ -66,15 +67,60 @@ Record the owner and the date next to each item as it is done.
 3. `tofu destroy` **workloads**, then **foundation**.
 4. Inspect for residue: ECR images, log groups, buckets, snapshots, secrets (pending-deletion windows), KMS keys (deletion window), DNS records, certificates, queues. Stack deletion alone does not prove no residual charge.
 
-## Moving to automated apply later
+## Growing and scaling the allocation
 
-CI currently has no AWS credentials and runs only `fmt`, `validate` and `test`. To automate apply later, bootstrap a GitHub OIDC provider and a role by hand, then add an approval-gated workflow. The stack code does not need to change. That also needs a change to the "no deployment in CI" rule in `AGENTS.md`.
+The 11 / 29 / 21 allocation is a design and cost baseline (`architecture/Fixed-Resource-Manifest.md`), asserted by `tofu/tests`. Adding a resource is deliberately small, and deliberately visible:
+
+- **Bucket:** one line in `local.buckets` (`tofu/modules/manifest/main.tofu`: `sse`, `versioned`, `object_lock`, `browser_upload`). Bucket-specific policy statements go in `local.bucket_extra_statements` (`tofu/storage.tofu`). Then update the count in `tests/storage.tftest.hcl` and `tests/manifest.tftest.hcl`, the manifest document and `docs/AWS-MIGRATION.md`.
+- **Work queue:** one line in `local.work_queues` (consumer and `max_receive`). The module creates the DLQ and redrive wiring. Update `tests/queues.tftest.hcl`.
+- **Function:** one entry in `local.functions`, a handler module under `backend/app/lambda_handlers`, and a role (permission fields drive it). Update `tests/manifest.tftest.hcl` and the workloads test.
+
+Per-function scaling lives in the function, not in the image (all functions share one image):
+
+| Setting | Where | Default |
+|---|---|---|
+| Memory, timeout | manifest entry (`memory_mb`, `timeout_seconds`); the queue visibility timeout is six times the timeout | per function |
+| Reserved concurrency | `reserved_concurrency` (workloads variable). The total may not exceed `account_concurrency_limit` minus 100. | none |
+| Provisioned concurrency (pre-warmed, bills while idle) | manifest default or `function_scaling` override | 0 |
+| Cap on parallel invocations a queue may cause (2-1000) | manifest default or `function_scaling` override | none |
+| Batch size | `batch_sizes` in `tofu/workloads/events.tofu` | 10 |
+
+`function_scaling = { audit-writer = { max_queue_concurrency = 5 } }` in the workloads tfvars is the usual way to tune one function. The queue cap protects Aurora Data API and the provider rate limits from a backlog fanning out to the account limit.
+
+All functions draw from one account-wide concurrency pool. A new account can start far below the default 1000 (M7).
+
+## Automated deploy
+
+`scripts/deploy.sh` runs the order of operations above in one command; `.github/workflows/deploy.yml` runs the same script from GitHub Actions. Both stay behind an approval, plan first, and never run `destroy`.
+
+```sh
+scripts/deploy.sh check                      # offline: fmt, validate, test for both stacks and every module
+scripts/deploy.sh plan  --slices core-audit   # checks the AWS account, plans foundation and workloads
+scripts/deploy.sh apply --slices core-audit   # plan, type 'apply', apply; builds the image if backend/ changed
+scripts/deploy.sh apply --spa                 # also releases the SPA (needs VITE_COGNITO_DOMAIN / VITE_COGNITO_CLIENT_ID)
+```
+
+It expects the git-ignored files `tofu/backend.hcl`, `tofu/dev.tfvars`, `tofu/workloads/backend.hcl` and `tofu/workloads/dev.tfvars`, refuses uncommitted tracked changes, and refuses credentials for any account other than `allowed_account_id`. It applies the saved plan it showed you, not a fresh one. A stack with no changes is skipped.
+
+**Image change detection.** All functions share one image, and a new digest rolls every deployed function. The script tags the pushed image `backend-<hash of backend/>` and reuses it while `backend/` is unchanged, so a docs-only commit rolls nothing. ECR is the record, so it works from any machine or pipeline run. Default slices are `core-audit` only: the other 16 handlers are stubs that refuse every event.
+
+**GitHub Actions.** Pull requests that touch `tofu/`, `backend/` or the scripts run `plan` with a read-only role. A manual run (`workflow_dispatch`, `apply: true`) plans, waits for the `production` environment's required reviewers, then applies. Reviewers read the plan job's run summary. The apply job plans again from the same commit and applies that fresh plan, so a change that landed in AWS in between shows up in its log. One-time setup, by hand (M1-M3 first):
+
+1. IAM OIDC identity provider for `token.actions.githubusercontent.com`.
+2. Two roles. `plan`: read-only on state, the resources in the stacks and ECR; trust `sub` = `repo:<org>/<repo>:environment:plan`. `deploy`: what `apply` needs, including `ecr:DescribeImages`, `ecr:BatchGetImage`, `ecr:PutImage`; trust `sub` = `repo:<org>/<repo>:environment:production` and the deploy branch only.
+3. GitHub environments `plan` and `production`; `production` with required reviewers.
+4. Environment variables: `AWS_PLAN_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN`, `FOUNDATION_BACKEND`, `FOUNDATION_TFVARS`, `WORKLOADS_BACKEND`, `WORKLOADS_TFVARS` (the file contents; identifiers, not secrets) and, for `--spa`, `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`.
+
+Not yet exercised against a real AWS account: until M1-M3 exist, only `check` and the argument and account guards have been run.
 
 ## Checks
 
 ```sh
+scripts/deploy.sh check
+# or by hand:
 cd tofu && tofu fmt -check -recursive && tofu init -backend=false && tofu validate && tofu test
 cd workloads && tofu init -backend=false && tofu validate && tofu test
+cd ../modules/<module> && tofu init -backend=false && tofu validate && tofu test
 ```
 
 Never run `apply`/`destroy` for validation. Run with no AWS credentials in the environment.
