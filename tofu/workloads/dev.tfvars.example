@@ -1,0 +1,54 @@
+# Workloads stack settings. Copy to tofu/workloads/dev.tfvars (git-ignored: *.tfvars) and fill in:
+#   cp tofu/workloads/dev.tfvars.example tofu/workloads/dev.tfvars
+#   cp tofu/workloads/backend.hcl.example tofu/workloads/backend.hcl
+#   tofu -chdir=tofu/workloads init -backend-config=backend.hcl
+#   tofu -chdir=tofu/workloads plan -var-file=dev.tfvars -out=workloads.tfplan
+# Image digests are NOT set here: scripts/release-images.sh writes images.auto.tfvars next to
+# this file, and OpenTofu loads it automatically.
+
+# --- Must match tofu/dev.tfvars (foundation) --------------------------------------------------
+project            = "g4t1-crm"
+environment        = "dev"
+owner              = "g4t1"
+allowed_account_id = "000000000000"
+domain_name        = "crm.example.com"
+
+# Where the foundation state lives: the bucket and key from tofu/backend.hcl.
+foundation_state = {
+  bucket = "REPLACE-WITH-STATE-BUCKET"
+  key    = "scrooge-crm/foundation/terraform.tfstate"
+  region = "ap-southeast-1"
+}
+
+# --- What to deploy ----------------------------------------------------------------------------
+
+# Only the core-audit slice has handlers. Listing any other slice deploys functions that
+# refuse every event.
+enabled_slices = ["core-audit"]
+
+# First apply: leave both off and check https://api.<domain>/health and a signed-in call
+# through CloudFront. Then turn them on and re-apply.
+event_sources_enabled = false
+schedules_enabled     = false
+
+# Keep the staff-lifecycle repair schedule off until disabling a staff member has been verified
+# in the account (their next call returns 403); remove this line afterwards.
+schedule_state_overrides = { "lifecycle-repair" = false }
+
+# --- Optional (defaults shown) -------------------------------------------------------------------
+
+# Job kinds the publisher sends to SQS. Only AUDIT has a consumer.
+# enabled_job_kinds = ["AUDIT"]
+
+# Must match the image architecture built by scripts/release-images.sh (linux/arm64).
+# lambda_architecture = "arm64"
+
+# Leave empty until the account's Lambda concurrency quota has been raised.
+# reserved_concurrency = {}
+
+# log_retention_days = 14
+# api_rate_limit     = 150
+# api_burst_limit    = 300
+
+# Not used by the core-audit slice. Empty grants no Bedrock access.
+# bedrock_model_arn = ""

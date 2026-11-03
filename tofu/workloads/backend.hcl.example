@@ -1,0 +1,7 @@
+# Copy to backend.hcl (git-ignored) and use the same state bucket as tofu/backend.hcl.
+# The key must differ from the foundation's, so the two stacks keep separate state.
+bucket       = "REPLACE-WITH-STATE-BUCKET"
+key          = "scrooge-crm/workloads/terraform.tfstate"
+region       = "ap-southeast-1"
+encrypt      = true
+use_lockfile = true
