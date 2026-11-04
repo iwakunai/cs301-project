@@ -181,6 +181,17 @@ run "nothing_is_deployed_by_default" {
   }
 }
 
+# default_tags on the provider applies local.tags to every taggable resource, roles included;
+# tags_all is not known to a mock plan, so the tag set itself is what the test can check.
+run "default_tags_carry_the_g4t1_tag" {
+  command = plan
+
+  assert {
+    condition     = local.tags["g4t1"] == var.project
+    error_message = "The g4t1 tag carries the project name."
+  }
+}
+
 run "twenty_one_image_functions_outside_the_vpc" {
   command = plan
 

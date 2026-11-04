@@ -17,13 +17,18 @@ run "tags_and_region" {
   command = plan
 
   assert {
-    condition     = alltrue([for k in ["Project", "Environment", "Owner", "ManagedBy"] : contains(keys(local.tags), k)])
-    error_message = "local.tags must carry Project, Environment, Owner and ManagedBy."
+    condition     = alltrue([for k in ["Project", "Environment", "Owner", "ManagedBy", "g4t1"] : contains(keys(local.tags), k)])
+    error_message = "local.tags must carry Project, Environment, Owner, ManagedBy and g4t1."
   }
 
   assert {
     condition     = local.tags["ManagedBy"] == "opentofu"
     error_message = "ManagedBy must be opentofu."
+  }
+
+  assert {
+    condition     = local.tags["g4t1"] == var.project
+    error_message = "The g4t1 tag carries the project name."
   }
 
   assert {

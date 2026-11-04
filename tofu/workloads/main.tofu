@@ -6,6 +6,7 @@ locals {
     Environment = var.environment
     Owner       = var.owner
     ManagedBy   = "opentofu"
+    g4t1        = var.project
   }
 }
 
