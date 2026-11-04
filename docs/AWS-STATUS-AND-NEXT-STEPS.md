@@ -1,6 +1,6 @@
 # AWS status, next steps and remaining slices
 
-Written 4 November 2026 on branch `infra/opentofu-aws-2026-10-29` at `26e3aee` (working tree clean). Updated later the same day after the Root administrator was created its TOTP was enrolled and Root signed in.
+Written 4 November 2026 on branch `infra/opentofu-aws-2026-10-29` at `26e3aee` (working tree clean). Updated later the same day after the Root administrator was created its TOTP was enrolled and Root signed in. Updated on 5 November 2026 after an Admin and Agent A were created, the demo data was seeded and the core-audit triggers were switched on (all reported by the team; see the verification table).
 
 ## How much of this is verified
 
@@ -11,6 +11,10 @@ Written 4 November 2026 on branch `infra/opentofu-aws-2026-10-29` at `26e3aee` (
 | `scripts/migrate-aurora.sh --apply` has been run | Reported by the team. Consistent with `https://api.itsag1t7.com/health` answering `{"status":"ok","environment":"aws","database":"aurora-data-api","awsReady":true,"enabledJobKinds":[]}` on 4 Nov. That proves the API reaches Aurora, not that every migration is recorded. |
 | `audit_events` rows are being written to Aurora | **Seen** in a Data API query pasted by the team on 4 Nov (`SELECT ... FROM audit_events ORDER BY timestamp DESC LIMIT 10`). The pasted output was cut off after about six rows: `GET_USERS` events from 13:31 to 13:45 UTC, all `SUCCESS`, actor name `Root Administrator`, role `ROOT`, `ipAddress` `NOT_CAPTURED`. This confirms the Root staff record exists in Aurora and that Core's in-process audit capture works over the Data API. A `LOGIN_COMPLETE` row was not in the visible part of that paste; the team has since reported it confirmed in the database (not pasted, so the row's time and event ID are not recorded here). |
 | The Root administrator exists, has TOTP and can sign in | Reported by the team: TOTP enrolled and "sign in works" through `https://itsag1t7.com`. Not re-checked: no Cognito or Aurora call was made and the session was not observed. If the sign-in reached the CRM screens (not only the Cognito page), that also implies the API Gateway authorizer accepted the token and Core found a staff mapping for it, but that is an inference. The address used, the audit and session rows, and where the TOTP secret is stored are not recorded here. |
+| An Admin and Agent A exist; demo data is seeded (5 Nov) | Reported by the team. Root created the Admin and the Admin created Agent A through the CRM; Cognito emailed the temporary passwords. `scripts/seed-cloud.sh --demo-data --owner-a <Agent A>` loaded the demo clients and accounts. One observation: the first Admin creation left the Staff dialog loading although Cognito sent the email; not diagnosed (Network status and Core logs not captured). Agent B is not recorded as created. |
+| `/health` passes (5 Nov) | Reported by the team ("the APIs are healthy"). Not recorded with a timestamp, request ID, image digest and commit SHA, so check 1 is still unrecorded as evidence. Check 11 is not recorded. |
+| Core-audit triggers are on (5 Nov) | Reported by the team. Workloads plan from `main` (`ab50df0`) with `event_sources_enabled = true`, `schedules_enabled = true` and the `lifecycle-repair` override kept: **0 to add, 4 to change, 0 to destroy**; applied with `scripts/deploy.sh apply` (image reused, foundation no changes). The four changed resources were not pasted. |
+| Audit events reach B10 (5 Nov) | Reported by the team: objects appear in `g4t1-crm-prod-audit-s3-426909276917` under `audit/2026/11/`. Object keys, version IDs and the `audit_deliveries` hash comparison were not recorded, so check 8 is still open as evidence. DLQ and publisher-log state not recorded. |
 | Anything else about the live account | **Not verified.** The AWS credentials in the session that wrote this file had expired (`InvalidClientTokenId`), so no `tofu state list` or `describe-*` call was made. Run the checks in section 2.1 with a fresh deploy-role session. |
 
 Nothing below is acceptance evidence. The `/health` result above is an informal look at acceptance check 1. None of the 12 in-account checks in `docs/aws-core-audit/README.md` has been run and recorded in the format that file asks for.
@@ -51,8 +55,8 @@ Region `ap-southeast-1` (CloudFront, WAF and its certificate in `us-east-1`). Ac
 |---|---|
 | Lambda functions (5 of 21) | `core`, `publisher`, `capture`, `audit-writer`, `auth-worker`. Container image `backend-edd8efd...`, arm64. One IAM role and one log group each. |
 | API | API Gateway REST API `crm` with the Cognito authorizer, `/health` and a proxy route to `core`, the `api.itsag1t7.com` custom domain and base-path mapping, stage settings (150 rps, burst 300) |
-| Queue triggers | Mappings for `audit-q` (audit-writer) and `auth-q` (auth-worker). **Defined but off** (`event_sources_enabled = false`). |
-| Schedules | `outbox-publish`, `audit-repair`, `lifecycle-repair`, plus the scheduler role. **Defined but off** (`schedules_enabled = false`). `lifecycle-repair` stays off even after the others are switched on, until acceptance check 7 passes. |
+| Queue triggers | Mappings for `audit-q` (audit-writer) and `auth-q` (auth-worker). **On since 5 November** (`event_sources_enabled = true`). Nothing feeds `auth-q` yet, and `auth-worker` only acknowledges (KNOWN-GAPS.md gap 2). |
+| Schedules | `outbox-publish`, `audit-repair`, `lifecycle-repair`, plus the scheduler role. `outbox-publish` and `audit-repair` **on since 5 November** (`schedules_enabled = true`). `lifecycle-repair` **still off** (override) until acceptance check 7 passes. |
 | Async capture | Event-invoke config on `capture` (failure destination `capture-failure`) |
 
 Not created because their slices are not enabled: the other 16 Lambda functions and their roles and log groups, the `source` HTTP API, the `channel_signing` secret (exists only with `wa-adapter`), and the schedules and queue triggers that belong to them.
@@ -74,12 +78,12 @@ Done on 4 November 2026 (reported by the team; the audit rows were also seen in 
 - Root staff record exists in Aurora (actor `Root Administrator`, role `ROOT`).
 - Root's sign-in is recorded in `audit_events` (`LOGIN_COMPLETE`), and Root's page loads are recorded as `GET_USERS`.
 - Root cannot open the CRM's Audit log (it is Admin-only, in the UI and at `/api/v1/audit-events`). Read audit rows through Aurora with the Data API, or through an Admin's Audit log page once an Admin exists.
-- The B10 object for each event appears only after the queue triggers are on (section 2.4), so that part of check 8 is still open.
+- The B10 object for each event appears only after the queue triggers are on (section 2.4). They have been on since 5 November and objects appear (reported); recording check 8's hash comparison is still open.
 
 Left to do from here:
 
-1. Root creates an Admin, and the Admin creates an Agent, through the CRM. Use real inboxes: Cognito emails each new user a temporary password, and there is no internal mail on `itsag1t7.com`. This is acceptance check 6.
-2. Optional, once an Agent A exists: `scripts/seed-cloud.sh --demo-data --owner-a <agent user id>`.
+1. ~~Root creates an Admin, and the Admin creates an Agent~~ Done 5 November (reported): an Admin and Agent A. Create Agent B for check 4. Recording the full check 6 (new user signs in, enrols TOTP, `REAUTH_REQUIRED` after 5 minutes) is still open.
+2. ~~Demo data~~ Done 5 November (reported): `--demo-data` with Agent A as owner.
 3. Keep the Root password and TOTP secret in the team password manager. If Root's address has no inbox (for example `root@itsag1t7.com`), recovery is by an operator running `aws cognito-idp admin-set-user-password --permanent`, because "Forgot your password?" goes to the dead address, and a lost TOTP secret needs an operator reset of Root's MFA.
 
 ### 2.3 Run the core-audit acceptance checks
@@ -92,9 +96,13 @@ Left to do from here:
 4. Check 12: `pytest`, frontend lint and build, and local Compose still pass.
 5. Run the live Aurora contract tests, `backend/tests/live/test_dataapi_live.py`. The migrated database makes this possible for the first time. The 6 tests are opt-in and have never run.
 
-### 2.4 Switch the triggers on
+### 2.4 Switch the triggers on: done 5 November (except `lifecycle-repair`)
 
-Only after checks 1 and 11 pass. In `tofu/workloads/prod.tfvars`:
+Applied on 5 November from `main` (reported by the team; plan 0 to add, 4 to change, 0 to destroy), and audit objects appear in B10. Checks 1 and 11 had not been recorded as evidence first. Still to do: checks 8 and 9, then, once check 7 passes, remove the `lifecycle-repair` override and apply again.
+
+Operator notes from this apply: the workloads var file (`tofu/workloads/prod.tfvars`) must hold the workloads settings, including `foundation_state`, not a copy of the foundation's; `tofu/workloads/backend.hcl` must use the workloads state key, never the foundation's; and `scripts/deploy.sh` runs `tofu fmt -check` over both var files, so format them after editing (`tofu -chdir=tofu fmt prod.tfvars workloads/prod.tfvars`).
+
+Original instructions: only after checks 1 and 11 pass. In `tofu/workloads/prod.tfvars`:
 
 ```hcl
 event_sources_enabled    = true
