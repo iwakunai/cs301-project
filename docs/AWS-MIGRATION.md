@@ -3,7 +3,7 @@
 Code for the first cloud slice; **nothing applied to AWS**. [What changed, design choices, offline evidence and in-account acceptance checks](aws-core-audit/README.md).
 
 - **Runtime:** `APP_ENV=aws` selects Aurora Data API (`db_dataapi.DataApiConnection`, `?`→`:pN`), Cognito bearer identity (`auth_cloud`) and fails closed on any local adapter, provider or fixture file (`runtime.assert_runtime`). Local Compose/SQLite behaviour is unchanged.
-- **Tables (migrations, not `db.initialize`):** `staff_identities`, `cloud_sessions`, `audit_deliveries`, `schema_migrations`; `outbox.lease_until`, `outbox.attempts`. Runner `scripts/migrate.py` (plan by default).
+- **Tables (migrations, not `db.initialize`):** `staff_identities`, `cloud_sessions`, `audit_deliveries`, `schema_migrations`; `outbox.lease_until`, `outbox.attempts`. Runner `scripts/migrate.py` (plan by default), run through `scripts/migrate-aurora.sh`.
 - **Endpoints on cloud:** session/activity/logout backed by `cloud_sessions`. Login, password, MFA, recovery, session list/revoke and `/users/{id}/password-recovery` → 404 `MANAGED_BY_IDENTITY_PROVIDER`. Staff provision/departure call Cognito admin APIs.
 - **Workers:** Lambda entries for `core` (HTTP + `LIFECYCLE_REPAIR`), `publisher` (`PUBLISH`, AUDIT only), `capture` (`REPAIR`), `audit-writer` (`audit-q` → B10), `auth-worker` (acknowledge only). The other 16 refuse. Audit capture stays **in-process** in Core; the asynchronous capture invoke path is not built.
 - **Configuration:** `ENABLED_JOB_KINDS`, `AWS_KMS_KEY_ARN`, `DATA_API_MAX_RESPONSE_BYTES` (backend); `VITE_AUTH_MODE`, `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID` (public, frontend); `CLOUD_DEV_ORIGIN` (dev server only, Origin rewrite).

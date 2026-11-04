@@ -61,8 +61,8 @@ Read the foundation plan before you type `apply`. Aurora Serverless v2, WAF, Clo
 | # | Do this |
 |---|---|
 | M13 | Click the SNS confirmation email, or no alert is delivered. |
-| M8 | Run the schema migration: `scripts/migrate.py`. |
-| M9 | Create the first Root administrator: `scripts/seed-cloud.py --bootstrap-root`. |
+| M8 | Run the schema migration: `scripts/migrate-aurora.sh --apply` (section 7.5). |
+| M9 | Create the first Root administrator: `scripts/seed-cloud.sh --bootstrap-root` (section 7.6). |
 | Smoke test | `https://api.<domain>/health`, then sign in through CloudFront. |
 | Enable | Only after the smoke test, set `event_sources_enabled = true` and `schedules_enabled = true` in the workloads tfvars and re-apply. Keep `schedule_state_overrides = { "lifecycle-repair" = false }` until staff disable has been verified. |
 
@@ -280,11 +280,11 @@ scripts/deploy.sh apply --slices core-audit
 
 ### 7.5 Schema (Aurora is empty)
 
-- [ ] Read the new Aurora ARNs from the foundation output (`backend_env`, entry `core`):
+- [ ] Read the new Cognito and Aurora values from the foundation output (`backend_env`, entry `core`). Section 7.7 needs `COGNITO_CLIENT_ID`; the scripts below read the Aurora and user pool values themselves:
   ```sh
   tofu -chdir=tofu output -json backend_env | python3 -c 'import json,sys; e=json.load(sys.stdin)["core"]; print({k:v for k,v in e.items() if k.startswith(("AURORA_","COGNITO_"))})'
   ```
-- [ ] Review the pending migrations, then apply. `scripts/migrate-aurora.sh` checks the account, exports the credentials of `AWS_PROFILE` with the AWS CLI, installs boto3 into a private virtualenv outside the repository, sets the `AWS_ADAPTERS_ENABLED=1` opt-in and lets `scripts/migrate.py` read the cluster ARN, secret ARN and database name from the foundation output:
+- [ ] Review the pending migrations, then apply. `scripts/migrate-aurora.sh` checks the account against `allowed_account_id`, exports the credentials of `AWS_PROFILE` with the AWS CLI, installs the cloud runtime's dependencies into a private virtualenv outside the repository (`~/.cache/g4t1-crm/operator-venv`, shared with `scripts/seed-cloud.sh`; override with `OPERATOR_VENV`), sets the `AWS_ADAPTERS_ENABLED=1` opt-in and reads the cluster ARN, secret ARN and database name from the foundation output. `scripts/migrate.py` is the engine it runs and is not meant to be run by hand:
   ```sh
   AWS_PROFILE=<profile> scripts/migrate-aurora.sh            # plan only
   AWS_PROFILE=<profile> scripts/migrate-aurora.sh --apply    # plan, type 'apply', then run
@@ -293,14 +293,14 @@ scripts/deploy.sh apply --slices core-audit
 
 ### 7.6 First Root administrator (the user pool is new)
 
-- [ ] Create the Cognito user, read its `sub`, and bootstrap the Root staff record. Use a deliverable address you control, never the published fixture credentials:
+- [ ] Create the Cognito user, then bootstrap the Root staff record. Use a deliverable address you control, never the published fixture credentials:
   ```sh
   aws cognito-idp admin-create-user --user-pool-id <pool-id> --username root@itsag1t7.com \
     --user-attributes Name=email,Value=root@itsag1t7.com Name=email_verified,Value=true --desired-delivery-mediums EMAIL
-  aws cognito-idp admin-get-user --user-pool-id <pool-id> --username root@itsag1t7.com --query 'UserAttributes[?Name==`sub`].Value' --output text
-  AWS_ADAPTERS_ENABLED=1 AURORA_CLUSTER_ARN=... AURORA_SECRET_ARN=... AURORA_DATABASE=... \
-    python scripts/seed-cloud.py --bootstrap-root --sub <sub> --email root@itsag1t7.com --name "<name>"
+  AWS_PROFILE=<profile> scripts/seed-cloud.sh --bootstrap-root --email root@itsag1t7.com --name "<name>"
   ```
+  `scripts/seed-cloud.sh` does the same setup as the migration script (account check, credentials, virtualenv, opt-in, foundation output). It reads the user's `sub` from the user pool by email (pass `--sub <sub>` to skip that lookup), shows what it is about to write and waits for you to type `seed` (`--yes` skips this, for pipelines only). It is safe to re-run: an existing Root mapping is left alone, and it refuses a second ROOT. The identity needs `cognito-idp:AdminGetUser` for the lookup, as well as `rds-data` access.
+- [ ] Optional, once an Agent A exists (created through the CRM, never here): load the demo clients and accounts with `AWS_PROFILE=<profile> scripts/seed-cloud.sh --demo-data --owner-a <agent user id>`.
 - [ ] The new Root signs in through the site, sets a password and enrols TOTP.
 
 ### 7.7 SPA release

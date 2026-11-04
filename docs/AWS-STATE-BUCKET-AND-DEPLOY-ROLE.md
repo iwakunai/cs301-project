@@ -149,7 +149,7 @@ Be clear about the limits:
 
 - **Services without name-based scoping are granted broadly.** API Gateway, CloudFront, WAF, Route 53, KMS, ACM and parts of EC2 either have no resource-level permissions for creating things, or the resource ID only exists after creation. Those statements use `*` or a wide pattern. The region guard still applies to most of them.
 - **It can effectively grant itself more power inside its prefix.** The stacks create Lambda execution roles with inline policies, so the deploy role needs `iam:CreateRole`, `iam:PutRolePolicy` and `iam:PassRole` on `role/g4t1-crm-prod*`. Someone holding this role could create a role there with a very broad inline policy and run a Lambda as it. Closing that needs a permissions boundary, which is not set up here (section 2.7). Treat the role as powerful and keep the `g4t1-crm-deployers` group small.
-- **It does not cover the app's runtime access.** Running `scripts/migrate.py` and `scripts/seed-cloud.py` (M8, M9) needs `rds-data:*` and read access to the Aurora secret, plus Cognito admin actions. Those are separate, deliberate permissions, and the deploy role does not have them.
+- **It does not cover the app's runtime access.** Running `scripts/migrate-aurora.sh` and `scripts/seed-cloud.sh` (M8, M9) needs `rds-data:*` and read access to the Aurora secret, plus Cognito admin actions. Those are separate, deliberate permissions, and the deploy role does not have them.
 - **It is not a substitute for review.** Untested policies, a plan you did not read and a role that can create IAM roles are three separate risks. Review the plan before every `apply`.
 
 The role comes in four managed policies because one IAM managed policy is limited to 6,144 characters:
