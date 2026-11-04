@@ -68,7 +68,7 @@ Read the foundation plan before you type `apply`. Aurora Serverless v2, WAF, Clo
 
 ### From GitHub Actions instead
 
-`.github/workflows/deploy.yml` runs the same script. A pull request runs `plan` only. A manual run with `apply: true` waits for the `production` environment's required reviewers. One-time setup: an IAM OIDC provider for `token.actions.githubusercontent.com`, a read-only plan role (trusts `environment:plan`), a deploy role (trusts `environment:production`), the two GitHub environments, and the environment variables `AWS_PLAN_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN`, `FOUNDATION_BACKEND`, `FOUNDATION_TFVARS`, `WORKLOADS_BACKEND`, `WORKLOADS_TFVARS` (plus `VITE_COGNITO_DOMAIN` and `VITE_COGNITO_CLIENT_ID` for the SPA). The new commits must be pushed first. The workflow has not been run.
+`.github/workflows/deploy.yml` runs the same script. A pull request runs `plan` only. A manual run with `apply: true` waits for the `production` environment's required reviewers. One-time setup: an IAM OIDC provider for `token.actions.githubusercontent.com`, a read-only plan role (trusts `environment:plan`), a deploy role (trusts `environment:production`), the two GitHub environments, the **repository** variable `AWS_PLAN_ROLE_ARN` (the plan job is skipped while it is unset), and the environment variables `AWS_DEPLOY_ROLE_ARN`, `FOUNDATION_BACKEND`, `FOUNDATION_TFVARS`, `WORKLOADS_BACKEND`, `WORKLOADS_TFVARS` (plus `VITE_COGNITO_DOMAIN` and `VITE_COGNITO_CLIENT_ID` for the SPA). The new commits must be pushed first. The workflow has not been run.
 
 ## 4. Teardown after testing
 

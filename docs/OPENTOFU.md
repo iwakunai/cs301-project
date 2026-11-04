@@ -109,9 +109,9 @@ It expects the git-ignored files `tofu/backend.hcl`, `tofu/prod.tfvars`, `tofu/w
 1. IAM OIDC identity provider for `token.actions.githubusercontent.com`.
 2. Two roles. `plan`: read-only on state, the resources in the stacks and ECR; trust `sub` = `repo:<org>/<repo>:environment:plan`. `deploy`: what `apply` needs, including `ecr:DescribeImages`, `ecr:BatchGetImage`, `ecr:PutImage`; trust `sub` = `repo:<org>/<repo>:environment:production` and the deploy branch only.
 3. GitHub environments `plan` and `production`; `production` with required reviewers.
-4. Environment variables: `AWS_PLAN_ROLE_ARN`, `AWS_DEPLOY_ROLE_ARN`, `FOUNDATION_BACKEND`, `FOUNDATION_TFVARS`, `WORKLOADS_BACKEND`, `WORKLOADS_TFVARS` (the file contents; identifiers, not secrets) and, for `--spa`, `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`.
+4. Variables. `AWS_PLAN_ROLE_ARN` must be a **repository** variable: the plan job is skipped while it is unset, and that test cannot see environment variables. The rest are environment variables: `AWS_DEPLOY_ROLE_ARN`, `FOUNDATION_BACKEND`, `FOUNDATION_TFVARS`, `WORKLOADS_BACKEND`, `WORKLOADS_TFVARS` (the file contents; identifiers, not secrets) and, for `--spa`, `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_CLIENT_ID`.
 
-Not yet exercised against a real AWS account: until M1-M3 exist, only `check` and the argument and account guards have been run.
+Until step 4 exists, the plan job is skipped on pull requests (it used to fail at the credentials step). The workflow has not run against the account.
 
 ## Checks
 

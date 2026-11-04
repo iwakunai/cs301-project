@@ -39,6 +39,9 @@ env:
 
 jobs:
   plan:
+    # Skipped (not failed) until the one-time AWS and GitHub setup has set AWS_PLAN_ROLE_ARN. A job-level `if`
+    # runs before the environment is attached, so this one variable must be a repository variable.
+    if: vars.AWS_PLAN_ROLE_ARN != ''
     runs-on: ubuntu-24.04-arm  # the Lambda image is arm64, so it builds natively
     timeout-minutes: 30
     environment: plan
