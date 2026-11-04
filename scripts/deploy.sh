@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One command for the OpenTofu release path: checks, foundation, image build, workloads, optional SPA.
+# One command for the release path: checks, foundation, migrations, image build, workloads, optional SPA.
 # Operator-run with the deploy role (or by .github/workflows/deploy.yml behind an approval gate).
 #
 #   scripts/deploy.sh check
@@ -9,7 +9,7 @@
 #       Checks the account, then plans foundation and workloads. Changes nothing in AWS.
 #
 #   scripts/deploy.sh apply [--slices core-audit,imports] [--var-file prod.tfvars] [--spa] [--yes]
-#       foundation plan -> confirm -> apply the saved plan -> build/push the image if backend/ changed ->
+#       foundation plan -> confirm -> apply -> migration plan -> confirm -> migrate -> build/push image ->
 #       workloads plan -> confirm -> apply the saved plan -> (--spa) release the SPA.
 #       A stack with no changes is skipped. --yes skips the typed confirmation and is only for a pipeline
 #       whose own approval gate has already run. destroy is never wired in.
@@ -69,6 +69,10 @@ if [ "$cmd" = check ]; then run_checks; echo "All offline checks passed."; exit 
 
 # ---------------------------------------------------------------- preflight (plan and apply)
 command -v aws >/dev/null || die "the AWS CLI is not installed."
+command -v python3 >/dev/null || die "python3 is not installed."
+if [ "$cmd" = apply ]; then
+  python3 -c 'import boto3' || die "Install the migration dependencies: python3 -m pip install -r backend/requirements-aws.txt"
+fi
 [ -z "$(git status --porcelain --untracked-files=no)" ] || die "tracked changes are not committed."
 for f in "tofu/backend.hcl" "tofu/$varfile" "tofu/workloads/backend.hcl" "tofu/workloads/$varfile"; do
   [ -f "$f" ] || die "missing $f (see tofu/backend.hcl.example and tofu/prod.tfvars.example)."
@@ -81,6 +85,9 @@ actual="$(aws sts get-caller-identity --query Account --output text)" || die "no
 echo "Account $actual confirmed."
 
 run_checks
+
+echo; echo "=== checkout migration inventory (database state is checked only during approved apply)"
+python3 scripts/migrate.py --list
 
 confirm() {  # confirm <what>
   $yes && { echo "--yes: approval was given upstream for $1."; return 0; }
@@ -124,6 +131,20 @@ slices_json="[\"${slices//,/\",\"}\"]"
 # ---------------------------------------------------------------- foundation
 echo; echo "=== foundation"
 apply_stack tofu foundation || exit 1
+
+# ---------------------------------------------------------------- database (before any Lambda image update)
+if [ "$cmd" = apply ]; then
+  echo; echo "=== database migrations"
+  # Bind SQL to the reviewed foundation output, never to an inherited AURORA_* override.
+  # The deployment identity needs Data API transaction/DDL privileges and access to that DB secret.
+  migration() {
+    env -u AURORA_CLUSTER_ARN -u AURORA_SECRET_ARN -u AURORA_DATABASE \
+      AWS_ADAPTERS_ENABLED=1 python3 scripts/migrate.py "$@"
+  }
+  migration
+  confirm "the pending database migrations above" || exit 1
+  migration --apply
+fi
 
 # ---------------------------------------------------------------- images
 slice_functions() {  # prints the function IDs of the requested slices, from the manifest (no AWS, no state)

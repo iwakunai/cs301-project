@@ -91,7 +91,7 @@ All functions draw from one account-wide concurrency pool. A new account can sta
 
 ## Automated deploy
 
-`scripts/deploy.sh` runs the order of operations above in one command; `.github/workflows/deploy.yml` runs the same script from GitHub Actions. Both stay behind an approval, plan first, and never run `destroy`.
+`scripts/deploy.sh` runs the order of operations above in one command; `.github/workflows/deploy.yml` runs the same script from GitHub Actions. Both stay behind an approval, plan first, and never run `destroy`. Proposed 5 November security release: approved apply now checks/applies database migrations after foundation and before any Lambda image update. Failure stops the remaining release. Plan-only mode lists local migration filenames/checksums without SQL access. [Security release prerequisites, approval and rollback](cloud-security/README.md#using-github-actions) supersede the earlier manual-only M8 note for this release path. Existing manual migration/bootstrap scripts remain available.
 
 ```sh
 scripts/deploy.sh check                      # offline: fmt, validate, test for both stacks and every module

@@ -1,6 +1,6 @@
 # Cloud Sign-in & security implementation
 
-4 November 2026. PROPOSED on local branch `fix/cloud-security-2026-11-04`, based on course main `ab50df000ce04b52d9795240c38b5b4bcc66c386`. Not pushed or deployed by this task. This change concerns the signed-in Security page; hosted-login branding belongs to the separate teammate task.
+Security implementation: 4 November 2026; release automation: 5 November 2026. PROPOSED on course branch `keane/security-release`, based on main `ab50df000ce04b52d9795240c38b5b4bcc66c386`. Deployment has not been performed. This change concerns the signed-in Security page; hosted-login branding belongs to the separate teammate task.
 
 ## Cause and resulting behaviour
 
@@ -57,15 +57,25 @@ See [the verification record](VERIFICATION.md) for actual results and limits. De
 
 Changing repository files does not update the live site. The operator must perform all three releases: Cognito configuration, database/backend and frontend. The existing Docker Compose environment is retained.
 
-1. Review/commit the fix, run CI and integrate it through the team's normal review process. This task creates no PR, push or cloud deployment.
+1. Review the branch, run CI and integrate it through the team's normal review process. Branch publication does not deploy it. This task creates no PR or cloud deployment.
 2. In the existing deployment checkout, confirm the account/region and both remote-state backends. Retain the existing project/environment names, app client, pool, database and domain. Use the current production variables, not the synthetic examples.
 3. Review the foundation plan for the added allowed OAuth scope. Stop if it proposes unrelated replacements/deletions. Apply only after explicit deployment approval. Do not rebuild the user pool or app client.
-4. Run `AWS_ADAPTERS_ENABLED=1 python scripts/migrate.py` to review pending SQL, then run with `--apply` only after approval. It reads the existing foundation outputs when explicit Aurora settings are absent. Migration 0003 must succeed BEFORE deploying the new Core image: its auth queries require the new column. Verify application SQL privileges on the new table.
+4. Migration 0003 must succeed BEFORE deploying the new Core image: its auth queries require the new column. The updated deployment script now runs migration planning and application after foundation and before images/workloads. It targets the existing foundation's database, ignores inherited `AURORA_*` overrides and stops on failure. Verify application SQL privileges on the new table. For a separately operated migration, the existing `scripts/migrate-aurora.sh` remains available.
 5. Build/push the Lambda image with `scripts/release-images.sh <existing-Singapore-ECR-repository-URL>`. The defaults cover the five currently inspected core/audit functions. Preserve any additional enabled functions/slices if the deployment has advanced. Review/apply the workloads plan to select the new digest.
 6. Build/release the Cognito-mode SPA with `scripts/release-spa.sh <existing-SPA-bucket> <existing-distribution-ID>` and the existing public `VITE_COGNITO_DOMAIN`/`VITE_COGNITO_CLIENT_ID`. Do this after backend routes and the app-client scope are ready. The script checks the bundle and invalidates the entry pages.
 7. Sign out and sign in to obtain a token with the new scope; old refresh tokens do not automatically gain it. Run the acceptance checks below with dedicated synthetic staff. Password/MFA changes must be performed by the account owner; never use the shared Root account as an unattended credential-mutation test.
 
-The existing `scripts/deploy.sh` can orchestrate reviewed infrastructure/image/SPA updates, but it does NOT run this database migration. Do not invoke it as a substitute for step 4 or silently change deployed slices to match its defaults.
+### Using GitHub Actions
+
+After this branch is reviewed and merged, use **Actions → Deploy → Run workflow** on the reviewed deployment ref. Keep the actual deployed slices (currently observed `core-audit`), select the SPA option and enable Apply only for an authorized release. Review the plan summary, including the local migration filenames/checksums, then approve the configured production environment. The workflow applies foundation, checks/applies pending SQL, releases the image/workloads and finally releases the SPA. A migration failure stops image/Lambda/SPA updates. A lost commit acknowledgement is a failure requiring a fresh migration plan, never an automatic retry.
+
+The plan job uses no SQL connection; its migration inventory does not establish which files are already applied. Actual pending state and checksum mismatches are checked only during approved apply. Existing migrations are skipped by version/hash. An interactive operator receives a separate SQL confirmation; CI's `--yes` relies on the existing production approval gate.
+
+SQL files are checked out with LF endings and new migration hashes use LF. An existing recorded hash for the exact CRLF representation of the same source is also accepted, allowing a Windows-operated database to move to Linux CI. Recorded hashes are not rewritten; any other content change still stops deployment. No previously applied migration file was edited in Git.
+
+Before first use, confirm the GitHub OIDC roles, settings and production reviewers. The deploy role needs Data API transaction/statement permissions on the foundation cluster and access to its secret (plus KMS decrypt where needed); the database identity needs DDL privileges. Do not grant those to the normal Core runtime solely for migration. GitHub apply installs the existing pinned AWS dependencies; a local operator running `scripts/deploy.sh apply` needs Python 3 and `python3 -m pip install -r backend/requirements-aws.txt`. No credentials go in GitHub variables/source files. Current account grants and approval enforcement have not been verified by this task.
+
+Merging main or pushing this branch still runs CI rather than automatically deploying. Do not silently change deployed slices to match defaults. This release does not add new Lambdas or storage resources and does not implement privileged lost-authenticator recovery.
 
 ## AWS acceptance still required
 

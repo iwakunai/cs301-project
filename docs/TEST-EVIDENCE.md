@@ -167,3 +167,7 @@ See [the scoped verification record](cloud-security/VERIFICATION.md): isolated c
 # Final cloud Security check — 4 November 2026 (PROPOSED)
 
 Final backend regression: **803 passed, 51 skipped, one existing Mangum/event-loop warning**. Default and Cognito frontend builds, credential/demo-bundle guards, cloud auth module checks, eight upload/eight transcript-review/eight calendar contracts, OpenTofu validation and nine mocked identity tests passed. Actual standalone synthetic desktop/320/390px interaction checks are recorded in [cloud-security/VERIFICATION.md](cloud-security/VERIFICATION.md). This is not live credential/MFA/Aurora acceptance; nothing was pushed or deployed.
+
+# Security release ordering — 5 November 2026 (PROPOSED)
+
+Course branch `keane/security-release` adds approved migrations before images/workloads/SPA and an offline migration inventory for plan review. Final combined release/migration/adapter/security checks: **44 passed**; the shell uses fake deployment tools, never real AWS. Cross-platform checksum handling accepts exact LF/CRLF variants while rejecting content changes. See [verification scope](cloud-security/VERIFICATION.md#release-automation--5-november-2026). Current GitHub OIDC/grants/reviewer configuration and live rollout remain unverified; no PR, main merge or deployment is performed by this branch preparation.

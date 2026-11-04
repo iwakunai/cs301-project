@@ -1,0 +1,138 @@
+"""Execute the real release shell with fake tools: no credentials, network or AWS calls."""
+import importlib.util
+import hashlib
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_migration_inventory_never_initializes_aws(monkeypatch, capsys):
+    spec = importlib.util.spec_from_file_location("inventory_migrate", ROOT / "scripts/migrate.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "stack_env", lambda: pytest.fail("inventory must not read state"))
+    monkeypatch.setenv("AWS_ADAPTERS_ENABLED", "0")
+    assert module.main(["--list"]) == 0
+    assert "0003_cloud_security.sql sha256=" in capsys.readouterr().out
+    with pytest.raises(SystemExit):
+        module.main(["--list", "--apply"])
+
+
+def test_migration_accepts_exact_legacy_line_endings_but_rejects_content_changes(tmp_path):
+    spec = importlib.util.spec_from_file_location("line_ending_migrate", ROOT / "scripts/migrate.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    path = tmp_path / "0001_sample.sql"
+    original = b"-- original migration\nSELECT 1;\n"
+    path.write_bytes(original)
+    lf = module.discover(tmp_path)
+    path.write_bytes(original.replace(b"\n", b"\r\n"))
+    crlf = module.discover(tmp_path)
+    assert lf == crlf
+    runner = module.Runner(None, "synthetic-cluster", "synthetic-secret", "synthetic")
+    for raw in (original, path.read_bytes()):
+        applied = {"0001": hashlib.sha256(raw).hexdigest()}
+        assert runner._check(crlf, applied) == []
+        path.write_bytes(original.replace(b"SELECT 1", b"SELECT 2"))
+        with pytest.raises(module.MigrationError, match="was modified"):
+            runner._check(module.discover(tmp_path), applied)
+
+
+def release(tmp_path, *args, fail_migration=False):
+    bash = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else shutil.which("bash")
+    if not bash or not Path(bash).is_file():
+        pytest.skip("Bash required for isolated release orchestration check")
+    for name in ("scripts", "stubs", "tofu/workloads", "tofu/modules/manifest"):
+        (tmp_path / name).mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(ROOT / "scripts/deploy.sh", tmp_path / "scripts/deploy.sh")
+    for name in ("tofu/backend.hcl", "tofu/workloads/backend.hcl", "tofu/workloads/prod.tfvars"):
+        (tmp_path / name).write_text("", encoding="utf-8")
+    (tmp_path / "tofu/prod.tfvars").write_text('allowed_account_id = "123456789012"\n', encoding="utf-8")
+    tools = {
+        "git": '''case "$1" in
+          status) exit 0;;
+          rev-parse) echo synthetic-tree;;
+          *) exit 91;;
+        esac''',
+        "tofu": '''echo "tofu:${PWD##*/}:$*" >> "$TRACE"
+        case " $* " in
+          *" plan "*) exit 2;;
+          *" show "*) echo '{}';;
+          *" console "*) echo '\"{\\\"core\\\":\\\"core-audit\\\"}\"';;
+          *" output -raw ecr_repository_url "*) echo '123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/synthetic';;
+          *" output -raw spa_bucket "*) echo synthetic-spa;;
+          *" output -raw distribution_id "*) echo synthetic-distribution;;
+        esac''',
+        "aws": '''echo "aws:$*" >> "$TRACE"
+        case "$1 $2" in
+          "sts get-caller-identity") echo 123456789012;;
+          "ecr describe-images") echo "sha256:$(printf 'a%.0s' {1..64})";;
+          *) exit 92;;
+        esac''',
+        "python3": '''case "$*" in
+          "-c import boto3") exit 0;;
+          "scripts/migrate.py --list") echo inventory >> "$TRACE";;
+          "scripts/migrate.py")
+            test -z "${AURORA_CLUSTER_ARN+x}" && test -z "${AURORA_SECRET_ARN+x}" && test -z "${AURORA_DATABASE+x}" || exit 94
+            test "$AWS_ADAPTERS_ENABLED" = 1 || exit 95
+            echo migration-plan >> "$TRACE";;
+          "scripts/migrate.py --apply")
+            echo migration-apply >> "$TRACE"
+            if [ "$FAIL_MIGRATION" = 1 ]; then exit 93; fi;;
+          *) exec "$REAL_PYTHON" "$@";;
+        esac''',
+    }
+    for name, body in tools.items():
+        path = tmp_path / "stubs" / name
+        path.write_bytes(("#!/usr/bin/env bash\nset -euo pipefail\n" + body + "\n").encode())
+        path.chmod(0o755)
+    for name in ("release-images.sh", "release-spa.sh"):
+        path = tmp_path / "scripts" / name
+        path.write_bytes(f'#!/usr/bin/env bash\necho "{name}" >> "$TRACE"\n'.encode())
+        path.chmod(0o755)
+    env = {**os.environ, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)),
+           "AURORA_CLUSTER_ARN": "must-not-use-inherited-target", "AURORA_SECRET_ARN": "wrong-target",
+           "AURORA_DATABASE": "wrong_database"}
+    # PWD is resolved by Bash on each platform; fake tools precede every real deployment tool.
+    done = subprocess.run([bash, "-c", 'export PATH="$PWD/stubs:$PATH" TRACE="$PWD/trace"; bash scripts/deploy.sh "$@"', "release-test", *args],
+                          cwd=tmp_path, env=env, capture_output=True, text=True, timeout=30)
+    trace = (tmp_path / "trace").read_text() if (tmp_path / "trace").exists() else ""
+    return done, trace
+
+
+def test_plan_only_lists_files_without_sql_or_release(tmp_path):
+    done, trace = release(tmp_path, "plan", "--spa")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "inventory" in trace
+    assert "migration-plan" not in trace and "migration-apply" not in trace
+    assert "release-spa" not in trace and "release-images" not in trace
+    assert "tofu:tofu:apply" not in trace and "tofu:workloads:apply" not in trace
+
+
+def test_approved_release_migrates_before_lambda_and_spa(tmp_path):
+    done, trace = release(tmp_path, "apply", "--yes", "--spa")
+    assert done.returncode == 0, done.stdout + done.stderr
+    events = ["tofu:tofu:apply", "migration-plan", "migration-apply", "aws:ecr describe-images", "tofu:workloads:apply", "release-spa.sh"]
+    positions = [trace.index(event) for event in events]
+    assert positions == sorted(positions)
+
+
+def test_migration_failure_stops_image_lambda_and_spa(tmp_path):
+    done, trace = release(tmp_path, "apply", "--yes", "--spa", fail_migration=True)
+    assert done.returncode != 0
+    assert "migration-apply" in trace
+    assert "aws:ecr" not in trace and "tofu:workloads:apply" not in trace
+    assert "release-spa.sh" not in trace and "release-images.sh" not in trace
+
+
+def test_unapproved_noninteractive_release_stops_before_sql(tmp_path):
+    done, trace = release(tmp_path, "apply", "--spa")
+    assert done.returncode != 0
+    assert "migration-plan" not in trace and "migration-apply" not in trace
+    assert "tofu:tofu:apply" not in trace and "aws:ecr" not in trace

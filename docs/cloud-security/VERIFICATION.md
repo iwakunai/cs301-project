@@ -15,3 +15,7 @@ PROPOSED local implementation on `fix/cloud-security-2026-11-04`, based on main 
 ## Remaining limits
 
 PostgreSQL/Aurora locking, live Cognito errors/latency/MFA/recovery, deployed frontend integration and full physical-device/accessibility acceptance remain unproven. SQL commit loss after a Cognito write requires explicit outcome verification; it is not an atomic distributed transaction. No new local-style cloud recovery-code system or privileged MFA reset is implemented.
+
+## Release automation — 5 November 2026
+
+Prepared course branch `keane/security-release` above the security implementation. Current remote main was fetched and unchanged from `ab50df0` before editing. Added offline migration inventory and ordered SQL execution before image/workload updates. GitHub apply installs pinned dependencies. Final combined checks: **44 passed** (six release/checksum checks, fourteen existing migration/adapter checks and twenty-four own-account security checks). Execute the real release shell against fake AWS/OpenTofu/release commands; prove plan-only mode does not run SQL, migration precedes Lambda/SPA, migration failure stops release, interactive approval is required and inherited database targets are ignored. Exact LF/CRLF legacy hashes are accepted; altered SQL is rejected. Old migration Git content is unchanged. No AWS calls or deployment occurred. The 4 November full-suite/browser results above retain their date and scope; they were not rerun merely for the shell change.
