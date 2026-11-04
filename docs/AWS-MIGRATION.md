@@ -1,6 +1,6 @@
 # core-audit cloud slice — 3 November 2026 (PROPOSED on `aws/day1-core-audit`, based on `096951e`)
 
-Code for the first cloud slice; **nothing applied to AWS**. [What changed, design choices, offline evidence and in-account acceptance checks](aws-core-audit/README.md).
+Code for the first cloud slice; **applied to AWS on 4 November 2026 with triggers and schedules off, acceptance checks not complete** (see [AWS-STATUS-AND-NEXT-STEPS.md](AWS-STATUS-AND-NEXT-STEPS.md)). [What changed, design choices, offline evidence and in-account acceptance checks](aws-core-audit/README.md).
 
 - **Runtime:** `APP_ENV=aws` selects Aurora Data API (`db_dataapi.DataApiConnection`, `?`→`:pN`), Cognito bearer identity (`auth_cloud`) and fails closed on any local adapter, provider or fixture file (`runtime.assert_runtime`). Local Compose/SQLite behaviour is unchanged.
 - **Tables (migrations, not `db.initialize`):** `staff_identities`, `cloud_sessions`, `audit_deliveries`, `schema_migrations`; `outbox.lease_until`, `outbox.attempts`. Runner `scripts/migrate.py` (plan by default), run through `scripts/migrate-aurora.sh`.

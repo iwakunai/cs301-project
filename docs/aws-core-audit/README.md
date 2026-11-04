@@ -2,7 +2,7 @@
 
 Branch `aws/day1-core-audit`, based on `origin/infra/opentofu-aws-2026-10-29` @ `096951e` (which descends from `main` @ `8955fad`, tree-identical to `keane-and-srikar` @ `724f4b2`). Written 3 November 2026.
 
-**Status: code, tests and runbook scripts only. Nothing has been applied to AWS.** No `tofu plan/apply`, migration, image push, SPA upload or Cognito user creation was run, and the in-account acceptance checks listed at the end have not been run. Everything below was checked offline.
+**Status (updated 4 November 2026): applied to AWS; acceptance checks not complete.** The foundation and workloads stacks are applied with `enabled_slices = ["core-audit"]` and triggers and schedules off, the Aurora migrations are applied, the SPA is released, and the Root administrator exists, has TOTP and signs in (all reported by the team; see [AWS-STATUS-AND-NEXT-STEPS.md](../AWS-STATUS-AND-NEXT-STEPS.md)). Root's `LOGIN_COMPLETE` and `GET_USERS` events are in `audit_events`. The 12 in-account acceptance checks at the end have not been run and recorded. Everything in the evidence section below was checked offline on 3 November.
 
 The slice puts the synchronous CRM in the cloud. Staff sign in through Cognito (password + TOTP) and use clients, accounts, tasks, notes, staff management and the audit view. All of this runs on one Core Lambda against Aurora through the Data API, and every outcome is copied to the protected audit bucket (B10). Imports, OCR, audio, AI, email, reminders and KYC sweeps still have no cloud handlers: their jobs are saved as PENDING outbox rows that nothing consumes yet.
 
