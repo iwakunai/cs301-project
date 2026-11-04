@@ -71,6 +71,17 @@ Run these in order after the operator steps below. Record each result with a tim
 
 Also unproven: IAM least privilege in practice, cold start, load, cost and failover.
 
+## Recorded in-account results
+
+Recorded from response headers the team pasted on 5 November 2026 (SGT). Times are the responses' `date` headers (UTC). Deployed build: image tag `backend-edd8efd8980d…`, which equals `main`'s `backend/` tree at `ab50df0` (the digest itself was not recorded). Queue triggers and the `outbox-publish`/`audit-repair` schedules were on; `lifecycle-repair` was off.
+
+| Check | Result | Evidence |
+|---|---|---|
+| 1. `/health` | **Pass** | 2026-11-04 18:31:01 UTC, `GET https://api.itsag1t7.com/health` → 200, `{"status":"ok","environment":"aws","database":"aurora-data-api","awsReady":true,"enabledJobKinds":[]}`. CRM `x-request-id` `0383ff99-c41e-4646-95d3-7c5eaa5feffb`, API Gateway request ID `9ce5f42c-321c-42ac-b9b7-9a5a2ac5bf94`. `enabledJobKinds` is empty by design: it reports Core's own `ENABLED_JOB_KINDS`, which only the publisher function receives. |
+| 11. Token through CloudFront | **Pass** | 2026-11-04 18:33:25 UTC, a signed-in app request to an `https://itsag1t7.com/api/v1/…` route (path not recorded) with `Authorization: Bearer …` → 200, `application/json`, via CloudFront (POP `SIN2-P11`, `x-cache: Miss from cloudfront`), no `x-amzn-errortype`. CRM `x-request-id` `e9e1e4d3-1152-4f15-bf38-916f345b3201`, API Gateway request ID `99e4d035-cb91-4a14-8d7f-97f2b70a83a2`. Negative case: 18:32:12 UTC, the same host opened as a browser page with no Authorization header → 401 `UnauthorizedException` from the authorizer (request ID `2045bcac-7764-4281-9b33-b664cfcf1bdd`), so the request never reached Core. |
+
+Checks 2 to 10 and 12 are not yet recorded. For check 8, audit objects are reported to appear in B10 (`g4t1-crm-prod-audit-s3-426909276917`, `audit/2026/11/`), but no object's SHA-256 has yet been compared with its `audit_deliveries` row.
+
 ## Operator steps (nothing here was executed)
 
 1. Foundation: `cp tofu/backend.hcl.example tofu/backend.hcl` (state bucket name) and `cp tofu/prod.tfvars.example tofu/prod.tfvars`, then fill in `environment`, `owner`, `allowed_account_id`, `domain_name`, `alert_email` and `project`. Set `project` to the same value in both stacks: the foundation and workloads defaults differ. Pin `db_engine_version` to an Aurora PostgreSQL version that supports the Data API on Serverless v2, and keep `db_deletion_protection = true`. Add `local_dev_callback_urls = ["http://localhost:3000/auth/callback"]` only if local PKCE testing is needed, and remove it afterwards. Review `tofu plan`, then apply.
