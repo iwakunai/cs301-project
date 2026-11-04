@@ -23,9 +23,9 @@ Record the owner and the date next to each item as it is done.
 | # | Item | Why it is manual | Owner / date |
 |---|---|---|---|
 | M1 | AWS account, root MFA, billing access; confirm the target account ID | The stack cannot create the account it lives in. The old starter's untracked local state mentions account `426909276917`; confirm the intended account and set `allowed_account_id`. | |
-| M2 | Human deploy access (IAM Identity Center or IAM users/groups) | The identity that runs `tofu` must exist first. | |
+| M2 | Human deploy access | The identity that runs `tofu` must exist first. This account is an Organizations member account, so IAM Identity Center is not available: each developer signs in as their own IAM user and assumes the MFA-gated deploy role through a group. See [AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md](AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md). | |
 | M3 | Remote state bucket (versioned, encrypted, public access blocked) | Chicken-and-egg. Backend is `s3` with `use_lockfile = true` (OpenTofu 1.10+, no DynamoDB). Copy `tofu/backend.hcl.example` to the git-ignored `backend.hcl`. | |
-| M4 | Domain registration, and NS delegation if registered outside Route 53 | Registrar action. The zone and records are OpenTofu; if Route 53 registered the domain, `tofu import aws_route53_zone.this <zone-id>` rather than creating a second zone. | |
+| M4 | Domain registration, and the Route 53 hosted zone | Registrar action. This account already has one public hosted zone, `itsag1t7.com`, which must survive any teardown. Set `hosted_zone_name = "itsag1t7.com"` in the foundation tfvars: the stack then looks the zone up and only adds and removes its own records in it (certificate validation, DKIM, the SPA and API aliases). It never creates or deletes the zone. Do **not** `tofu import` it, which would put the zone in the stack's state where a `destroy` could delete it. `domain_name` must be the zone name or a subdomain of it. Without `hosted_zone_name` the stack creates, and on destroy deletes, a zone named `domain_name`. | |
 | M5 | SES sandbox exit and sandbox recipient verification | Support request, not API-driven. Domain identity and DKIM are OpenTofu. | |
 | M6 | Bedrock first-use/Marketplace acceptance; confirm the chosen model is invokable in `ap-southeast-1`; quotas | Account-level, and model availability is an open gate. The workloads stack takes `bedrock_model_arn` (in-region ARN only) and grants nothing while it is empty. | |
 | M7 | Service quota increases (Lambda concurrency, Textract, Transcribe) | Approval is human. A new account's low Lambda concurrency makes `reserved_concurrency` fail at apply, so it defaults to unset. | |
@@ -39,8 +39,8 @@ Record the owner and the date next to each item as it is done.
 
 ## Order of operations (humans run these; nothing here is automated)
 
-1. M1-M4. Confirm the account and domain.
-2. `tofu -chdir=tofu init -backend-config=backend.hcl`, then review `plan`, then (only when authorized) `apply` for **foundation**. Variables with no default: `environment`, `owner`, `allowed_account_id`, `domain_name`, `alert_email`. Put values in a git-ignored `*.tfvars`: start from `tofu/dev.tfvars.example` and `tofu/workloads/dev.tfvars.example` (plus `tofu/workloads/backend.hcl.example` for the workloads state key). Set `project` explicitly in both stacks; it must match (both default to `g4t1-crm`).
+1. M1-M4. Confirm the account and domain. Developers then sign in as their own IAM user and assume the deploy role (M2).
+2. `tofu -chdir=tofu init -backend-config=backend.hcl`, then review `plan`, then (only when authorized) `apply` for **foundation**. Variables with no default: `environment`, `owner`, `allowed_account_id`, `domain_name`, `alert_email`. Put values in a git-ignored `*.tfvars`: start from `tofu/prod.tfvars.example` and `tofu/workloads/prod.tfvars.example` (plus `tofu/workloads/backend.hcl.example` for the workloads state key). Set `project` explicitly in both stacks; it must match (both default to `g4t1-crm`).
 3. M5, M8, M9, M13.
 4. M11: build images, push to the ECR repository from the foundation output `ecr_repository_url`, record digests.
 5. **workloads** with `enabled_slices = []` first (deploys nothing), then enable one slice at a time, only after its handlers exist: `core-audit`, `imports`, `channels`, `documents-audio`, `ai`, `reminders-kyc-notify`. A slice creates its functions, roles, log groups, queue triggers and schedules. Triggers start disabled (`event_sources_enabled = false`) and schedules start `DISABLED` (`schedules_enabled = false`); switch them on separately after the slice's acceptance tests. `schedule_state_overrides` keeps one schedule in a chosen state regardless of `schedules_enabled` (e.g. `{ "lifecycle-repair" = false }` until staff disable is verified in the account). `enabled_job_kinds` (default `["AUDIT"]`) limits what the publisher sends.
@@ -100,7 +100,7 @@ scripts/deploy.sh apply --slices core-audit   # plan, type 'apply', apply; build
 scripts/deploy.sh apply --spa                 # also releases the SPA (needs VITE_COGNITO_DOMAIN / VITE_COGNITO_CLIENT_ID)
 ```
 
-It expects the git-ignored files `tofu/backend.hcl`, `tofu/dev.tfvars`, `tofu/workloads/backend.hcl` and `tofu/workloads/dev.tfvars`, refuses uncommitted tracked changes, and refuses credentials for any account other than `allowed_account_id`. It applies the saved plan it showed you, not a fresh one. A stack with no changes is skipped.
+It expects the git-ignored files `tofu/backend.hcl`, `tofu/prod.tfvars`, `tofu/workloads/backend.hcl` and `tofu/workloads/prod.tfvars`, refuses uncommitted tracked changes, and refuses credentials for any account other than `allowed_account_id`. It applies the saved plan it showed you, not a fresh one. A stack with no changes is skipped.
 
 **Image change detection.** All functions share one image, and a new digest rolls every deployed function. The script tags the pushed image `backend-<hash of backend/>` and reuses it while `backend/` is unchanged, so a docs-only commit rolls nothing. ECR is the record, so it works from any machine or pipeline run. Default slices are `core-audit` only: the other 16 handlers are stubs that refuse every event.
 
