@@ -20,7 +20,7 @@ Branch and commit this was written against: `infra/opentofu-aws-2026-10-29`, aft
 | M1 | AWS account, root MFA, billing access | Note the 12-digit account ID. It becomes `allowed_account_id`. |
 | M2 | An identity you can run `tofu` as | Identity Center is not available in this member account. Each developer is an IAM user in the group `g4t1-crm-deployers` and assumes the role `g4t1-crm-tofu-deploy` with MFA; see `docs/AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md` (Part 2). Check with `aws sts get-caller-identity`. |
 | M3 | State bucket: versioned, encrypted, public access blocked | `tofu` cannot create the bucket that stores its own state. |
-| M4 | Route 53 hosted zone `itsag1t7.com` already exists in the account | Set `hosted_zone_name = "itsag1t7.com"` in `tofu/prod.tfvars`. The stack looks the zone up and only manages its own records in it; it never creates or deletes it. Do not `tofu import` the zone. |
+| M4 | Route 53 hosted zone `itsag1t7.com` already exists in the account | `hosted_zone_name = "itsag1t7.com"` is required in `tofu/prod.tfvars`. The stack only looks the zone up and manages its own records in it; it never creates or deletes a hosted zone or a registered domain. Do not `tofu import` the zone or the domain. |
 
 Then create the four git-ignored config files:
 
@@ -96,6 +96,8 @@ Stop ingress, and either let the queues drain or accept discarding what is in th
 ```sh
 tofu -chdir=tofu/workloads init -backend-config=backend.hcl
 tofu -chdir=tofu/workloads plan -destroy -var-file=prod.tfvars -out=workloads-destroy.tfplan
+tofu -chdir=tofu/workloads show workloads-destroy.tfplan | grep -E 'aws_route53_zone|aws_route53domains' \
+  && echo "STOP: the plan touches a zone or domain" || echo "ok"
 # read it: only workloads resources should be listed
 tofu -chdir=tofu/workloads apply workloads-destroy.tfplan
 ```
@@ -158,8 +160,16 @@ If the audit bucket has `audit_default_retention_days > 0`, objects younger than
 ```sh
 tofu -chdir=tofu init -backend-config=backend.hcl
 tofu -chdir=tofu plan -destroy -var-file=prod.tfvars -out=foundation-destroy.tfplan
+
+# Gate: the destroy plan may remove Route 53 records but never a hosted zone or a registered domain.
+tofu -chdir=tofu show foundation-destroy.tfplan | grep -E 'aws_route53_zone|aws_route53domains|delegation_set' \
+  && echo "STOP: the plan touches a zone or domain" || echo "ok: no zone or domain in the plan"
+tofu -chdir=tofu show foundation-destroy.tfplan | grep -E 'will be destroyed' | grep route53   # only aws_route53_record.* lines
+
 tofu -chdir=tofu apply foundation-destroy.tfplan
 ```
+
+Stop if the first check prints `STOP`. A zone or domain should never appear: the code has no such resource, and the deploy role is denied those actions. If one does appear, something imported it into the state; do not apply, and investigate.
 
 Expect this to take a while (Aurora, CloudFront). A failure on a non-empty bucket or the protection flags means 4.3 or 4.4 was incomplete.
 

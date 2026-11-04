@@ -156,7 +156,7 @@ The role comes in four managed policies because one IAM managed policy is limite
 
 | Policy | Covers |
 |---|---|
-| `g4t1-crm-tofu-a-state-guardrails` | Read and write on the state bucket; deny actions outside `ap-southeast-1` and `us-east-1`; deny creating IAM users, access keys, and attaching managed policies; deny creating or deleting a Route 53 hosted zone (the stack only manages records in the existing zone) |
+| `g4t1-crm-tofu-a-state-guardrails` | Read and write on the state bucket; deny actions outside `ap-southeast-1` and `us-east-1`; deny creating IAM users, access keys, and attaching managed policies; deny creating or deleting a Route 53 hosted zone and every Route 53 Domains action, which covers registering, transferring, deleting or renewing a domain (the stack only manages records in the existing zone) |
 | `g4t1-crm-tofu-b-data` | S3 (project buckets), KMS, SQS, SNS, ECR, Secrets Manager, RDS, the VPC parts of EC2 |
 | `g4t1-crm-tofu-c-compute` | Lambda, CloudWatch Logs and alarms, EventBridge, Scheduler, API Gateway, Cognito |
 | `g4t1-crm-tofu-d-edge-iam` | CloudFront, WAF, ACM, Route 53, SES, Budgets, CloudTrail, IAM roles |
@@ -201,7 +201,7 @@ cat > "$D/a-state-guardrails.json" <<'EOF'
     {
       "Sid": "DenyOtherRegions",
       "Effect": "Deny",
-      "NotAction": ["iam:*", "sts:*", "cloudfront:*", "route53:*", "route53domains:*", "budgets:*", "support:*", "ce:*"],
+      "NotAction": ["iam:*", "sts:*", "cloudfront:*", "route53:*", "budgets:*", "support:*", "ce:*"],
       "Resource": "*",
       "Condition": {"StringNotEquals": {"aws:RequestedRegion": ["ap-southeast-1", "us-east-1"]}}
     },
@@ -216,9 +216,13 @@ cat > "$D/a-state-guardrails.json" <<'EOF'
       "Resource": "*"
     },
     {
-      "Sid": "DenyHostedZoneDeletion",
+      "Sid": "DenyHostedZonesAndDomains",
       "Effect": "Deny",
-      "Action": ["route53:DeleteHostedZone", "route53:CreateHostedZone"],
+      "Action": [
+        "route53:CreateHostedZone", "route53:DeleteHostedZone", "route53:AssociateVPCWithHostedZone",
+        "route53:CreateReusableDelegationSet", "route53:DeleteReusableDelegationSet",
+        "route53domains:*"
+      ],
       "Resource": "*"
     },
     {
