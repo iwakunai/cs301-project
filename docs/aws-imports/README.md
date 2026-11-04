@@ -1,6 +1,6 @@
 # imports cloud slice (Flow C) — 5 November 2026
 
-**PROPOSED, uncommitted on `feat/imports-slice`, based on `main` at `ab50df0`.** Nothing here has been applied to AWS. Offline checks only; the in-account acceptance checks below have not been run.
+**PROPOSED at `a8e5061` on `feat/imports-slice`, based on `main` at `ab50df0`.** Nothing here has been applied to AWS. Offline checks only; the in-account acceptance checks below have not been run.
 
 The slice puts bank transactions and balance snapshots into the cloud CRM, following the architecture diagram's Flow C ("Independent source import · daily pull"): the scheduled Fetch function is the only caller of the independent mock-bank source. It adds no resources. The 3 functions, the `source` HTTP API, the `ingestion` queue and its DLQ, buckets B02, B03 and B04 and the `import-fetch` schedule already exist in the manifest and in OpenTofu; this change gives them working handlers.
 
@@ -47,7 +47,7 @@ A browser request never reaches the source or Fetch: Core can only register a PE
 
 Audit: Fetch records `IMPORT_FETCH_QUEUED` / `IMPORT_FETCH_FAILED`, the processor `IMPORT_COMPLETED` / `IMPORT_FAILED` (in-process `audit.capture`, as Core does), plus revision-retained events for every run state change. The B10 copy follows through the existing audit queue.
 
-## Offline evidence (5 November 2026, uncommitted working tree on `feat/imports-slice`)
+## Offline evidence (5 November 2026, `feat/imports-slice` at `a8e5061`)
 
 - Backend `pytest`: 804 passed, 51 skipped (`backend/.venv`, Python 3.12.14). `tests/test_imports_slice.py` (29 tests) runs the real Data API adapter over the SQLite fake: Core registration, the Manifest handler's bytes equal the local source's, refusals, end-to-end register → fetch → publish → process with redelivery, Agent A sees the transaction and balance, Admin gets 403, tampered export quarantined, 404, unreachable source up to the attempt bound, batch and time-budget deferral, processor integrity/transient/lease paths, foreign queue and wrong-kind envelopes, the `source` runtime role, `current_version()`, SigV4 signing and URL binding, and the fixture upload helper. `tests/test_lambda_entry.py`: the three handlers are no longer stubs; the Lambda image imports `fetch`/`processor` with the cloud settings and `manifest` without Aurora settings.
 - Workloads `tofu test` (mock providers, OpenTofu 1.13.2): 42 passed, 0 failed, including `import_jobs_need_the_imports_slice` and `imports_slice_handlers_get_what_they_read`.

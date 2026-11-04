@@ -1,4 +1,4 @@
-# imports cloud slice — 5 November 2026 (PROPOSED, uncommitted on `feat/imports-slice`, based on `ab50df0`)
+# imports cloud slice — 5 November 2026 (PROPOSED at `a8e5061` on `feat/imports-slice`, based on `ab50df0`)
 
 Handlers for the second cloud slice, following the diagram's Flow C (daily pull). **Not applied to AWS; offline checks only.** [Flow, changes, operator steps and in-account acceptance checks](aws-imports/README.md).
 
@@ -217,7 +217,7 @@ Do not remove `main.py`'s current AWS startup guard merely to make deployment st
 
 ### Change log
 
-- **5 November 2026, imports slice handlers (PROPOSED, uncommitted on `feat/imports-slice`, no AWS change):** `manifest`, `fetch` and `processor` are implemented following Flow C (scheduled daily pull only). On cloud, `POST /import-runs` registers a PENDING run and no longer enqueues; the publisher maps `IMPORT` to the ingestion queue; new runtime role `source` for the Manifest Lambda; new operator script `scripts/upload-source-fixture.sh`; `enabled_job_kinds` accepts `IMPORT` with the `imports` slice. No endpoint, table, schedule, permission or resource count changed. Offline tests only; see [aws-imports/README.md](aws-imports/README.md).
+- **5 November 2026, imports slice handlers (PROPOSED at `a8e5061` on `feat/imports-slice`, no AWS change):** `manifest`, `fetch` and `processor` are implemented following Flow C (scheduled daily pull only). On cloud, `POST /import-runs` registers a PENDING run and no longer enqueues; the publisher maps `IMPORT` to the ingestion queue; new runtime role `source` for the Manifest Lambda; new operator script `scripts/upload-source-fixture.sh`; `enabled_job_kinds` accepts `IMPORT` with the `imports` slice. No endpoint, table, schedule, permission or resource count changed. Offline tests only; see [aws-imports/README.md](aws-imports/README.md).
 
 - **4 November 2026, one environment named `prod`; existing Route 53 zone (PROPOSED, no AWS change):** The account holds one environment, so the `environment` label is `prod` (resource names `g4t1-crm-prod-*`; examples and docs renamed from `dev`). New required foundation variable `hosted_zone_name`: the stack looks up the account's existing public hosted zone (`itsag1t7.com`) and manages only its own records in it. No hosted zone or Route 53 Domains resource exists in the code, so a `destroy` cannot delete the zone or the domain; `scripts/deploy.sh check` and CI fail if such a resource is added, and `deploy.sh` refuses a plan that would change one. The deploy role denies zone creation/deletion and all `route53domains:*` actions. `domain_name` must be that zone or a subdomain of it. The allocation is unchanged (21 functions, 11 buckets, 29 queues, 2 APIs, 10 schedules). Both stacks' `local.tags` gain `g4t1 = <project>`, applied to every taggable resource as a provider default tag, matching the `g4t1` tag on the bootstrap role and policies. Offline tests only.
 

@@ -126,7 +126,7 @@ Decided 5 November 2026: these are recorded rather than fixed for now. Fix desig
 
 ## 3. Slices still to implement
 
-The manifest has six slices. Only **core-audit** has working handlers on `main`. **imports** has handlers PROPOSED on `feat/imports-slice` (uncommitted, 5 November; see [aws-imports/README.md](aws-imports/README.md)). The other five are in the manifest, so their resources are planned, but their 16 Lambda handlers raise `slice not enabled`, and enabling a slice before its handlers exist deploys functions that refuse every event. Listed in the order `docs/AWS-MIGRATION.md` stage 6 suggests.
+The manifest has six slices. Only **core-audit** has working handlers on `main`. **imports** has handlers PROPOSED at `a8e5061` on `feat/imports-slice` (5 November; see [aws-imports/README.md](aws-imports/README.md)). The other five are in the manifest, so their resources are planned, but their 16 Lambda handlers raise `slice not enabled`, and enabling a slice before its handlers exist deploys functions that refuse every event. Listed in the order `docs/AWS-MIGRATION.md` stage 6 suggests.
 
 | Slice | Functions (handler status) | Queues (consumer) | Schedules | Provider and account prerequisites |
 |---|---|---|---|---|
