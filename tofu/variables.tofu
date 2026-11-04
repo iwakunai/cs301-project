@@ -25,8 +25,19 @@ variable "allowed_account_id" {
 }
 
 variable "domain_name" {
-  description = "Route 53 domain for the SPA, API and SES identity."
+  description = "Domain for the SPA, API and SES identity. The API is served at api.<domain_name>."
   type        = string
+}
+
+variable "hosted_zone_name" {
+  description = "Name of a Route 53 public hosted zone that already exists in this account, for example the registered domain. The stack looks it up and only adds and removes its own records in it; it never creates or deletes the zone, so destroying the stack cannot remove it. null creates a zone named domain_name instead."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.hosted_zone_name == null || var.domain_name == var.hosted_zone_name || endswith(var.domain_name, ".${coalesce(var.hosted_zone_name, "-")}")
+    error_message = "domain_name must be hosted_zone_name or a subdomain of it."
+  }
 }
 
 variable "availability_zones" {

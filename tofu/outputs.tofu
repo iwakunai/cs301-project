@@ -60,7 +60,7 @@ output "stack" {
     account_id            = var.allowed_account_id
     tags                  = local.tags
     hostnames             = local.hostnames
-    zone_id               = aws_route53_zone.this.zone_id
+    zone_id               = local.zone_id
     cert_arn_cloudfront   = aws_acm_certificate_validation.cloudfront.certificate_arn
     cert_arn_api          = aws_acm_certificate_validation.api.certificate_arn
     cognito_user_pool_arn = aws_cognito_user_pool.this.arn

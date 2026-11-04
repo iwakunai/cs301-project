@@ -1,11 +1,27 @@
-# Route 53 zone, certificates and the SES sending identity.
-# Registering the domain is manual (M4). If it was registered through Route 53 the zone already
-# exists: `tofu import aws_route53_zone.this <zone-id>` instead of creating a second one.
+# Route 53 records, certificates and the SES sending identity.
+# Registering the domain is manual (M4). The account's existing hosted zone must survive a
+# teardown, so set hosted_zone_name: the zone is then looked up here and never created or
+# deleted by this stack, and only its own records are added and removed. Do not
+# `tofu import` that zone, which would hand it to the stack's state. With hosted_zone_name = null
+# the stack creates (and on destroy deletes) a zone named domain_name.
 # Inbound MX and the SES receipt rule set are added only when the email-adapter slice is chosen
 # (SES allows one active receipt rule set per region).
 
 resource "aws_route53_zone" "this" {
+  count = var.hosted_zone_name == null ? 1 : 0
+
   name = var.domain_name
+}
+
+data "aws_route53_zone" "existing" {
+  count = var.hosted_zone_name == null ? 0 : 1
+
+  name         = var.hosted_zone_name
+  private_zone = false
+}
+
+locals {
+  zone_id = var.hosted_zone_name == null ? aws_route53_zone.this[0].zone_id : data.aws_route53_zone.existing[0].zone_id
 }
 
 # CloudFront requires its certificate in us-east-1.
@@ -38,7 +54,7 @@ resource "aws_route53_record" "cert_validation" {
     api        = aws_acm_certificate.api
   }
 
-  zone_id         = aws_route53_zone.this.zone_id
+  zone_id         = local.zone_id
   allow_overwrite = true
   ttl             = 60
   name            = coalesce(one(each.value.domain_validation_options[*].resource_record_name), "unresolved")
@@ -102,7 +118,7 @@ resource "aws_sesv2_configuration_set_event_destination" "feedback" {
 resource "aws_route53_record" "ses_dkim" {
   for_each = toset(["0", "1", "2"])
 
-  zone_id = aws_route53_zone.this.zone_id
+  zone_id = local.zone_id
   name    = try("${aws_sesv2_email_identity.domain.dkim_signing_attributes[0].tokens[tonumber(each.key)]}._domainkey.${var.domain_name}", "unresolved")
   type    = "CNAME"
   ttl     = 600
@@ -110,7 +126,7 @@ resource "aws_route53_record" "ses_dkim" {
 }
 
 output "zone_id" {
-  value = aws_route53_zone.this.zone_id
+  value = local.zone_id
 }
 
 output "cert_arn_cloudfront" {
