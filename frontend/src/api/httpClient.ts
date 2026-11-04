@@ -1,6 +1,7 @@
 import { ApiClient, ApiError, EvidenceUploadRegistration } from './types';
 import { AuthSession, LoginChallenge, SecuritySession } from '../auth/types';
 import { EvidenceObject } from '../types';
+import { cognitoMode, currentAccessToken, refresh } from '../auth/cognito';
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL || '/api/v1';
 const id = encodeURIComponent;
@@ -13,13 +14,22 @@ const query = (params?: object) => {
   return values.size ? `?${values}` : '';
 };
 
-export async function request<T>(path: string, method = 'GET', body?: unknown, additionalHeaders?: Record<string, string>): Promise<T> {
+// Cognito builds: bearer token, no cookies and therefore no CSRF token. Local builds: session cookie + CSRF.
+async function authHeaders(method: string): Promise<Record<string, string>> {
+  if (cognitoMode) {
+    const token = currentAccessToken() || (await refresh() ? currentAccessToken() : null);
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  }
   const csrf = document.cookie.split('; ').find(value => value.startsWith('csrf_token='))?.split('=')[1];
+  return csrf && method !== 'GET' ? { 'X-CSRF-Token': decodeURIComponent(csrf) } : {};
+}
+
+export async function request<T>(path: string, method = 'GET', body?: unknown, additionalHeaders?: Record<string, string>, retried = false): Promise<T> {
   let response: Response;
   try { response = await fetch(`${baseUrl}${path}`, {
-    method, credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(15000),
+    method, credentials: cognitoMode ? 'omit' : 'include', cache: 'no-store', signal: AbortSignal.timeout(15000),
     headers: { 'Accept': 'application/json', ...additionalHeaders, ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
-      ...(csrf && method !== 'GET' ? { 'X-CSRF-Token': decodeURIComponent(csrf) } : {}) },
+      ...await authHeaders(method) },
     body: body === undefined ? undefined : JSON.stringify(body),
   }); } catch (cause) {
     const timeout = cause instanceof DOMException && ['TimeoutError', 'AbortError'].includes(cause.name);
@@ -34,8 +44,13 @@ export async function request<T>(path: string, method = 'GET', body?: unknown, a
     }
   }
   if (!response.ok) {
-    if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('crm-session-expired'));
     const detail = data?.detail || data;
+    // Token may have expired between the check and the call: refresh and retry reads once. Never mutations.
+    if (cognitoMode && response.status === 401 && method === 'GET' && !retried && detail?.code === 'SESSION_EXPIRED' && await refresh()) {
+      return request<T>(path, method, body, additionalHeaders, true);
+    }
+    if (response.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('crm-session-expired'));
+    if (cognitoMode && detail?.code === 'REAUTH_REQUIRED') window.dispatchEvent(new Event('crm-reauth-required'));
     if (detail?.code === 'STAFF_DISABLED') window.dispatchEvent(new Event('crm-session-expired'));
     if (detail?.code === 'FORBIDDEN_OWNERSHIP' && location.hash.startsWith('#client/')) {
       window.dispatchEvent(new Event('crm-ownership-lost'));
@@ -46,7 +61,7 @@ export async function request<T>(path: string, method = 'GET', body?: unknown, a
     const failure: ApiError = { status: response.status, code: detail?.code || 'REQUEST_FAILED',
       retryAfterSeconds: Number.isFinite(retrySeconds) ? Math.max(0, Math.min(retrySeconds, 86400)) : undefined,
       outcomeUnknown: !['GET', 'HEAD'].includes(method.toUpperCase()) && response.status >= 500,
-      message: detail?.code === 'REAUTH_REQUIRED' ? 'Open Sign-in & security and verify your identity, then return here and try again.' : detail?.message || (typeof detail === 'string' ? detail : `Request failed (${response.status}).`),
+      message: detail?.code === 'REAUTH_REQUIRED' ? (cognitoMode ? 'For security, sign in again to confirm this change, then try again.' : 'Open Sign-in & security and verify your identity, then return here and try again.') : detail?.message || (typeof detail === 'string' ? detail : `Request failed (${response.status}).`),
       currentVersion: detail?.currentVersion, expectedVersion: detail?.expectedVersion };
     throw failure;
   }
@@ -136,7 +151,11 @@ function uploadFile(registration: EvidenceUploadRegistration, file: File, progre
     const upload = new XMLHttpRequest();
     upload.open('PUT', registration.directUploadUrl);
     upload.timeout = 120000;
-    upload.withCredentials = new URL(registration.directUploadUrl, location.href).origin === location.origin;
+    const sameOrigin = new URL(registration.directUploadUrl, location.href).origin === location.origin;
+    upload.withCredentials = sameOrigin && !cognitoMode;
+    // Cloud has no S3 upload path yet, so registration fails safely before this point.
+    const bearer = cognitoMode && sameOrigin ? currentAccessToken() : null;
+    if (bearer) upload.setRequestHeader('Authorization', `Bearer ${bearer}`);
     if (upload.withCredentials) {
       const csrf = document.cookie.split('; ').find(value => value.startsWith('csrf_token='))?.split('=')[1];
       if (csrf) upload.setRequestHeader('X-CSRF-Token', decodeURIComponent(csrf));

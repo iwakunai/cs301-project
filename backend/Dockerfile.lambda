@@ -1,0 +1,9 @@
+# One image for all 21 functions; OpenTofu sets image_config.command per function
+# (app.lambda_handlers.<function>.handler). Build: scripts/release-images.sh (linux/arm64).
+FROM public.ecr.aws/lambda/python:3.12-arm64
+COPY requirements-lambda.txt requirements-aws.txt ./
+RUN pip install --no-cache-dir -r requirements-lambda.txt
+# No fixtures/ (local credentials) and no migrations/ (applied from the operator laptop).
+COPY app ${LAMBDA_TASK_ROOT}/app
+ENV APP_ENV=aws PYTHONUNBUFFERED=1
+CMD ["app.lambda_handlers.core.handler"]

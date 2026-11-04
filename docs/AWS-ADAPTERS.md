@@ -28,6 +28,13 @@ All implementation files below are under `backend/app/aws`. Their Python classes
 
 No complete Cognito provisioning/recovery, SigV4 source HTTP client, Scheduler entry, CloudWatch/CloudTrail provisioning, CloudFront deployment or infrastructure stack is supplied here. Those remain migration tasks in the existing architecture.
 
+## core-audit slice additions — 3 November 2026 (PROPOSED, `aws/day1-core-audit`)
+
+- `identity.VerifiedIdentity` now also carries `auth_time`, `origin_jti` and `jti`, all required. `origin_jti` keys the CRM cloud session across refreshes; `auth_time` drives the 1-hour absolute limit and the 300-second recent-sign-in check.
+- `data_api.DuplicateKey(DataAPIError)` is raised when the provider reports a unique-constraint violation. The provider message is classified (`sqlstate_class = "UNIQUE_VIOLATION"`) and then dropped. The API maps it to 409 `DUPLICATE_IDENTITY`, like the local drivers.
+- `cognito_admin.CognitoStaffAdmin`: `create(email, name, reuse_unmapped=…)` (Cognito emails the temporary password; an existing user is reused only when the email matches and no staff mapping exists), `disable(sub)` (+ global sign-out), `enable(sub)`, `is_enabled(sub)`. Errors expose only the provider error code.
+- These adapters are now wired into the runtime under `APP_ENV=aws` (`app/db_dataapi.py`, `app/auth_cloud.py`, `app/lambda_handlers/`). Offline tests only; see [the core-audit record](aws-core-audit/README.md).
+
 ## Run locally without changing the demo
 
 The backend Docker image now includes `requirements-aws.txt` (Boto3 and PyJWT crypto support). Its command still starts local Uvicorn; it is **not a Lambda-compatible image**. Compose and the frontend are unchanged. Existing cloud-startup guards remain: `AWS_ADAPTERS_ENABLED=1` cannot bypass the refusal to start local fixture identity/storage/providers as an AWS runtime.
@@ -50,7 +57,7 @@ The AWS test files inject fake clients or Botocore Stubber responses. Their shar
 4. **Connect private originals.** Persist registration before issuing a URL, map returned required headers to the frontend, bind the exact version and verify bytes before accepting completion. `inspect_uploaded` checks metadata only; `read_bytes` checks size/hash/container. A supplied digest in a provider call is lineage, not independently verified content. Read URLs require the expected-owner header, so use authorized fetch rather than a plain browser navigation.
 5. **Wire asynchronous jobs one workload at a time.** Keep SQL durable intents/leases and current-source fencing. Register start acknowledgement and completion identity before saving results. OCR requires trusted original page dimensions. Transcribe's media field has no version selector: enforce immutable content-addressed processing keys in IAM/bucket policy, since a preflight HEAD cannot prevent later overwrite. Do not poll throughout a Lambda's lifetime.
 6. **Wire delivery and audit.** Enable partial-batch responses on SQS event sources. Keep application idempotency despite duplicate deliveries; queues do not make SQL effects exactly-once. Persist SES attempts and reconcile ambiguous outcomes. Keep audit capture after the business outcome and distinguish accepted capture, committed audit event and final S3 sink receipt.
-7. **Package and deploy separately.** Add trusted HTTP/SQS/Scheduler/completion entry points, Lambda runtime/image configuration and one reviewed IaC allocation. Select the IaC owner deliberately; the course repository's OpenTofu starter does not deploy this app. Wire IAM/KMS/CORS/events/timeouts/concurrency, budgets, pause/drain/resume and teardown. Then collect actual AWS acceptance evidence.
+7. **Package and deploy separately.** Add trusted HTTP/SQS/Scheduler/completion entry points, Lambda runtime/image configuration and one reviewed IaC allocation. Select the IaC owner deliberately; the course repository's OpenTofu starter does not deploy this app. PROPOSED at `bad9871` (branch `infra/opentofu-aws-2026-10-29`): OpenTofu definitions of the allocation, including per-function roles derived from these adapters' needs; see [OPENTOFU.md](OPENTOFU.md). Wire IAM/KMS/CORS/events/timeouts/concurrency, budgets, pause/drain/resume and teardown. Then collect actual AWS acceptance evidence.
 
 This course-repository delivery includes the adapter source and tests on `keane-and-srikar`. The default branch remains unchanged and no pull request is created. Integration with the running application and live AWS acceptance are still required.
 

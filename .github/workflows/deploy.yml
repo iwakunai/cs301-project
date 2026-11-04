@@ -1,0 +1,134 @@
+name: Deploy
+# Plan on pull requests and on manual runs; apply only on a manual run, after a reviewer approves the
+# `production` environment. Nothing here runs on push. Needs the one-time AWS and GitHub setup in
+# docs/OPENTOFU.md ("Automated deploy"). Until that exists, the plan job fails at the credentials step.
+on:
+  pull_request:
+    paths:
+      - 'tofu/**'
+      - 'backend/**'
+      - 'scripts/deploy.sh'
+      - 'scripts/release-images.sh'
+      - 'scripts/release-spa.sh'
+      - '.github/workflows/deploy.yml'
+  workflow_dispatch:
+    inputs:
+      slices:
+        description: 'Comma-separated slices to deploy (only core-audit has handlers today)'
+        required: true
+        default: core-audit
+      spa:
+        description: 'Also build and upload the SPA after workloads'
+        type: boolean
+        default: false
+      apply:
+        description: 'Apply after approval (otherwise plan only)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  AWS_REGION: ap-southeast-1
+  SLICES: ${{ inputs.slices || 'core-audit' }}
+
+jobs:
+  plan:
+    # Skipped (not failed) until the one-time AWS and GitHub setup has set AWS_PLAN_ROLE_ARN. A job-level `if`
+    # runs before the environment is attached, so this one variable must be a repository variable.
+    if: vars.AWS_PLAN_ROLE_ARN != ''
+    runs-on: ubuntu-24.04-arm  # the Lambda image is arm64, so it builds natively
+    timeout-minutes: 30
+    environment: plan
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: '1.13.1'
+          tofu_wrapper: false
+      # Read-only role: state and resource reads, ECR reads. It cannot change anything.
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      # Identifiers, not secrets (see tofu/prod.tfvars.example). They live in GitHub environment variables.
+      - name: Write stack settings
+        env:
+          FOUNDATION_BACKEND: ${{ vars.FOUNDATION_BACKEND }}
+          FOUNDATION_TFVARS: ${{ vars.FOUNDATION_TFVARS }}
+          WORKLOADS_BACKEND: ${{ vars.WORKLOADS_BACKEND }}
+          WORKLOADS_TFVARS: ${{ vars.WORKLOADS_TFVARS }}
+        run: |
+          printf '%s\n' "$FOUNDATION_BACKEND" > tofu/backend.hcl
+          printf '%s\n' "$FOUNDATION_TFVARS" > tofu/prod.tfvars
+          printf '%s\n' "$WORKLOADS_BACKEND" > tofu/workloads/backend.hcl
+          printf '%s\n' "$WORKLOADS_TFVARS" > tofu/workloads/prod.tfvars
+      - name: Plan
+        run: scripts/deploy.sh plan --slices "$SLICES" 2>&1 | tee plan.txt
+        shell: bash
+      - name: Show the plan on the run summary
+        if: always()
+        run: |
+          {
+            echo '### OpenTofu plan'
+            echo '```'
+            sed 's/\x1b\[[0-9;]*m//g' plan.txt | tail -c 60000
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  apply:
+    # Manual runs only. The `production` environment must have required reviewers: they read the plan job's
+    # summary, then approve. The apply job plans again from the same commit and applies that fresh plan, so a
+    # change that landed in AWS between the two shows up in this job's log.
+    if: github.event_name == 'workflow_dispatch' && inputs.apply
+    needs: plan
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 60
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: '1.13.1'
+          tofu_wrapper: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        if: inputs.spa
+        with:
+          node-version: '22'
+      # Deploy role: trust limited to this repository, the production environment and the deploy branch.
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Write stack settings
+        env:
+          FOUNDATION_BACKEND: ${{ vars.FOUNDATION_BACKEND }}
+          FOUNDATION_TFVARS: ${{ vars.FOUNDATION_TFVARS }}
+          WORKLOADS_BACKEND: ${{ vars.WORKLOADS_BACKEND }}
+          WORKLOADS_TFVARS: ${{ vars.WORKLOADS_TFVARS }}
+        run: |
+          printf '%s\n' "$FOUNDATION_BACKEND" > tofu/backend.hcl
+          printf '%s\n' "$FOUNDATION_TFVARS" > tofu/prod.tfvars
+          printf '%s\n' "$WORKLOADS_BACKEND" > tofu/workloads/backend.hcl
+          printf '%s\n' "$WORKLOADS_TFVARS" > tofu/workloads/prod.tfvars
+      - name: Apply
+        env:
+          VITE_COGNITO_DOMAIN: ${{ vars.VITE_COGNITO_DOMAIN }}
+          VITE_COGNITO_CLIENT_ID: ${{ vars.VITE_COGNITO_CLIENT_ID }}
+        run: |
+          flags=()
+          if [ "${{ inputs.spa }}" = true ]; then flags+=(--spa); fi
+          # --yes: the production environment's required reviewers are the approval.
+          scripts/deploy.sh apply --slices "$SLICES" --yes "${flags[@]}"
+        shell: bash

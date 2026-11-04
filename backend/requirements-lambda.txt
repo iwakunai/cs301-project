@@ -1,0 +1,9 @@
+# Lambda image (core-audit slice). requirements.txt minus local-only runtime pieces:
+#   uvicorn (Mangum serves API Gateway), psycopg (Data API instead), faster-whisper (cloud audio will use Transcribe),
+#   Pillow/pypdfium2 (lazy media imports; add back with the documents slice if still needed).
+# `import app.main` is checked to load without any of them (tests/test_lambda_entry.py).
+fastapi==0.142.2
+cryptography==50.0.2
+httpx==0.28.1
+mangum==0.22.0
+-r requirements-aws.txt

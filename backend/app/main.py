@@ -1,3 +1,4 @@
+import json
 import logging
 import os
 import sqlite3
@@ -7,15 +8,18 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.concurrency import run_in_threadpool
-from . import auth,auth_security,audit,core,db,imports,jobs,records,seed,storage
+from . import runtime
 
-if os.getenv("APP_ENV","local")!="local" or os.getenv("AWS_LAMBDA_FUNCTION_NAME"):
-    raise RuntimeError("Local fixture identity/storage/providers cannot launch on AWS. Implement cloud adapters first.")
+# Fails closed before any adapter is selected: local-only, or cloud-only (app/runtime.py).
+runtime.assert_runtime("core")
+
+from . import auth,auth_security,audit,core,db,imports,jobs,records,seed,storage
 
 
 @asynccontextmanager
 async def lifespan(app):
-    seed.initialize()
+    # Local DDL + fixture credentials only. Cloud schema comes from backend/migrations.
+    if not runtime.is_cloud():seed.initialize()
     yield
 
 
@@ -50,6 +54,24 @@ try:
     app.add_exception_handler(psycopg.errors.UniqueViolation,duplicate_error)
 except ImportError:pass
 
+# Cloud (Data API) errors. Importing the adapter performs no AWS call; unused locally.
+from .aws.data_api import CommitOutcomeUnknown,DataAPIError,DuplicateKey
+app.add_exception_handler(DuplicateKey,duplicate_error)
+
+
+@app.exception_handler(CommitOutcomeUnknown)
+async def outcome_unknown(request,exc):
+    # Never retried here: the commit may have succeeded. The browser checks before retrying.
+    return JSONResponse({"detail":{"code":"OUTCOME_UNKNOWN","message":"The result is uncertain. Refresh and check before retrying."}},status_code=503,headers={"Retry-After":"5"})
+
+
+@app.exception_handler(DataAPIError)
+async def data_api_error(request,exc):
+    if exc.code=="DatabaseResumingException":
+        return JSONResponse({"detail":{"code":"DATABASE_RESUMING","message":"The database is starting. Retry shortly."}},status_code=503,headers={"Retry-After":"5"})
+    logging.getLogger("crm").error("Data API failure [%s]",exc.code)
+    return JSONResponse({"detail":{"code":"INTERNAL_ERROR","message":"The operation could not complete."}},status_code=500)
+
 
 @app.middleware("http")
 async def request_boundary(request:Request,call_next):
@@ -60,13 +82,21 @@ async def request_boundary(request:Request,call_next):
     if request.method not in {"GET","HEAD","OPTIONS"} and origin and origin not in allowed:
         records.request_context.reset(context_token)
         return JSONResponse({"detail":{"code":"ORIGIN_DENIED","message":"Request origin is not permitted."}},status_code=403)
+    cloud=runtime.is_cloud()
+    if cloud:
+        from . import auth_cloud
+        if auth_cloud.managed_by_identity_provider(request.url.path):
+            records.request_context.reset(context_token)
+            return JSONResponse({"detail":{"code":"MANAGED_BY_IDENTITY_PROVIDER","message":"Sign-in, password and authenticator changes use the staff sign-in page."}},status_code=404)
+        from .db_dataapi import request_calls
+        calls=[0];calls_token=request_calls.set(calls)
     request_id=str(uuid.uuid4())
     try:
         if (request.url.path.startswith("/api/v1/auth/") or request.url.path.endswith("/password-recovery")) and request.method not in {"GET","HEAD","OPTIONS"} and not request.url.path.endswith("/activity"):
             size=request.headers.get("Content-Length", "0")
             if not size.isdigit() or int(size)>4096:
                 raise HTTPException(413, detail={"code":"AUTH_INPUT_LIMIT","message":"Authentication input is too large."})
-            await run_in_threadpool(auth_security.auth_ingress, request)
+            if not cloud:await run_in_threadpool(auth_security.auth_ingress, request)
         response=await call_next(request)
     except HTTPException as exc:
         response=await http_error(request,exc)
@@ -99,12 +129,19 @@ async def request_boundary(request:Request,call_next):
         except Exception:
             logging.getLogger("crm.audit").error("Audit dispatch unavailable; committed business outcome preserved")
     records.request_context.reset(context_token)
+    if cloud:
+        route=request.scope.get("route")
+        logging.getLogger("crm.metrics").info(json.dumps({"dataApiCalls":calls[0],"path":getattr(route,"path","unmatched"),"status":response.status_code,"requestId":request_id}))
+        request_calls.reset(calls_token)
     return response
 
 
 @app.get("/health")
 def health():
-    with db.tx() as c:c.execute("SELECT 1").fetchone()
+    with db.tx() as c:c.execute("SELECT 1 AS ok").fetchone()
+    if runtime.is_cloud():
+        return {"status":"ok","environment":"aws","database":"aurora-data-api","awsReady":True,
+                "enabledJobKinds":sorted(k for k in os.getenv("ENABLED_JOB_KINDS","").split(",") if k)}
     return {"status":"ok","environment":"local","database":"postgresql" if os.getenv("DATABASE_URL","").startswith("postgres") else "sqlite","providers":{"ocr":"TESSERACT_LOCAL","audio":"FASTER_WHISPER_LOCAL","ai":os.getenv("AI_PROVIDER","EXTRACTIVE_LOCAL_FIXTURE")},"awsReady":False}
 
 

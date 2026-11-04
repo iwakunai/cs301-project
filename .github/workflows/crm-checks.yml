@@ -54,3 +54,53 @@ jobs:
           npx playwright test tests/browser/auth-2fa.spec.ts
       - name: Compose configuration
         run: docker compose config --quiet
+  opentofu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: '1.13.1'
+          tofu_wrapper: false
+      # Offline only: no AWS credentials, no backend, never plan/apply/destroy.
+      - name: Format
+        working-directory: tofu
+        run: tofu fmt -check -recursive
+      - name: No bucket event triggers
+        run: |
+          if grep -rn --include='*.tofu' 'aws_s3_bucket_notification' tofu; then
+            echo "S3 notifications are not part of the allocation; they risk self-triggering loops." >&2
+            exit 1
+          fi
+      - name: No hosted zone, domain or SES identity resources
+        run: |
+          if grep -rnE --include='*.tofu' 'resource "aws_route53(_zone|_delegation_set|domains_[a-z_]+)"' tofu; then
+            echo "Hosted zones and registered domains are never created or deleted by these stacks." >&2
+            exit 1
+          fi
+          if grep -rnE --include='*.tofu' 'resource "aws_sesv2_email_identity"' tofu; then
+            echo "The SES domain identity is created and owned outside these stacks, so a teardown never deletes it." >&2
+            exit 1
+          fi
+      - name: Foundation validate and test
+        working-directory: tofu
+        run: |
+          tofu init -backend=false -input=false
+          tofu validate
+          tofu test
+      - name: Workloads validate and test
+        run: |
+          if [ -d tofu/workloads ]; then
+            cd tofu/workloads
+            tofu init -backend=false -input=false
+            tofu validate
+            tofu test
+          fi
+      - name: Module validate and test
+        run: |
+          for m in tofu/modules/*/; do
+            if [ -d "$m/tests" ]; then
+              (cd "$m" && tofu init -backend=false -input=false && tofu validate && tofu test)
+            fi
+          done

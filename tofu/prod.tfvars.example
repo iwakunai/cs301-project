@@ -1,0 +1,74 @@
+# Foundation stack settings. Copy to tofu/prod.tfvars (git-ignored: *.tfvars) and fill in:
+#   cp tofu/prod.tfvars.example tofu/prod.tfvars
+#   tofu -chdir=tofu init -backend-config=backend.hcl
+#   tofu -chdir=tofu plan -var-file=prod.tfvars -out=foundation.tfplan
+# These are identifiers, not secrets. Never put credentials or passwords in a tfvars file.
+
+# --- Required (no default) ---------------------------------------------------------------
+
+# Name of the one environment; part of every resource name (g4t1-crm-prod-...).
+environment = "prod"
+
+# Team or person accountable for the resources (tag value).
+owner = "g4t1"
+
+# The only AWS account these stacks may touch. Check with: aws sts get-caller-identity
+allowed_account_id = "000000000000"
+
+# Where the app is served: the SPA at https://<domain_name>, the API at https://api.<domain_name>.
+# It must be hosted_zone_name or a subdomain of it. The apex serves the SPA at https://itsag1t7.com;
+# use a subdomain such as "crm.itsag1t7.com" instead if the apex must stay free for something else.
+domain_name = "itsag1t7.com"
+
+# Required. The Route 53 hosted zone that already exists in this account. The stack only looks it
+# up and adds and removes its own records (certificate validation, DKIM, the SPA and API aliases).
+# It never creates or deletes a hosted zone or a registered domain, so a teardown cannot remove
+# them. Do not `tofu import` the zone or the domain.
+hosted_zone_name = "itsag1t7.com"
+
+# Receives budget and alarm alerts. Confirm the SNS subscription email after the first apply.
+alert_email = "you@example.com"
+
+# Aurora PostgreSQL version. The Data API needs 13.11+, 14.8+, 15.3+, 16.1+ or 17.4+ (AWS "Supported
+# Regions and Aurora DB engines for RDS Data API"; Singapore is supported). 16.x matches local Compose
+# (postgres:16.13). 16.15 was listed as available in ap-southeast-1 on 3 November 2026; re-check with
+#   aws rds describe-db-engine-versions --engine aurora-postgresql --region ap-southeast-1 \
+#     --query 'DBEngineVersions[?Status==`available`].EngineVersion' --output text
+db_engine_version = "16.15"
+
+# --- Must match tofu/workloads/prod.tfvars ----------------------------------------------------
+
+# Resource name prefix. Set it explicitly in BOTH stacks: workloads derives bucket, queue and
+# role names from this value, so the two must match (both default to "g4t1-crm"). It is also the
+# value of the g4t1 tag on everything the stacks create.
+project = "g4t1-crm"
+
+# --- Optional (defaults shown) ---------------------------------------------------------------
+
+# Aurora Serverless v2 capacity. The minimum is standing cost; 0.5 keeps the database from
+# pausing (a paused database answers the first request with 503 DATABASE_RESUMING).
+# db_min_acu = 0.5
+# db_max_acu = 4
+
+# db_backup_retention_days = 1
+
+# Keep both true until teardown is explicitly approved.
+# db_deletion_protection      = true
+# cognito_deletion_protection = true
+# db_skip_final_snapshot      = false
+
+# Lets `npm run dev` (VITE_AUTH_MODE=cognito) sign in against the real user pool.
+# Remove again when local testing is finished, then re-apply.
+# local_dev_callback_urls = ["http://localhost:3000/auth/callback"]
+
+# Monthly budget alert in USD (an alert, not a spending cap).
+# budget_usd = 400
+
+# Set false if an organization CloudTrail already records this account.
+# create_cloudtrail = true
+
+# Default GOVERNANCE retention for the audit bucket; 0 = no default retention.
+# audit_default_retention_days = 0
+
+# availability_zones = ["ap-southeast-1a", "ap-southeast-1b"]
+# vpc_cidr           = "10.20.0.0/16"

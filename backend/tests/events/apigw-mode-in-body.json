@@ -1,0 +1,43 @@
+{
+ "resource": "/{proxy+}",
+ "path": "/api/v1/session-events",
+ "httpMethod": "POST",
+ "headers": {
+  "Host": "api.crm.example.test",
+  "Origin": "https://crm.example.test",
+  "Content-Type": "application/json"
+ },
+ "multiValueHeaders": {
+  "Host": [
+   "api.crm.example.test"
+  ],
+  "Origin": [
+   "https://crm.example.test"
+  ],
+  "Content-Type": [
+   "application/json"
+  ]
+ },
+ "queryStringParameters": null,
+ "multiValueQueryStringParameters": null,
+ "pathParameters": {
+  "proxy": "health"
+ },
+ "stageVariables": null,
+ "requestContext": {
+  "resourcePath": "/{proxy+}",
+  "httpMethod": "POST",
+  "path": "/live/api/v1/session-events",
+  "stage": "live",
+  "requestId": "00000000-0000-4000-8000-000000000001",
+  "identity": {
+   "sourceIp": "203.0.113.10",
+   "userAgent": "curl/8"
+  },
+  "accountId": "123456789012",
+  "apiId": "abc123",
+  "protocol": "HTTP/1.1"
+ },
+ "body": "{\"mode\": \"LIFECYCLE_REPAIR\"}",
+ "isBase64Encoded": false
+}

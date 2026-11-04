@@ -12,8 +12,14 @@ const ClientDetailShell = lazy(() => import('./features/clients/ClientDetailShel
 const StaffManagement = lazy(() => import('./features/users/StaffManagement').then(module => ({ default: module.StaffManagement })));
 const ImportRunsView = lazy(() => import('./features/transactions/ImportRunsView').then(module => ({ default: module.ImportRunsView })));
 const AuditViewer = lazy(() => import('./features/audit/AuditViewer').then(module => ({ default: module.AuditViewer })));
-import { LoginPage, PasswordResetPage } from './auth/LoginPage';
-import { SecurityPage } from './auth/SecurityPage';
+import { LoginPage as LocalLoginPage, PasswordResetPage } from './auth/LoginPage';
+import { SecurityPage as LocalSecurityPage } from './auth/SecurityPage';
+import { cognitoMode, isCallback } from './auth/cognito';
+import { CognitoCallback, CognitoLoginPage, CognitoSecurityPage } from './auth/CognitoPages';
+
+// Build-time switch (VITE_AUTH_MODE): the unused auth UI is tree-shaken from the bundle.
+const LoginPage = cognitoMode ? CognitoLoginPage : LocalLoginPage;
+const SecurityPage = cognitoMode ? CognitoSecurityPage : LocalSecurityPage;
 import { Lock, LogIn, Shield, Users, ArrowRight, Download } from 'lucide-react';
 
 const AppContent: React.FC = () => {
@@ -90,8 +96,9 @@ const AppContent: React.FC = () => {
     window.location.hash = `#client/${clientId}/${tab}`;
   };
 
+  if (isCallback()) return <CognitoCallback />;
   if (isLoading) return <div className="app-loading"><BrandSignature /><LoadingState fullPage label="Opening your secure workspace…" /><MotionToggle /><AssetAttribution /></div>;
-  if (route === 'reset-password') return <PasswordResetPage />;
+  if (route === 'reset-password' && !cognitoMode) return <PasswordResetPage />;
   if (sessionError && !session) return <main className="app-loading"><BrandSignature /><RequestError error={sessionError} onRetry={retrySession} /><AssetAttribution /></main>;
   if (!session) return <LoginPage />;
 

@@ -1,0 +1,8 @@
+# Copy to backend.hcl (git-ignored) and replace the placeholder with the real
+# state bucket created manually (see docs/OPENTOFU.md, M3), for example
+# g4t1-crm-tfstate-<account-id>-ap-southeast-1-an. Never commit real values.
+bucket       = "REPLACE-WITH-STATE-BUCKET"
+key          = "g4t1-crm/foundation/terraform.tfstate"
+region       = "ap-southeast-1"
+encrypt      = true
+use_lockfile = true

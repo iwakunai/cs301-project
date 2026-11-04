@@ -67,3 +67,5 @@ terraform.rc
 # Include override files you do wish to add to version control using negated pattern
 # !example_override.tf
 
+# Real OpenTofu backend settings (bucket name) stay out of Git.
+**/backend.hcl

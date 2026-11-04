@@ -8,7 +8,7 @@ The target diagram/manifest is in architecture/. Planned resource counts are21fu
 
 Use files in backend/app for backend; frontend/src for UI. Retain real API mode as default. Never add client-side identity switching or automatic login. Never include production credentials or runtime databases in source bundles. Existing published local fixture credentials must be removed by a real Cognito adapter before cloud startup is allowed.
 
-Run relevant backend checks and frontend TypeScript/build after behavior changes. Inspect rendered screens for UI edits. Keep docs/tests honest about what changed, what passed and remaining limitations. Cloud deployment and destructive cleanup require an explicit later request and a reviewable resource/permission/cost plan.
+Run relevant backend checks and frontend TypeScript/build after behavior changes. Inspect rendered screens for UI edits. Keep docs/tests honest about what changed, what passed and remaining limitations. Cloud deployment and destructive cleanup require an explicit later request and a reviewable resource/permission/cost plan. The only deployment automation is `scripts/deploy.sh` and `.github/workflows/deploy.yml` (docs/OPENTOFU.md): they plan first and apply only after typed or required-reviewer approval, and nothing automates `destroy`.
 
 Maintain docs/AWS-MIGRATION.md in the same change whenever endpoints, tables, worker kinds, uploads, providers, schedules, permissions, configuration or resource allocations change. Keep the actual-local map, cloud replacement and acceptance tests current. Demo inputs live in Scrooge-CRM-Demo-Pack; runtime Compose uses the demo seed profile, while historical fixtures remain regression-test inputs only.
 
