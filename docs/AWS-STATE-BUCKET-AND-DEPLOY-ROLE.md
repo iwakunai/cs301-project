@@ -172,6 +172,7 @@ ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 PREFIX=g4t1-crm-prod                       # <project>-<environment>
 STATE_BUCKET=g4t1-crm-tfstate-$ACCOUNT-$REGION-an    # from Part 1
 ROLE=g4t1-crm-tofu-deploy
+TAG_VALUE=g4t1-crm                        # every role and policy created below is tagged g4t1=$TAG_VALUE
 D=$(mktemp -d); echo "$D"                 # policy files go here, outside the repo
 ```
 
@@ -555,7 +556,11 @@ grep '"AWS"' "$D/trust.json"          # must read exactly arn:aws:iam::<12-digit
 
 aws iam create-role --role-name "$ROLE" \
   --assume-role-policy-document "file://$D/trust.json" \
-  --description "OpenTofu deploy role for g4t1-crm (scoped; see docs/AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md)"
+  --description "OpenTofu deploy role for g4t1-crm (scoped; see docs/AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md)" \
+  --tags "Key=g4t1,Value=${TAG_VALUE}"
+
+# If the role already exists (an earlier run), tag it instead; this is safe to repeat:
+# aws iam tag-role --role-name "$ROLE" --tags "Key=g4t1,Value=${TAG_VALUE}"
 ```
 
 **zsh pitfall.** In zsh, `$ACCOUNT:root` is read as the history-style modifier `:r`, which strips a "file extension", so the principal silently became `arn:aws:iam::<account>oot` and `create-role` failed with `Invalid principal in policy`. Always write `${ACCOUNT}:root`, and check the `grep '"AWS"'` line above. The JSON syntax check cannot catch this, because the broken value is still valid JSON.
@@ -571,12 +576,16 @@ for f in a-state-guardrails b-data c-compute d-edge-iam; do
       --policy-document "file://$D/$f.json" --set-as-default >/dev/null || break
   else
     aws iam create-policy --policy-name "g4t1-crm-tofu-$f" \
-      --policy-document "file://$D/$f.json" >/dev/null || break
+      --policy-document "file://$D/$f.json" --tags "Key=g4t1,Value=${TAG_VALUE}" >/dev/null || break
   fi
+  # create-policy-version cannot set tags, so tag every policy (a no-op when it already has the tag)
+  aws iam tag-policy --policy-arn "$arn" --tags "Key=g4t1,Value=${TAG_VALUE}" || break
   aws iam attach-role-policy --role-name "$ROLE" --policy-arn "$arn" || break
   echo "attached $arn"
 done
 ```
+
+IAM groups cannot be tagged, so `g4t1-crm-deployers` (below) carries no tag. The setup identity needs `iam:TagRole` and `iam:TagPolicy` (an administrator has them). The deploy role itself already has `iam:TagRole` on `role/g4t1-crm-prod*`, which is what lets it tag the Lambda roles the stacks create; those carry the stacks' own tags (`Project`, `Environment`, `Owner`, `ManagedBy`), not `g4t1`.
 
 ### Create the group and add the developers
 
