@@ -56,7 +56,7 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-      # Identifiers, not secrets (see tofu/dev.tfvars.example). They live in GitHub environment variables.
+      # Identifiers, not secrets (see tofu/prod.tfvars.example). They live in GitHub environment variables.
       - name: Write stack settings
         env:
           FOUNDATION_BACKEND: ${{ vars.FOUNDATION_BACKEND }}
@@ -65,9 +65,9 @@ jobs:
           WORKLOADS_TFVARS: ${{ vars.WORKLOADS_TFVARS }}
         run: |
           printf '%s\n' "$FOUNDATION_BACKEND" > tofu/backend.hcl
-          printf '%s\n' "$FOUNDATION_TFVARS" > tofu/dev.tfvars
+          printf '%s\n' "$FOUNDATION_TFVARS" > tofu/prod.tfvars
           printf '%s\n' "$WORKLOADS_BACKEND" > tofu/workloads/backend.hcl
-          printf '%s\n' "$WORKLOADS_TFVARS" > tofu/workloads/dev.tfvars
+          printf '%s\n' "$WORKLOADS_TFVARS" > tofu/workloads/prod.tfvars
       - name: Plan
         run: scripts/deploy.sh plan --slices "$SLICES" 2>&1 | tee plan.txt
         shell: bash
@@ -116,9 +116,9 @@ jobs:
           WORKLOADS_TFVARS: ${{ vars.WORKLOADS_TFVARS }}
         run: |
           printf '%s\n' "$FOUNDATION_BACKEND" > tofu/backend.hcl
-          printf '%s\n' "$FOUNDATION_TFVARS" > tofu/dev.tfvars
+          printf '%s\n' "$FOUNDATION_TFVARS" > tofu/prod.tfvars
           printf '%s\n' "$WORKLOADS_BACKEND" > tofu/workloads/backend.hcl
-          printf '%s\n' "$WORKLOADS_TFVARS" > tofu/workloads/dev.tfvars
+          printf '%s\n' "$WORKLOADS_TFVARS" > tofu/workloads/prod.tfvars
       - name: Apply
         env:
           VITE_COGNITO_DOMAIN: ${{ vars.VITE_COGNITO_DOMAIN }}

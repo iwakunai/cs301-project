@@ -35,96 +35,96 @@ override_data {
         cognito_user_pool_arn = "arn:aws:cognito-idp:ap-southeast-1:123456789012:userpool/ap-southeast-1_example"
         cognito_client_id     = "exampleclientid"
         kms_key_arn           = "arn:aws:kms:ap-southeast-1:123456789012:key/00000000-0000-0000-0000-000000000003"
-        aurora_cluster_arn    = "arn:aws:rds:ap-southeast-1:123456789012:cluster:g4t1-crm-dev"
+        aurora_cluster_arn    = "arn:aws:rds:ap-southeast-1:123456789012:cluster:g4t1-crm-prod"
         aurora_secret_arn     = "arn:aws:secretsmanager:ap-southeast-1:123456789012:secret:rds!cluster-example-AbCdEf"
-        ecr_repository_url    = "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/g4t1-crm-dev"
-        textract_topic_arn    = "arn:aws:sns:ap-southeast-1:123456789012:AmazonTextract-g4t1-crm-dev"
-        textract_role_arn     = "arn:aws:iam::123456789012:role/g4t1-crm-dev-textract-sns"
-        alert_topic_arn       = "arn:aws:sns:ap-southeast-1:123456789012:g4t1-crm-dev-alerts"
+        ecr_repository_url    = "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/g4t1-crm-prod"
+        textract_topic_arn    = "arn:aws:sns:ap-southeast-1:123456789012:AmazonTextract-g4t1-crm-prod"
+        textract_role_arn     = "arn:aws:iam::123456789012:role/g4t1-crm-prod-textract-sns"
+        alert_topic_arn       = "arn:aws:sns:ap-southeast-1:123456789012:g4t1-crm-prod-alerts"
         ses_identity_arn      = "arn:aws:ses:ap-southeast-1:123456789012:identity/crm.example.test"
-        ses_configuration_set = "g4t1-crm-dev"
+        ses_configuration_set = "g4t1-crm-prod"
         queue_urls = {
-          ingestion            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-ingestion"
-          "mime-q"             = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-mime-q"
-          "audio-q"            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-audio-q"
-          "audio-result-q"     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-audio-result-q"
-          "ai-q"               = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-ai-q"
-          "reminder-q"         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-reminder-q"
-          "doc-q"              = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-doc-q"
-          "doc-result-q"       = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-doc-result-q"
-          "kyc-q"              = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-kyc-q"
-          "notify-q"           = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-notify-q"
-          "feedback-q"         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-feedback-q"
-          "auth-q"             = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-auth-q"
-          "audit-q"            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-audit-q"
-          "dlq-ingestion"      = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-ingestion"
-          "dlq-mime-q"         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-mime-q"
-          "dlq-audio-q"        = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-audio-q"
-          "dlq-audio-result-q" = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-audio-result-q"
-          "dlq-ai-q"           = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-ai-q"
-          "dlq-reminder-q"     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-reminder-q"
-          "dlq-doc-q"          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-doc-q"
-          "dlq-doc-result-q"   = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-doc-result-q"
-          "dlq-kyc-q"          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-kyc-q"
-          "dlq-notify-q"       = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-notify-q"
-          "dlq-feedback-q"     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-feedback-q"
-          "dlq-auth-q"         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-auth-q"
-          "dlq-audit-q"        = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-audit-q"
-          "capture-failure"    = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-capture-failure"
-          "target-failure"     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-target-failure"
-          "schedule-failure"   = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-schedule-failure"
+          ingestion            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-ingestion"
+          "mime-q"             = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-mime-q"
+          "audio-q"            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-audio-q"
+          "audio-result-q"     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-audio-result-q"
+          "ai-q"               = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-ai-q"
+          "reminder-q"         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-reminder-q"
+          "doc-q"              = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-doc-q"
+          "doc-result-q"       = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-doc-result-q"
+          "kyc-q"              = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-kyc-q"
+          "notify-q"           = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-notify-q"
+          "feedback-q"         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-feedback-q"
+          "auth-q"             = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-auth-q"
+          "audit-q"            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-audit-q"
+          "dlq-ingestion"      = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-ingestion"
+          "dlq-mime-q"         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-mime-q"
+          "dlq-audio-q"        = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-audio-q"
+          "dlq-audio-result-q" = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-audio-result-q"
+          "dlq-ai-q"           = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-ai-q"
+          "dlq-reminder-q"     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-reminder-q"
+          "dlq-doc-q"          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-doc-q"
+          "dlq-doc-result-q"   = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-doc-result-q"
+          "dlq-kyc-q"          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-kyc-q"
+          "dlq-notify-q"       = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-notify-q"
+          "dlq-feedback-q"     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-feedback-q"
+          "dlq-auth-q"         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-auth-q"
+          "dlq-audit-q"        = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-audit-q"
+          "capture-failure"    = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-capture-failure"
+          "target-failure"     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-target-failure"
+          "schedule-failure"   = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-schedule-failure"
         }
         backend_env = {
           core = {
             APP_ENV              = "aws"
             AWS_ADAPTERS_ENABLED = "1"
-            AURORA_CLUSTER_ARN   = "arn:aws:rds:ap-southeast-1:123456789012:cluster:g4t1-crm-dev"
+            AURORA_CLUSTER_ARN   = "arn:aws:rds:ap-southeast-1:123456789012:cluster:g4t1-crm-prod"
           }
         }
         proposed_env = {
           buckets = {
-            AWS_BUCKET_SPA        = "g4t1-crm-dev-spa-123456789012"
-            AWS_BUCKET_SOURCE_S3  = "g4t1-crm-dev-source-s3-123456789012"
-            AWS_BUCKET_RAW        = "g4t1-crm-dev-raw-123456789012"
-            AWS_BUCKET_QUARANTINE = "g4t1-crm-dev-quarantine-123456789012"
-            AWS_BUCKET_MIME       = "g4t1-crm-dev-mime-123456789012"
-            AWS_BUCKET_AUDIO      = "g4t1-crm-dev-audio-123456789012"
-            AWS_BUCKET_TRANSCRIPT = "g4t1-crm-dev-transcript-123456789012"
-            AWS_BUCKET_EVIDENCE   = "g4t1-crm-dev-evidence-123456789012"
-            AWS_BUCKET_TRAIL_S3   = "g4t1-crm-dev-trail-s3-123456789012"
-            AWS_BUCKET_AUDIT_S3   = "g4t1-crm-dev-audit-s3-123456789012"
-            AWS_BUCKET_ARTIFACTS  = "g4t1-crm-dev-artifacts-123456789012"
+            AWS_BUCKET_SPA        = "g4t1-crm-prod-spa-123456789012"
+            AWS_BUCKET_SOURCE_S3  = "g4t1-crm-prod-source-s3-123456789012"
+            AWS_BUCKET_RAW        = "g4t1-crm-prod-raw-123456789012"
+            AWS_BUCKET_QUARANTINE = "g4t1-crm-prod-quarantine-123456789012"
+            AWS_BUCKET_MIME       = "g4t1-crm-prod-mime-123456789012"
+            AWS_BUCKET_AUDIO      = "g4t1-crm-prod-audio-123456789012"
+            AWS_BUCKET_TRANSCRIPT = "g4t1-crm-prod-transcript-123456789012"
+            AWS_BUCKET_EVIDENCE   = "g4t1-crm-prod-evidence-123456789012"
+            AWS_BUCKET_TRAIL_S3   = "g4t1-crm-prod-trail-s3-123456789012"
+            AWS_BUCKET_AUDIT_S3   = "g4t1-crm-prod-audit-s3-123456789012"
+            AWS_BUCKET_ARTIFACTS  = "g4t1-crm-prod-artifacts-123456789012"
           }
           queues = {
-            AWS_QUEUE_URL_INGESTION          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-ingestion"
-            AWS_QUEUE_URL_MIME_Q             = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-mime-q"
-            AWS_QUEUE_URL_AUDIO_Q            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-audio-q"
-            AWS_QUEUE_URL_AUDIO_RESULT_Q     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-audio-result-q"
-            AWS_QUEUE_URL_AI_Q               = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-ai-q"
-            AWS_QUEUE_URL_REMINDER_Q         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-reminder-q"
-            AWS_QUEUE_URL_DOC_Q              = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-doc-q"
-            AWS_QUEUE_URL_DOC_RESULT_Q       = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-doc-result-q"
-            AWS_QUEUE_URL_KYC_Q              = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-kyc-q"
-            AWS_QUEUE_URL_NOTIFY_Q           = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-notify-q"
-            AWS_QUEUE_URL_FEEDBACK_Q         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-feedback-q"
-            AWS_QUEUE_URL_AUTH_Q             = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-auth-q"
-            AWS_QUEUE_URL_AUDIT_Q            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-audit-q"
-            AWS_QUEUE_URL_DLQ_INGESTION      = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-ingestion"
-            AWS_QUEUE_URL_DLQ_MIME_Q         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-mime-q"
-            AWS_QUEUE_URL_DLQ_AUDIO_Q        = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-audio-q"
-            AWS_QUEUE_URL_DLQ_AUDIO_RESULT_Q = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-audio-result-q"
-            AWS_QUEUE_URL_DLQ_AI_Q           = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-ai-q"
-            AWS_QUEUE_URL_DLQ_REMINDER_Q     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-reminder-q"
-            AWS_QUEUE_URL_DLQ_DOC_Q          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-doc-q"
-            AWS_QUEUE_URL_DLQ_DOC_RESULT_Q   = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-doc-result-q"
-            AWS_QUEUE_URL_DLQ_KYC_Q          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-kyc-q"
-            AWS_QUEUE_URL_DLQ_NOTIFY_Q       = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-notify-q"
-            AWS_QUEUE_URL_DLQ_FEEDBACK_Q     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-feedback-q"
-            AWS_QUEUE_URL_DLQ_AUTH_Q         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-auth-q"
-            AWS_QUEUE_URL_DLQ_AUDIT_Q        = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-dlq-audit-q"
-            AWS_QUEUE_URL_CAPTURE_FAILURE    = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-capture-failure"
-            AWS_QUEUE_URL_TARGET_FAILURE     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-target-failure"
-            AWS_QUEUE_URL_SCHEDULE_FAILURE   = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-dev-schedule-failure"
+            AWS_QUEUE_URL_INGESTION          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-ingestion"
+            AWS_QUEUE_URL_MIME_Q             = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-mime-q"
+            AWS_QUEUE_URL_AUDIO_Q            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-audio-q"
+            AWS_QUEUE_URL_AUDIO_RESULT_Q     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-audio-result-q"
+            AWS_QUEUE_URL_AI_Q               = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-ai-q"
+            AWS_QUEUE_URL_REMINDER_Q         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-reminder-q"
+            AWS_QUEUE_URL_DOC_Q              = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-doc-q"
+            AWS_QUEUE_URL_DOC_RESULT_Q       = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-doc-result-q"
+            AWS_QUEUE_URL_KYC_Q              = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-kyc-q"
+            AWS_QUEUE_URL_NOTIFY_Q           = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-notify-q"
+            AWS_QUEUE_URL_FEEDBACK_Q         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-feedback-q"
+            AWS_QUEUE_URL_AUTH_Q             = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-auth-q"
+            AWS_QUEUE_URL_AUDIT_Q            = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-audit-q"
+            AWS_QUEUE_URL_DLQ_INGESTION      = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-ingestion"
+            AWS_QUEUE_URL_DLQ_MIME_Q         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-mime-q"
+            AWS_QUEUE_URL_DLQ_AUDIO_Q        = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-audio-q"
+            AWS_QUEUE_URL_DLQ_AUDIO_RESULT_Q = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-audio-result-q"
+            AWS_QUEUE_URL_DLQ_AI_Q           = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-ai-q"
+            AWS_QUEUE_URL_DLQ_REMINDER_Q     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-reminder-q"
+            AWS_QUEUE_URL_DLQ_DOC_Q          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-doc-q"
+            AWS_QUEUE_URL_DLQ_DOC_RESULT_Q   = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-doc-result-q"
+            AWS_QUEUE_URL_DLQ_KYC_Q          = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-kyc-q"
+            AWS_QUEUE_URL_DLQ_NOTIFY_Q       = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-notify-q"
+            AWS_QUEUE_URL_DLQ_FEEDBACK_Q     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-feedback-q"
+            AWS_QUEUE_URL_DLQ_AUTH_Q         = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-auth-q"
+            AWS_QUEUE_URL_DLQ_AUDIT_Q        = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-dlq-audit-q"
+            AWS_QUEUE_URL_CAPTURE_FAILURE    = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-capture-failure"
+            AWS_QUEUE_URL_TARGET_FAILURE     = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-target-failure"
+            AWS_QUEUE_URL_SCHEDULE_FAILURE   = "https://sqs.ap-southeast-1.amazonaws.com/123456789012/g4t1-crm-prod-schedule-failure"
           }
         }
       }
@@ -133,7 +133,7 @@ override_data {
 }
 
 variables {
-  environment        = "dev"
+  environment        = "prod"
   owner              = "team-g4-t1"
   allowed_account_id = "123456789012"
   domain_name        = "crm.example.test"
@@ -264,7 +264,7 @@ run "only_audio_start_can_write_processing_input" {
     condition = alltrue([for fn, p in aws_iam_role_policy.this :
       anytrue([for s in jsondecode(p.policy).Statement :
         contains(s.Action, "s3:PutObject") && anytrue([for r in s.Resource :
-          contains(["arn:aws:s3:::g4t1-crm-dev-audio-123456789012/processing/*", "arn:aws:s3:::g4t1-crm-dev-audio-123456789012/*"], r)
+          contains(["arn:aws:s3:::g4t1-crm-prod-audio-123456789012/processing/*", "arn:aws:s3:::g4t1-crm-prod-audio-123456789012/*"], r)
         ])
       ]) == (fn == "audio-start")
     ])
@@ -278,7 +278,7 @@ run "only_audit_capture_is_invocable" {
   assert {
     condition = alltrue([for fn, p in aws_iam_role_policy.this :
       alltrue([for s in jsondecode(p.policy).Statement :
-        !contains(s.Action, "lambda:InvokeFunction") || s.Resource == ["arn:aws:lambda:ap-southeast-1:123456789012:function:g4t1-crm-dev-capture"]
+        !contains(s.Action, "lambda:InvokeFunction") || s.Resource == ["arn:aws:lambda:ap-southeast-1:123456789012:function:g4t1-crm-prod-capture"]
       ])
     ])
     error_message = "The only invocable function is Audit Capture; Audit Writer is queue-driven only."
@@ -302,7 +302,7 @@ run "each_queue_has_exactly_one_consumer_role" {
     condition = alltrue([for q, c in module.manifest.work_queues :
       alltrue([for fn, p in aws_iam_role_policy.this :
         anytrue([for s in jsondecode(p.policy).Statement :
-          contains(s.Action, "sqs:ReceiveMessage") && contains(s.Resource, "arn:aws:sqs:ap-southeast-1:123456789012:g4t1-crm-dev-${q}")
+          contains(s.Action, "sqs:ReceiveMessage") && contains(s.Resource, "arn:aws:sqs:ap-southeast-1:123456789012:g4t1-crm-prod-${q}")
         ]) == (fn == c.consumer)
       ])
     ])
@@ -357,7 +357,7 @@ run "queue_triggers_report_batch_failures_and_start_disabled" {
   }
 
   assert {
-    condition     = aws_lambda_event_source_mapping.this["audit-q"].function_name == "g4t1-crm-dev-audit-writer" && aws_lambda_event_source_mapping.this["audit-q"].event_source_arn == "arn:aws:sqs:ap-southeast-1:123456789012:g4t1-crm-dev-audit-q"
+    condition     = aws_lambda_event_source_mapping.this["audit-q"].function_name == "g4t1-crm-prod-audit-writer" && aws_lambda_event_source_mapping.this["audit-q"].event_source_arn == "arn:aws:sqs:ap-southeast-1:123456789012:g4t1-crm-prod-audit-q"
     error_message = "Each queue triggers its manifest-declared consumer."
   }
 }
@@ -379,7 +379,7 @@ run "audit_capture_failures_go_to_the_failure_queue" {
   command = plan
 
   assert {
-    condition     = one(aws_lambda_function_event_invoke_config.capture[0].destination_config).on_failure[0].destination == "arn:aws:sqs:ap-southeast-1:123456789012:g4t1-crm-dev-capture-failure"
+    condition     = one(aws_lambda_function_event_invoke_config.capture[0].destination_config).on_failure[0].destination == "arn:aws:sqs:ap-southeast-1:123456789012:g4t1-crm-prod-capture-failure"
     error_message = "Asynchronous capture failures land in the capture-failure queue."
   }
 }
@@ -401,7 +401,7 @@ run "ten_schedules_all_disabled_with_fixed_payloads" {
     condition = alltrue([for k, s in aws_scheduler_schedule.this :
       one(s.target).input == jsonencode(module.manifest.schedules[k].payload) &&
       one(s.target).arn == module.manifest.function_arns[module.manifest.schedules[k].target] &&
-      one(one(s.target).dead_letter_config).arn == "arn:aws:sqs:ap-southeast-1:123456789012:g4t1-crm-dev-schedule-failure"
+      one(one(s.target).dead_letter_config).arn == "arn:aws:sqs:ap-southeast-1:123456789012:g4t1-crm-prod-schedule-failure"
     ])
     error_message = "Payloads are fixed by the manifest, targets are exact functions, failures dead-letter."
   }
@@ -601,7 +601,7 @@ run "origins_are_the_spa_bucket_and_the_api_only" {
 
   assert {
     condition = toset([for o in aws_cloudfront_distribution.this.origin : o.domain_name]) == toset([
-      "g4t1-crm-dev-spa-123456789012.s3.ap-southeast-1.amazonaws.com",
+      "g4t1-crm-prod-spa-123456789012.s3.ap-southeast-1.amazonaws.com",
       "api.crm.example.test",
     ])
     error_message = "Origins are the SPA origin bucket (B01) and the API host; never the build-artifacts bucket (B11)."
@@ -644,7 +644,7 @@ run "csp_names_exact_origins" {
   }
 
   assert {
-    condition     = strcontains(one(one(aws_cloudfront_response_headers_policy.spa.security_headers_config).content_security_policy).content_security_policy, "https://g4t1-crm-dev-evidence-123456789012.s3.ap-southeast-1.amazonaws.com") && strcontains(one(one(aws_cloudfront_response_headers_policy.spa.security_headers_config).content_security_policy).content_security_policy, "https://g4t1-crm-dev-123456789012.auth.ap-southeast-1.amazoncognito.com")
+    condition     = strcontains(one(one(aws_cloudfront_response_headers_policy.spa.security_headers_config).content_security_policy).content_security_policy, "https://g4t1-crm-prod-evidence-123456789012.s3.ap-southeast-1.amazonaws.com") && strcontains(one(one(aws_cloudfront_response_headers_policy.spa.security_headers_config).content_security_policy).content_security_policy, "https://g4t1-crm-prod-123456789012.auth.ap-southeast-1.amazoncognito.com")
     error_message = "connect-src lists the exact upload buckets and the Cognito domain."
   }
 

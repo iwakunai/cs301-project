@@ -5,7 +5,7 @@ mock_provider "aws" {
 }
 
 variables {
-  environment        = "dev"
+  environment        = "prod"
   owner              = "team-g4-t1"
   allowed_account_id = "123456789012"
   domain_name        = "crm.example.test"
@@ -36,7 +36,7 @@ run "every_work_queue_redrives_to_its_own_dlq" {
 
   assert {
     condition = alltrue([for k, r in module.work_queue :
-      jsondecode(r.redrive_policy).deadLetterTargetArn == "arn:aws:sqs:ap-southeast-1:123456789012:g4t1-crm-dev-dlq-${k}"
+      jsondecode(r.redrive_policy).deadLetterTargetArn == "arn:aws:sqs:ap-southeast-1:123456789012:g4t1-crm-prod-dlq-${k}"
     ])
     error_message = "Each work queue must dead-letter to its matching dlq-* queue."
   }

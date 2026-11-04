@@ -5,7 +5,7 @@ mock_provider "aws" {
 }
 
 variables {
-  environment        = "dev"
+  environment        = "prod"
   owner              = "team-g4-t1"
   allowed_account_id = "123456789012"
   domain_name        = "crm.example.test"
@@ -104,7 +104,7 @@ run "audio_processing_prefix_is_write_protected" {
         s.Effect == "Deny" &&
         contains(s.Action, "s3:PutObject") &&
         endswith(s.Resource, "/processing/*") &&
-        s.Condition.StringNotEquals["aws:PrincipalArn"] == "arn:aws:iam::123456789012:role/g4t1-crm-dev-audio-start",
+        s.Condition.StringNotEquals["aws:PrincipalArn"] == "arn:aws:iam::123456789012:role/g4t1-crm-prod-audio-start",
         false
       )
     ])

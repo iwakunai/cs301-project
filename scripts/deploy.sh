@@ -5,10 +5,10 @@
 #   scripts/deploy.sh check
 #       Offline only: fmt, validate and test for both stacks and every module. No AWS calls.
 #
-#   scripts/deploy.sh plan  [--slices core-audit,imports] [--var-file dev.tfvars]
+#   scripts/deploy.sh plan  [--slices core-audit,imports] [--var-file prod.tfvars]
 #       Checks the account, then plans foundation and workloads. Changes nothing in AWS.
 #
-#   scripts/deploy.sh apply [--slices core-audit,imports] [--var-file dev.tfvars] [--spa] [--yes]
+#   scripts/deploy.sh apply [--slices core-audit,imports] [--var-file prod.tfvars] [--spa] [--yes]
 #       foundation plan -> confirm -> apply the saved plan -> build/push the image if backend/ changed ->
 #       workloads plan -> confirm -> apply the saved plan -> (--spa) release the SPA.
 #       A stack with no changes is skipped. --yes skips the typed confirmation and is only for a pipeline
@@ -26,7 +26,7 @@ die() { echo "deploy: $*" >&2; exit 1; }
 cmd="${1:-}"; [ -n "$cmd" ] || usage; shift || true
 case "$cmd" in check|plan|apply) ;; -h|--help) usage 0 ;; *) usage ;; esac
 
-slices="core-audit"; varfile="dev.tfvars"; spa=false; yes=false
+slices="core-audit"; varfile="prod.tfvars"; spa=false; yes=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --slices) slices="${2:?--slices needs a value}"; shift 2 ;;
@@ -65,7 +65,7 @@ if [ "$cmd" = check ]; then run_checks; echo "All offline checks passed."; exit 
 command -v aws >/dev/null || die "the AWS CLI is not installed."
 [ -z "$(git status --porcelain --untracked-files=no)" ] || die "tracked changes are not committed."
 for f in "tofu/backend.hcl" "tofu/$varfile" "tofu/workloads/backend.hcl" "tofu/workloads/$varfile"; do
-  [ -f "$f" ] || die "missing $f (see tofu/backend.hcl.example and tofu/dev.tfvars.example)."
+  [ -f "$f" ] || die "missing $f (see tofu/backend.hcl.example and tofu/prod.tfvars.example)."
 done
 
 expected="$(sed -n 's/^[[:space:]]*allowed_account_id[[:space:]]*=[[:space:]]*"\([0-9]\{12\}\)".*/\1/p' "tofu/$varfile" | head -1)"

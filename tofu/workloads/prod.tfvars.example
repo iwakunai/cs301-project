@@ -1,17 +1,17 @@
-# Workloads stack settings. Copy to tofu/workloads/dev.tfvars (git-ignored: *.tfvars) and fill in:
-#   cp tofu/workloads/dev.tfvars.example tofu/workloads/dev.tfvars
+# Workloads stack settings. Copy to tofu/workloads/prod.tfvars (git-ignored: *.tfvars) and fill in:
+#   cp tofu/workloads/prod.tfvars.example tofu/workloads/prod.tfvars
 #   cp tofu/workloads/backend.hcl.example tofu/workloads/backend.hcl
 #   tofu -chdir=tofu/workloads init -backend-config=backend.hcl
-#   tofu -chdir=tofu/workloads plan -var-file=dev.tfvars -out=workloads.tfplan
+#   tofu -chdir=tofu/workloads plan -var-file=prod.tfvars -out=workloads.tfplan
 # Image digests are NOT set here: scripts/release-images.sh writes images.auto.tfvars next to
 # this file, and OpenTofu loads it automatically.
 
-# --- Must match tofu/dev.tfvars (foundation) --------------------------------------------------
+# --- Must match tofu/prod.tfvars (foundation) --------------------------------------------------
 project            = "g4t1-crm"
-environment        = "dev"
+environment        = "prod"
 owner              = "g4t1"
 allowed_account_id = "000000000000"
-domain_name        = "crm.example.com"
+domain_name        = "crm.itsag1t7.com"
 
 # Where the foundation state lives: the bucket and key from tofu/backend.hcl.
 foundation_state = {

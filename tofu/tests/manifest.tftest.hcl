@@ -5,7 +5,7 @@ mock_provider "aws" {
 }
 
 variables {
-  environment        = "dev"
+  environment        = "prod"
   owner              = "team-g4-t1"
   allowed_account_id = "123456789012"
   domain_name        = "crm.example.test"

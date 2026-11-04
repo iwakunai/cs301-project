@@ -1,13 +1,13 @@
-# Foundation stack settings. Copy to tofu/dev.tfvars (git-ignored: *.tfvars) and fill in:
-#   cp tofu/dev.tfvars.example tofu/dev.tfvars
+# Foundation stack settings. Copy to tofu/prod.tfvars (git-ignored: *.tfvars) and fill in:
+#   cp tofu/prod.tfvars.example tofu/prod.tfvars
 #   tofu -chdir=tofu init -backend-config=backend.hcl
-#   tofu -chdir=tofu plan -var-file=dev.tfvars -out=foundation.tfplan
+#   tofu -chdir=tofu plan -var-file=prod.tfvars -out=foundation.tfplan
 # These are identifiers, not secrets. Never put credentials or passwords in a tfvars file.
 
 # --- Required (no default) ---------------------------------------------------------------
 
-# Short name for this environment; part of every resource name (e.g. "dev").
-environment = "dev"
+# Name of the one environment; part of every resource name (g4t1-crm-prod-...).
+environment = "prod"
 
 # Team or person accountable for the resources (tag value).
 owner = "g4t1"
@@ -15,9 +15,15 @@ owner = "g4t1"
 # The only AWS account these stacks may touch. Check with: aws sts get-caller-identity
 allowed_account_id = "000000000000"
 
-# Domain you control. The SPA is served at https://<domain_name>, the API at https://api.<domain_name>.
-# Route 53 hosts the zone; if the domain is registered elsewhere, delegate its NS records to it.
-domain_name = "crm.example.com"
+# Where the app is served: the SPA at https://<domain_name>, the API at https://api.<domain_name>.
+# It must be hosted_zone_name or a subdomain of it.
+domain_name = "crm.itsag1t7.com"
+
+# The Route 53 hosted zone that already exists in this account. The stack looks it up and only adds
+# and removes its own records (certificate validation, DKIM, the SPA and API aliases). It never
+# creates or deletes the zone, so a teardown cannot remove it. Do not `tofu import` the zone.
+# Remove this line only if the stack should create a zone for domain_name instead.
+hosted_zone_name = "itsag1t7.com"
 
 # Receives budget and alarm alerts. Confirm the SNS subscription email after the first apply.
 alert_email = "you@example.com"
@@ -29,7 +35,7 @@ alert_email = "you@example.com"
 #     --query 'DBEngineVersions[?Status==`available`].EngineVersion' --output text
 db_engine_version = "16.15"
 
-# --- Must match tofu/workloads/dev.tfvars ----------------------------------------------------
+# --- Must match tofu/workloads/prod.tfvars ----------------------------------------------------
 
 # Resource name prefix. Set it explicitly in BOTH stacks: workloads derives bucket, queue and
 # role names from this value, so the two must match (both default to "g4t1-crm").
