@@ -14,7 +14,7 @@ import logging
 import os
 import time
 
-from . import bootstrap, queue_arn
+from . import bootstrap, queue_arn, stable_event_id
 
 log = bootstrap("worker")
 
@@ -64,7 +64,7 @@ def _audit(job, state):
         with db.tx() as c:
             run = records.load(c, "import", job["payload"]["runId"])
         audit.capture(SERVICE, "IMPORT_" + state, "JOB", job["id"], outcome="FAILED" if state == "FAILED" else "SUCCESS",
-                      event_id=f"{job['id']}:{state}", processing=run)
+                      event_id=stable_event_id(job["id"], state), processing=run)
     except Exception:
         logging.getLogger("crm.audit").error("Processor audit unavailable; saved job outcome preserved")
 

@@ -18,7 +18,7 @@ import os
 import time
 from datetime import datetime, timedelta, timezone
 
-from . import bootstrap, fixed_mode, log_json
+from . import bootstrap, fixed_mode, log_json, stable_event_id
 
 log = bootstrap("worker")
 
@@ -48,7 +48,7 @@ def _audit(run, state):
     try:
         audit.capture(SERVICE, "IMPORT_FETCH_" + state, "IMPORT", run["id"],
                       outcome="FAILED" if state == "FAILED" else "SUCCESS",
-                      event_id=f"{run['id']}:FETCH_{state}", processing=run)
+                      event_id=stable_event_id(run["id"], "FETCH", state), processing=run)
     except Exception:
         logging.getLogger("crm.audit").error("Fetch audit unavailable; saved run state preserved")
 

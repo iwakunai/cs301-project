@@ -8,6 +8,7 @@ import hashlib
 import importlib.util
 import json
 import time
+import uuid
 from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -240,6 +241,9 @@ def test_scheduled_pull_then_processor_imports_owned_transactions_once(slice_env
 
     events = [json.loads(r["data"]) for r in cloud.sql("SELECT data FROM audit_events")]
     assert {"IMPORT_FETCH_QUEUED", "IMPORT_COMPLETED"} <= {e["action"] for e in events}
+    # The audit writer keys B10 objects by event ID through S3PrivateObjects, which accepts only canonical UUIDs.
+    for e in events:
+        assert str(uuid.UUID(e["id"])) == e["id"], e["action"]
     # Fetch events use the entity type the Admin audit viewer's "Import run" filter selects.
     assert {e["entityType"] for e in events if e["action"].startswith("IMPORT_FETCH_")} == {"IMPORT"}
 

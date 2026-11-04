@@ -8,6 +8,7 @@ Every other module refuses all events.
 import json
 import logging
 import re
+import uuid
 
 _QUEUE_URL = re.compile(r"^https://sqs\.(ap-southeast-1)\.amazonaws\.com/(\d{12})/([A-Za-z0-9_-]{1,80})$")
 
@@ -36,3 +37,13 @@ def queue_arn(url, setting):
         raise ValueError(f"{setting} must be a Singapore SQS queue URL.")
     region, account, name = match.groups()
     return f"arn:aws:sqs:{region}:{account}:{name}"
+
+
+# Fixed namespace for audit event IDs derived from a worker outcome (job or run ID + state).
+_AUDIT_EVENT_NAMESPACE = uuid.UUID("6d1f3c2a-4b7e-5a90-8c1d-2e3f4a5b6c7d")
+
+
+def stable_event_id(*parts):
+    """Deterministic canonical UUID for one worker outcome. A retry gives the same ID (insert is
+    ON CONFLICT DO NOTHING), and the audit writer can use it as its B10 key, which must be a UUID."""
+    return str(uuid.uuid5(_AUDIT_EVENT_NAMESPACE, ":".join(str(p) for p in parts)))
