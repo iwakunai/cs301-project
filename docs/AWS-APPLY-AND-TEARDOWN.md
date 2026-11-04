@@ -284,10 +284,10 @@ scripts/deploy.sh apply --slices core-audit
   ```sh
   tofu -chdir=tofu output -json backend_env | python3 -c 'import json,sys; e=json.load(sys.stdin)["core"]; print({k:v for k,v in e.items() if k.startswith(("AURORA_","COGNITO_"))})'
   ```
-- [ ] Review the pending migrations, then apply:
+- [ ] Review the pending migrations, then apply. `scripts/migrate-aurora.sh` checks the account, exports the credentials of `AWS_PROFILE` with the AWS CLI, installs boto3 into a private virtualenv outside the repository, sets the `AWS_ADAPTERS_ENABLED=1` opt-in and lets `scripts/migrate.py` read the cluster ARN, secret ARN and database name from the foundation output:
   ```sh
-  AWS_ADAPTERS_ENABLED=1 AURORA_CLUSTER_ARN=... AURORA_SECRET_ARN=... AURORA_DATABASE=... python scripts/migrate.py
-  AWS_ADAPTERS_ENABLED=1 AURORA_CLUSTER_ARN=... AURORA_SECRET_ARN=... AURORA_DATABASE=... python scripts/migrate.py --apply
+  AWS_PROFILE=<profile> scripts/migrate-aurora.sh            # plan only
+  AWS_PROFILE=<profile> scripts/migrate-aurora.sh --apply    # plan, type 'apply', then run
   ```
   The deploy role does not have `rds-data` access. Run this with the identity that was granted it (a separate, deliberate permission).
 

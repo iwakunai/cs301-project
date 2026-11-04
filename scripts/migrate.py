@@ -8,12 +8,17 @@ Default is a read-only plan. `--apply` is required to change the database.
 * A file already recorded with a different SHA-256 stops the run: migrations are append-only.
 
 Uses the rds-data client directly, because app.aws.data_api.Transaction rejects DDL by design.
-Needs AWS_ADAPTERS_ENABLED=1, AURORA_CLUSTER_ARN, AURORA_SECRET_ARN and AURORA_DATABASE.
+Needs AWS_ADAPTERS_ENABLED=1, AURORA_CLUSTER_ARN, AURORA_SECRET_ARN and AURORA_DATABASE. Any of the three
+AURORA_* variables that is not set is read from `tofu -chdir=tofu output -json backend_env` (entry `core`), so
+the foundation stack must be initialised and AWS credentials must be able to read its state. A variable that is
+set always wins, which is how a different cluster is targeted.
 """
 import argparse
 import hashlib
 import os
+import json
 import re
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -26,6 +31,25 @@ NAME = re.compile(r"^(\d{4})_[a-z0-9_]+\.sql$")
 
 class MigrationError(RuntimeError):
     pass
+
+
+def stack_env(root=ROOT):
+    """The `core` entry of the foundation stack's backend_env output, or {} when it cannot be read."""
+    try:
+        done = subprocess.run(["tofu", f"-chdir={root / 'tofu'}", "output", "-json", "backend_env"],
+                              capture_output=True, text=True, timeout=120, check=True)
+        entry = json.loads(done.stdout)["core"]
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError):
+        return {}
+    return {k: entry[k] for k in ("AURORA_CLUSTER_ARN", "AURORA_SECRET_ARN", "AURORA_DATABASE") if isinstance(entry.get(k), str)}
+
+
+def aurora_setting(name, from_stack):
+    value = os.getenv(name, "").strip() or from_stack.get(name, "")
+    if not value:
+        raise MigrationError(f"{name} is not set and could not be read from the foundation output. "
+                             "Export it, or run `tofu -chdir=tofu init -backend-config=backend.hcl` with working AWS credentials.")
+    return value
 
 
 def statements(text):
@@ -128,11 +152,19 @@ def main(argv=None):
     args = parser.parse_args(argv)
     sys.path.insert(0, str(ROOT / "backend"))
     from app.aws.common import make_client, require_sg_arn
-    cluster = require_sg_arn(os.getenv("AURORA_CLUSTER_ARN", ""), "rds", "cluster:")
-    secret = require_sg_arn(os.getenv("AURORA_SECRET_ARN", ""), "secretsmanager", "secret:")
-    database = os.getenv("AURORA_DATABASE", "")
+    from app.aws.common import CloudConfigurationError
+    from_stack = {} if all(os.getenv(n, "").strip() for n in ("AURORA_CLUSTER_ARN", "AURORA_SECRET_ARN", "AURORA_DATABASE")) else stack_env()
+    try:
+        cluster = require_sg_arn(aurora_setting("AURORA_CLUSTER_ARN", from_stack), "rds", "cluster:")
+        secret = require_sg_arn(aurora_setting("AURORA_SECRET_ARN", from_stack), "secretsmanager", "secret:")
+    except CloudConfigurationError as exc:
+        raise MigrationError(f"{exc} Check AURORA_CLUSTER_ARN and AURORA_SECRET_ARN: no quotes, no '...' placeholder.") from None
+    database = aurora_setting("AURORA_DATABASE", from_stack)
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]{0,62}", database):
         raise MigrationError("Set AURORA_DATABASE to the cluster database name.")
+    if os.getenv("AWS_ADAPTERS_ENABLED", "0") != "1":
+        raise MigrationError("AWS calls are disabled. This script changes a real database, so opt in explicitly: "
+                             "AWS_ADAPTERS_ENABLED=1 python scripts/migrate.py [--apply]")
     runner = Runner(make_client("rds-data", read_timeout=60), cluster, secret, database)
     files = discover()
     pending = runner.plan(files)

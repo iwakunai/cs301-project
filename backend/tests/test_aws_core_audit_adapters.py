@@ -118,3 +118,31 @@ def test_statement_split_ignores_semicolons_and_comment_only_parts():
     spec.loader.exec_module(module)
     text = "-- header only\n-- statement\nSELECT ';' AS a;\n-- statement\n-- just a note\n-- statement\nSELECT 2"
     assert module.statements(text) == ["SELECT ';' AS a;", "SELECT 2"]
+
+
+def test_migrate_settings_prefer_environment_and_fall_back_to_the_stack_output(tmp_path, monkeypatch):
+    from cloud_harness import CLUSTER, SECRET, migrate
+    module, _, _ = migrate(tmp_path / "m.db")
+    stack = {"AURORA_CLUSTER_ARN": CLUSTER, "AURORA_SECRET_ARN": SECRET, "AURORA_DATABASE": "crm"}
+    for name in stack:
+        monkeypatch.delenv(name, raising=False)
+    assert module.aurora_setting("AURORA_DATABASE", stack) == "crm"
+    monkeypatch.setenv("AURORA_DATABASE", "other")
+    assert module.aurora_setting("AURORA_DATABASE", stack) == "other"
+    monkeypatch.setenv("AURORA_DATABASE", "  ")
+    assert module.aurora_setting("AURORA_DATABASE", stack) == "crm"
+
+
+def test_migrate_names_the_missing_setting_when_nothing_supplies_it(tmp_path, monkeypatch):
+    from cloud_harness import migrate
+    module, _, _ = migrate(tmp_path / "m.db")
+    monkeypatch.delenv("AURORA_CLUSTER_ARN", raising=False)
+    with pytest.raises(module.MigrationError, match="AURORA_CLUSTER_ARN is not set"):
+        module.aurora_setting("AURORA_CLUSTER_ARN", {})
+
+
+def test_migrate_stack_env_is_empty_when_tofu_is_unavailable(tmp_path, monkeypatch):
+    from cloud_harness import migrate
+    module, _, _ = migrate(tmp_path / "m.db")
+    monkeypatch.setenv("PATH", str(tmp_path))
+    assert module.stack_env() == {}
