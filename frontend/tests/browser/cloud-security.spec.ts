@@ -47,7 +47,7 @@ test('session revocation is confirmed, and the current session remains', async (
   await expect(page.getByRole('button', { name: 'Sign out other sessions', exact: true })).toBeFocused();
   await page.getByRole('button', { name: 'Sign out other sessions', exact: true }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Sign out', exact: true }).click();
-  await expect(page.getByRole('status')).toHaveText('Your other CRM sessions were signed out.');
+  await expect(page.getByRole('status').filter({ hasText: /^Your other CRM sessions were signed out\.$/ })).toBeVisible();
   await expect(page.getByText('Another CRM session', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Sign out this session', exact: true })).toBeVisible();
 });
