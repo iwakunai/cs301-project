@@ -21,6 +21,7 @@ Branch and commit this was written against: `infra/opentofu-aws-2026-10-29`, aft
 | M2 | An identity you can run `tofu` as | Identity Center is not available in this member account. Each developer is an IAM user in the group `g4t1-crm-deployers` and assumes the role `g4t1-crm-tofu-deploy` with MFA; see `docs/AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md` (Part 2). Check with `aws sts get-caller-identity`. |
 | M3 | State bucket: versioned, encrypted, public access blocked | `tofu` cannot create the bucket that stores its own state. |
 | M4 | Route 53 hosted zone `itsag1t7.com` already exists in the account | `hosted_zone_name = "itsag1t7.com"` is required in `tofu/prod.tfvars`. The stack only looks the zone up and manages its own records in it; it never creates or deletes a hosted zone or a registered domain. Do not `tofu import` the zone or the domain. |
+| M5 | SES domain identity `itsag1t7.com` (and its three DKIM CNAMEs) already exists in the account | Owned outside the stack, so a teardown never deletes it. The stack only derives the identity ARN and owns the SES configuration set. Do not `tofu import` the identity or its records. `deploy.sh` refuses a plan that changes an `aws_sesv2_email_identity`. |
 
 Then create the four git-ignored config files:
 
@@ -183,7 +184,7 @@ A destroyed stack does not prove there is no residual charge. Check, in `ap-sout
 - KMS key: scheduled for deletion after a 7-day window, not removed immediately.
 - Secrets Manager: any secret is in a pending-deletion window (7 days for the channel signing secret).
 - CloudWatch log groups, ECR repository, SQS queues, S3 buckets, SNS topics, CloudTrail trail.
-- Route 53 records and the ACM certificates. The hosted zone `itsag1t7.com` is not part of the stack and must still exist; `tofu destroy` removes only the stack's own records in it (validation, DKIM, the SPA and API aliases). If the zone is gone, something imported it into state or `hosted_zone_name` was never set: stop and investigate.
+- Route 53 records and the ACM certificates. The hosted zone `itsag1t7.com` is not part of the stack and must still exist; `tofu destroy` removes only the stack's own records in it (validation, the SPA and API aliases). If the zone is gone, something imported it into state or `hosted_zone_name` was never set: stop and investigate.
 - Cost Explorer for the next billing day.
 
 ### 4.7 Things OpenTofu does not remove (by hand, last)
@@ -225,11 +226,11 @@ Use this after section 4, for example when you destroy and rebuild repeatedly du
 | Comes back from `deploy.sh apply` | Does **not** come back |
 |---|---|
 | Buckets, queues, Lambdas, roles, Aurora (empty), Cognito pool and client, KMS key, ECR repository, CloudFront, WAF, API Gateway custom domain | Everything stored in the buckets and in Aurora (they had to be emptied to destroy). The final snapshot is not restored automatically. |
-| ACM certificates, and the validation, DKIM and alias records in the existing zone | Cognito users, including the Root admin |
+| ACM certificates, and the validation and alias records in the existing zone | Cognito users, including the Root admin |
 | The container image (built again when ECR has no tagged image for this `backend/`) | The SPA build (it embeds the new Cognito IDs) |
 | | The alert email subscription (the SNS topic is new) |
 
-These values change, so update anything that holds the old ones: the CloudFront `*.cloudfront.net` name, the Cognito user pool ID, client ID and domain, the KMS key, the SES DKIM tokens and the image digests. That includes GitHub environment variables `VITE_COGNITO_DOMAIN` and `VITE_COGNITO_CLIENT_ID`, and any local `.env` you use against the cloud.
+These values change, so update anything that holds the old ones: the CloudFront `*.cloudfront.net` name, the Cognito user pool ID, client ID and domain, the KMS key and the image digests. That includes GitHub environment variables `VITE_COGNITO_DOMAIN` and `VITE_COGNITO_CLIENT_ID`, and any local `.env` you use against the cloud.
 
 ### 7.2 Before you start
 
@@ -316,7 +317,7 @@ scripts/deploy.sh apply --slices core-audit
 ### 7.8 Verify, then switch triggers on
 
 - [ ] `https://itsag1t7.com` loads, `https://api.itsag1t7.com/health` answers, and the Root user signs in through CloudFront.
-- [ ] Email: `aws sesv2 get-email-identity --email-identity itsag1t7.com --query DkimAttributes.Status` is `SUCCESS`. A recreated identity has new DKIM tokens, so allow time for the new records to propagate. The account's SES sandbox status does not change.
+- [ ] Email: `aws sesv2 get-email-identity --email-identity itsag1t7.com --query DkimAttributes.Status` is `SUCCESS`. The identity is not managed by the stack, so this should be unchanged before and after an apply or a teardown. The account's SES sandbox status does not change.
 - [ ] Click the SNS confirmation email (M13) again: the topic is new, so the old subscription is gone.
 - [ ] Only now set `event_sources_enabled = true` and `schedules_enabled = true` in `tofu/workloads/prod.tfvars` (keep `schedule_state_overrides = { "lifecycle-repair" = false }` until staff disable is verified) and run `scripts/deploy.sh apply --slices core-audit` again.
 - [ ] Run the acceptance checks in `docs/aws-core-audit/README.md`.

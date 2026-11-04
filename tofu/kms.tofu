@@ -5,8 +5,7 @@
 
 # Policies use jsonencode (not the policy-document data source) so offline tests can inspect them.
 locals {
-  bucket_key_alias_arn = "arn:aws:kms:${local.region}:${var.allowed_account_id}:alias/${var.project}-${var.environment}-buckets"
-  trail_arn            = "arn:aws:cloudtrail:${local.region}:${var.allowed_account_id}:trail/${local.trail_name}"
+  trail_arn = "arn:aws:cloudtrail:${local.region}:${var.allowed_account_id}:trail/${local.trail_name}"
 
   bucket_key_policy = {
     Version = "2012-10-17"

@@ -77,7 +77,7 @@ output "stack" {
     textract_topic_arn    = local.textract_topic_arn
     textract_role_arn     = aws_iam_role.textract_publish.arn
     alert_topic_arn       = local.alert_topic_arn
-    ses_identity_arn      = aws_sesv2_email_identity.domain.arn
+    ses_identity_arn      = local.ses_identity_arn
     ses_configuration_set = aws_sesv2_configuration_set.this.configuration_set_name
     backend_env           = local.backend_env
     proposed_env          = local.proposed_resource_env

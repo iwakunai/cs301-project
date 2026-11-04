@@ -1,4 +1,10 @@
-mock_provider "aws" {}
+mock_provider "aws" {
+  mock_resource "aws_kms_key" {
+    defaults = {
+      arn = "arn:aws:kms:ap-southeast-1:123456789012:key/00000000-0000-0000-0000-000000000000"
+    }
+  }
+}
 
 mock_provider "aws" {
   alias = "us_east_1"
@@ -113,17 +119,12 @@ run "two_certificates_one_per_region" {
   }
 }
 
-run "ses_identity_has_three_dkim_records_in_the_zone" {
+run "ses_identity_is_external_and_only_its_arn_is_exported" {
   command = plan
 
   assert {
-    condition     = aws_sesv2_email_identity.domain.email_identity == "crm.example.test"
-    error_message = "SES verifies the domain, not individual addresses."
-  }
-
-  assert {
-    condition     = length(aws_route53_record.ses_dkim) == 3 && alltrue([for r in aws_route53_record.ses_dkim : r.type == "CNAME"])
-    error_message = "Three DKIM CNAME records are published."
+    condition     = output.ses_identity_arn == "arn:aws:ses:ap-southeast-1:123456789012:identity/crm.example.test"
+    error_message = "The SES domain identity is owned outside OpenTofu; only its ARN is derived."
   }
 
   assert {
@@ -142,8 +143,8 @@ run "existing_zone_is_looked_up_and_never_created" {
   }
 
   assert {
-    condition     = alltrue([for r in aws_route53_record.cert_validation : r.zone_id == data.aws_route53_zone.existing.zone_id]) && alltrue([for r in aws_route53_record.ses_dkim : r.zone_id == data.aws_route53_zone.existing.zone_id])
-    error_message = "Certificate validation and DKIM records go into the existing zone."
+    condition     = alltrue([for r in aws_route53_record.cert_validation : r.zone_id == data.aws_route53_zone.existing.zone_id])
+    error_message = "Certificate validation records go into the existing zone."
   }
 
   assert {

@@ -1,4 +1,4 @@
-# Route 53 records, certificates and the SES sending identity.
+# Route 53 records, certificates and the SES configuration set.
 # This stack never creates a hosted zone or a registered domain, and never deletes either: the
 # account's existing zone (hosted_zone_name) is only looked up, and the stack adds and removes
 # just its own records in it, so a teardown leaves the zone and the domain registration alone.
@@ -14,6 +14,10 @@ data "aws_route53_zone" "existing" {
 
 locals {
   zone_id = data.aws_route53_zone.existing.zone_id
+
+  # The SES domain identity and its DKIM records are created and owned outside OpenTofu, so a teardown
+  # leaves them alone. Only the ARN is derived here. Do not `tofu import` the identity or its records.
+  ses_identity_arn = "arn:aws:ses:${local.region}:${var.allowed_account_id}:identity/${var.domain_name}"
 }
 
 # CloudFront requires its certificate in us-east-1.
@@ -66,15 +70,6 @@ resource "aws_acm_certificate_validation" "api" {
   validation_record_fqdns = [aws_route53_record.cert_validation["api"].fqdn]
 }
 
-resource "aws_sesv2_email_identity" "domain" {
-  email_identity         = var.domain_name
-  configuration_set_name = aws_sesv2_configuration_set.this.configuration_set_name
-
-  dkim_signing_attributes {
-    next_signing_key_length = "RSA_2048_BIT"
-  }
-}
-
 resource "aws_sesv2_configuration_set" "this" {
   configuration_set_name = "${var.project}-${var.environment}"
 
@@ -106,17 +101,6 @@ resource "aws_sesv2_configuration_set_event_destination" "feedback" {
   }
 }
 
-# DKIM tokens are known after the identity exists; try() keeps offline plans evaluable.
-resource "aws_route53_record" "ses_dkim" {
-  for_each = toset(["0", "1", "2"])
-
-  zone_id = local.zone_id
-  name    = try("${aws_sesv2_email_identity.domain.dkim_signing_attributes[0].tokens[tonumber(each.key)]}._domainkey.${var.domain_name}", "unresolved")
-  type    = "CNAME"
-  ttl     = 600
-  records = [try("${aws_sesv2_email_identity.domain.dkim_signing_attributes[0].tokens[tonumber(each.key)]}.dkim.amazonses.com", "unresolved")]
-}
-
 output "zone_id" {
   value = local.zone_id
 }
@@ -130,7 +114,7 @@ output "cert_arn_api" {
 }
 
 output "ses_identity_arn" {
-  value = aws_sesv2_email_identity.domain.arn
+  value = local.ses_identity_arn
 }
 
 output "ses_configuration_set" {

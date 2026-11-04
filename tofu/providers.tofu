@@ -167,11 +167,11 @@ resource "aws_cloudtrail" "this" {
 
   name                       = local.trail_name
   s3_bucket_name             = local.bucket_names["trail-s3"]
-  kms_key_id                 = local.bucket_key_alias_arn
+  kms_key_id                 = aws_kms_key.buckets.arn
   enable_log_file_validation = true
   is_multi_region_trail      = false
 
-  depends_on = [module.bucket["trail-s3"], aws_kms_alias.buckets]
+  depends_on = [module.bucket["trail-s3"]]
 }
 
 output "ecr_repository_url" {
