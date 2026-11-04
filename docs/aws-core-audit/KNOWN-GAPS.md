@@ -28,7 +28,11 @@ Recommended order if they are picked up later: 3 → 1 → 2 (2 needs 1's Captur
 
 **Fix design (Flow D):**
 0. First, confirm in the account what CloudTrail records for a deliberate failed managed-login sign-in (event names, outcome, whether the username or `sub` is present). The diagram warns: "No complete failed-login claim; account selectors/outcomes must be tested." Do not design the parser on assumptions.
-1. Foundation: an S3 event notification on B09 (trail files) to `auth-q`, and an `auth-q` queue policy allowing S3 from that bucket. The queue uses SQS-managed encryption, which S3 notifications support without a key-policy change.
+1. Delivery to `auth-q` (**team decision needed**). The diagram's route is B09 ObjectCreated → `auth-q`, but `scripts/deploy.sh check` refuses any `aws_s3_bucket_notification` ("S3 notifications are not part of the allocation; they risk self-triggering loops"), and it also blocks S3 → EventBridge, which uses the same resource. Options:
+   - (a) Keep the diagram's route and change that rule deliberately: allow one notification on B09 only, to `auth-q` only, with a test that pins it. B09 is written only by CloudTrail and `auth-worker` only reads it, so this route has no self-trigger loop. Needs an `auth-q` queue policy allowing S3 from B09; the queue uses SQS-managed encryption, which S3 notifications support without a key-policy change.
+   - (b) An EventBridge rule for Cognito "AWS API Call via CloudTrail" events → `auth-q`. No S3 notification, and lower latency, but each event arrives without a retained trail-file version (B09 still keeps the files for repair), and it adds a resource outside the fixed allocation. Confirm in the account that the needed Cognito events reach EventBridge.
+   - (c) A scheduled `auth-worker` mode that lists new B09 objects. No notification, but it adds an eleventh schedule to the allocation.
+   Recommended: (a), as the closest to the diagram, recorded as an explicit exception to the deploy check.
 2. Migration `0003`: an `auth_checkpoints` table keyed by CloudTrail event ID.
 3. `auth-worker`: parse S3 event messages (not the job envelope, so not `process_sqs_batch`; ignore `s3:TestEvent`); read the exact trail object version, bounded gunzip; keep only allowlisted events from this user pool; insert the checkpoint (duplicates ignored), then invoke `capture` with an `AUTH_CHECKPOINT` reference.
 4. `capture` resolves the checkpoint into an audit event (staff by `sub` when present, otherwise an unknown account; CloudTrail `sourceIPAddress` as the IP). Repair also covers checkpoints without an audit event.
@@ -37,7 +41,7 @@ Recommended order if they are picked up later: 3 → 1 → 2 (2 needs 1's Captur
 - Successful sign-ins are already audited by Core; take only failures and password events from CloudTrail, or successes are recorded twice. Do not invent complete-login evidence from CloudTrail.
 - CloudTrail delivers files about 5 to 15 minutes after the event; failed sign-ins appear late, and the docs must say so.
 - B09 holds every management event in the account; auth-worker runs per trail file and filters.
-- Needs a foundation apply; that stack has 2 pre-existing failing `tofu test` runs to review at the same time.
+- Any of options (a) to (c) needs a foundation (or workloads) apply and an update to the deploy check or the fixed allocation, decided by the team first.
 - Alternative not chosen: Cognito Plus-tier threat protection exports sign-in events with username and IP, but costs per monthly active user and departs from the diagram.
 
 ## 3. Client IP is `NOT_CAPTURED`

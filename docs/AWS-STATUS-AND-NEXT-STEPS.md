@@ -107,7 +107,7 @@ Run `scripts/deploy.sh apply --slices core-audit`. Then run checks 8 and 9, whic
 ### 2.5 Housekeeping
 
 - Push the commits and run `.github/workflows/deploy.yml` once as plan-only. It has never run. The OIDC provider, the two roles and the GitHub environment variables listed in the runbook are not set up yet.
-- Fix the two foundation `tofu test` failures that exist on the base commit (`queues.tftest.hcl` `every_work_queue_redrives_to_its_own_dlq`, `storage.tftest.hcl` `audio_processing_prefix_is_write_protected`), or record them as accepted. `scripts/deploy.sh check` will report them.
+- ~~Fix the two foundation `tofu test` failures~~ Resolved: on 5 November the foundation `tofu test` gave 39 passed, 0 failed, including `every_work_queue_redrives_to_its_own_dlq` and `audio_processing_prefix_is_write_protected` (checked on `feat/imports-slice`, whose foundation files equal `main`'s).
 - Update `docs/AWS-MIGRATION.md` and `docs/aws-core-audit/README.md` from "nothing applied" to the real state once the acceptance results exist. They still say nothing has been applied.
 - Price the running stack against the USD 400 budget. Aurora (two Serverless v2 instances, 0.5 ACU minimum), WAF, CloudFront and the KMS key are standing costs that have not been priced.
 - Teardown (`docs/AWS-APPLY-AND-TEARDOWN.md` section 4) is for the end of the project and needs an explicit request and the approval in M14.

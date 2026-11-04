@@ -58,15 +58,16 @@ Not proven offline: SigV4 acceptance by the real API Gateway authorizer, IAM, S3
 
 ## Operator steps (nothing here has been executed)
 
-Do these after the core-audit triggers are on (AWS-STATUS-AND-NEXT-STEPS.md §2.4), one at a time.
+Do these after the core-audit triggers are on (AWS-STATUS-AND-NEXT-STEPS.md §2.4: `event_sources_enabled` and `schedules_enabled` true), one at a time. Deploy with `scripts/deploy.sh` from a clean checkout of the reviewed commit.
+
+How `scripts/deploy.sh` treats slices: `--slices` sets `enabled_slices` for the workloads plan (the value in `prod.tfvars` is overridden) and builds and records the image for every function in those slices. The default is `core-audit` alone. **Once imports is deployed, every later `plan`/`apply` must pass `--slices core-audit,imports`**, or the plan removes the three imports functions and their API, queue trigger and schedule.
 
 1. `AWS_PROFILE=<profile> scripts/upload-source-fixture.sh`: writes `backend/fixtures/demo-source.json` (2 synthetic transactions, 2 balances for `ACC-DEMO-0204/0205`) to B02. Those accounts exist only after `--demo-data` has loaded the demo clients and accounts.
-2. Release a new image and list all eight deployed functions: without a list, `scripts/release-images.sh` writes digests for the five core-audit functions only.
-   `scripts/release-images.sh <ecr_repository_url> core publisher capture audit-writer auth-worker manifest fetch processor`
-3. In `tofu/workloads/prod.tfvars`: `enabled_slices = ["core-audit", "imports"]`. Keep `enabled_job_kinds = ["AUDIT"]` for now, and add `schedule_state_overrides["import-fetch"] = false` so the daily pull stays off. Plan, review (3 functions, roles, log groups, the source API and its stage, route, integration and permissions, the ingestion mapping, the `import-fetch` schedule), apply.
+2. In `tofu/workloads/prod.tfvars`: keep `enabled_job_kinds = ["AUDIT"]` (or leave it unset) and add `"import-fetch" = false` to `schedule_state_overrides`, next to any `lifecycle-repair` entry, so the daily pull stays off.
+3. `AWS_PROFILE=<profile> scripts/deploy.sh plan --slices core-audit,imports`, then `apply` with the same flag. Because `backend/` changed, this builds and pushes a new image and gives it to all eight functions, so the five core-audit functions also move to the new image (core-audit checks recorded against the old digest then describe the previous image). Review the workloads plan: additions for the 3 functions with their roles, policies and log groups, the `source` HTTP API (stage, route, integration, Lambda permission, fetch's `execute-api` policy), the ingestion queue trigger and the `import-fetch` schedule (DISABLED); in-place image updates for the five core-audit functions. Foundation: no changes. Anything replaced or destroyed is a reason to stop.
 4. Smoke test: invoke `fetch` once by hand with `{"mode":"DAILY_IMPORT"}` and read its log line (`registered`, `queued`, `failed`, `retrying`). Check B03 holds `imports/<runId>` and the run is RUNNING.
-5. `enabled_job_kinds = ["AUDIT", "IMPORT"]`, apply. The publisher sends the queued IMPORT job; the processor imports it.
-6. Run the acceptance checks below, then remove the `import-fetch` override and apply, so the daily pull runs.
+5. Set `enabled_job_kinds = ["AUDIT", "IMPORT"]` and run `scripts/deploy.sh apply --slices core-audit,imports`. The publisher sends the queued IMPORT job; the processor imports it.
+6. Run the acceptance checks below, then remove the `import-fetch` override and apply again (same `--slices`), so the daily pull runs.
 
 ## Acceptance checks to run in the account
 
