@@ -1,27 +1,19 @@
 # Route 53 records, certificates and the SES sending identity.
-# Registering the domain is manual (M4). The account's existing hosted zone must survive a
-# teardown, so set hosted_zone_name: the zone is then looked up here and never created or
-# deleted by this stack, and only its own records are added and removed. Do not
-# `tofu import` that zone, which would hand it to the stack's state. With hosted_zone_name = null
-# the stack creates (and on destroy deletes) a zone named domain_name.
+# This stack never creates a hosted zone or a registered domain, and never deletes either: the
+# account's existing zone (hosted_zone_name) is only looked up, and the stack adds and removes
+# just its own records in it, so a teardown leaves the zone and the domain registration alone.
+# Do not `tofu import` the zone or the domain: that would hand it to this state. A repository
+# check (scripts/deploy.sh check, crm-checks.yml) fails if a zone or domain resource is added.
 # Inbound MX and the SES receipt rule set are added only when the email-adapter slice is chosen
 # (SES allows one active receipt rule set per region).
 
-resource "aws_route53_zone" "this" {
-  count = var.hosted_zone_name == null ? 1 : 0
-
-  name = var.domain_name
-}
-
 data "aws_route53_zone" "existing" {
-  count = var.hosted_zone_name == null ? 0 : 1
-
   name         = var.hosted_zone_name
   private_zone = false
 }
 
 locals {
-  zone_id = var.hosted_zone_name == null ? aws_route53_zone.this[0].zone_id : data.aws_route53_zone.existing[0].zone_id
+  zone_id = data.aws_route53_zone.existing.zone_id
 }
 
 # CloudFront requires its certificate in us-east-1.

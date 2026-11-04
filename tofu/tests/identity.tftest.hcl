@@ -9,6 +9,7 @@ variables {
   owner              = "team-g4-t1"
   allowed_account_id = "123456789012"
   domain_name        = "crm.example.test"
+  hosted_zone_name   = "example.test"
   alert_email        = "alerts@example.test"
 }
 
@@ -131,40 +132,22 @@ run "ses_identity_has_three_dkim_records_in_the_zone" {
   }
 }
 
-run "zone_is_created_when_no_existing_zone_is_named" {
-  command = plan
-
-  assert {
-    condition     = length(aws_route53_zone.this) == 1 && length(data.aws_route53_zone.existing) == 0
-    error_message = "Without hosted_zone_name the stack creates a zone for domain_name."
-  }
-}
-
-# The account's existing hosted zone must survive a teardown, so the stack may not own it.
+# The account's existing hosted zone must survive a teardown, so the stack may only look it up.
 run "existing_zone_is_looked_up_and_never_created" {
   command = plan
 
-  variables {
-    hosted_zone_name = "example.test"
+  assert {
+    condition     = data.aws_route53_zone.existing.name == "example.test" && data.aws_route53_zone.existing.private_zone == false
+    error_message = "The lookup targets the named public zone; the stack defines no zone resource."
   }
 
   assert {
-    condition     = length(aws_route53_zone.this) == 0 && length(data.aws_route53_zone.existing) == 1
-    error_message = "With hosted_zone_name the zone is looked up, not created, so destroy cannot delete it."
-  }
-
-  assert {
-    condition     = data.aws_route53_zone.existing[0].name == "example.test" && data.aws_route53_zone.existing[0].private_zone == false
-    error_message = "The lookup targets the named public zone."
-  }
-
-  assert {
-    condition     = alltrue([for r in aws_route53_record.cert_validation : r.zone_id == data.aws_route53_zone.existing[0].zone_id]) && alltrue([for r in aws_route53_record.ses_dkim : r.zone_id == data.aws_route53_zone.existing[0].zone_id])
+    condition     = alltrue([for r in aws_route53_record.cert_validation : r.zone_id == data.aws_route53_zone.existing.zone_id]) && alltrue([for r in aws_route53_record.ses_dkim : r.zone_id == data.aws_route53_zone.existing.zone_id])
     error_message = "Certificate validation and DKIM records go into the existing zone."
   }
 
   assert {
-    condition     = output.zone_id == data.aws_route53_zone.existing[0].zone_id
+    condition     = output.zone_id == data.aws_route53_zone.existing.zone_id
     error_message = "The zone ID output (read by the workloads stack) is the existing zone's ID."
   }
 }
@@ -173,8 +156,17 @@ run "domain_outside_the_existing_zone_is_rejected" {
   command = plan
 
   variables {
-    hosted_zone_name = "example.test"
-    domain_name      = "crm.elsewhere.test"
+    domain_name = "crm.elsewhere.test"
+  }
+
+  expect_failures = [var.hosted_zone_name]
+}
+
+run "empty_zone_name_is_rejected" {
+  command = plan
+
+  variables {
+    hosted_zone_name = ""
   }
 
   expect_failures = [var.hosted_zone_name]

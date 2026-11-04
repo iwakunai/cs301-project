@@ -51,6 +51,9 @@ run_checks() {
   if grep -rn --include='*.tofu' 'aws_s3_bucket_notification' tofu; then
     die "S3 notifications are not part of the allocation; they risk self-triggering loops."
   fi
+  if grep -rnE --include='*.tofu' 'resource "aws_route53(_zone|_delegation_set|domains_[a-z_]+)"' tofu; then
+    die "Hosted zones and registered domains are never created or deleted by these stacks (hosted_zone_name is looked up)."
+  fi
   check_dir tofu
   check_dir tofu/workloads
   for m in tofu/modules/*/; do
@@ -92,6 +95,16 @@ plan_stack() {
   PLAN_RC=$?
   set -e
   [ "$PLAN_RC" -eq 0 ] || [ "$PLAN_RC" -eq 2 ] || die "$name plan failed."
+  # Never let a saved plan create or delete a hosted zone or a registered domain, whatever the code says.
+  if [ "$PLAN_RC" -eq 2 ]; then
+    (cd "$dir" && tofu show -json "$name.tfplan") | python3 -I -c '
+import json, sys
+bad = [c["address"] for c in json.load(sys.stdin).get("resource_changes", [])
+       if (c["type"] == "aws_route53_zone" or c["type"].startswith("aws_route53domains_") or c["type"] == "aws_route53_delegation_set")
+       and c["change"]["actions"] != ["no-op"] and c["change"]["actions"] != ["read"]]
+if bad: sys.exit("refusing: this plan changes a hosted zone or domain: " + ", ".join(bad))' \
+      || { rm -f "$dir/$name.tfplan"; die "$name plan touches Route 53 zones or domains."; }
+  fi
 }
 
 apply_stack() {  # apply_stack <dir> <name>

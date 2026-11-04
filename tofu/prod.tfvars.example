@@ -19,10 +19,10 @@ allowed_account_id = "000000000000"
 # It must be hosted_zone_name or a subdomain of it.
 domain_name = "crm.itsag1t7.com"
 
-# The Route 53 hosted zone that already exists in this account. The stack looks it up and only adds
-# and removes its own records (certificate validation, DKIM, the SPA and API aliases). It never
-# creates or deletes the zone, so a teardown cannot remove it. Do not `tofu import` the zone.
-# Remove this line only if the stack should create a zone for domain_name instead.
+# Required. The Route 53 hosted zone that already exists in this account. The stack only looks it
+# up and adds and removes its own records (certificate validation, DKIM, the SPA and API aliases).
+# It never creates or deletes a hosted zone or a registered domain, so a teardown cannot remove
+# them. Do not `tofu import` the zone or the domain.
 hosted_zone_name = "itsag1t7.com"
 
 # Receives budget and alarm alerts. Confirm the SNS subscription email after the first apply.

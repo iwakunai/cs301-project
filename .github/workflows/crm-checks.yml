@@ -73,6 +73,12 @@ jobs:
             echo "S3 notifications are not part of the allocation; they risk self-triggering loops." >&2
             exit 1
           fi
+      - name: No hosted zone or domain resources
+        run: |
+          if grep -rnE --include='*.tofu' 'resource "aws_route53(_zone|_delegation_set|domains_[a-z_]+)"' tofu; then
+            echo "Hosted zones and registered domains are never created or deleted by these stacks." >&2
+            exit 1
+          fi
       - name: Foundation validate and test
         working-directory: tofu
         run: |

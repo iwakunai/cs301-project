@@ -30,12 +30,11 @@ variable "domain_name" {
 }
 
 variable "hosted_zone_name" {
-  description = "Name of a Route 53 public hosted zone that already exists in this account, for example the registered domain. The stack looks it up and only adds and removes its own records in it; it never creates or deletes the zone, so destroying the stack cannot remove it. null creates a zone named domain_name instead."
+  description = "Name of the Route 53 public hosted zone that already exists in this account (for example itsag1t7.com). Required: the stack looks it up and only adds and removes its own records in it. It never creates a hosted zone or registers a domain, and it never deletes either, so destroying the stack cannot remove them."
   type        = string
-  default     = null
 
   validation {
-    condition     = var.hosted_zone_name == null || var.domain_name == var.hosted_zone_name || endswith(var.domain_name, ".${coalesce(var.hosted_zone_name, "-")}")
+    condition     = length(var.hosted_zone_name) > 0 && (var.domain_name == var.hosted_zone_name || endswith(var.domain_name, ".${var.hosted_zone_name}"))
     error_message = "domain_name must be hosted_zone_name or a subdomain of it."
   }
 }
