@@ -112,7 +112,9 @@ Run `scripts/deploy.sh apply --slices core-audit`. Then run checks 8 and 9, whic
 - Price the running stack against the USD 400 budget. Aurora (two Serverless v2 instances, 0.5 ACU minimum), WAF, CloudFront and the KMS key are standing costs that have not been priced.
 - Teardown (`docs/AWS-APPLY-AND-TEARDOWN.md` section 4) is for the end of the project and needs an explicit request and the approval in M14.
 
-### 2.6 Known gaps inside core-audit (decide whether to fix before the next slice)
+### 2.6 Known gaps inside core-audit (recorded, not fixed)
+
+Decided 5 November 2026: these are recorded rather than fixed for now. Fix designs, checked against the diagram, manifest and code, and what each fix must not break: [aws-core-audit/KNOWN-GAPS.md](aws-core-audit/KNOWN-GAPS.md).
 
 | Gap | Where |
 |---|---|
@@ -124,11 +126,11 @@ Run `scripts/deploy.sh apply --slices core-audit`. Then run checks 8 and 9, whic
 
 ## 3. Slices still to implement
 
-The manifest has six slices. Only **core-audit** has working handlers. The other five are in the manifest, so their resources are planned, but their 16 Lambda handlers raise `slice not enabled`, and enabling a slice before its handlers exist deploys functions that refuse every event. Listed in the order `docs/AWS-MIGRATION.md` stage 6 suggests.
+The manifest has six slices. Only **core-audit** has working handlers on `main`. **imports** has handlers PROPOSED on `feat/imports-slice` (uncommitted, 5 November; see [aws-imports/README.md](aws-imports/README.md)). The other five are in the manifest, so their resources are planned, but their 16 Lambda handlers raise `slice not enabled`, and enabling a slice before its handlers exist deploys functions that refuse every event. Listed in the order `docs/AWS-MIGRATION.md` stage 6 suggests.
 
 | Slice | Functions (handler status) | Queues (consumer) | Schedules | Provider and account prerequisites |
 |---|---|---|---|---|
-| **imports** | `manifest`, `fetch`, `processor` (all stubs) | `ingestion` (processor) | `import-fetch` (daily 02:00) | The `source` HTTP API (IAM only, backed by `manifest`) appears with this slice; `fetch` needs `source_api_invoke`; B02, B03, B04. |
+| **imports** | `manifest`, `fetch`, `processor` (PROPOSED on `feat/imports-slice`; stubs on `main`) | `ingestion` (processor) | `import-fetch` (daily 02:00) | The `source` HTTP API (IAM only, backed by `manifest`) appears with this slice; `fetch` needs `source_api_invoke`; B02, B03, B04. |
 | **channels** | `email-adapter`, `wa-adapter` (stubs) | `mime-q` (email-adapter) | none | SES inbound or an SMTP drop into B05; WhatsApp signing key in the new `channel_signing` secret (M10, value set by hand); public webhook under `/channels`. |
 | **documents-audio** | `doc-start`, `doc-result`, `audio-start`, `audio-result` (stubs) | `doc-q`, `doc-result-q`, `audio-q`, `audio-result-q` | `doc-start-repair`, `doc-result-repair`, `audio-start-repair`, `audio-result-repair` (15 min) | Textract and Transcribe; service quotas (M7); B06, B07, B08; Textract SNS topic already exists. Exact-version S3 reads, result pagination, saved provider jobs that outlive an invocation. |
 | **ai** | `ai-worker` (stub) | `ai-q` | none | Bedrock model access in `ap-southeast-1` (M6, an open gate); set `bedrock_model_arn`. Output stays a human-reviewed proposal. |

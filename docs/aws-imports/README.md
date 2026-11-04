@@ -1,0 +1,88 @@
+# imports cloud slice (Flow C) — 5 November 2026
+
+**PROPOSED, uncommitted on `feat/imports-slice`, based on `main` at `ab50df0`.** Nothing here has been applied to AWS. Offline checks only; the in-account acceptance checks below have not been run.
+
+The slice puts bank transactions and balance snapshots into the cloud CRM, following the architecture diagram's Flow C ("Independent source import · daily pull"): the scheduled Fetch function is the only caller of the independent mock-bank source. It adds no resources. The 3 functions, the `source` HTTP API, the `ingestion` queue and its DLQ, buckets B02, B03 and B04 and the `import-fetch` schedule already exist in the manifest and in OpenTofu; this change gives them working handlers.
+
+## Flow
+
+```
+Staff "Start import" ── Core POST /import-runs ──> import run PENDING (no job, no source call)
+                                                         │
+EventBridge import-fetch (daily 02:00 Asia/Singapore)    │
+  {"mode":"DAILY_IMPORT"} ──> fetch ── registers yesterday's run once (daily-import:<day>)
+                                │      then for each PENDING run, oldest first (max 5 per pull):
+                                ├─ SigV4 GET source /exports/<day> ──> manifest (IAM-only HTTP API)
+                                ├─ SigV4 GET the exact downloadUrl ──> manifest (bytes from B02 fixture)
+                                ├─ size + SHA-256 check
+                                ├─ OK: bytes -> B03 imports/<runId> (conditional create)
+                                │      one SQL tx: run RUNNING + IMPORT job (exact B03 version + digest)
+                                ├─ integrity failure: bytes -> B04 imports/<runId>; run FAILED
+                                ├─ 404 (no export for that day): run FAILED
+                                └─ source unreachable: run stays PENDING (fetchAttempts+1); FAILED after 3 pulls
+publisher (outbox-publish, every minute) ── IMPORT ──> ingestion queue
+processor (ingestion consumer) ── lease job; read exact B03 version; re-check digest
+       one SQL tx: imports.process (rows -> transactions, balances, run COMPLETED/PARTIAL) + job result
+```
+
+A browser request never reaches the source or Fetch: Core can only register a PENDING run. On AWS a staff-requested run is fetched at the next daily pull (02:00 Singapore time); the Ingestion Runs page says so in a Cognito build and polls only while a run is RUNNING.
+
+## What changed
+
+| Area | Change |
+|---|---|
+| `app/source_export.py` (new) | The export document builder, shared by the local source container and the Manifest Lambda, so both serve byte-identical exports for the same fixture and day. Fixture key constants. |
+| `app/source.py` | Uses `source_export`; responses unchanged. |
+| `app/imports.py` | `fetch_export()` (manifest, untrusted-URL, size and hash checks, shared by local and cloud); `SourceIntegrityError` carries downloaded bytes for quarantine; `register_daily()` (one scheduled run per day, same idempotency key as the local scheduler); runs record `exportDate`, `trigger` and `requestedBy`. On cloud, `POST /import-runs` registers a PENDING run and enqueues nothing. Local behaviour is unchanged. |
+| `app/lambda_handlers/manifest.py` | Serves `GET /exports/<day>` and `GET /objects/<day>/<day>` behind the IAM-only source API. Refuses requests without a verified IAM caller, non-GET, unknown hosts, future days and malformed paths. Reads the fixture from B02 at its exact current version and stored SHA-256. Runtime role `source`: no Aurora settings, and refuses them if present. |
+| `app/lambda_handlers/fetch.py` | The scheduled pull and stale-run repair described above. |
+| `app/lambda_handlers/processor.py` | Ingestion consumer with partial batch failures. Lease (330 s) blocks a concurrent duplicate delivery; completed/failed jobs and stored results are acknowledged without re-running. Integrity failures and the third failed attempt mark job and run FAILED and are acknowledged; other failures return the job to PENDING and are retried by SQS. |
+| `app/lambda_handlers/publisher.py` | `QUEUE_ENV` maps `IMPORT` to `AWS_QUEUE_URL_INGESTION`. |
+| `app/aws/source_api.py` (new) | `SignedSourceClient`: SigV4 (`execute-api`, Singapore) GETs with frozen role credentials, only to the configured source API, no redirects, 10 MiB bound; `SourceTransportError.status`. |
+| `app/aws/storage.py` | `S3PrivateObjects.current_version()`: exact current version, size and stored SHA-256 of an operator-uploaded object. |
+| `app/runtime.py` | Role `source` for the Manifest Lambda (no Aurora settings required; refused if present). |
+| `scripts/upload-source-fixture.{sh,py}` (new) | Operator upload of the synthetic fixture to B02 `fixtures/<FIXTURE_ID>`, write-once. |
+| Frontend `ImportRunsView.tsx` | Cognito build: explains the scheduled pull; polls every 10 s only while a run is RUNNING. Local build unchanged. |
+| OpenTofu `tofu/workloads` | `enabled_job_kinds` accepts `IMPORT`, and only together with the `imports` slice. No resource, permission or schedule change. |
+
+Audit: Fetch records `IMPORT_FETCH_QUEUED` / `IMPORT_FETCH_FAILED`, the processor `IMPORT_COMPLETED` / `IMPORT_FAILED` (in-process `audit.capture`, as Core does), plus revision-retained events for every run state change. The B10 copy follows through the existing audit queue.
+
+## Offline evidence (5 November 2026, uncommitted working tree on `feat/imports-slice`)
+
+- Backend `pytest`: 804 passed, 51 skipped (`backend/.venv`, Python 3.12.14). `tests/test_imports_slice.py` (29 tests) runs the real Data API adapter over the SQLite fake: Core registration, the Manifest handler's bytes equal the local source's, refusals, end-to-end register → fetch → publish → process with redelivery, Agent A sees the transaction and balance, Admin gets 403, tampered export quarantined, 404, unreachable source up to the attempt bound, batch and time-budget deferral, processor integrity/transient/lease paths, foreign queue and wrong-kind envelopes, the `source` runtime role, `current_version()`, SigV4 signing and URL binding, and the fixture upload helper. `tests/test_lambda_entry.py`: the three handlers are no longer stubs; the Lambda image imports `fetch`/`processor` with the cloud settings and `manifest` without Aurora settings.
+- Workloads `tofu test` (mock providers, OpenTofu 1.13.2): 42 passed, 0 failed, including `import_jobs_need_the_imports_slice` and `imports_slice_handlers_get_what_they_read`.
+- Frontend: `npm run lint`, `npm run build`, `test:demo-bundle`, `test:uploads` passed. `test:bundle-credentials` and a Cognito build with `test:cognito-bundle` were **not run** in this session.
+
+Not proven offline: SigV4 acceptance by the real API Gateway authorizer, IAM, S3 checksums/KMS on real objects, the scheduler's payload delivery, SQS batch behaviour, Aurora locking, the container image under the Runtime Interface Emulator.
+
+## Operator steps (nothing here has been executed)
+
+Do these after the core-audit triggers are on (AWS-STATUS-AND-NEXT-STEPS.md §2.4), one at a time.
+
+1. `AWS_PROFILE=<profile> scripts/upload-source-fixture.sh`: writes `backend/fixtures/demo-source.json` (2 synthetic transactions, 2 balances for `ACC-DEMO-0204/0205`) to B02. Those accounts exist only after `--demo-data` has loaded the demo clients and accounts.
+2. Release a new image (`scripts/release-images.sh` or `scripts/deploy.sh`).
+3. In `tofu/workloads/prod.tfvars`: `enabled_slices = ["core-audit", "imports"]`. Keep `enabled_job_kinds = ["AUDIT"]` for now, and add `schedule_state_overrides["import-fetch"] = false` so the daily pull stays off. Plan, review (3 functions, roles, log groups, the source API and its stage, route, integration and permissions, the ingestion mapping, the `import-fetch` schedule), apply.
+4. Smoke test: invoke `fetch` once by hand with `{"mode":"DAILY_IMPORT"}` and read its log line (`registered`, `queued`, `failed`, `retrying`). Check B03 holds `imports/<runId>` and the run is RUNNING.
+5. `enabled_job_kinds = ["AUDIT", "IMPORT"]`, apply. The publisher sends the queued IMPORT job; the processor imports it.
+6. Run the acceptance checks below, then remove the `import-fetch` override and apply, so the daily pull runs.
+
+## Acceptance checks to run in the account
+
+Record each with a timestamp, request IDs, B03/B04 object version IDs (not contents), the image digest and the commit SHA.
+
+1. An unsigned `GET <source_api_url>/exports/<yesterday>` gets 403 from API Gateway; the source API is not reachable without SigV4.
+2. Admin "Start import" for a past day returns 202, and the run stays PENDING with no IMPORT job until the next pull.
+3. After the pull (manual invoke, later the schedule): the run is RUNNING then COMPLETED, `acceptedCount` 2; `imports/<runId>` in B03 has a version whose SHA-256 equals the run's `sourceSha256`.
+4. Agent A sees `SYNTHETIC-DEMO-0204` under ACC-DEMO-0204 → Transactions, and the balance is no longer stale. Admin gets 403 on that account's transactions; Agent B is denied.
+5. A second run for the same day imports nothing new (the transaction count stays 2).
+6. Re-driving one IMPORT message (send the same `jobId` envelope to the ingestion queue) is acknowledged without changes; the DLQ stays empty.
+7. Integrity: re-running `upload-source-fixture.sh --fixture <a changed copy>` is refused and the stored version is unchanged. The quarantine path (B04, run FAILED with `SOURCE_INTEGRITY`) is covered offline only; altering exports in the shared account is not part of this check. Record that B04 is empty after the normal runs.
+8. Audit: `IMPORT_FETCH_QUEUED` and `IMPORT_COMPLETED` rows exist and reach B10.
+
+## Known limits
+
+- Staff-requested runs wait for the daily pull (by design, following the diagram). Up to 5 runs are fetched per pull; the rest wait for the next one.
+- A source outage holds a run PENDING for up to 3 daily pulls before it fails.
+- The fixture is fixed: every day's export carries the same two transactions with that day's balance snapshot. Updating it needs a deliberate replacement; the upload script never overwrites.
+- `records.list_records(c, "import")` in Fetch reads all runs to find PENDING ones; fine at demo scale (see the unbounded-read note in aws-core-audit/README.md).
+- The `capture` invoke permission the manifest gives the processor is unused: audit capture is in-process, as in Core.
