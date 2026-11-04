@@ -16,8 +16,9 @@ owner = "g4t1"
 allowed_account_id = "000000000000"
 
 # Where the app is served: the SPA at https://<domain_name>, the API at https://api.<domain_name>.
-# It must be hosted_zone_name or a subdomain of it.
-domain_name = "crm.itsag1t7.com"
+# It must be hosted_zone_name or a subdomain of it. The apex serves the SPA at https://itsag1t7.com;
+# use a subdomain such as "crm.itsag1t7.com" instead if the apex must stay free for something else.
+domain_name = "itsag1t7.com"
 
 # Required. The Route 53 hosted zone that already exists in this account. The stack only looks it
 # up and adds and removes its own records (certificate validation, DKIM, the SPA and API aliases).
@@ -38,7 +39,8 @@ db_engine_version = "16.15"
 # --- Must match tofu/workloads/prod.tfvars ----------------------------------------------------
 
 # Resource name prefix. Set it explicitly in BOTH stacks: workloads derives bucket, queue and
-# role names from this value, so the two must match (both default to "g4t1-crm").
+# role names from this value, so the two must match (both default to "g4t1-crm"). It is also the
+# value of the g4t1 tag on everything the stacks create.
 project = "g4t1-crm"
 
 # --- Optional (defaults shown) ---------------------------------------------------------------

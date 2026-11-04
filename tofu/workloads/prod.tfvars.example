@@ -11,9 +11,10 @@ project            = "g4t1-crm"
 environment        = "prod"
 owner              = "g4t1"
 allowed_account_id = "000000000000"
-domain_name        = "crm.itsag1t7.com"
+domain_name        = "itsag1t7.com"
 
-# Where the foundation state lives: the bucket and key from tofu/backend.hcl.
+# Where the foundation state lives: the bucket and key from tofu/backend.hcl (the state bucket is
+# named g4t1-crm-tfstate-<account-id>-ap-southeast-1-an).
 foundation_state = {
   bucket = "REPLACE-WITH-STATE-BUCKET"
   key    = "g4t1-crm/foundation/terraform.tfstate"
