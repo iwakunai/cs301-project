@@ -585,7 +585,7 @@ for f in a-state-guardrails b-data c-compute d-edge-iam; do
 done
 ```
 
-IAM groups cannot be tagged, so `g4t1-crm-deployers` (below) carries no tag. The setup identity needs `iam:TagRole` and `iam:TagPolicy` (an administrator has them). The deploy role itself already has `iam:TagRole` on `role/g4t1-crm-prod*`, which is what lets it tag the Lambda roles the stacks create; those carry the stacks' own tags (`Project`, `Environment`, `Owner`, `ManagedBy`), not `g4t1`.
+IAM groups cannot be tagged, so `g4t1-crm-deployers` (below) carries no tag. The setup identity needs `iam:TagRole` and `iam:TagPolicy` (an administrator has them). The deploy role itself already has `iam:TagRole` on `role/g4t1-crm-prod*`, which is what lets it tag the Lambda roles the stacks create; those carry the stacks' own tags (`Project`, `Environment`, `Owner`, `ManagedBy` and `g4t1`, set from `local.tags` as provider default tags).
 
 ### Create the group and add the developers
 
