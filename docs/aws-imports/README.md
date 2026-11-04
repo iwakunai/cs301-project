@@ -1,6 +1,6 @@
 # imports cloud slice (Flow C) — 5 November 2026
 
-**PROPOSED at `a8e5061` on `feat/imports-slice`, based on `main` at `ab50df0`.** Nothing here has been applied to AWS. Offline checks only; the in-account acceptance checks below have not been run.
+**Deployed to AWS on 5 November 2026 from `feat/imports-slice` at `8f5a68c` (not yet reviewed or merged into `main`).** The code was first committed at `a8e5061`; `backend/` is unchanged since `b9bdac6` (tree `29ddd6e2245894c40e7f89ef00e34f32bc6b018c`). The imports slice is live with its daily pull on; see [Rollout record](#rollout-record-5-november-2026) for what was observed and what is still unrecorded.
 
 The slice puts bank transactions and balance snapshots into the cloud CRM, following the architecture diagram's Flow C ("Independent source import · daily pull"): the scheduled Fetch function is the only caller of the independent mock-bank source. It adds no resources. The 3 functions, the `source` HTTP API, the `ingestion` queue and its DLQ, buckets B02, B03 and B04 and the `import-fetch` schedule already exist in the manifest and in OpenTofu; this change gives them working handlers.
 
@@ -56,7 +56,7 @@ Audit: Fetch records `IMPORT_FETCH_QUEUED` / `IMPORT_FETCH_FAILED`, the processo
 
 Not proven offline: SigV4 acceptance by the real API Gateway authorizer, IAM, S3 checksums/KMS on real objects, the scheduler's payload delivery, SQS batch behaviour, Aurora locking.
 
-## Operator steps (nothing here has been executed)
+## Operator steps (executed on 5 November 2026; see the rollout record below)
 
 Do these after the core-audit triggers are on (AWS-STATUS-AND-NEXT-STEPS.md §2.4: `event_sources_enabled` and `schedules_enabled` true), one at a time. Deploy with `scripts/deploy.sh` from a clean checkout of the reviewed commit.
 
@@ -81,6 +81,35 @@ Record each with a timestamp, request IDs, B03/B04 object version IDs (not conte
 6. Re-driving one IMPORT message (send the same `jobId` envelope to the ingestion queue) is acknowledged without changes; the DLQ stays empty.
 7. Integrity: re-running `upload-source-fixture.sh --fixture <a changed copy>` is refused and the stored version is unchanged. The quarantine path (B04, run FAILED with `SOURCE_INTEGRITY`) is covered offline only; altering exports in the shared account is not part of this check. Record that B04 is empty after the normal runs.
 8. Audit: `IMPORT_FETCH_QUEUED` and `IMPORT_COMPLETED` rows exist and reach B10.
+
+## Rollout record (5 November 2026)
+
+Everything here was reported by the team or pasted as command output; no AWS call was made by the session that wrote this file. Times are Singapore unless marked UTC.
+
+| Step | What happened |
+|---|---|
+| Prerequisites | Core-audit triggers on (`outbox-publish`, `audit-repair`, queue mappings); demo clients and accounts seeded with Agent A as owner. |
+| Fixture | `scripts/upload-source-fixture.sh` wrote `backend/fixtures/demo-source.json` to B02 (version and digest not recorded). |
+| First plan | `deploy.sh plan --slices core-audit,imports` stopped with `image_digest must be a sha256 digest` for the three new functions: `plan` never builds images, so it used the existing digests file, which listed only core-audit functions. Expected; `apply` builds first. |
+| Apply 1 | `deploy.sh apply --slices core-audit,imports --spa`: image built and pushed for all eight functions; workloads plan **20 to add, 6 to change, 0 to destroy** (3 functions × function/role/policy/log group, source API ×4, manifest invoke permission, fetch `source-api` policy, ingestion trigger, `import-fetch` schedule DISABLED; image updates on the 5 core-audit functions and one further in-place change, expected to be the scheduler role policy); SPA released. |
+| Smoke test | Admin started an import for 2026-11-04; `fetch` was invoked from the Lambda console with `{"mode":"DAILY_IMPORT"}`. Two runs for 2026-11-04 went to Running: the staff request and the pull's own run for "yesterday" (it was already 5 November in Singapore). The invoke response was not pasted. |
+| Apply 2 | `enabled_job_kinds = ["AUDIT", "IMPORT"]`: the publisher sent the IMPORT jobs and the processor imported them. Summary line not pasted. |
+| Result | Both runs **Completed, 2 accepted, 0 rejected**. Agent A: Amelia Tan, ACC-DEMO-0204, balance SGD 25,000.00 with transaction `SYNTHETIC-DEMO-0204` (booking date 2026-10-08); Daniel Lim, ACC-DEMO-0205, SGD 42,000.00 with `SYNTHETIC-DEMO-0205`. Admin sees only the client overview. |
+| Queues | `dlq-ingestion`, `dlq-audit-q`, `ingestion`, `audit-q`: 0 waiting, 0 in flight. |
+| Apply 3 | `import-fetch` override removed: **0 added, 1 changed, 0 destroyed**. The daily pull (02:00 Singapore) is on. Source API: `https://t4qrbtetjk.execute-api.ap-southeast-1.amazonaws.com`. |
+
+Acceptance checks against that record:
+
+| Check | Status |
+|---|---|
+| 1. Unsigned source API request refused | Not run. |
+| 2. Staff request stays PENDING until the pull | Consistent with what was seen (runs moved to Running only after the manual pull), not recorded as its own observation. |
+| 3. Run RUNNING → COMPLETED, B03 digest equals `sourceSha256` | Completion **passed** (2 accepted). The B03 object digest comparison is not recorded. |
+| 4. Agent A sees the data; Admin and Agent B denied | Agent A and the Admin's overview-only view **passed**. Agent B not tested. |
+| 5. Same-day second run imports nothing new | **Passed**: two runs for the same day, each 2 accepted, one transaction per account. |
+| 6. Redelivered IMPORT message acknowledged without change | Not run. |
+| 7. Fixture write-once; B04 empty | Not run. |
+| 8. Import audit events reach B10 | Indirect only: the audit DLQ is empty; the specific `IMPORT_*` events were not looked up. |
 
 ## Known limits
 

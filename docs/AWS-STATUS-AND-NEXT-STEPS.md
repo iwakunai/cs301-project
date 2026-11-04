@@ -15,6 +15,7 @@ Written 4 November 2026 on branch `infra/opentofu-aws-2026-10-29` at `26e3aee` (
 | Acceptance checks 1 and 11 pass (recorded 4 Nov UTC / 5 Nov SGT) | Response headers pasted by the team; see the recorded results in [aws-core-audit/README.md](aws-core-audit/README.md#recorded-in-account-results). Check 1: `GET https://api.itsag1t7.com/health` 200 at 18:31:01 UTC. Check 11: a signed-in app request through CloudFront 200 at 18:33:25 UTC, and an unsigned one refused by the authorizer at 18:32:12 UTC. |
 | Core-audit triggers are on (5 Nov) | Reported by the team. Workloads plan from `main` (`ab50df0`) with `event_sources_enabled = true`, `schedules_enabled = true` and the `lifecycle-repair` override kept: **0 to add, 4 to change, 0 to destroy**; applied with `scripts/deploy.sh apply` (image reused, foundation no changes). The four changed resources were not pasted. |
 | Audit events reach B10 (5 Nov) | Reported by the team: objects appear in `g4t1-crm-prod-audit-s3-426909276917` under `audit/2026/11/`. Object keys, version IDs and the `audit_deliveries` hash comparison were not recorded, so check 8 is still open as evidence. DLQ and publisher-log state not recorded. |
+| imports slice deployed and importing (5 Nov) | Reported by the team, with pasted apply output and queue counts: applied with `--slices core-audit,imports` (20 to add, 6 to change, 0 to destroy), two runs for 2026-11-04 Completed (2 accepted, 0 rejected each), Agent A sees both demo accounts' transactions and balances, Admin sees the overview only, all four relevant queues at 0, `import-fetch` enabled (0/1/0). Details: [aws-imports/README.md](aws-imports/README.md#rollout-record-5-november-2026). |
 | Anything else about the live account | **Not verified.** The AWS credentials in the session that wrote this file had expired (`InvalidClientTokenId`), so no `tofu state list` or `describe-*` call was made. Run the checks in section 2.1 with a fresh deploy-role session. |
 
 Of the 12 in-account checks in `docs/aws-core-audit/README.md`, checks 1 and 11 are recorded there (5 November). The other ten are not yet recorded; the rest of this file is status, not acceptance evidence.
@@ -49,17 +50,21 @@ Region `ap-southeast-1` (CloudFront, WAF and its certificate in `us-east-1`). Ac
 | Observability | SNS alerts topic with the email subscription, queue-depth alarms on the DLQs and failure queues, CloudTrail trail, USD 400 monthly budget alert |
 | Email and OCR plumbing | SES configuration set with event destination; Textract SNS topic and its queue subscription |
 
-### Workloads stack (`tofu/workloads/`), `enabled_slices = ["core-audit"]`
+### Workloads stack (`tofu/workloads/`), slices `core-audit` and `imports` (since 5 November)
+
+Deploy with `scripts/deploy.sh … --slices core-audit,imports` every time from now on; the default (`core-audit`) would plan to remove the imports slice.
 
 | Area | Resources |
 |---|---|
-| Lambda functions (5 of 21) | `core`, `publisher`, `capture`, `audit-writer`, `auth-worker`. Container image `backend-edd8efd...`, arm64. One IAM role and one log group each. |
+| Lambda functions (8 of 21) | core-audit: `core`, `publisher`, `capture`, `audit-writer`, `auth-worker`. imports (5 November): `manifest`, `fetch`, `processor`. All on the image built from `feat/imports-slice` at `8f5a68c` (backend tree `29ddd6e…`), arm64; before 5 November the core-audit functions ran `backend-edd8efd...`. One IAM role and one log group each. |
+| Source API (imports) | HTTP API `g4t1-crm-prod-source`, IAM (SigV4) only, backed by `manifest`; only `fetch` may invoke it. `https://t4qrbtetjk.execute-api.ap-southeast-1.amazonaws.com` |
 | API | API Gateway REST API `crm` with the Cognito authorizer, `/health` and a proxy route to `core`, the `api.itsag1t7.com` custom domain and base-path mapping, stage settings (150 rps, burst 300) |
-| Queue triggers | Mappings for `audit-q` (audit-writer) and `auth-q` (auth-worker). **On since 5 November** (`event_sources_enabled = true`). Nothing feeds `auth-q` yet, and `auth-worker` only acknowledges (KNOWN-GAPS.md gap 2). |
-| Schedules | `outbox-publish`, `audit-repair`, `lifecycle-repair`, plus the scheduler role. `outbox-publish` and `audit-repair` **on since 5 November** (`schedules_enabled = true`). `lifecycle-repair` **still off** (override) until acceptance check 7 passes. |
+| Queue triggers | Mappings for `audit-q` (audit-writer) and `auth-q` (auth-worker). **On since 5 November** (`event_sources_enabled = true`). Nothing feeds `auth-q` yet, and `auth-worker` only acknowledges (KNOWN-GAPS.md gap 2). `ingestion` (processor), on since 5 November. |
+| Schedules | `outbox-publish`, `audit-repair`, `lifecycle-repair`, plus the scheduler role. `outbox-publish` and `audit-repair` **on since 5 November** (`schedules_enabled = true`). `lifecycle-repair` **still off** (override) until acceptance check 7 passes. `import-fetch` (daily 02:00 Singapore, target `fetch`) **on since 5 November**. |
+| Publisher job kinds | `enabled_job_kinds = ["AUDIT", "IMPORT"]` since 5 November. |
 | Async capture | Event-invoke config on `capture` (failure destination `capture-failure`) |
 
-Not created because their slices are not enabled: the other 16 Lambda functions and their roles and log groups, the `source` HTTP API, the `channel_signing` secret (exists only with `wa-adapter`), and the schedules and queue triggers that belong to them.
+Not created because their slices are not enabled: the other 13 Lambda functions and their roles and log groups, the `channel_signing` secret (exists only with `wa-adapter`), and the schedules and queue triggers that belong to them.
 
 ## 2. Steps from here
 
@@ -134,11 +139,11 @@ Decided 5 November 2026: these are recorded rather than fixed for now. Fix desig
 
 ## 3. Slices still to implement
 
-The manifest has six slices. Only **core-audit** has working handlers on `main`. **imports** has handlers PROPOSED at `a8e5061` on `feat/imports-slice` (5 November; see [aws-imports/README.md](aws-imports/README.md)). The other five are in the manifest, so their resources are planned, but their 16 Lambda handlers raise `slice not enabled`, and enabling a slice before its handlers exist deploys functions that refuse every event. Listed in the order `docs/AWS-MIGRATION.md` stage 6 suggests.
+The manifest has six slices. **core-audit** has working handlers on `main`. **imports** is deployed (5 November) from `feat/imports-slice` at `8f5a68c`, not yet merged into `main`; see [aws-imports/README.md](aws-imports/README.md). The other four are in the manifest, so their resources are planned, but their 13 Lambda handlers raise `slice not enabled`, and enabling a slice before its handlers exist deploys functions that refuse every event. Listed in the order `docs/AWS-MIGRATION.md` stage 6 suggests.
 
 | Slice | Functions (handler status) | Queues (consumer) | Schedules | Provider and account prerequisites |
 |---|---|---|---|---|
-| **imports** | `manifest`, `fetch`, `processor` (PROPOSED on `feat/imports-slice`; stubs on `main`) | `ingestion` (processor) | `import-fetch` (daily 02:00) | The `source` HTTP API (IAM only, backed by `manifest`) appears with this slice; `fetch` needs `source_api_invoke`; B02, B03, B04. |
+| **imports** (**deployed 5 November**) | `manifest`, `fetch`, `processor` (implemented on `feat/imports-slice`; stubs on `main` until merged) | `ingestion` (processor) | `import-fetch` (daily 02:00) | The `source` HTTP API (IAM only, backed by `manifest`) appears with this slice; `fetch` needs `source_api_invoke`; B02, B03, B04. |
 | **channels** | `email-adapter`, `wa-adapter` (stubs) | `mime-q` (email-adapter) | none | SES inbound or an SMTP drop into B05; WhatsApp signing key in the new `channel_signing` secret (M10, value set by hand); public webhook under `/channels`. |
 | **documents-audio** | `doc-start`, `doc-result`, `audio-start`, `audio-result` (stubs) | `doc-q`, `doc-result-q`, `audio-q`, `audio-result-q` | `doc-start-repair`, `doc-result-repair`, `audio-start-repair`, `audio-result-repair` (15 min) | Textract and Transcribe; service quotas (M7); B06, B07, B08; Textract SNS topic already exists. Exact-version S3 reads, result pagination, saved provider jobs that outlive an invocation. |
 | **ai** | `ai-worker` (stub) | `ai-q` | none | Bedrock model access in `ap-southeast-1` (M6, an open gate); set `bedrock_model_arn`. Output stays a human-reviewed proposal. |
