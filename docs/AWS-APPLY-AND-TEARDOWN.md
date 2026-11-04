@@ -73,6 +73,8 @@ Read the foundation plan before you type `apply`. Aurora Serverless v2, WAF, Clo
 
 `scripts/deploy.sh` never runs `destroy`. Teardown is manual and takes a deliberate decision at each step. Run the commands from the repo root as the same deploy role you applied with (`g4t1-crm-tofu-deploy`). Emptying the audit bucket works because the role has `s3:*` on the project buckets, which includes `s3:BypassGovernanceRetention`; the Governance bypass itself still needs the approval in M14.
 
+To bring everything back after a teardown, follow the rebuild checklist in section 7.
+
 ### 4.0 Decide what you are removing
 
 | Goal | Do | Saves |
@@ -211,4 +213,121 @@ Individual buckets also cannot be deleted without the section 4.4 steps, and `au
 ```text
 Apply     foundation -> (image build) -> workloads            scripts/deploy.sh apply
 Teardown  quiesce -> workloads -> lift protections (apply) -> empty buckets + ECR -> foundation -> inspect residue -> manual leftovers
+Rebuild   checks -> apply -> wait for DNS/certs -> migrate -> Root user -> SPA -> verify -> enable triggers   (section 7)
 ```
+
+## 7. Rebuild checklist: apply again after a teardown
+
+Use this after section 4, for example when you destroy and rebuild repeatedly during testing. Nothing in this section has been run. The idea: the hosted zone and the domain registration survive a teardown, so DNS delegation is still valid, but everything the stacks created is new, and the app does not work until the manual steps in 7.5 to 7.8 are done again.
+
+### 7.1 What comes back by itself, and what does not
+
+| Comes back from `deploy.sh apply` | Does **not** come back |
+|---|---|
+| Buckets, queues, Lambdas, roles, Aurora (empty), Cognito pool and client, KMS key, ECR repository, CloudFront, WAF, API Gateway custom domain | Everything stored in the buckets and in Aurora (they had to be emptied to destroy). The final snapshot is not restored automatically. |
+| ACM certificates, and the validation, DKIM and alias records in the existing zone | Cognito users, including the Root admin |
+| The container image (built again when ECR has no tagged image for this `backend/`) | The SPA build (it embeds the new Cognito IDs) |
+| | The alert email subscription (the SNS topic is new) |
+
+These values change, so update anything that holds the old ones: the CloudFront `*.cloudfront.net` name, the Cognito user pool ID, client ID and domain, the KMS key, the SES DKIM tokens and the image digests. That includes GitHub environment variables `VITE_COGNITO_DOMAIN` and `VITE_COGNITO_CLIENT_ID`, and any local `.env` you use against the cloud.
+
+### 7.2 Before you start
+
+- [ ] Log in as a deployer and assume the deploy role (`docs/AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md`, section 2.5). `aws sts get-caller-identity` shows `g4t1-crm-tofu-deploy`.
+- [ ] The zone and domain are intact. The zone exists and its name servers match the registrar:
+  ```sh
+  aws route53 list-hosted-zones-by-name --dns-name itsag1t7.com --max-items 1
+  aws route53 get-hosted-zone --id <zone-id> --query DelegationSet.NameServers
+  ```
+  Do not `tofu import` the zone. If it is missing, stop: something deleted it outside these stacks.
+- [ ] `tofu/prod.tfvars` still has `hosted_zone_name = "itsag1t7.com"`, `domain_name`, `allowed_account_id`, and the protection flags you want (`db_deletion_protection`, `cognito_deletion_protection`; set them back to `true` for a real run).
+- [ ] Both state files are empty or gone (`tofu -chdir=tofu state list` and the same for `tofu/workloads` print nothing). If a destroy stopped partway, finish it first.
+- [ ] Leftovers from the last teardown are gone or understood (section 4.6):
+  - [ ] An Aurora final snapshot named `g4t1-crm-prod-final` does not block this apply, but it **will block the next destroy**. Delete or rename it now if you plan another destroy (`aws rds delete-db-cluster-snapshot --db-cluster-snapshot-identifier g4t1-crm-prod-final`). Keep it if you want to restore data (7.9).
+  - [ ] No ACM certificates for `itsag1t7.com` in `us-east-1` or `ap-southeast-1` that you did not mean to keep, and none in use by something else (`aws acm list-certificates --region <r>`).
+  - [ ] Any Secrets Manager secret in a pending-deletion window (7 days) with the same name would block recreating it. Only the channel-signing secret has a fixed name, and it exists only if the `wa-adapter` function is deployed.
+  - [ ] A KMS key in pending deletion does not block a rebuild (the alias is free), but it is still billed until it is gone.
+- [ ] `scripts/deploy.sh check` passes, the working tree is clean, and you are on the reviewed commit.
+
+### 7.3 Apply
+
+Run the apply without `--spa` first, because the SPA needs the new Cognito IDs that only exist afterwards:
+
+```sh
+scripts/deploy.sh apply --slices core-audit
+```
+
+- [ ] Read the foundation plan: it should list creates only, no zone or domain, and only `aws_route53_record.*` for Route 53. `deploy.sh` also refuses a plan that touches a zone or domain.
+- [ ] Type `apply` for foundation, then for workloads. The image is built because ECR has no image for this `backend/` any more.
+- [ ] Triggers and schedules stay off (`event_sources_enabled = false`, `schedules_enabled = false`) until 7.8.
+
+### 7.4 Wait for DNS and certificates
+
+- [ ] ACM validation finishes during the apply (it waits for it). If it times out, check the validation records exist in the zone, then re-run the apply.
+- [ ] CloudFront is deployed (the distribution status can take 5 to 15 minutes):
+  ```sh
+  aws cloudfront get-distribution --id "$(tofu -chdir=tofu/workloads output -raw distribution_id)" --query Distribution.Status
+  ```
+- [ ] The records exist and point at the new targets:
+  ```sh
+  aws route53 list-resource-record-sets --hosted-zone-id <zone-id> \
+    --query "ResourceRecordSets[?Type=='A' || Type=='AAAA' || Type=='CNAME'].[Name,Type]" --output text
+  dig +short itsag1t7.com A
+  dig +short api.itsag1t7.com A
+  ```
+- [ ] Resolvers that looked the name up while it had no records may cache "does not exist" for a while after the apply, which I expect to be around 15 minutes. If the name fails for you but the records are right, wait before changing anything.
+
+### 7.5 Schema (Aurora is empty)
+
+- [ ] Read the new Aurora ARNs from the foundation output (`backend_env`, entry `core`):
+  ```sh
+  tofu -chdir=tofu output -json backend_env | python3 -c 'import json,sys; e=json.load(sys.stdin)["core"]; print({k:v for k,v in e.items() if k.startswith(("AURORA_","COGNITO_"))})'
+  ```
+- [ ] Review the pending migrations, then apply:
+  ```sh
+  AWS_ADAPTERS_ENABLED=1 AURORA_CLUSTER_ARN=... AURORA_SECRET_ARN=... AURORA_DATABASE=... python scripts/migrate.py
+  AWS_ADAPTERS_ENABLED=1 AURORA_CLUSTER_ARN=... AURORA_SECRET_ARN=... AURORA_DATABASE=... python scripts/migrate.py --apply
+  ```
+  The deploy role does not have `rds-data` access. Run this with the identity that was granted it (a separate, deliberate permission).
+
+### 7.6 First Root administrator (the user pool is new)
+
+- [ ] Create the Cognito user, read its `sub`, and bootstrap the Root staff record. Use a deliverable address you control, never the published fixture credentials:
+  ```sh
+  aws cognito-idp admin-create-user --user-pool-id <pool-id> --username root@itsag1t7.com \
+    --user-attributes Name=email,Value=root@itsag1t7.com Name=email_verified,Value=true --desired-delivery-mediums EMAIL
+  aws cognito-idp admin-get-user --user-pool-id <pool-id> --username root@itsag1t7.com --query 'UserAttributes[?Name==`sub`].Value' --output text
+  AWS_ADAPTERS_ENABLED=1 AURORA_CLUSTER_ARN=... AURORA_SECRET_ARN=... AURORA_DATABASE=... \
+    python scripts/seed-cloud.py --bootstrap-root --sub <sub> --email root@itsag1t7.com --name "<name>"
+  ```
+- [ ] The new Root signs in through the site, sets a password and enrols TOTP.
+
+### 7.7 SPA release
+
+- [ ] Take the Cognito values from the new pool: the domain is `https://g4t1-crm-prod-<account-id>.auth.ap-southeast-1.amazoncognito.com`, and the client ID is `COGNITO_CLIENT_ID` from the output above.
+- [ ] Release the SPA (it builds with those values, uploads, and invalidates CloudFront). With the stacks already applied, `deploy.sh` finds no changes and only does this step:
+  ```sh
+  VITE_COGNITO_DOMAIN=https://g4t1-crm-prod-<account-id>.auth.ap-southeast-1.amazoncognito.com \
+  VITE_COGNITO_CLIENT_ID=<client-id> \
+  scripts/deploy.sh apply --slices core-audit --spa
+  ```
+- [ ] Update the GitHub environment variables `VITE_COGNITO_DOMAIN` and `VITE_COGNITO_CLIENT_ID` if the workflow is used.
+
+### 7.8 Verify, then switch triggers on
+
+- [ ] `https://itsag1t7.com` loads, `https://api.itsag1t7.com/health` answers, and the Root user signs in through CloudFront.
+- [ ] Email: `aws sesv2 get-email-identity --email-identity itsag1t7.com --query DkimAttributes.Status` is `SUCCESS`. A recreated identity has new DKIM tokens, so allow time for the new records to propagate. The account's SES sandbox status does not change.
+- [ ] Click the SNS confirmation email (M13) again: the topic is new, so the old subscription is gone.
+- [ ] Only now set `event_sources_enabled = true` and `schedules_enabled = true` in `tofu/workloads/prod.tfvars` (keep `schedule_state_overrides = { "lifecycle-repair" = false }` until staff disable is verified) and run `scripts/deploy.sh apply --slices core-audit` again.
+- [ ] Run the acceptance checks in `docs/aws-core-audit/README.md`.
+
+### 7.9 Restoring data (optional)
+
+The stacks do not restore the Aurora final snapshot. A restore means creating the cluster from the snapshot instead of an empty one, which is a change to `tofu/database.tofu` that does not exist. If you need the data back, decide that before the next destroy, because a `db_skip_final_snapshot = true` teardown leaves nothing to restore.
+
+### 7.10 If it goes wrong
+
+- A failed apply is safe to re-run: OpenTofu continues from the saved state. Do not edit state by hand or `tofu import` a zone or domain.
+- `The record already exists` on an A or AAAA record: something else owns that name in the zone (an old site). Decide who keeps it before continuing. The stack will not overwrite it.
+- A certificate that stays `PENDING_VALIDATION`: the validation record is missing, or another certificate for the same domain owns it. Inspect with `aws acm describe-certificate`.
+- A destroy that failed partway through a record (values changed by hand): fix or delete that record in the zone, then finish the destroy.
