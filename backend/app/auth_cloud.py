@@ -24,7 +24,7 @@ RECENT_SECONDS = security.RECENT_SECONDS
 
 # Password, MFA and recovery belong to Cognito managed login on cloud.
 _MANAGED = re.compile(r"^/api/v1/(auth/(login(/.*)?|reauthenticate|change-password|mfa/.*|recovery-codes"
-                      r"|forgot-password|reset-password|sessions(/.*)?)|users/[^/]+/password-recovery)$")
+                      r"|forgot-password|reset-password)|users/[^/]+/password-recovery)$")
 
 _verifier, _verifier_lock = None, threading.Lock()
 log = logging.getLogger("crm.auth")
@@ -71,12 +71,15 @@ def current_user_cloud(request):
     from .auth import actor_context
     found, now, created = identity(request), int(time.time()), False
     with db.tx() as c:
-        mapping = c.execute("SELECT user_id FROM staff_identities WHERE sub=?", (found.subject,)).fetchone()
+        mapping = c.execute("SELECT user_id,security_changed_at FROM staff_identities WHERE sub=?", (found.subject,)).fetchone()
         if not mapping:
             fail(403, "STAFF_NOT_PROVISIONED", "This sign-in is not linked to a staff account.")
         actor = records.load(c, "user", mapping["user_id"])
         if actor["status"] != "ACTIVE":
             fail(403, "STAFF_DISABLED", "Your staff account is no longer active.")
+        # Also reject pre-change tokens that had never opened a CRM session.
+        if found.auth_time <= mapping["security_changed_at"]:
+            fail(401, "SESSION_EXPIRED", "Sign in again after the account security change.")
         if found.auth_time + ABSOLUTE_SECONDS <= now:
             fail(401, "SESSION_EXPIRED", "Sign in to continue.")
         row = c.execute("SELECT * FROM cloud_sessions WHERE id=?", (found.origin_jti,)).fetchone()
@@ -130,6 +133,32 @@ def logout(request, actor):
     return {"acknowledged": True}
 
 
+def sessions(request, actor):
+    now = int(time.time())
+    with db.tx() as c:
+        rows = c.execute("SELECT public_id,id,created_at,last_activity,auth_time FROM cloud_sessions "
+                         "WHERE user_id=? AND revoked_at IS NULL AND last_activity>? AND auth_time>? "
+                         "ORDER BY created_at DESC LIMIT 100", (actor["id"], now-IDLE_SECONDS, now-ABSOLUTE_SECONDS)).fetchall()
+    return {"sessions": [{"id": r["public_id"], "createdAt": r["created_at"]*1000,
+                           "expiresAt": (r["auth_time"]+ABSOLUTE_SECONDS)*1000,
+                           "idleExpiresAt": min(r["auth_time"]+ABSOLUTE_SECONDS, r["last_activity"]+IDLE_SECONDS)*1000,
+                           "current": r["id"] == request.state.cloud_session["id"]} for r in rows],
+            "limit": 100}
+
+
+def revoke_session(request, actor, public_id=None):
+    require_recent(request)
+    from .cloud_security import locked_session
+    with locked_session(request, actor) as c:
+        if public_id is None:
+            c.execute("UPDATE cloud_sessions SET revoked_at=? WHERE user_id=? AND id<>? AND revoked_at IS NULL",
+                      (int(time.time()), actor["id"], request.state.cloud_session["id"]))
+        else:
+            c.execute("UPDATE cloud_sessions SET revoked_at=? WHERE user_id=? AND public_id=? AND revoked_at IS NULL",
+                      (int(time.time()), actor["id"], public_id))
+    return {"acknowledged": True}
+
+
 def require_recent(request):
     found = getattr(request.state, "cloud_identity", None)
     if not found or found.auth_time + RECENT_SECONDS <= int(time.time()):
@@ -140,6 +169,11 @@ def revoke_user_sessions(c, user_id):
     """Inside the caller's transaction (departure)."""
     c.execute("UPDATE cloud_sessions SET revoked_at=? WHERE user_id=? AND revoked_at IS NULL",
               (int(time.time()), user_id))
+
+
+def invalidate_account_sessions(c, user_id):
+    revoke_user_sessions(c, user_id)
+    c.execute("UPDATE staff_identities SET security_changed_at=? WHERE user_id=?", (int(time.time()), user_id))
 
 
 def subject_for(c, user_id):

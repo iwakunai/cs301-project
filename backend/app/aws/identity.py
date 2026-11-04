@@ -27,6 +27,7 @@ class VerifiedIdentity:
     auth_time: int
     origin_jti: str
     jti: str
+    scopes: frozenset[str] = frozenset()
 
 
 class CognitoAccessTokenValidator:
@@ -80,8 +81,11 @@ class CognitoAccessTokenValidator:
             if not isinstance(claims["sub"], str):
                 raise InvalidAccessToken("Invalid access token.")
             UUID(claims["sub"])
+            scope = claims.get("scope", "")
+            if not isinstance(scope, str) or len(scope) > 4096:
+                raise InvalidAccessToken("Invalid access token.")
             return VerifiedIdentity(claims["sub"], claims["client_id"], claims["iat"], claims["exp"],
-                                    claims["auth_time"], claims["origin_jti"], claims["jti"])
+                                    claims["auth_time"], claims["origin_jti"], claims["jti"], frozenset(scope.split()))
         except (jwt.PyJWTError, ValueError, TypeError, KeyError, OSError):
             # Never include the original token/provider exception in client-visible errors.
             raise InvalidAccessToken("Invalid access token.") from None

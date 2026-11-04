@@ -1,4 +1,8 @@
-# core-audit cloud slice — 3 November 2026 (PROPOSED on `aws/day1-core-audit`, based on `096951e`)
+# Cloud account Security page — 4 November 2026 (PROPOSED)
+
+The signed-in Security implementation and ordered AWS release are in [cloud-security/README.md](cloud-security/README.md), with [scoped verification](cloud-security/VERIFICATION.md). It adds own-account password/MFA operations, cloud session management, the self-service OAuth scope and migration 0003. It has not been pushed or deployed. The cloud route restrictions in the older snapshot below describe its pre-fix code. Apply migration 0003 before the new Core image, then release the Cognito-mode SPA. Keep the existing hosted-login branding and local Docker/auth flows.
+
+# Earlier core-audit cloud slice — 3 November 2026 (based on `096951e`)
 
 Code for the first cloud slice; **applied to AWS on 4 November 2026 with triggers and schedules off, acceptance checks not complete** (see [AWS-STATUS-AND-NEXT-STEPS.md](AWS-STATUS-AND-NEXT-STEPS.md)). [What changed, design choices, offline evidence and in-account acceptance checks](aws-core-audit/README.md).
 
@@ -273,3 +277,6 @@ Compose persists AUTH_KEY_FILE on the existing private local volume and configur
 STAFF_SECURITY_NOTICE is an additional local job kind on the existing general worker; it uses the existing notification/SES migration seam, not a new function/queue/bucket/API/schedule. Its minimized fixed-category payload contains no credentials or setup/recovery material. Cleanup uses existing lifecycle work; no resource allocation changes. Auth status/heartbeat polling does not create business-audit spam; meaningful auth outcomes have distinct action names and request correlation. Preserve independent post-outcome audit and ambiguous-delivery handling.
 
 Production remains the separately authorized Cognito OAuth2/OIDC+PKCE migration: sign-in/setup/recovery, subject-to-current-staff resolution, callback/state protection, refresh/revocation and actual MFA/passkey acceptance still need runtime wiring and live synthetic tests. The existing token validator and local tests do not complete this stage. Keep AWS startup refusal. Passkeys/security keys, remembered devices, production compromised-password screening, distributed edge limits/alerts, key rotation, full load and governed all-factor/Root recovery remain explicit acceptance gates. [Original source-backed research](auth-2fa/PLAN.md).
+# Cloud account Security page — 4 November 2026 (PROPOSED)
+
+The signed-in Cognito Security page now has a proposed self-service implementation, separate from hosted-login branding. Read [the implementation and ordered release steps](cloud-security/README.md) and [actual verification](cloud-security/VERIFICATION.md). New cloud-only password/MFA routes, own-session APIs, the allowed/requested `aws.cognito.signin.user.admin` scope and additive migration `0003_cloud_security.sql` travel together. Apply the migration before the new Core image, publish the frontend after its backend/configuration, and obtain fresh sign-ins. Keep the local Docker/auth baseline. No cloud change or deployment was performed by this increment; dated sections below retain their original scope.

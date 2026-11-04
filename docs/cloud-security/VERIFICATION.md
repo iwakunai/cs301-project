@@ -1,0 +1,17 @@
+# Verification scope — 4 November 2026
+
+PROPOSED local implementation on `fix/cloud-security-2026-11-04`, based on main `ab50df000ce04b52d9795240c38b5b4bcc66c386`. Root-agent source review and actual checks; no independent reviewer/whole-project security certification.
+
+- Source inspected: local/cloud auth routing, JWT verification, session schema, Cognito self-service APIs, frontend HTTP/token/context flows, shared modal/code input, Lambda entry/runtime guard, migrations, OpenTofu identity and release scripts.
+- Final full backend run: **803 passed, 51 skipped, one existing Mangum/event-loop deprecation warning** (162.16s). Skips include unconfigured local PostgreSQL variants, opt-in live Aurora tests and native acceptance prerequisites. Initial migration-order assertion was updated for migration 0003; migration checks passed (14), and focused cloud/local auth/security checks passed (164, 44 PostgreSQL variants skipped).
+- Frontend default and Cognito TypeScript/Vite builds passed during implementation. Cognito bundle excludes local fixture credentials/local sign-in UI; upload/review/calendar contracts each passed eight cases, and the demo implementation is excluded from the production build.
+- Actual token module checks passed: self-service scope, PKCE/state validation, fresh hosted-session sign-in and prevention of stale refresh resurrection.
+- OpenTofu formatting and validation passed. The inspected identity test file mocks both AWS provider aliases and uses only plan runs; all nine scoped tests passed. A broader test command was blocked by automatic approval review; no live plan/apply/destroy was run. Do not describe this as a fresh full-infrastructure test pass.
+- Browser: actual standalone synthetic component inspected at desktop and 320/390px. Password rejection clears secret fields and focuses its error; incorrect new-authenticator code clears all six slots; correct synthetic verification clears setup material and shows the next sign-in action. Other-session revocation preserves the current session in the fixture. In-page modal Escape closes and restores trigger focus. No horizontal overflow was observed at the tested phone widths. Normal preview test toolbar removed as requested; test controls require `?qa=1`.
+- Added `tests/browser/cloud-security.spec.ts` for CI/repeatable role/mobile/interaction coverage. These Playwright specs have not been executed by this task; the browser checks above were performed interactively through the browser tool.
+- AWS read-only observation before this implementation: TOTP MFA required, recovery enabled, code grant, allowed scopes email/openid/profile, token revocation enabled, 15-minute access/1-hour refresh expiry, and Core configured for the inspected pool/client. Observed five core/audit functions. This is configuration evidence only, not acceptance of the new code.
+- No AWS credential change, image push, deployment, demo reset, Docker restart, Git push, PR or main modification performed. Original staged documentation in the older checkout remains untouched.
+
+## Remaining limits
+
+PostgreSQL/Aurora locking, live Cognito errors/latency/MFA/recovery, deployed frontend integration and full physical-device/accessibility acceptance remain unproven. SQL commit loss after a Cognito write requires explicit outcome verification; it is not an atomic distributed transaction. No new local-style cloud recovery-code system or privileged MFA reset is implemented.

@@ -160,3 +160,10 @@ One test-tool warning was emitted: FastAPI/Starlette warns that its current http
 # Staff authentication evidence - 17 October 2026
 
 [Actual local checks, selected rendered screens and limitations](auth-2fa/IMPLEMENTATION.md). Verification uses temporary SQLite, fresh UUID PostgreSQL schemas and an opt-in real API browser test against isolated ports8107/3106. No shared demo reset, live Cognito/provider/deployment, representative load, regulatory or phishing-resistance acceptance is claimed. Historical receipts above retain their original scope.
+# Cloud account Security page — 4 November 2026 (PROPOSED)
+
+See [the scoped verification record](cloud-security/VERIFICATION.md): isolated cloud/local regression checks, synthetic browser render/interaction evidence, mocked Cognito operations and nine mocked identity tests. This work does not establish live credential/MFA/SQL-lock acceptance and was not pushed or deployed. [Implementation and release order](cloud-security/README.md).
+
+# Final cloud Security check — 4 November 2026 (PROPOSED)
+
+Final backend regression: **803 passed, 51 skipped, one existing Mangum/event-loop warning**. Default and Cognito frontend builds, credential/demo-bundle guards, cloud auth module checks, eight upload/eight transcript-review/eight calendar contracts, OpenTofu validation and nine mocked identity tests passed. Actual standalone synthetic desktop/320/390px interaction checks are recorded in [cloud-security/VERIFICATION.md](cloud-security/VERIFICATION.md). This is not live credential/MFA/Aurora acceptance; nothing was pushed or deployed.
