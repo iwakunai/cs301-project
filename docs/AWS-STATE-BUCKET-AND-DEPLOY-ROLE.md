@@ -544,22 +544,36 @@ cat > "$D/trust.json" <<EOF
   "Version": "2012-10-17",
   "Statement": [{
     "Effect": "Allow",
-    "Principal": {"AWS": "arn:aws:iam::$ACCOUNT:root"},
+    "Principal": {"AWS": "arn:aws:iam::${ACCOUNT}:root"},
     "Action": "sts:AssumeRole",
     "Condition": {"Bool": {"aws:MultiFactorAuthPresent": "true"}}
   }]
 }
 EOF
 python3 -c "import json,sys; json.load(open(sys.argv[1])); print('trust.json ok')" "$D/trust.json"
+grep '"AWS"' "$D/trust.json"          # must read exactly arn:aws:iam::<12-digit account>:root, nothing else
 
 aws iam create-role --role-name "$ROLE" \
   --assume-role-policy-document "file://$D/trust.json" \
   --description "OpenTofu deploy role for g4t1-crm (scoped; see docs/AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md)"
+```
 
+**zsh pitfall.** In zsh, `$ACCOUNT:root` is read as the history-style modifier `:r`, which strips a "file extension", so the principal silently became `arn:aws:iam::<account>oot` and `create-role` failed with `Invalid principal in policy`. Always write `${ACCOUNT}:root`, and check the `grep '"AWS"'` line above. The JSON syntax check cannot catch this, because the broken value is still valid JSON.
+
+Create and attach the four policies. This loop can be re-run: it creates a missing policy, adds a new version to an existing one (so the policy text matches the files in `$D`), and stops on the first failure.
+
+```sh
 for f in a-state-guardrails b-data c-compute d-edge-iam; do
-  arn=$(aws iam create-policy --policy-name "g4t1-crm-tofu-$f" \
-    --policy-document "file://$D/$f.json" --query Policy.Arn --output text)
-  aws iam attach-role-policy --role-name "$ROLE" --policy-arn "$arn"
+  arn="arn:aws:iam::${ACCOUNT}:policy/g4t1-crm-tofu-$f"
+  if aws iam get-policy --policy-arn "$arn" >/dev/null 2>&1; then
+    # a managed policy keeps at most 5 versions; delete the oldest non-default one first if this fails
+    aws iam create-policy-version --policy-arn "$arn" \
+      --policy-document "file://$D/$f.json" --set-as-default >/dev/null || break
+  else
+    aws iam create-policy --policy-name "g4t1-crm-tofu-$f" \
+      --policy-document "file://$D/$f.json" >/dev/null || break
+  fi
+  aws iam attach-role-policy --role-name "$ROLE" --policy-arn "$arn" || break
   echo "attached $arn"
 done
 ```
@@ -578,7 +592,7 @@ cat > "$D/group-assume.json" <<EOF
   "Statement": [{
     "Effect": "Allow",
     "Action": "sts:AssumeRole",
-    "Resource": "arn:aws:iam::$ACCOUNT:role/$ROLE"
+    "Resource": "arn:aws:iam::${ACCOUNT}:role/$ROLE"
   }]
 }
 EOF
@@ -623,8 +637,8 @@ The role requires MFA, and `tofu` cannot prompt for a one-time code. As far as I
 `aws login` as a source profile and `export-credentials` have not been tried with these stacks. If the CLI cannot resolve the profile, assume the role by hand and export the three values it returns:
 
 ```sh
-aws sts assume-role --role-arn "arn:aws:iam::$ACCOUNT:role/$ROLE" --role-session-name tofu \
-  --serial-number "arn:aws:iam::$ACCOUNT:mfa/<your-iam-username>" --token-code <6-digit-code> \
+aws sts assume-role --role-arn "arn:aws:iam::${ACCOUNT}:role/$ROLE" --role-session-name tofu \
+  --serial-number "arn:aws:iam::${ACCOUNT}:mfa/<your-iam-username>" --token-code <6-digit-code> \
   --query Credentials --output json
 # then export AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY and AWS_SESSION_TOKEN from that output
 ```
@@ -649,7 +663,7 @@ User: arn:aws:sts::<acct>:assumed-role/g4t1-crm-tofu-deploy/... is not authorize
 Add that action to the matching policy file, then update the managed policy:
 
 ```sh
-arn=arn:aws:iam::$ACCOUNT:policy/g4t1-crm-tofu-b-data      # whichever policy you edited
+arn=arn:aws:iam::${ACCOUNT}:policy/g4t1-crm-tofu-b-data      # whichever policy you edited
 aws iam create-policy-version --policy-arn "$arn" --policy-document "file://$D/b-data.json" --set-as-default
 ```
 
