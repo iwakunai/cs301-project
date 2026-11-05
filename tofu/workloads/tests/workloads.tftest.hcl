@@ -681,6 +681,24 @@ run "csp_names_exact_origins" {
   command = plan
 
   assert {
+    condition = toset(split(" ", one([for directive in split("; ", local.csp) : directive if startswith(directive, "connect-src ")]))) == toset([
+      "connect-src", "'self'",
+      "https://g4t1-crm-prod-123456789012.auth.ap-southeast-1.amazoncognito.com",
+      "https://cognito-idp.ap-southeast-1.amazonaws.com",
+      "https://g4t1-crm-prod-evidence-123456789012.s3.ap-southeast-1.amazonaws.com",
+      "https://g4t1-crm-prod-evidence-123456789012.s3.amazonaws.com",
+      "https://g4t1-crm-prod-audio-123456789012.s3.ap-southeast-1.amazonaws.com",
+      "https://g4t1-crm-prod-audio-123456789012.s3.amazonaws.com",
+    ])
+    error_message = "Signed transfers must reach both exact regional/global audio and evidence hosts, without permitting other buckets or origins."
+  }
+
+  assert {
+    condition     = contains(split("; ", local.csp), "media-src 'self' blob:")
+    error_message = "Original playback remains a bounded authenticated fetch into a local blob; direct third-party media is not enabled."
+  }
+
+  assert {
     condition     = strcontains(one(one(aws_cloudfront_response_headers_policy.spa.security_headers_config).content_security_policy).content_security_policy, "https://cognito-idp.ap-southeast-1.amazonaws.com")
     error_message = "Custom staff sign-in can reach only the configured Singapore Cognito API endpoint."
   }
@@ -1026,6 +1044,73 @@ run "audio_intake_requires_publication_and_workers" {
     transcribe_intake_enabled = true
   }
   expect_failures = [var.transcribe_intake_enabled]
+}
+
+
+run "audio_activation_retains_other_publisher_kinds" {
+  command = plan
+  variables {
+    enabled_slices                 = ["core-audit", "imports", "channels", "transcribe", "reminders-kyc-notify", "ai"]
+    enabled_job_kinds              = ["AUDIT", "IMPORT", "REMINDER", "KYC_REVIEW", "NOTIFICATION", "AI"]
+    transcribe_publication_enabled = true
+    transcribe_intake_enabled      = true
+  }
+  assert {
+    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT,REMINDER,KYC_REVIEW,NOTIFICATION,AI,AUDIO"
+    error_message = "Audio activation must retain every non-audio publisher kind and append AUDIO."
+  }
+  assert {
+    condition     = module.function["core"].environment_variables.TRANSCRIBE_INTAKE_ENABLED == "1"
+    error_message = "Intake may be enabled when the AUDIO override and workers are enabled."
+  }
+}
+
+run "audio_staging_removes_only_audio_publication" {
+  command = plan
+  variables {
+    enabled_slices                 = ["core-audit", "imports", "channels", "transcribe", "reminders-kyc-notify", "ai"]
+    enabled_job_kinds              = ["AUDIT", "AUDIO", "IMPORT", "REMINDER", "KYC_REVIEW", "NOTIFICATION", "AI"]
+    transcribe_publication_enabled = false
+  }
+  assert {
+    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT,REMINDER,KYC_REVIEW,NOTIFICATION,AI"
+    error_message = "Staging must suppress AUDIO without suppressing other publishers."
+  }
+}
+
+run "audio_override_requires_audio_workers" {
+  command = plan
+  variables {
+    enabled_slices                 = ["core-audit"]
+    transcribe_publication_enabled = true
+  }
+  expect_failures = [var.transcribe_publication_enabled]
+}
+
+run "audio_intake_rejects_staged_publication_override" {
+  command = plan
+  variables {
+    enabled_slices                 = ["core-audit", "imports", "transcribe"]
+    enabled_job_kinds              = ["AUDIT", "AUDIO"]
+    transcribe_publication_enabled = false
+    transcribe_intake_enabled      = true
+  }
+  expect_failures = [var.transcribe_intake_enabled]
+}
+
+
+run "audio_rollout_retains_observed_import_publication_with_stale_base" {
+  command = plan
+  variables {
+    enabled_slices                 = ["core-audit", "imports", "channels", "transcribe"]
+    enabled_job_kinds              = ["AUDIT"]
+    transcribe_publication_enabled = true
+    transcribe_intake_enabled      = true
+  }
+  assert {
+    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT,AUDIO"
+    error_message = "The observed import publisher remains enabled even when the private base still has its old AUDIT-only default."
+  }
 }
 
 # --- ai slice: what backend/app/lambda_handlers/ai_worker.py reads ---

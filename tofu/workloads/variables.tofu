@@ -87,12 +87,22 @@ variable "transcribe_language_code" {
   }
 }
 
+variable "transcribe_publication_enabled" {
+  description = "Optional staged/active AUDIO publisher override. Null follows enabled_job_kinds; otherwise retain the observed AUDIT/IMPORT baseline and every configured non-audio kind, then remove/add AUDIO."
+  type        = bool
+  default     = null
+  validation {
+    condition     = var.transcribe_publication_enabled == null || (contains(var.enabled_slices, "core-audit") && contains(var.enabled_slices, "imports") && (contains(var.enabled_slices, "transcribe") || contains(var.enabled_slices, "documents-audio")))
+    error_message = "The audio rollout override requires core-audit, imports and both audio workers."
+  }
+}
+
 variable "transcribe_intake_enabled" {
   description = "Enable new browser AUDIO registrations only after worker acceptance."
   type        = bool
   default     = false
   validation {
-    condition     = !var.transcribe_intake_enabled || (contains(var.enabled_slices, "core-audit") && (contains(var.enabled_slices, "transcribe") || contains(var.enabled_slices, "documents-audio")) && contains(var.enabled_job_kinds, "AUDIO"))
+    condition     = !var.transcribe_intake_enabled || (contains(var.enabled_slices, "core-audit") && (contains(var.enabled_slices, "transcribe") || contains(var.enabled_slices, "documents-audio")) && coalesce(var.transcribe_publication_enabled, contains(var.enabled_job_kinds, "AUDIO")))
     error_message = "Audio intake requires core-audit, both audio workers and AUDIO publication."
   }
 }
