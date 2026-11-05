@@ -1,5 +1,5 @@
 // Run against a Cognito release build (scripts/release-spa.sh runs it). Fails if a published local
-// fixture credential, the local password/MFA form or a hard-coded API origin reaches the bundle.
+// fixture credential or local-only credential/recovery UI reaches the cloud bundle.
 const fs = require('node:fs');
 const path = require('node:path');
 const assert = require('node:assert/strict');
@@ -16,9 +16,13 @@ for (const marker of ['LocalOnly!301', 'JBSWY3DPEHPK3PXP']) {
 }
 if (process.argv.includes('--cognito')) {
   // Local UI strings (the authApi route table itself is shared and harmless).
-  for (const marker of ['scroogebank.internal', 'Enter your email and password to start again', 'Authenticator or recovery code', 'Set up authenticator']) {
+  for (const marker of ['scroogebank.internal', 'Authenticator or recovery code', 'DEMO ENVIRONMENT · USE SYNTHETIC DATA ONLY']) {
     assert(!text.includes(marker), `Cognito bundle still contains local sign-in UI: ${marker}`);
   }
   assert(text.includes('/oauth2/authorize'), 'Cognito bundle is missing the managed-login flow');
+  if (process.env.VITE_COGNITO_SIGN_IN_UI !== 'hosted') {
+    assert(text.includes('USER_SRP_AUTH'), 'Custom sign-in must include the SRP authentication flow');
+    assert(text.includes('Staff sign-in is not configured'), 'Custom sign-in must fail closed on missing configuration');
+  }
 }
-console.log('Bundle excludes local fixture credentials' + (process.argv.includes('--cognito') ? ' and local sign-in UI.' : '.'));
+console.log('Bundle excludes local fixture credentials' + (process.argv.includes('--cognito') ? ' and local-only authentication paths.' : '.'));

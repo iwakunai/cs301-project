@@ -11,7 +11,7 @@ async function run() {
   const location = { origin: 'https://crm.example.test', pathname: '/', hash: '#security', search: '', assign: value => navigations.push(new URL(value)) };
   let deferred;
   const context = {
-    exports: {}, testEnv: { VITE_AUTH_MODE: 'cognito', VITE_COGNITO_DOMAIN: 'https://synthetic.auth.ap-southeast-1.amazoncognito.com', VITE_COGNITO_CLIENT_ID: 'synthetic-client' },
+    exports: {}, testEnv: { VITE_AUTH_MODE: 'cognito', VITE_COGNITO_SIGN_IN_UI: 'hosted', VITE_COGNITO_DOMAIN: 'https://synthetic.auth.ap-southeast-1.amazoncognito.com', VITE_COGNITO_CLIENT_ID: 'synthetic-client' },
     location, sessionStorage: { getItem: key => values.get(key) ?? null, setItem: (key,value) => values.set(key,value), removeItem: key => values.delete(key) },
     history: { replaceState: () => { location.search = ''; } }, crypto: webcrypto, URLSearchParams, TextEncoder, btoa,
     AbortSignal, Event, window: { setTimeout: () => 1, clearTimeout() {}, dispatchEvent() {} },

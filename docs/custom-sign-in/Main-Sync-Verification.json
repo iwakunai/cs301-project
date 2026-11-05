@@ -1,0 +1,60 @@
+{
+  "date": "2026-11-05",
+  "timezone": "Asia/Singapore",
+  "branch": "keane/custom-sign-in-and-mfa",
+  "original_feature_commit": "a1288cfe3938d7782c36c12ff949a3a2aef6f59d",
+  "integrated_main_commit": "72832fcb5c14db567fc47b2f7355b779f774ff73",
+  "merge": "normal merge preserving both histories",
+  "conflicts_resolved": [
+    "scripts/deploy.sh"
+  ],
+  "compatibility_fixes": [
+    "derive existing public Cognito pool ID in shared release_spa helper for normal/SPA-only paths",
+    "initialize foundation only for missing-ID state lookup; no plan/apply",
+    "preserve main cognito-bundle job with synthetic pool ID/custom mode; remove duplicate build",
+    "preserve main OIDC/plan-gate/main-only apply/rollback/slices/concurrency"
+  ],
+  "tests": {
+    "offline_backend_identity_security_release": {
+      "passed": 73,
+      "seconds": 19.47
+    },
+    "synthetic_signin_browser": {
+      "passed": 16,
+      "seconds": 15.2
+    },
+    "frontend_builds": [
+      "local",
+      "cognito-custom using exact merged CI public values"
+    ],
+    "contracts": [
+      "hosted/custom token boundaries",
+      "demo-bundle exclusion"
+    ],
+    "repository_guard_regressions": {
+      "passed": 4
+    },
+    "shell_syntax": "passed",
+    "tofu_format": "passed",
+    "workflow_structure": "passed"
+  },
+  "auth_and_resource_source_unchanged_since": "a1288cf; verified git diff for frontend/src/auth and actual identity/API/CSP ToFu files is empty",
+  "cloud_acceptance": "Not performed; live Cognito/API/CSP/role/recovery tests remain open",
+  "aws_configuration_changed": false,
+  "pr_created": false,
+  "main_modified": false,
+  "sha256": {
+    "scripts/deploy.sh": "ee16127db13896ded7b1b6551907c30ce8aae7cf6be6ff26954cb43aad9e770c",
+    "scripts/release-spa.sh": "a1ae8943657b78cb92279207cbbb496eea7c741e78bd35a9c8dc546971a78016",
+    "backend/tests/test_deploy_release.py": "51480f62060897726d387e1eec496e10dc5f742117fd6aa180dfe3e9fa123342",
+    ".github/workflows/crm-checks.yml": "ada80ed2baffc29732d9ed55264bbb7839531e7fa08f458e0b889fe00900f637",
+    ".github/workflows/deploy.yml": "82626d94c6b19f3c58bc606e20d17c551350cc9433f9b104d0f65755e80c371a",
+    "AGENTS.md": "af7c14bc94203d11cc85e59c46ad8b85c1aace79f07ba154e5c980343ec5c28e",
+    "deploy/slices.txt": "5aa2d1527db92ae21eb5ffa0cfb85d0e1f4b632997d28d1e764d201955853599",
+    "docs/custom-sign-in/README.md": "1ab4207c37b30267d5f14822900f53451612fc51fa39541ff7e73b625d30ec7a",
+    "docs/custom-sign-in/VERIFICATION.md": "4715e636fd67cd9bc4749509c7dbec4b10547f9d143b59fcfa020c9fa9410073",
+    "docs/custom-sign-in/Main-Sync-2026-11-05.md": "e258b1b68259b608ea9484c0519cc55c8f652057e9808f3ff45e376231ccf68a",
+    "docs/OPENTOFU.md": "9e96ca319b38e65a4457488414fd87179eac27512b642be117ce14fcfa14f19d",
+    "docs/AWS-MIGRATION.md": "85d2e2168376a4afaee22885e363692346c7cd0bb9c07e6352091e27a60555e9"
+  }
+}

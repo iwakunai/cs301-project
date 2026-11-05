@@ -1,0 +1,121 @@
+{
+  "date": "2026-11-05",
+  "timezone": "Asia/Singapore",
+  "branch": "keane/custom-sign-in-and-mfa",
+  "base_commit": "f42603eff66d6e90abfd79039975f6627d9cba13",
+  "publication": "local commit only; no push, PR or merge",
+  "aws_configuration_changed": false,
+  "aws_changes": [],
+  "docker_restarted": false,
+  "demo_reset": false,
+  "tests": {
+    "custom_signin_browser": {
+      "passed": 16,
+      "seconds": 15.3,
+      "provider": "actual pinned SRP SDK with unsigned synthetic Cognito and CRM responses; no AWS"
+    },
+    "existing_auth_security_browser": {
+      "passed": 26,
+      "seconds": 24.2
+    },
+    "backend_identity_security_release": {
+      "passed": 66,
+      "seconds": 11.56
+    },
+    "foundation_mock_provider": {
+      "passed": 42
+    },
+    "workloads_mock_provider": {
+      "passed": 43
+    },
+    "frontend_contracts": {
+      "uploads": 8,
+      "review_model": 8
+    },
+    "repository_guard_regressions": {
+      "passed": 4
+    },
+    "production_npm_advisories": 0,
+    "build_modes_passed": [
+      "local",
+      "cognito-hosted-rollback",
+      "cognito-custom"
+    ],
+    "token_contracts": "hosted PKCE, custom refresh/revoke/storage, stale success/failure and newer-session guards passed"
+  },
+  "visual_qa": {
+    "reviewer": "primary assistant; no independent sign-off claimed",
+    "widths": [
+      1440,
+      390,
+      320
+    ],
+    "screenshots_inspected": [
+      "login-1440.png",
+      "login-320.png",
+      "login-390.png",
+      "login-browser.png",
+      "mfa-1440.png",
+      "mfa-320.png",
+      "mfa-390.png",
+      "mfa-browser.png",
+      "recovery-320.png",
+      "recovery-390.png",
+      "setup-320.png",
+      "setup-390.png"
+    ],
+    "layout": "desktop login/MFA and phone login/MFA/setup/recovery inspected; no horizontal overflow; keyboard and scoped axe checks passed"
+  },
+  "remaining": [
+    "Live Cognito pool/client/MFA/recovery and throttling acceptance",
+    "Actual API scope/CSP deployment and signed-token requests",
+    "Live current-role/session/recent-auth and account-security checks",
+    "Authorized rollout with fresh plans and existing enabled slices preserved"
+  ],
+  "sha256": {
+    ".github/workflows/crm-checks.yml": "61af235409fb9c399f66e78e9db84f73d7fe05b0348445ebb195c20fc685c6b0",
+    ".github/workflows/deploy.yml": "bdedff649448455c1144ca0d3ba8dc06ac4f8cf2ae5e441c4fbc1ab2c03fc6ac",
+    "README.md": "36a2d977f509c0f30afef5dc619bc3a877d6ff4a404271a50e62f158c0febfc7",
+    "docs/AWS-MIGRATION.md": "cc5142ad18e379c4ee75e0793f65a6ef0d3bc2735bd4d04999b2fd8d260da84b",
+    "docs/IMPLEMENTATION-PLAN.md": "326d84a2250d2d0553dab2d372d8c01f03cedb9f9fac46891c9d848425ad8c45",
+    "docs/REVIEW-REGISTER.md": "df53a2250087c1257bf6fb824086c54a0a3c1117b4d40426e30222684a2dcdf3",
+    "docs/TEST-EVIDENCE.md": "a48858a8ed65fc72d36031b48257f6399ce769f912da4b0059beaf72c4b29ce6",
+    "docs/custom-sign-in/README.md": "af5d9bdb8ad57438757f0dd7131ac891fcddacd0490107350e4b76e6898754fa",
+    "docs/custom-sign-in/VERIFICATION.md": "757ddf1d3010c9b696a8fe78cb1487503414a0fda42539791b1f82d76e727632",
+    "docs/custom-sign-in/screenshots/login-1440.png": "9ce9a517b99464853650eb7ab4f72cc45f8ba7a6cefe80d10d4a6654a84ad11f",
+    "docs/custom-sign-in/screenshots/login-320.png": "665f87b0b91cc836a1e25e30aaabfb9a3b6c332c654e61084f2694cc4be014a7",
+    "docs/custom-sign-in/screenshots/login-390.png": "34d9054fdd2f179f45c0ba4faa7b70d17260c7f676bcefe8b98c2d9012ef39e3",
+    "docs/custom-sign-in/screenshots/login-browser.png": "0f8f2c95db38150d63029ad6e5eadbae1440822dfa30a5c226452bf978e528ee",
+    "docs/custom-sign-in/screenshots/mfa-1440.png": "415efbca89c4ec1bc82591d8e8d6f3b533b687696b1c79bc39ec0ff12899de63",
+    "docs/custom-sign-in/screenshots/mfa-320.png": "02a9905ab9abd240839def6f3dece6083b947c2577d133684dcebafb48f76f6c",
+    "docs/custom-sign-in/screenshots/mfa-390.png": "4c69c52a87adba905a0e894163a63cbc722f195ee312c2475e71b6136120ffdf",
+    "docs/custom-sign-in/screenshots/mfa-browser.png": "d53113a7c6aba4f2b15b71057feb58569e9e31a9d41380df2686c65f83fd1ece",
+    "docs/custom-sign-in/screenshots/recovery-320.png": "6df8c0665cca6a4ce5e543b3c3b26ecc81b7916554e08f884884c3f50a9f63a0",
+    "docs/custom-sign-in/screenshots/recovery-390.png": "032f1a37c4f7e14b4f8a3933328cf18003e85d104c757015d00cca8fa3da0880",
+    "docs/custom-sign-in/screenshots/setup-320.png": "2317c709ea17fc2b94e7950cde6de651a06109621bf3d5a7ef806d6d6375bb8a",
+    "docs/custom-sign-in/screenshots/setup-390.png": "ed95f6b04e2b479589d8d51dcf0cd8abcbaeaf5192a2dc2f7bf696997146c444",
+    "frontend/.env.example": "e8943189eb47b948b4685f7b7e179f040cfb461dafcdb6b683fb58d9b3c68786",
+    "frontend/README.md": "e9af725b7fb7fc168fd67c15ec5d3dc758dace13391e3f63e6a2d5ecab89f447",
+    "frontend/package-lock.json": "f2fae006e6b4b352a6b6555ebc37aa644bd7a2945ebca8acc35d9e643bf1047c",
+    "frontend/package.json": "ad0fed854ea88af7db2581ca1e9a49317b62052759269ce6c94c7a72f0907a96",
+    "frontend/playwright.config.ts": "3099e559b2289cffdf0d21b31040d5ed21cf49440b18bce4ccb7c50aa4b4fd39",
+    "frontend/src/auth/AuthShell.tsx": "f13b67b3c848307a1de1a89785647f7f75e74c117b049884339f7edeab74f020",
+    "frontend/src/auth/CognitoPages.tsx": "3299de8dad705b36a131c6ba42cb5bc26ae281d065c1833360c60ece602fdfb2",
+    "frontend/src/auth/CognitoSignInPage.tsx": "c9eaae6cd65820f4e2af262aab702bf139b2e9856fb879e946eef5243806ef63",
+    "frontend/src/auth/cognito.ts": "53be9a3d30b807f4a007de3bc70b76682b6c060c3c0c4699faa6bb88a0d0269f",
+    "frontend/src/auth/cognitoCustom.ts": "1e0c5a92fef231aea3e55b108017ac6a177e8c378798af6c94671ef40b2cc76c",
+    "frontend/tests/browser/cloud-signin.spec.ts": "03b885a4aad2214ccdbd478443aeeba96d6bcf1085461e1ecead481fd759e8ac",
+    "frontend/tests/cloud-auth-check.cjs": "2368ace2e57b47f8f0796face4b83ffed189d2874413cebc249343c941a0e48f",
+    "frontend/tests/cognito-bundle-check.cjs": "eab0002c2df259f4d24c1f7d2707873137650913b498312f4980f182954b76a5",
+    "frontend/tests/custom-token-check.cjs": "1eb91abeabb8bbb064827a0f99ddc994ed3798b829c9f6df8c05ae4d32bfbc4d",
+    "frontend/tests/fixtures/cloud-signin.html": "0c5bc0b9cb9396423a0c7ea908a46f436de97eeac2aa9d401023283900e55e9e",
+    "frontend/tests/fixtures/cloud-signin.tsx": "8f833bc3b3f15b62bdd074a00929584a1599cbc0605da3ac4a065f03fcbec409",
+    "scripts/deploy.sh": "3078d5a6d590f8a09d0d3f19495561ac475965d89d517878f1a2a7b7bdcb72e1",
+    "scripts/release-spa.sh": "0a3efd71dae56f7e548190ecac36f00283d59a0b5a1b072012b2ad1a7f098c5a",
+    "tofu/identity.tofu": "973adee8bf93cc7f7cd2f33009f2ee2542db36b1bb68630797e5e3e36cf88b4d",
+    "tofu/tests/identity.tftest.hcl": "5b7ed6d62cdf3d9a955b42a35eafd5a894778b0607a83920449a31436af2a6c9",
+    "tofu/workloads/apis.tofu": "def1d4bde04860120fc20826b251f9374c811d531cd15a0e1f42d5db97917980",
+    "tofu/workloads/edge.tofu": "8c49bd16165af976aeb7e11781149af17817910d1c3b27935d7d05324cd2c185",
+    "tofu/workloads/tests/workloads.tftest.hcl": "69e3aa21c20d41dd54ecd25e1566f7c508fed7e34ce6e5ffcbc9ce1f3a7dc01d"
+  }
+}

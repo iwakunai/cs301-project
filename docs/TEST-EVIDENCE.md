@@ -1,3 +1,7 @@
+# Custom cloud sign-in — 5 November 2026
+
+Proposed local branch `keane/custom-sign-in-and-mfa` reuses the original login/MFA design with the actual Cognito SRP SDK. [Verification, screenshots and remaining live gates](custom-sign-in/VERIFICATION.md); exact final counts/hashes in custom-sign-in/Verification.json. Existing local/cloud security browser checks, backend identity/security/release checks and backend-disabled mocked OpenTofu checks passed. Synthetic provider responses do not prove deployed authentication. No AWS operation, demo reset or Docker restart.
+
 # channels cloud slice (offline only) - 5 November 2026
 
 `feat/channels-slice` at `71098ce`, based on `feat/imports-slice` at `719e495` (baseline: 804 passed, 51 skipped). Backend isolated suite: **848 passed, 51 skipped** (`backend/.venv`, Python 3.12.14), including 37 new tests in `tests/test_channels_slice.py` and the updated `tests/test_lambda_entry.py`. Foundation `tofu test`: 42 passed (3 new in `tests/email_inbound.tftest.hcl`); modules s3-bucket 8, sqs-work-queue 3, lambda-function 4. Frontend `tsc`, `lint`, `build`, `test:uploads` (8) passed. `scripts/deploy.sh check` (run by the team): all offline checks passed; workloads `tofu test` 43 passed. **Not run:** the rendered evidence tab, the Runtime Interface Emulator check, both operator scripts. Nothing was run against AWS. [Details and limits](aws-channels/README.md#offline-evidence-5-november-2026-feat-channels-slice-at-71098ce).

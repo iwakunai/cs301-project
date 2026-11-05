@@ -50,7 +50,7 @@ resource "aws_cognito_user_pool_client" "spa" {
   callback_urls                        = local.callback_urls
   logout_urls                          = local.logout_urls
 
-  explicit_auth_flows           = ["ALLOW_REFRESH_TOKEN_AUTH"]
+  explicit_auth_flows           = ["ALLOW_USER_SRP_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"]
   enable_token_revocation       = true
   prevent_user_existence_errors = "ENABLED"
 
