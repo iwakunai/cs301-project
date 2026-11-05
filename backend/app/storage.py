@@ -138,6 +138,8 @@ def complete_audio(id: str, body: AudioCompletion, request: Request, actor=Depen
     request.state.audit_action = "AUDIO_UPLOAD_ACCEPTED"
     request.state.audit_entity_type = "EVIDENCE"
     request.state.audit_entity_id = id
+    with db.tx() as c:
+        request.state.audit_client_id = c.execute("SELECT client_id FROM uploads WHERE id=?", (id,)).fetchone()["client_id"]
     return result
 
 

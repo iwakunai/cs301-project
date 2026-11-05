@@ -40,6 +40,9 @@ def _load(c, actor, evidence_id, *, registering=True):
     if not row:
         fail(404, "NOT_FOUND", "Upload registration not found.")
     authorize_client(c, actor, row["client_id"], write=True)
+    staff = records.load(c, "user", actor["id"])
+    if staff["status"] != "ACTIVE" or staff["role"] != "AGENT":
+        fail(403, "STAFF_DISABLED", "This staff account can no longer accept or access recordings.")
     lock = " FOR UPDATE" if c.postgres else ""
     row = c.execute("SELECT * FROM uploads WHERE id=?" + lock, (evidence_id,)).fetchone()
     if row["kind"] != "AUDIO" or (registering and row["actor_id"] != actor["id"]):

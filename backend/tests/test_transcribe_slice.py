@@ -131,6 +131,9 @@ def test_registered_original_is_held_until_exact_bytes_and_completion_is_idempot
     assert cloud.sql("SELECT version FROM records WHERE kind='source' AND id=?", (evidence_id,))[0]["version"] == 1
     assert cloud.sql("SELECT status FROM outbox WHERE job_id=?", (job_id,))[0]["status"] == "PENDING"
     assert speech.started == 0
+    accepted_audit = [json.loads(row["data"]) for row in cloud.sql("SELECT data FROM audit_events")
+                      if json.loads(row["data"])["action"] == "AUDIO_UPLOAD_ACCEPTED"]
+    assert accepted_audit and all(row["clientReference"] == client["id"] for row in accepted_audit)
     assert cloud.http.post(registration["completionUrl"], headers=cloud.headers("agentB"), json={}).status_code == 403
     access = cloud.http.get(f"/api/v1/evidence/{evidence_id}/access", headers=cloud.headers("agentA"))
     assert access.status_code == 200

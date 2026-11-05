@@ -63,13 +63,13 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-      # Identifiers, not secrets (see tofu/prod.tfvars.example). They live in GitHub environment variables.
+      # Existing settings may be environment secrets or variables; never print their file contents.
       - name: Write stack settings
         env:
           FOUNDATION_BACKEND: ${{ vars.FOUNDATION_BACKEND }}
-          FOUNDATION_TFVARS: ${{ vars.FOUNDATION_TFVARS }}
+          FOUNDATION_TFVARS: ${{ secrets.FOUNDATION_TFVARS || vars.FOUNDATION_TFVARS }}
           WORKLOADS_BACKEND: ${{ vars.WORKLOADS_BACKEND }}
-          WORKLOADS_TFVARS: ${{ vars.WORKLOADS_TFVARS }}
+          WORKLOADS_TFVARS: ${{ secrets.WORKLOADS_TFVARS || vars.WORKLOADS_TFVARS }}
         run: |
           printf '%s\n' "$FOUNDATION_BACKEND" > tofu/backend.hcl
           printf '%s\n' "$FOUNDATION_TFVARS" > tofu/prod.tfvars
@@ -123,9 +123,9 @@ jobs:
       - name: Write stack settings
         env:
           FOUNDATION_BACKEND: ${{ vars.FOUNDATION_BACKEND }}
-          FOUNDATION_TFVARS: ${{ vars.FOUNDATION_TFVARS }}
+          FOUNDATION_TFVARS: ${{ secrets.FOUNDATION_TFVARS || vars.FOUNDATION_TFVARS }}
           WORKLOADS_BACKEND: ${{ vars.WORKLOADS_BACKEND }}
-          WORKLOADS_TFVARS: ${{ vars.WORKLOADS_TFVARS }}
+          WORKLOADS_TFVARS: ${{ secrets.WORKLOADS_TFVARS || vars.WORKLOADS_TFVARS }}
         run: |
           printf '%s\n' "$FOUNDATION_BACKEND" > tofu/backend.hcl
           printf '%s\n' "$FOUNDATION_TFVARS" > tofu/prod.tfvars
