@@ -75,7 +75,7 @@ Recorded 5 November 2026 from the operator's read-only CLI output:
 2. **Allowlist: done.** That ARN is the only entry in `APPROVED_BEDROCK_MODELS`.
 3. **M6: done.** `get-foundation-model-availability` first returned `authorizationStatus` AUTHORIZED, `entitlementAvailability` AVAILABLE, `regionAvailability` AVAILABLE and `agreementAvailability` NOT_AVAILABLE (AWS: "access doesn't exist"; Anthropic models need the First Time Use form). A synthetic on-demand test call then succeeded: `aws bedrock-runtime converse --region ap-southeast-1 --model-id anthropic.claude-sonnet-5`, prompt "Reply with OK", `--additional-model-request-fields '{"thinking":{"type":"disabled"}}'`, no `temperature` → `stopReason` `end_turn`, 12 input and 4 output tokens. This shows the account can invoke the model and that Bedrock accepts the adapter's thinking setting; it is not the Phase 2 quality run. Quota: **3,000,000 on-demand tokens per minute** for Claude Sonnet 5 (no requests-per-minute row was listed); 2 workers × 2 calls use well under 1% of it.
 4. **Invocation logging: done.** `get-model-invocation-logging-configuration` returned empty, so it is off.
-5. **`bedrock_model_arn`** set in `WORKLOADS_TFVARS` in both the `plan` and `production` environments. The new validation fails the PR's plan without it. The transcribe overlays do not set it, so the secret's value is used.
+5. **`bedrock_model_arn`** set in `WORKLOADS_TFVARS` in both the `plan` and `production` environments. The new validation fails the PR's plan without it. The transcribe overlays do not set it, so the variable's value is used.
 6. **Deployment hold** (`docs/REVIEWED-INTEGRATION.md`, transcribe docs) is lifted.
 
 ## Operator steps (proposed; nothing here has been run)
