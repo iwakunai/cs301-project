@@ -230,3 +230,34 @@ def test_allow_destroy_is_only_for_apply(tmp_path):
         done, trace = release(tmp_path, *args)
         assert done.returncode != 0 and trace == ""
 
+
+DEPLOYMENT_REPLACE = ("aws_api_gateway_deployment.crm[0]", ["create", "delete"])
+
+
+def test_replacing_the_api_gateway_deployment_is_routine_and_does_not_block(tmp_path):
+    done, trace = release(tmp_path, "apply", "--yes", plan_json=plan_with(DEPLOYMENT_REPLACE))
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "replaces, by design (not counted)" in done.stdout and "aws_api_gateway_deployment.crm[0]" in done.stdout
+    assert "removes" not in done.stdout
+    assert "tofu:tofu:apply" in trace and "tofu:workloads:apply" in trace
+
+
+def test_a_real_destroy_next_to_the_deployment_replacement_still_blocks(tmp_path):
+    done, trace = release(tmp_path, "apply", "--yes",
+                          plan_json=plan_with(DEPLOYMENT_REPLACE, ("aws_lambda_function.wa_adapter", ["delete"])))
+    assert done.returncode != 0
+    assert "removes 1 resource(s)" in done.stdout and "destroy aws_lambda_function.wa_adapter" in done.stdout
+    assert "tofu:tofu:apply" not in trace
+
+
+def test_deleting_the_deployment_outright_is_not_exempt(tmp_path):
+    done, trace = release(tmp_path, "apply", "--yes", plan_json=plan_with(("aws_api_gateway_deployment.crm[0]", ["delete"])))
+    assert done.returncode != 0
+    assert "destroy aws_api_gateway_deployment.crm[0]" in done.stdout
+    assert "tofu:tofu:apply" not in trace
+
+
+def test_other_replacements_are_still_counted(tmp_path):
+    done, _ = release(tmp_path, "apply", "--yes", plan_json=plan_with(("aws_api_gateway_stage.crm[0]", ["delete", "create"])))
+    assert done.returncode != 0 and "replace aws_api_gateway_stage.crm[0]" in done.stdout
+
