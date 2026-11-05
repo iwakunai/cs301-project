@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Build and push the one Lambda image (backend/Dockerfile.lambda) for linux/arm64, then write
 # tofu/workloads/images.auto.tfvars (git-ignored) with the same digest for every deployed function.
-# Operator-run with the deploy role; never part of CI or setup.
+# Operator-run with the deploy role, or by scripts/deploy.sh apply from the Deploy workflow after a merge to
+# main; never part of ordinary CI checks or setup.
 #
 #   scripts/release-images.sh <ecr_repository_url> [function ...]
 #       Build, push to ECR and write images.auto.tfvars. Refuses uncommitted tracked changes,

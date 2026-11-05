@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Build the Cognito-mode SPA, check the bundle for local credentials/UI, upload it to the SPA
-# bucket (B01) and invalidate the entry document. Operator-run with the deploy role.
+# bucket (B01) and invalidate the entry document. Operator-run with the deploy role, or by scripts/deploy.sh
+# (apply --spa, or the spa command) from the Deploy workflow.
 #
 #   VITE_COGNITO_DOMAIN=https://<prefix>.auth.ap-southeast-1.amazoncognito.com \
 #   VITE_COGNITO_USER_POOL_ID=ap-southeast-1_<pool id> \

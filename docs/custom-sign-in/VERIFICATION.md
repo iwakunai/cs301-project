@@ -1,5 +1,7 @@
 # Custom sign-in verification — 5 November 2026
 
+This records the original a1288cf preparation checks. Its Verification.json hashes pin that original snapshot, not subsequent merged source. See [the main integration record](Main-Sync-2026-11-05.md) and Main-Sync-Verification.json for the latest integration checks and source hashes.
+
 Local proposed working tree on keane/custom-sign-in-and-mfa, based on f42603e. Prepared as a local commit only; no push/PR/main merge or AWS operation is part of this preparation. Source hashes and screenshot hashes are in Verification.json. Review was performed by the primary assistant; no independent multi-agent sign-off is claimed.
 
 | Check | Evidence / scope |

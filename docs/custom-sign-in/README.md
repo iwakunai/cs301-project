@@ -1,6 +1,6 @@
 # Custom staff sign-in and authenticator
 
-Prepared locally on 5 November 2026 on `keane/custom-sign-in-and-mfa`, based on course main `f42603e`. This is proposed code, not a deployment receipt. No AWS configuration, user, password, authenticator or production data was changed. Prepared as a local commit only; no push, PR or merge was performed.
+Prepared on 5 November 2026 on `keane/custom-sign-in-and-mfa`, originally based on course main `f42603e` and now integrated with main `72832fc`. The task branch is published for the user's PR; no PR was created or merged by this task. This is proposed code, not a deployment receipt. No AWS configuration, user, password, authenticator or production data was changed. Read the [main integration and deployment-workflow changes](Main-Sync-2026-11-05.md).
 
 The cloud frontend now reuses the existing local sign-in design instead of immediately leaving for Cognito's default password and authenticator screens. Cognito remains the identity provider. The local Docker authentication implementation is unchanged.
 
@@ -59,11 +59,13 @@ The client refuses to finish if the provider issues tokens without completing a 
 | `VITE_COGNITO_DOMAIN` | Existing hosted domain, retained for OAuth fallback and ending its cookie session. |
 | `VITE_COGNITO_SIGN_IN_UI=custom` | Default in Cognito builds. Set `hosted` to rebuild the previous redirect experience. |
 
-These identifiers are public; do not supply access keys, secret access keys or a Cognito app-client secret. `scripts/deploy.sh` obtains the public pool ID from the existing foundation output when it is not supplied. Standalone `scripts/release-spa.sh` requires it explicitly for custom builds. The existing manually approved deploy workflow passes the optional public settings; this does not enable automatic CD.
+These identifiers are public; do not supply access keys, secret access keys or a Cognito app-client secret. `scripts/deploy.sh` obtains the public pool ID from the existing foundation output when it is not supplied, for both a normal release and its SPA-only command. The latter initializes foundation's existing backend for the output read, without planning or applying infrastructure. Standalone `scripts/release-spa.sh` requires it explicitly for custom builds.
+
+The team's main `72832fc` introduces a PR plan gate and automatic apply after merging main, including the SPA when frontend changes. This integration preserves that workflow and passes the optional public settings. Once its AWS/OIDC, environments and variables are configured, **merging this PR can deploy it without another approval prompt**. Opening a PR runs checks/planning, not apply; pushing this feature branch does not deploy. No GitHub/AWS environment or role configuration was changed by this task.
 
 ## Ordered future rollout — requires separate deployment authorization
 
-1. Review and commit the branch; reconcile any intervening main/infrastructure changes. Confirm the existing account, state, pool/client, deployment baseline and enabled slices. Do not reuse a historical saved plan.
+1. Open/review the PR against current main; reconcile any intervening source/infrastructure changes. Confirm the existing account, state, pool/client, deployment baseline and committed deploy/slices.txt. Required CRM checks and the read-only plan gate must pass. Review before merging: a configured main workflow will deploy that merge. Do not reuse a historical saved plan.
 2. Review a fresh foundation plan. Expected auth change: add ALLOW_USER_SRP_AUTH to the existing app client while keeping refresh, MFA ON, TOTP and token revocation. No pool replacement, user recreation or authenticator reset is expected.
 3. Review a fresh workloads plan. Expected changes: compatible API method scopes, a new API deployment and the exact regional Cognito endpoint in the CloudFront CSP. Preserve the current image digests, enabled slices, queues and schedules.
 4. Apply only the reviewed authorized infrastructure changes before releasing the custom SPA. The old hosted SPA remains compatible: API Gateway accepts a match to either openid or aws.cognito.signin.user.admin. Core still verifies the intended client ID and SQL authorization. The latter scope is user self-service, not the CRM Root role.
