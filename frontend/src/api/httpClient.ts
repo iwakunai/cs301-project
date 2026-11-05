@@ -134,7 +134,7 @@ export const httpApiClient: ApiClient = {
   listFollowUpTasks: clientId => request(`${client(clientId)}/tasks`),
   createFollowUpTask: (clientId, task) => request(`${client(clientId)}/tasks`, 'POST', task),
   updateFollowUpTask: (clientId, taskId, updates, expectedVersion) => request(`${client(clientId)}/tasks/${id(taskId)}`, 'PATCH', { ...updates, expectedVersion }),
-  registerEvidenceUpload: (clientId, docType, fileName, fileSizeBytes, mimeType) => request(`${client(clientId)}/evidence-uploads`, 'POST', { documentType: docType, fileName, fileSizeBytes, mimeType }),
+  registerEvidenceUpload: (clientId, docType, fileName, fileSizeBytes, mimeType, sha256) => request(`${client(clientId)}/evidence-uploads`, 'POST', { documentType: docType, fileName, fileSizeBytes, mimeType, ...(sha256 ? { sha256 } : {}) }),
   uploadFile: (registration, file, progress) => uploadFile(registration, file, progress),
   getDocumentJob: (clientId, jobId) => request(`${client(clientId)}/document-jobs/${id(jobId)}`),
   getOnboardingReview: clientId => request(`${client(clientId)}/onboarding`),
@@ -195,7 +195,7 @@ function uploadFile(registration: EvidenceUploadRegistration, file: File, progre
 async function uploadCloudAudio(registration: EvidenceUploadRegistration, file: File, progress?: (percent: number) => void): Promise<Pick<EvidenceObject, 'id' | 'uploadStatus' | 'uploadedAt'>> {
   const completionPath = `/uploads/${encodeURIComponent(registration.evidenceId)}/complete`;
   if (registration.completionUrl !== `/api/v1${completionPath}` || !/^https:\/\//.test(registration.directUploadUrl)) {
-    throw { status: 422, code: 'UPLOAD_REGISTRATION_INVALID', message: 'The upload registration is invalid. Keep your selected recording.' };
+    throw { status: 422, code: 'UPLOAD_REGISTRATION_INVALID', message: 'The upload registration is invalid. Keep your selected file.' };
   }
   const complete = async (versionId?: string) => {
     try { return await request<Pick<EvidenceObject, 'id' | 'uploadStatus' | 'uploadedAt'>>(completionPath, 'POST', versionId ? { versionId } : {}); }
@@ -223,7 +223,7 @@ async function uploadCloudAudio(registration: EvidenceUploadRegistration, file: 
       upload.onerror = uncertain; upload.ontimeout = uncertain; upload.onabort = uncertain;
       upload.onload = () => {
         if (upload.status >= 200 && upload.status < 300) resolve(upload.getResponseHeader('x-amz-version-id') || undefined);
-        else reject({ status: upload.status, code: 'UPLOAD_REJECTED', message: `Recording upload was rejected (${upload.status}).`, outcomeUnknown: upload.status === 412 || upload.status >= 500 });
+        else reject({ status: upload.status, code: 'UPLOAD_REJECTED', message: `File upload was rejected (${upload.status}).`, outcomeUnknown: upload.status === 412 || upload.status >= 500 });
       };
       upload.send(file);
     });

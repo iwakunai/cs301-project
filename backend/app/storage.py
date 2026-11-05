@@ -129,13 +129,23 @@ class AudioCompletion(BaseModel):
 def complete_audio(id: str, body: AudioCompletion, request: Request, actor=Depends(current_user)):
     from . import runtime, audio_cloud
     if not runtime.is_cloud():
-        fail(404, "NOT_FOUND", "Cloud audio completion is unavailable in this environment.")
+        fail(404, "NOT_FOUND", "Cloud upload completion is unavailable in this environment.")
+    with db.tx() as c:
+        row = c.execute("SELECT kind,client_id FROM uploads WHERE id=?", (id,)).fetchone()
+        if not row:
+            fail(404, "NOT_FOUND", "Upload registration not found.")
+        authorize_client(c, actor, row["client_id"], write=True)
+        kind = row["kind"]
     from .aws.storage import ObjectIntegrityError
     try:
-        result = audio_cloud.complete(actor, id, body.versionId)
+        if kind == "DOCUMENT":
+            from . import document_cloud
+            result = document_cloud.complete(actor, id, body.versionId)
+        else:
+            result = audio_cloud.complete(actor, id, body.versionId)
     except (ObjectIntegrityError, ValueError):
-        fail(422, "ORIGINAL_INTEGRITY", "The recording could not be verified against its registration.")
-    request.state.audit_action = "AUDIO_UPLOAD_ACCEPTED"
+        fail(422, "ORIGINAL_INTEGRITY", "The original could not be verified against its registration.")
+    request.state.audit_action = f"{kind}_UPLOAD_ACCEPTED"
     request.state.audit_entity_type = "EVIDENCE"
     request.state.audit_entity_id = id
     with db.tx() as c:
@@ -149,11 +159,15 @@ def access(id:str,actor=Depends(current_user)):
         ev=records.load(c,"evidence",id);authorize_client(c,actor,ev["clientId"],write=True)
         from . import runtime
         cloud_audio = runtime.is_cloud() and ev.get("kind") == "AUDIO"
+        cloud_document = runtime.is_cloud() and ev.get("kind") == "DOCUMENT"
         row=c.execute("SELECT accepted_path FROM uploads WHERE id=?",(id,)).fetchone()
         if not row or not row["accepted_path"]:fail(404,"ORIGINAL_UNAVAILABLE","This record has no uploaded original. Upload a file to review it.")
         # Channel attachments on cloud are bound to an exact S3 version; scoped viewing of S3
         # originals belongs to the documents-audio slice (docs/aws-channels/DOCUMENTS-AUDIO-HANDOFF.md).
-        if row["accepted_path"].startswith("s3://") and not cloud_audio:fail(409,"ORIGINAL_VIEW_UNAVAILABLE","This original is stored safely, but viewing it is not available yet.")
+        if row["accepted_path"].startswith("s3://") and not (cloud_audio or cloud_document):fail(409,"ORIGINAL_VIEW_UNAVAILABLE","This original is stored safely, but viewing it is not available yet.")
+    if cloud_document:
+        from . import document_cloud
+        return document_cloud.access(actor, id)
     if cloud_audio:
         from . import audio_cloud
         return audio_cloud.access(actor, id)

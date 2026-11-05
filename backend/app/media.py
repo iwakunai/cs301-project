@@ -131,7 +131,8 @@ def mapped_candidates(result, client, evidence):
     for page in result["pages"]:
         currencies = set(re.findall(r"\b(?:SGD|USD|EUR|GBP|AUD)\b", page.get("text", "")))
         page_currency = next(iter(currencies)) if len(currencies) == 1 else None
-        for index, line in enumerate(page["lines"]):
+        source_lines = page.get("formLines", []) + page["lines"]
+        for index, line in enumerate(source_lines):
             matches = list(LABEL_PATTERN.finditer(line["text"]))
             matches = [match for match in matches if line["text"][match.end():].lstrip().startswith(":")
                        or FIELD_LABELS[match[1].lower()] in reconciliation.PROFILE_FIELDS
@@ -151,8 +152,8 @@ def mapped_candidates(result, client, evidence):
                 box = line["boundingBox"]
                 # A layout may put an explicit field label above its value.
                 # Never derive that value from the approved profile.
-                if not value and (field in reconciliation.DATE_FIELDS or (len(matches) == 1 and line["text"].strip(" :").lower() == label.lower())) and index + 1 < len(page["lines"]):
-                    following = page["lines"][index + 1]
+                if not value and (field in reconciliation.DATE_FIELDS or (len(matches) == 1 and line["text"].strip(" :").lower() == label.lower())) and index + 1 < len(source_lines):
+                    following = source_lines[index + 1]
                     if not LABEL_PATTERN.search(following["text"]):
                         value = following["text"].strip()
                         quote += "\n" + following["text"]
@@ -179,6 +180,7 @@ def mapped_candidates(result, client, evidence):
                 "documentType": evidence.get("documentType"),
                 "incomePeriod": ("ANNUAL" if label.lower().startswith("annual") else "MONTHLY" if label.lower().startswith("monthly") else "UNKNOWN") if field == "incomeAmount" else None,
                 "pageNumber": page["pageNumber"], "boundingBox": box,
+                "sourceBlockIds": line.get("sourceBlockIds", [line["blockId"]] if line.get("blockId") else []),
                 "boundingBoxLabel": "OCR source-line pixels: " + str(box), "sourceQuote": quote,
                 "isMismatch": bool(current) and reconciliation.comparable(field, value, currency) != reconciliation.comparable(field, current, currency),
                 "isLowConfidence": confidence < 85 or bool(parse_issue), "disposition": "PENDING_REVIEW",
@@ -219,6 +221,12 @@ def mapped_candidates(result, client, evidence):
                         "pageNumber": page["pageNumber"], "boundingBox": line["boundingBox"], "sourceQuote": line["text"],
                         "isMismatch": False, "isLowConfidence": True, "disposition": "PENDING_REVIEW",
                         "sourceSha256": evidence["sha256"], "sourceVersion": evidence["acceptedVersion"], "fixtureOnly": False})
+    # A Textract form pair and its LINE blocks describe the same printed value.
+    # Prefer the form's explicit relationship; retain genuinely repeated fields.
+    form_keys = {(c["fieldKey"], " ".join(c["extractedValue"].split()).casefold(), c["pageNumber"])
+                 for c in candidates if len(c.get("sourceBlockIds", [])) > 1}
+    candidates = [c for c in candidates if len(c.get("sourceBlockIds", [])) > 1 or
+                  (c["fieldKey"], " ".join(c["extractedValue"].split()).casefold(), c["pageNumber"]) not in form_keys]
     # Duplicate labelled values are ambiguous. Require explicit staff disposition.
     for candidate in candidates:
         candidate.setdefault("boundingBoxLabel", "OCR source-line pixels: " + str(candidate["boundingBox"]))

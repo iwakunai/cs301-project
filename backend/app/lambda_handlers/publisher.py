@@ -14,7 +14,7 @@ from . import bootstrap, fixed_mode, log_json
 log = bootstrap("worker")
 
 # Kind -> queue URL environment variable (from OpenTofu). Add a kind here only when its consumer exists.
-QUEUE_ENV = {"AUDIT": "AWS_QUEUE_URL_AUDIT_Q", "IMPORT": "AWS_QUEUE_URL_INGESTION", "AUDIO": "AWS_QUEUE_URL_AUDIO_Q",
+QUEUE_ENV = {"DOCUMENT": "AWS_QUEUE_URL_DOC_Q", "AUDIT": "AWS_QUEUE_URL_AUDIT_Q", "IMPORT": "AWS_QUEUE_URL_INGESTION", "AUDIO": "AWS_QUEUE_URL_AUDIO_Q",
              "REMINDER": "AWS_QUEUE_URL_REMINDER_Q", "KYC_REVIEW": "AWS_QUEUE_URL_KYC_Q",
              "NOTIFICATION": "AWS_QUEUE_URL_NOTIFY_Q", "AI": "AWS_QUEUE_URL_AI_Q"}
 LEASE_SECONDS, BATCH = 120, 50

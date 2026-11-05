@@ -1,0 +1,91 @@
+{
+  "status": "locally implemented; not pushed/deployed",
+  "branch": "keane/textract-document-processing",
+  "base": "941e33b7204eae4bf522b3e75bd28764a631060d",
+  "aws_changed": false,
+  "tests": {
+    "broad_backend": {
+      "passed": 1084,
+      "skipped": 46,
+      "seconds": 299.58,
+      "scope": "before later polling/storage/result-role/JPEG fixes; subsequent scoped checks cover them"
+    },
+    "latest_document": {
+      "passed": 25,
+      "seconds": 8.0
+    },
+    "latest_document_lambda": {
+      "passed": 45,
+      "skipped": 1
+    },
+    "provider_document_reconciliation_privacy": {
+      "passed": 98
+    },
+    "affected_final_polling_contracts": {
+      "passed": 134
+    },
+    "real_postgres": "two document and two audio admission/generation cases passed",
+    "foundation_mock": 42,
+    "workloads_mock": 64,
+    "browser_upload": 3,
+    "browser_staff": 3,
+    "browser_cloud_signin": 16,
+    "frontend_build": "pass, plus upload/review/auth/production bundle contracts"
+  },
+  "image": {
+    "id": "sha256:2a14eb8cae64b19a4ef89bcc325a4b785a52aededfea91cf5888377a75164a3a",
+    "architecture": "arm64",
+    "bytes": 931672858,
+    "verification": "exact application source hashes, four document formats, page bound, WAV decode,21handler imports; network none; read only"
+  },
+  "source_sha256": {
+    ".github/workflows/crm-checks.yml": "2f630eef2343592272c82acb567750b15b99a7c2ce7d8169e5fa88a0290a1243",
+    "backend/app/aws/providers.py": "269e39f53ef11c9ea99f98ed827ba7b558bd11a9b3c02e094308e0ddcce06a0e",
+    "backend/app/document_cloud.py": "2c7e886379a9889ad6697c65e9b17f7bfb44bc1c81705db1d4d6702ecc9c9591",
+    "backend/app/document_decode.py": "cb5a9cdf46ae2bb5fc4f7d35f6ae2f7a6ed2a75e65ff4a45bee06aedf6811905",
+    "backend/app/document_provider_jobs.py": "700cc803f96888b9857effa245647d39a16bdecdb12bfc198cc0b9630c47a566",
+    "backend/app/document_textract.py": "c65bfc06b246cdd1cb31dc7b8b1c19dd380540c078c6bd9101027e381ececad1",
+    "backend/app/features.py": "7b048d026e14691d1e49f3a852ca6f9d6a3bacd03652151af6c75f0a44a8c147",
+    "backend/app/lambda_handlers/doc_result.py": "da5b23448fb76291f322e6f93cdb902e008ee055f198c5021d0dd0af4811e0c4",
+    "backend/app/lambda_handlers/doc_start.py": "f8619d5604895f6356a1166c694f766fa01a4f30542246d9f199469d9cdcf00d",
+    "backend/app/lambda_handlers/publisher.py": "44aac6292684a3e2da4b1b3e0045dc19da9faa605030dfe4646648966e382c26",
+    "backend/app/media.py": "025531e5630bf805d8f057e3ddb88699c5cba70e0fb76f50948a661cd634627d",
+    "backend/app/records.py": "4d9a82fab4d6e546b43ed1aac00f8d69e263e7895200ae03369bcfeb3cf550d6",
+    "backend/app/storage.py": "6f840dd1380d44be835faa0e472ff711d802955bf6316c187e3c7f2db8c2f500",
+    "backend/migrations/0005_textract_jobs.sql": "2906a9a4ef95acb610a22fce6ff5d4ae8c964088e929c4dac9a52a663993adbc",
+    "backend/requirements-lambda.txt": "96e31230b761b214d3d3082c37fc8df40b808b9c7a64f08543b8ed9f13067840",
+    "backend/tests/cloud_harness.py": "20bf80c2c44d65d70019df2d402b9adc97b87d4bfe523b9ac561bcd1954dea4d",
+    "backend/tests/test_aws_core_audit_adapters.py": "108e456764b77365d80083bcd52742134c9231a86640f93ff39411586121efa0",
+    "backend/tests/test_channels_slice.py": "fc8b388499614e32dafae3f817cba404587f503ba599d7ccbf089986ed7777b5",
+    "backend/tests/test_cloud_runtime.py": "8afaa65e4f96040aea47e1440f21f565f5551de829ceec9a57405375422264ab",
+    "backend/tests/test_lambda_entry.py": "7f51a539221f66905cb53ba63f1d1193b02d3558677b3d0786fedb1d8ac981d2",
+    "backend/tests/test_textract_postgres.py": "444045b74e62252a89a3499cdda1bf07625c19ae41c556cd342a07e9f236a4db",
+    "backend/tests/test_textract_slice.py": "cf67d28cc7724c02a812e7720bababef18cf30030861f7f9330fb684e69bfc54",
+    "deploy/slices.txt": "98e24842079c63a8d263ee8a6d1217f291e6418520755df1f9f2396bc680bc7b",
+    "frontend/src/api/httpClient.ts": "7724c8691b0452ab54d57216de4554d94a6440237a03b4a531f99ce0ffffa6e3",
+    "frontend/src/api/types.ts": "7e7aab0dbd4016298fbc8bb27b85fd167a236920b951528b9702e36a34aa41a0",
+    "frontend/src/auth/AuthShell.tsx": "9ada7faa6afe3fc295bc8b1bc5eef8ed25dfcf3c0dff44670b66a5633ba6cad5",
+    "frontend/src/auth/LoginPage.tsx": "085a17ee5542f3040053f9451094cb401a6d2322a9e8c4cdbb3d825ceb50eda3",
+    "frontend/src/components/Layout.tsx": "bc763b07a3dd32726834e4884f713a074ff47b812698741c156a806ff85b583d",
+    "frontend/src/components/files/audioChecksum.ts": "ac960605d2bd34566c42a38c2b19731491f3736026c223dc1dc8c5ef538f671d",
+    "frontend/src/features/onboarding/DocumentUploader.tsx": "b1c1fbda5cc71ea49e4e46f72f1ae37f4e3c44cbda79635786d02e390c0aa720",
+    "frontend/src/features/onboarding/EvidenceReviewTab.tsx": "4468164e88bfbbb3fab1fcb139f94526b59786dc16ee4c6e1a7a7a633f4d5348",
+    "frontend/tests/browser/staff-copy.spec.ts": "68d33822ac141c7d75d3a17eda7be4cf9af3a1580c11c9d44a2063e6504c487e",
+    "frontend/tests/browser/textract-upload.spec.ts": "752162824b31ff340afc4f5cfb5b6507f4838483ee430340730c4dd019fa3ead",
+    "frontend/tests/fixtures/textract-upload.html": "8092d47c65ae0edb41bec682452afbe2263b2a1936dfa597206751c8b716a36a",
+    "frontend/tests/fixtures/textract-upload.tsx": "a0b3c2735299426d2e16cc34ac22206cc14e700209afacd12eaf780ea3f94df6",
+    "scripts/verify-textract-image.py": "d4a0506606ec04b31fb215bd58546c85a55c509c3454faf40187168780562209",
+    "tofu/modules/manifest/main.tofu": "46455bc77bee5a06903e268bc098f6e06681838d69e338539645f881f10f25b9",
+    "tofu/workloads/events.tofu": "e0d934131aaf01d3c7675cab0406e2d559255f4a6b03bbd18b68b005c87737e0",
+    "tofu/workloads/functions.tofu": "a5c8e1d6bfe968daada540046e7a2a3985c5b012deb68343e9eff7b202106c2b",
+    "tofu/workloads/schedules.tofu": "c48c06cf37f13b2e92e64fbb3fe54b171722b079a2bbfb5896e2ab8cfb1731cf",
+    "tofu/workloads/tests/workloads.tftest.hcl": "497f6fef3073cc9f169490a88f967c47a50c23fd292ab9ba2e9d9e286ce6e66e",
+    "tofu/workloads/variables.tofu": "a76b58a4b7c70121a49642206e99d6e1e8c7360f5a4bd5eeb726ec9387aa4caa"
+  },
+  "open_acceptance": [
+    "real AWS provider/IAM/S3/SNS/SQS and roles",
+    "cost/load/recovery and staged activation",
+    "real varied-layout Textract field quality"
+  ],
+  "independent_review": false
+}

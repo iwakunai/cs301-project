@@ -1,3 +1,7 @@
+# Textract document slice - 5 November 2026 (PROPOSED, not deployed)
+
+`keane/textract-document-processing` from main941e33b implements Feature5 cloud document upload/finalization/viewing, durable Textract start/result/repair, source/owner/cycle fences and existing candidate/reconciliation/human approval. Adds migration0005 and the document-only textract selection alias; preserves Transcribe, AI, reminders/KYC, channels and imports. `deploy/slices.txt` includes textract, but intake/publication/processing defaultoff. Real AWS acceptance remains open. [Integration and staged rollout](aws-textract/README.md) · [Verification](aws-textract/VERIFICATION.md).
+
 # Custom sign-in review — 5 November 2026
 
 - AUTH-UI-01: Cloud UI redirected away from the existing password/MFA design. Prepared custom SDK connection and shared cloud presentation, retaining hosted rollback.
