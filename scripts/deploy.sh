@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # One command for the release path: checks, foundation, migrations, image build, workloads, optional SPA.
-# Operator-run with the deploy role (or by .github/workflows/deploy.yml behind an approval gate).
+# Operator-run with the deploy role, or by .github/workflows/deploy.yml: plan on every pull request (the merge
+# gate), apply automatically on merge to main, and a manual rollback.
 #
 #   scripts/deploy.sh check
 #       Offline only: fmt, validate and test for both stacks and every module. No AWS calls.
@@ -14,9 +15,17 @@
 #       A stack with no changes is skipped. --yes skips the typed confirmation and is only for a pipeline
 #       whose own approval gate has already run. destroy is never wired in.
 #
+#   scripts/deploy.sh apply --rollback [--slices ...] [--yes]
+#       Redeploy the code and infrastructure of the checked-out (earlier) commit. The database is NOT rolled
+#       back: migrations are forward-only, so this skips them and only works while the newer migrations stay
+#       backward compatible with the older code. It never builds: the ECR image tagged for this commit's
+#       backend/ must still exist. It refuses a plan that deletes a database, bucket, KMS key, user pool,
+#       image repository or secret.
+#
 # Expects, as in docs/OPENTOFU.md: tofu/backend.hcl, tofu/<var-file>, tofu/workloads/backend.hcl,
-# tofu/workloads/<var-file> (all git-ignored). Slices default to core-audit. core-audit and imports have
-# handlers; once imports is deployed, pass --slices core-audit,imports every time, or the plan removes it.
+# tofu/workloads/<var-file> (all git-ignored). Slices default to the list in deploy/slices.txt, which is
+# reviewed like code. Naming fewer slices than are deployed removes the omitted ones' functions from the plan,
+# and naming more adds them, so list exactly the deployed slices.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"
@@ -27,17 +36,26 @@ die() { echo "deploy: $*" >&2; exit 1; }
 cmd="${1:-}"; [ -n "$cmd" ] || usage; shift || true
 case "$cmd" in check|plan|apply) ;; -h|--help) usage 0 ;; *) usage ;; esac
 
-slices="core-audit"; varfile="prod.tfvars"; spa=false; yes=false
+slices=""; varfile="prod.tfvars"; spa=false; yes=false; rollback=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --slices) slices="${2:?--slices needs a value}"; shift 2 ;;
+    --rollback) rollback=true; shift ;;
     --var-file) varfile="${2:?--var-file needs a value}"; shift 2 ;;
     --spa) spa=true; shift ;;
     --yes) yes=true; shift ;;
     *) usage ;;
   esac
 done
-[[ "$slices" =~ ^[a-z-]+(,[a-z-]+)*$ ]] || die "--slices must be a comma-separated list of slice names."
+if [ -n "$slices" ]; then slices_src="--slices"; else
+  slices_src="deploy/slices.txt"
+  [ -f "$slices_src" ] || die "no --slices given and $slices_src is missing."
+  slices="$(sed 's/#.*//; s/[[:space:]]//g' "$slices_src" | grep -v '^$' | paste -sd, -)" || true
+fi
+[[ "$slices" =~ ^[a-z-]+(,[a-z-]+)*$ ]] || die "slices must be a comma-separated list of slice names (from $slices_src)."
+! $rollback || [ "$cmd" = apply ] || die "--rollback only applies to 'apply'."
+! $rollback || ! $spa || die "--rollback does not release the SPA."
+echo "Slices: $slices (from $slices_src)"
 [[ "$varfile" =~ ^[A-Za-z0-9._-]+$ ]] || die "--var-file must be a file name inside each stack directory."
 command -v tofu >/dev/null || die "tofu is not installed."
 
@@ -72,7 +90,7 @@ if [ "$cmd" = check ]; then run_checks; echo "All offline checks passed."; exit 
 # ---------------------------------------------------------------- preflight (plan and apply)
 command -v aws >/dev/null || die "the AWS CLI is not installed."
 command -v python3 >/dev/null || die "python3 is not installed."
-if [ "$cmd" = apply ]; then
+if [ "$cmd" = apply ] && ! $rollback; then
   python3 -c 'import boto3' || die "Install the migration dependencies: python3 -m pip install -r backend/requirements-aws.txt"
 fi
 [ -z "$(git status --porcelain --untracked-files=no)" ] || die "tracked changes are not committed."
@@ -108,15 +126,21 @@ plan_stack() {
   set -e
   [ "$PLAN_RC" -eq 0 ] || [ "$PLAN_RC" -eq 2 ] || die "$name plan failed."
   # Never let a saved plan create or delete a hosted zone, a registered domain or the SES domain identity,
-  # whatever the code says.
+  # whatever the code says. A rollback also never deletes (or replaces) a data store or key: older code must
+  # not be able to remove what newer code created.
   if [ "$PLAN_RC" -eq 2 ]; then
-    (cd "$dir" && tofu show -json "$name.tfplan") | python3 -I -c '
-import json, sys
-bad = [c["address"] for c in json.load(sys.stdin).get("resource_changes", [])
+    (cd "$dir" && tofu show -json "$name.tfplan") | ROLLBACK="$($rollback && echo 1 || echo 0)" python3 -I -c '
+import json, os, sys
+changes = json.load(sys.stdin).get("resource_changes", [])
+bad = [c["address"] for c in changes
        if (c["type"] in ("aws_route53_zone", "aws_route53_delegation_set", "aws_sesv2_email_identity") or c["type"].startswith("aws_route53domains_"))
        and c["change"]["actions"] != ["no-op"] and c["change"]["actions"] != ["read"]]
-if bad: sys.exit("refusing: this plan changes a hosted zone, domain or SES identity: " + ", ".join(bad))' \
-      || { rm -f "$dir/$name.tfplan"; die "$name plan touches Route 53 zones, domains or the SES identity."; }
+if bad: sys.exit("refusing: this plan changes a hosted zone, domain or SES identity: " + ", ".join(bad))
+keep = ("aws_rds_cluster", "aws_rds_cluster_instance", "aws_s3_bucket", "aws_kms_key", "aws_cognito_user_pool",
+        "aws_ecr_repository", "aws_secretsmanager_secret")
+gone = [c["address"] for c in changes if os.environ["ROLLBACK"] == "1" and c["type"] in keep and "delete" in c["change"]["actions"]]
+if gone: sys.exit("refusing: a rollback must not delete or replace: " + ", ".join(gone))' \
+      || { rm -f "$dir/$name.tfplan"; die "$name plan was refused: see the reason above."; }
   fi
 }
 
@@ -135,7 +159,9 @@ echo; echo "=== foundation"
 apply_stack tofu foundation || exit 1
 
 # ---------------------------------------------------------------- database (before any Lambda image update)
-if [ "$cmd" = apply ]; then
+if [ "$cmd" = apply ] && $rollback; then
+  echo; echo "=== database migrations skipped: a rollback does not change the database"
+elif [ "$cmd" = apply ]; then
   echo; echo "=== database migrations"
   # Bind SQL to the reviewed foundation output, never to an inherited AURORA_* override.
   # The deployment identity needs Data API transaction/DDL privileges and access to that DB secret.
@@ -182,12 +208,19 @@ write_images_file() {  # write_images_file <digest> <function ...>; same format 
 backend_tag="backend-$(git rev-parse HEAD:backend)"
 
 # reuse_image <repo> <function ...>: succeeds, and writes the digests file, if that image already exists.
+# Only "no such image or repository" means "build one"; any other ECR error (such as AccessDenied) stops here.
 reuse_image() {
-  local repo="$1" digest; shift
-  digest="$(aws ecr describe-images --region "$region" --repository-name "${repo#*/}" --image-ids "imageTag=$backend_tag" \
-    --query 'imageDetails[0].imageDigest' --output text 2>/dev/null)" || return 1
+  local repo="$1" digest errfile; shift
+  errfile="$(mktemp)"
+  if ! digest="$(aws ecr describe-images --region "$region" --repository-name "${repo#*/}" --image-ids "imageTag=$backend_tag" \
+    --query 'imageDetails[0].imageDigest' --output text 2>"$errfile")"; then
+    if grep -qE 'ImageNotFoundException|RepositoryNotFoundException' "$errfile"; then rm -f "$errfile"; return 1; fi
+    cat "$errfile" >&2; rm -f "$errfile"
+    die "could not look up the image tagged $backend_tag in ECR."
+  fi
+  rm -f "$errfile"
   [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || return 1
-  write_images_file "$digest" "$@"
+  write_images_file "$digest" "$@" || die "could not write $images_file."
 }
 
 tag_backend_image() {  # tag_backend_image <repo>: add the backend-<tree> tag to the image just pushed for HEAD
@@ -205,6 +238,8 @@ echo; echo "=== images"
 # shellcheck disable=SC2086
 if [ -n "$repo" ] && reuse_image "$repo" $functions; then
   echo "backend/ unchanged since the last release: reusing the image tagged $backend_tag."
+elif $rollback; then
+  die "no ECR image is tagged $backend_tag, so there is nothing to roll back to (it expired or was never built). A rollback never builds."
 elif [ "$cmd" = apply ]; then
   [ -n "$repo" ] || die "foundation has no ecr_repository_url output."
   echo "Building and pushing for: $functions"
@@ -213,6 +248,7 @@ elif [ "$cmd" = apply ]; then
   tag_backend_image "$repo"
 elif [ ! -f "$images_file" ]; then
   echo "No image exists for this backend/ yet ('apply' builds it), so the workloads plan is skipped."
+  [ -z "${GITHUB_ACTIONS:-}" ] || echo "::warning title=Workloads not planned::No ECR image is tagged $backend_tag yet, so only foundation was planned. 'apply' builds the image and plans workloads."
   exit 0
 else
   echo "No image exists for this backend/ yet; planning workloads with the digests already in $images_file."
