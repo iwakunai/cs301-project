@@ -879,8 +879,8 @@ export GH_REPO=$REPO
 for env in plan production; do
   gh variable set FOUNDATION_BACKEND --env "$env" < tofu/backend.hcl
   gh variable set WORKLOADS_BACKEND  --env "$env" < tofu/workloads/backend.hcl
-  gh secret   set FOUNDATION_TFVARS  --env "$env" < tofu/prod.tfvars
-  gh secret   set WORKLOADS_TFVARS   --env "$env" < tofu/workloads/prod.tfvars
+  gh variable set FOUNDATION_TFVARS  --env "$env" < tofu/prod.tfvars
+  gh variable set WORKLOADS_TFVARS   --env "$env" < tofu/workloads/prod.tfvars
 done
 gh variable set AWS_DEPLOY_ROLE_ARN --env production --body "arn:aws:iam::${ACCOUNT}:role/g4t1-crm-gha-deploy"
 # For the SPA release (automatic on a frontend merge; also a manual apply with spa, or rollback-spa):
