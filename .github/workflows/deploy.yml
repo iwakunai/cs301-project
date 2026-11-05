@@ -1,7 +1,8 @@
 name: Deploy
 # Plan on every pull request into main: the `plan-gate` check is the merge gate (add it as a required status
 # check in the Main ruleset). Merging to main applies automatically, with no approval wait: the reviewed pull
-# request and its passing plan are the approval. The slices are the list in deploy/slices.txt, so choosing them
+# request and its passing plan are the approval. An unattended apply refuses any plan that destroys or
+# replaces a resource unless a manual run sets allow_destroy. The slices are the list in deploy/slices.txt, so choosing them
 # is part of the reviewed change. A merge that changes frontend/ also releases the SPA, last. Manual runs can
 # plan, re-apply main (optionally releasing the SPA), roll infrastructure back to an earlier commit on main
 # (rollback) or roll only the SPA back (rollback-spa). Needs the one-time AWS and GitHub setup in docs/OPENTOFU.md
@@ -38,6 +39,10 @@ on:
         default: ''
       spa:
         description: 'apply only: also build and upload the SPA after workloads'
+        type: boolean
+        default: false
+      allow_destroy:
+        description: 'apply and rollback: allow a plan that destroys or replaces resources. A merge never does; read the plan first.'
         type: boolean
         default: false
 
@@ -244,6 +249,7 @@ jobs:
         env:
           MODE: ${{ inputs.mode }}
           RELEASE_SPA: ${{ steps.spa.outputs.release }}
+          ALLOW_DESTROY: ${{ inputs.allow_destroy }}
           VITE_COGNITO_DOMAIN: ${{ vars.VITE_COGNITO_DOMAIN }}
           VITE_COGNITO_CLIENT_ID: ${{ vars.VITE_COGNITO_CLIENT_ID }}
         run: |
@@ -254,6 +260,8 @@ jobs:
             # --yes: the merged pull request (or the manual run's author) is the approval.
             args=(--yes)
             if [ -n "$SLICES_OVERRIDE" ]; then args+=(--slices "$SLICES_OVERRIDE"); fi
+            # Without this, deploy.sh refuses any plan that destroys or replaces a resource. A push never sets it.
+            if [ "$ALLOW_DESTROY" = true ]; then args+=(--allow-destroy); fi
             if [ "$MODE" = rollback ]; then args+=(--rollback); elif [ "$RELEASE_SPA" = true ]; then args+=(--spa); fi
             scripts/deploy.sh apply "${args[@]}" 2>&1 | tee apply.txt
           fi
