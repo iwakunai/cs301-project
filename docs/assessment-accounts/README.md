@@ -1,6 +1,6 @@
 # Assessment accounts - implementation and operator handoff
 
-PROPOSED on feat/assessment-accounts-2026-11-05, based on main 941e33b. Source changes are not a deployment receipt. Final commit is identified by the feature branch/PR history. The account operator reported creating admin@crm.com and agent1@crm.com in the existing g4t1-crm-prod pool with verified emails and FORCE_CHANGE_PASSWORD status. No passwords or raw screenshots are retained here. Those existing identities remain untouched. The user explicitly selected a separate assessment pool on 6 November Singapore time to preserve mandatory MFA for ordinary staff.
+PROPOSED on feat/assessment-accounts-2026-11-05, initially based on main 941e33b and integrated with main b2d901e (performance, Textract and CI tfvars-variable changes). Source changes are not a deployment receipt. Final commit is identified by the feature branch/PR history. The account operator reported creating admin@crm.com and agent1@crm.com in the existing g4t1-crm-prod pool with verified emails and FORCE_CHANGE_PASSWORD status. No passwords or raw screenshots are retained here. Those existing identities remain untouched. The user explicitly selected a separate assessment pool on 6 November Singapore time to preserve mandatory MFA for ordinary staff.
 
 ## Design and limits
 
@@ -62,3 +62,7 @@ Assessment password recovery uses the authorised operator because the prescribed
 To stop grading access, set staged and review/apply with an SPA release; existing assessment tokens are rejected by Core on their next request even if previously mapped. Optionally disable the two assessment identities and revoke their sessions through a separately authorised operation. Retain audit and synthetic evidence. Do not delete the pool or edit applied migrations as a rollback shortcut.
 
 This adds Cognito usage and ordinary API/Lambda/SQL/storage usage when exercised; it adds no always-on compute or new spending cap. A valid Cognito login is not proof of correct CRM ownership or full provider acceptance. Local verification receipts are in docs/TEST-EVIDENCE.md. Live plan/apply, role permissions, two-pool Cognito authentication, password completion and grading-account data acceptance remain pending until the operator follows these steps.
+
+## Final local receipt - 6 November 2026
+
+Integrated main b2d901e. Full backend1121 passed/56 skipped, one existing warning; foundation45 and workloads66 mocked runs passed. Frontend build and authentication contracts passed after integration, and cloud-security/Textract browser checks14 passed. Active-assessment Cognito build/bundle credential check passed before the main integration; the authentication files were unchanged by that integration. Workflow YAML, shell syntax, diff and publication guards passed. These are local checks, not actual assessment-pool creation, operator-role validation, password completion or live grading acceptance. No supplied password, private external reference, raw session or runtime database is included in the branch.
