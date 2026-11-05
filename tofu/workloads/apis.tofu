@@ -4,7 +4,7 @@
 # with IAM (SigV4) authorization; the source side never gets CRM SQL access.
 #
 # PROPOSED / needs live acceptance: Cognito authorizer scope handling for access tokens
-# (authorization_scopes = ["openid"]), the webhook path /api/v1/channels/whatsapp (transport C11
+# (authorization_scopes accepts hosted and SDK access-token scopes), the webhook path /api/v1/channels/whatsapp (transport C11
 # is undecided), and stage throttling values. Account-level API Gateway access logging needs a
 # singleton CloudWatch role and is intentionally not created here.
 
@@ -89,6 +89,11 @@ resource "aws_api_gateway_resource" "leaf" {
   path_part   = each.value.path_part
 }
 
+locals {
+  # API Gateway accepts a matching scope. Retain hosted access during rollout/rollback.
+  crm_access_scopes = ["openid", "aws.cognito.signin.user.admin"]
+}
+
 resource "aws_api_gateway_method" "crm" {
   for_each = local.crm_routes
 
@@ -97,7 +102,7 @@ resource "aws_api_gateway_method" "crm" {
   http_method          = each.value.http_method
   authorization        = each.value.auth
   authorizer_id        = each.value.auth == "COGNITO_USER_POOLS" ? aws_api_gateway_authorizer.cognito[0].id : null
-  authorization_scopes = each.value.auth == "COGNITO_USER_POOLS" ? ["openid"] : null
+  authorization_scopes = each.value.auth == "COGNITO_USER_POOLS" ? local.crm_access_scopes : null
 }
 
 resource "aws_api_gateway_integration" "crm" {
@@ -117,7 +122,7 @@ resource "aws_api_gateway_deployment" "crm" {
   rest_api_id = aws_api_gateway_rest_api.crm[0].id
 
   triggers = {
-    redeploy = sha1(jsonencode([local.crm_routes, local.stack.cognito_user_pool_arn]))
+    redeploy = sha1(jsonencode([local.crm_routes, local.stack.cognito_user_pool_arn, local.crm_access_scopes]))
   }
 
   lifecycle {

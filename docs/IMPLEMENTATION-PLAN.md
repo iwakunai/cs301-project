@@ -1,3 +1,7 @@
+# Custom cloud sign-in preparation — 5 November 2026
+
+The proposed `keane/custom-sign-in-and-mfa` branch connects the existing local design to the current Cognito pool through SRP, TOTP/enrollment, temporary passwords and password recovery. Preserve the local auth implementation and existing backend authorization. [Current implementation, ordered rollout and rollback](custom-sign-in/README.md). Infrastructure changes are prepared only; no deployment or publication.
+
 # AI reliability increment - 17 October 2026
 
 [Implemented changes and remaining acceptance](ai-quality/IMPLEMENTATION.md): same-model generation, private stage diagnostics, bounded full-source processing, summary-only retry and conservative source-based drafts. No automatic approval, cloud deployment or model change.

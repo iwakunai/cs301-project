@@ -20,9 +20,10 @@
     "test:demo-bundle": "node tests/demo-bundle-check.cjs",
     "test:cognito-bundle": "node tests/cognito-bundle-check.cjs --cognito",
     "test:bundle-credentials": "node tests/cognito-bundle-check.cjs",
-    "test:cloud-auth": "node tests/cloud-auth-check.cjs"
+    "test:cloud-auth": "node tests/cloud-auth-check.cjs && node tests/custom-token-check.cjs"
   },
   "dependencies": {
+    "aws-amplify": "6.22.2",
     "lucide-react": "0.546.0",
     "qrcode": "1.5.4",
     "react": "19.3.0",

@@ -502,6 +502,13 @@ run "crm_api_authorizes_everything_except_health_and_the_signed_webhook" {
 
   assert {
     condition = alltrue([for k, m in aws_api_gateway_method.crm :
+      contains(["health", "whatsapp"], k) || toset(m.authorization_scopes) == toset(["openid", "aws.cognito.signin.user.admin"])
+    ])
+    error_message = "Protected routes accept hosted and direct-SDK access tokens during rollout; no ID-token-only authorization."
+  }
+
+  assert {
+    condition = alltrue([for k, m in aws_api_gateway_method.crm :
       m.authorization == (contains(["health", "whatsapp"], k) ? "NONE" : "COGNITO_USER_POOLS")
     ])
     error_message = "Cognito authorizer on every route except /health and the HMAC-verified webhook."
@@ -670,6 +677,11 @@ run "waf_protects_the_distribution" {
 
 run "csp_names_exact_origins" {
   command = plan
+
+  assert {
+    condition     = strcontains(one(one(aws_cloudfront_response_headers_policy.spa.security_headers_config).content_security_policy).content_security_policy, "https://cognito-idp.ap-southeast-1.amazonaws.com")
+    error_message = "Custom staff sign-in can reach only the configured Singapore Cognito API endpoint."
+  }
 
   assert {
     condition     = !strcontains(one(one(aws_cloudfront_response_headers_policy.spa.security_headers_config).content_security_policy).content_security_policy, "*")

@@ -9,18 +9,22 @@
 #   scripts/deploy.sh plan  [--slices core-audit,imports] [--var-file prod.tfvars]
 #       Checks the account, then plans foundation and workloads. Changes nothing in AWS.
 #
-#   scripts/deploy.sh apply [--slices core-audit,imports] [--var-file prod.tfvars] [--spa] [--yes]
+#   scripts/deploy.sh apply [--slices core-audit,imports] [--var-file prod.tfvars] [--spa] [--yes] [--allow-destroy]
 #       foundation plan -> confirm -> apply -> migration plan -> confirm -> migrate -> build/push image ->
 #       workloads plan -> confirm -> apply the saved plan -> (--spa) release the SPA.
 #       A stack with no changes is skipped. --yes skips the typed confirmation and is only for a pipeline
-#       whose own approval gate has already run. destroy is never wired in.
+#       whose own approval gate has already run. With --yes, a plan that destroys or replaces any resource is
+#       refused before that stack is applied unless --allow-destroy is also given, so an unattended run cannot
+#       remove resources by surprise (a typed confirmation shows the plan and is not blocked). tofu destroy is
+#       never wired in. A plan always lists what it would destroy or replace; replacing an API Gateway
+#       deployment, which happens whenever a route changes, is routine and neither counted nor blocked.
 #
 #   scripts/deploy.sh spa [--var-file prod.tfvars]
 #       Build the checked-out commit's SPA and release it to the workloads stack's bucket, nothing else: no
 #       infrastructure, migration or image change. Needs VITE_COGNITO_DOMAIN and VITE_COGNITO_CLIENT_ID. Run it
 #       from an earlier commit to roll the SPA back (the workflow's rollback-spa mode).
 #
-#   scripts/deploy.sh apply --rollback [--slices ...] [--yes]
+#   scripts/deploy.sh apply --rollback [--slices ...] [--yes] [--allow-destroy]
 #       Redeploy the code and infrastructure of the checked-out (earlier) commit. The database is NOT rolled
 #       back: migrations are forward-only, so this skips them and only works while the newer migrations stay
 #       backward compatible with the older code. It never builds: the ECR image tagged for this commit's
@@ -41,7 +45,7 @@ die() { echo "deploy: $*" >&2; exit 1; }
 cmd="${1:-}"; [ -n "$cmd" ] || usage; shift || true
 case "$cmd" in check|plan|apply|spa) ;; -h|--help) usage 0 ;; *) usage ;; esac
 
-slices=""; varfile="prod.tfvars"; spa=false; yes=false; rollback=false
+slices=""; varfile="prod.tfvars"; spa=false; yes=false; rollback=false; allow_destroy=false
 while [ $# -gt 0 ]; do
   case "$1" in
     --slices) slices="${2:?--slices needs a value}"; shift 2 ;;
@@ -49,11 +53,12 @@ while [ $# -gt 0 ]; do
     --var-file) varfile="${2:?--var-file needs a value}"; shift 2 ;;
     --spa) spa=true; shift ;;
     --yes) yes=true; shift ;;
+    --allow-destroy) allow_destroy=true; shift ;;
     *) usage ;;
   esac
 done
 if [ "$cmd" = spa ]; then
-  [ -z "$slices" ] && ! $rollback && ! $spa || die "'spa' takes only --var-file."
+  [ -z "$slices" ] && ! $rollback && ! $spa && ! $allow_destroy || die "'spa' takes only --var-file."
 elif [ -n "$slices" ]; then slices_src="--slices"; else
   slices_src="deploy/slices.txt"
   [ -f "$slices_src" ] || die "no --slices given and $slices_src is missing."
@@ -64,6 +69,7 @@ if [ "$cmd" != spa ]; then
   echo "Slices: $slices (from $slices_src)"
 fi
 ! $rollback || [ "$cmd" = apply ] || die "--rollback only applies to 'apply'."
+! $allow_destroy || [ "$cmd" = apply ] || die "--allow-destroy only applies to 'apply'."
 ! $rollback || ! $spa || die "--rollback does not release the SPA (use the 'spa' command from the earlier commit)."
 [[ "$varfile" =~ ^[A-Za-z0-9._-]+$ ]] || die "--var-file must be a file name inside each stack directory."
 command -v tofu >/dev/null || die "tofu is not installed."
@@ -115,6 +121,14 @@ echo "Account $actual confirmed."
 
 release_spa() {  # build and upload the checked-out SPA to the bucket and distribution of the workloads stack
   local bucket distribution
+  # Both normal releases and SPA-only rollback need the existing public pool ID.
+  # The SPA-only path has not initialized foundation yet. Backend init/output reads
+  # existing state; it does not plan, apply, migrate or change a resource.
+  if [ "${VITE_COGNITO_SIGN_IN_UI:-custom}" != hosted ] && [ -z "${VITE_COGNITO_USER_POOL_ID:-}" ]; then
+    (cd tofu && tofu init -input=false -backend-config=backend.hcl >/dev/null)
+    VITE_COGNITO_USER_POOL_ID="$(cd tofu && tofu output -raw cognito_user_pool_id)" || die "could not read the existing Cognito pool ID."
+    export VITE_COGNITO_USER_POOL_ID
+  fi
   bucket="$(cd tofu/workloads && tofu output -raw spa_bucket)"
   distribution="$(cd tofu/workloads && tofu output -raw distribution_id)"
   scripts/release-spa.sh "$bucket" "$distribution"
@@ -142,7 +156,7 @@ confirm() {  # confirm <what>
 
 # plan_stack <dir> <name> [extra tofu args]; sets PLAN_RC: 0 = no changes, 2 = changes.
 plan_stack() {
-  local dir="$1" name="$2"; shift 2
+  local dir="$1" name="$2" plan_json all_removals routine destroys; shift 2
   (cd "$dir" && tofu init -input=false -backend-config=backend.hcl >/dev/null)
   set +e
   (cd "$dir" && tofu plan -input=false -detailed-exitcode -var-file="$varfile" -out="$name.tfplan" "$@")
@@ -153,7 +167,8 @@ plan_stack() {
   # whatever the code says. A rollback also never deletes (or replaces) a data store or key: older code must
   # not be able to remove what newer code created.
   if [ "$PLAN_RC" -eq 2 ]; then
-    (cd "$dir" && tofu show -json "$name.tfplan") | ROLLBACK="$($rollback && echo 1 || echo 0)" python3 -I -c '
+    plan_json="$(cd "$dir" && tofu show -json "$name.tfplan")"
+    printf '%s' "$plan_json" | ROLLBACK="$($rollback && echo 1 || echo 0)" python3 -I -c '
 import json, os, sys
 changes = json.load(sys.stdin).get("resource_changes", [])
 bad = [c["address"] for c in changes
@@ -165,6 +180,37 @@ keep = ("aws_rds_cluster", "aws_rds_cluster_instance", "aws_s3_bucket", "aws_kms
 gone = [c["address"] for c in changes if os.environ["ROLLBACK"] == "1" and c["type"] in keep and "delete" in c["change"]["actions"]]
 if gone: sys.exit("refusing: a rollback must not delete or replace: " + ", ".join(gone))' \
       || { rm -f "$dir/$name.tfplan"; die "$name plan was refused: see the reason above."; }
+    # List everything the plan destroys or replaces. An unattended apply (--yes) must opt in to that, because
+    # nobody has read this plan: a slice missing from deploy/slices.txt, for example, shows up here.
+    # An API Gateway deployment is a snapshot of the routes, replaced create-before-destroy whenever a route
+    # changes (tofu/workloads/apis.tofu), so replacing one is routine: it is shown but not counted or blocked.
+    # Deleting one outright still counts.
+    all_removals="$(printf '%s' "$plan_json" | python3 -I -c '
+import json, sys
+ROUTINE = ("aws_api_gateway_deployment",)
+for c in json.load(sys.stdin).get("resource_changes", []):
+    a = c["change"]["actions"]
+    if "delete" in a:
+        if "create" in a and c["type"] in ROUTINE:
+            print("routine " + c["address"])
+        else:
+            print(("replace " if "create" in a else "destroy ") + c["address"])')"
+    routine="$(printf '%s\n' "$all_removals" | sed -n 's/^routine //p')"
+    destroys="$(printf '%s\n' "$all_removals" | grep -v '^routine ' | grep -v '^$' || true)"
+    if [ -n "$routine" ]; then
+      echo; echo "=== $name plan replaces, by design (not counted):"
+      printf '%s\n' "$routine" | sed 's/^/  /'
+    fi
+    if [ -n "$destroys" ]; then
+      local count; count="$(printf '%s\n' "$destroys" | wc -l | tr -d ' ')"
+      echo; echo "=== $name plan removes $count resource(s) (destroy or replace):"
+      printf '%s\n' "$destroys" | sed 's/^/  /'
+      [ -z "${GITHUB_ACTIONS:-}" ] || echo "::warning title=$name plan removes resources::$count resource(s) would be destroyed or replaced; see the plan output."
+      if [ "$cmd" = apply ] && $yes && ! $allow_destroy; then
+        rm -f "$dir/$name.tfplan"
+        die "$name plan removes $count resource(s) and --yes was given without --allow-destroy, so this stack was not applied. Check that deploy/slices.txt lists every deployed slice; if the removal is intended, re-run with --allow-destroy (the workflow's allow_destroy input)."
+      fi
+    fi
   fi
 }
 

@@ -57,6 +57,12 @@ jobs:
           npx playwright test tests/browser/cleanup-workspace.spec.ts tests/browser/client-cleanup.spec.ts tests/browser/demo-capabilities.spec.ts tests/browser/staff-copy.spec.ts
           npx playwright test tests/browser/auth-2fa.spec.ts
           npx playwright test tests/browser/cloud-security.spec.ts
+      - name: Custom Cognito sign-in with isolated synthetic provider responses
+        working-directory: frontend
+        env:
+          START_CLOUD_SIGNIN_SERVER: '1'
+          FRONTEND_URL: http://127.0.0.1:3106
+        run: npx playwright test tests/browser/cloud-signin.spec.ts
       - name: Compose configuration
         run: docker compose config --quiet
   opentofu:
@@ -68,6 +74,18 @@ jobs:
         with:
           tofu_version: '1.13.1'
           tofu_wrapper: false
+      # Provider downloads from the OpenTofu registry are the slow, flaky part of every `tofu init`. Cache them by
+      # lock file and architecture; init still checks each cached provider against the lock file hashes.
+      - name: Point OpenTofu at a provider cache
+        run: |
+          mkdir -p "$HOME/.tofu-plugin-cache"
+          echo "TF_PLUGIN_CACHE_DIR=$HOME/.tofu-plugin-cache" >> "$GITHUB_ENV"
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.tofu-plugin-cache
+          key: tofu-providers-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tofu/.terraform.lock.hcl', 'tofu/workloads/.terraform.lock.hcl', 'tofu/modules/*/.terraform.lock.hcl') }}
+          restore-keys: |
+            tofu-providers-${{ runner.os }}-${{ runner.arch }}-
       # Offline only: no AWS credentials, no backend, never plan/apply/destroy.
       - name: Format
         working-directory: tofu
@@ -130,6 +148,8 @@ jobs:
           VITE_AUTH_MODE: cognito
           VITE_COGNITO_DOMAIN: https://ci.auth.ap-southeast-1.amazoncognito.com
           VITE_COGNITO_CLIENT_ID: ci
+          VITE_COGNITO_USER_POOL_ID: ap-southeast-1_SYNTHETIC
+          VITE_COGNITO_SIGN_IN_UI: custom
         run: |
           npm run build
           npm run test:cognito-bundle
