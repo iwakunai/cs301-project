@@ -14,7 +14,7 @@ from . import bootstrap, fixed_mode, log_json
 log = bootstrap("worker")
 
 # Kind -> queue URL environment variable (from OpenTofu). Add a kind here only when its consumer exists.
-QUEUE_ENV = {"AUDIT": "AWS_QUEUE_URL_AUDIT_Q", "IMPORT": "AWS_QUEUE_URL_INGESTION"}
+QUEUE_ENV = {"AUDIT": "AWS_QUEUE_URL_AUDIT_Q", "IMPORT": "AWS_QUEUE_URL_INGESTION", "AUDIO": "AWS_QUEUE_URL_AUDIO_Q"}
 LEASE_SECONDS, BATCH = 120, 50
 
 
@@ -35,6 +35,7 @@ def claim(kinds, now, limit=BATCH):
         rows = [dict(r) for r in c.execute(
             "SELECT o.id AS id, o.job_id AS job_id, j.kind AS kind FROM outbox o JOIN jobs j ON j.id=o.job_id "
             "WHERE o.status='PENDING' AND (o.lease_until IS NULL OR o.lease_until<?) "
+            "AND (j.kind<>'AUDIO' OR j.status='PENDING') "
             f"AND j.kind IN ({marks}) ORDER BY o.created_at LIMIT ?{lock}",
             (now, *kinds, limit)).fetchall()]
         if rows:

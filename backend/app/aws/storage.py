@@ -152,6 +152,16 @@ class S3PrivateObjects:
                                                           ExpiresIn=self._expiry(expires_in), HttpMethod="GET"),
                 "expiresInSeconds": expires_in, "requiredHeaders": {"x-amz-expected-bucket-owner": self.account_id}}
 
+    def audio_browser_url(self, registration_id, version_id):
+        """Owner-authorized AUDIO only. Browser GET cannot supply signed owner headers."""
+        if self.prefix != "audio/":
+            raise ValueError("Browser audio access requires the fixed audio prefix.")
+        params = self._params(registration_id, version_id or "null")
+        params.pop("ExpectedBucketOwner")
+        params.update(ResponseCacheControl="no-store", ResponseContentDisposition="inline")
+        return {"url": self.client.generate_presigned_url("get_object", Params=params, ExpiresIn=60, HttpMethod="GET"),
+                "expiresInSeconds": 60}
+
     def read_bytes(self, registration_id, version_id, *, size, mime_type, sha256):
         """Bounded provider-side retrieval; verifies metadata and actual bytes before use."""
         self._expected(size, mime_type, sha256, audit=True)
@@ -207,6 +217,29 @@ class S3PrivateObjects:
                 raise ObjectIntegrityError("Existing object does not meet requested retention.")
         return {"key": self._params(registration_id)["Key"], "versionId": version,
                 "sha256": digest, "size": len(data), "mimeType": mime_type}
+
+
+class ProcessingAudio(S3PrivateObjects):
+    """Conditional normalized WAVs. Other private-object key contracts stay UUID-only."""
+    def _params(self, key, version_id=None):
+        if not isinstance(key, str) or not re.fullmatch(r"processing/[a-f0-9]{64}/[a-f0-9-]{36}\.wav", key):
+            raise ValueError("A server-created processing key is required.")
+        UUID(key.rsplit("/", 1)[1][:-4])
+        params = super()._params("00000000-0000-0000-0000-000000000000", version_id)
+        params["Key"] = key
+        return params
+
+    def _verify(self, result, **expected):
+        # Parent metadata verification calls _params with its UUID sentinel.
+        version = result.get("VersionId")
+        S3PrivateObjects._params(self, "00000000-0000-0000-0000-000000000000", version or "null")
+        checksum = self._expected(expected["size"], expected["mime_type"], expected["sha256"], audit=True)
+        if (expected.get("version_id") is not None and expected["version_id"] != version
+                or result.get("ContentLength") != expected["size"] or result.get("ContentType") != expected["mime_type"]
+                or not hmac.compare_digest(result.get("ChecksumSHA256", ""), checksum)
+                or result.get("ServerSideEncryption") != "aws:kms" or result.get("SSEKMSKeyId") != self.kms_key_arn):
+            raise ObjectIntegrityError("Processing object differs from the immutable normalized input.")
+        return {"versionId": version, "sha256": expected["sha256"], "size": expected["size"], "mimeType": expected["mime_type"]}
 
 
 class RawMailObjects:

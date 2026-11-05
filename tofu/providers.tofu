@@ -12,7 +12,7 @@ locals {
       pattern = {
         source        = ["aws.transcribe"]
         "detail-type" = ["Transcribe Job State Change"]
-        detail        = { TranscriptionJobStatus = ["COMPLETED", "FAILED"] }
+        detail        = { TranscriptionJobStatus = ["COMPLETED", "FAILED"], TranscriptionJobName = [{ prefix = "crm-" }] }
       }
     }
     ses-feedback = {

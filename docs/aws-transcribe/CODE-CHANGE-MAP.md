@@ -1,6 +1,6 @@
 # Transcribe: exact proposed code changes
 
-Planning baseline: f42603eff66d6e90abfd79039975f6627d9cba13. Nothing in this file is implemented by the planning branch.
+Planning baseline: f42603eff66d6e90abfd79039975f6627d9cba13. This is the original implementation contract; see [IMPLEMENTATION.md](IMPLEMENTATION.md) for implemented boundaries, adjustments and verification.
 
 Use the existing one-Core, responsibility-worker architecture. Implement new audio service/repository code in separate modules; shared files receive narrow delegations, optional fields or additive configuration only. Function names below marked NEW are implementation contracts proposed by this plan.
 

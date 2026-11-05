@@ -7,7 +7,8 @@ locals {
     ingestion      = 5
     ai-q           = 1
     doc-result-q   = 1
-    audio-result-q = 5
+    audio-q        = 1
+    audio-result-q = 1
     notify-q       = 5
   }
 
@@ -18,10 +19,11 @@ locals {
 resource "aws_lambda_event_source_mapping" "this" {
   for_each = { for q, c in module.manifest.work_queues : q => c if contains(keys(local.deployed), c.consumer) }
 
-  event_source_arn = module.manifest.queue_arns[each.key]
-  function_name    = module.manifest.function_names[each.value.consumer]
-  enabled          = var.event_sources_enabled
-  batch_size       = lookup(local.batch_sizes, each.key, 10)
+  event_source_arn                   = module.manifest.queue_arns[each.key]
+  function_name                      = module.manifest.function_names[each.value.consumer]
+  enabled                            = lookup(var.event_source_state_overrides, each.key, var.event_sources_enabled)
+  batch_size                         = lookup(local.batch_sizes, each.key, 10)
+  maximum_batching_window_in_seconds = 0
 
   # The handler returns failed delivery IDs only (backend/app/aws/messaging.py process_sqs_batch).
   function_response_types = ["ReportBatchItemFailures"]

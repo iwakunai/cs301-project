@@ -1,8 +1,8 @@
 # Transcribe verification, release gates and rollback
 
-Status: planning only, baseline f42603eff66d6e90abfd79039975f6627d9cba13, 5 November 2026 (Asia/Singapore).
+Status: PROPOSED for deployment; local implementation and test receipts are recorded in [IMPLEMENTATION.md](IMPLEMENTATION.md). Baseline f42603eff66d6e90abfd79039975f6627d9cba13, 5 November 2026 (Asia/Singapore).
 
-No Transcribe implementation, application test pass, AWS access test or cloud configuration change is asserted by this document. Record actual results here when the proposed code is implemented. Keep offline, native-container, real PostgreSQL and live AWS evidence separate.
+The gates below remain the acceptance contract. Local tests are separate from AWS access tests and live hosted behavior; no cloud acceptance follows from an offline pass.
 
 ## Planning-session checks actually performed
 

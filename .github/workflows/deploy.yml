@@ -15,7 +15,7 @@ on:
   workflow_dispatch:
     inputs:
       slices:
-        description: 'Comma-separated slices to deploy (only core-audit has handlers today)'
+        description: 'All existing slices plus additions; Transcribe: core-audit,imports,channels,transcribe'
         required: true
         default: core-audit
       spa:

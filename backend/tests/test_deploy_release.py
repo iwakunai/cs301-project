@@ -44,7 +44,7 @@ def test_migration_accepts_exact_legacy_line_endings_but_rejects_content_changes
             runner._check(module.discover(tmp_path), applied)
 
 
-def release(tmp_path, *args, fail_migration=False):
+def release(tmp_path, *args, fail_migration=False, image_absent=False):
     bash = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else shutil.which("bash")
     if not bash or not Path(bash).is_file():
         pytest.skip("Bash required for isolated release orchestration check")
@@ -64,15 +64,17 @@ def release(tmp_path, *args, fail_migration=False):
         case " $* " in
           *" plan "*) exit 2;;
           *" show "*) echo '{}';;
-          *" console "*) echo '\"{\\\"core\\\":\\\"core-audit\\\"}\"';;
+          *" console "*) echo '\"{\\\"core-audit\\\":[\\\"core\\\"]}\"';;
           *" output -raw ecr_repository_url "*) echo '123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/synthetic';;
           *" output -raw spa_bucket "*) echo synthetic-spa;;
           *" output -raw distribution_id "*) echo synthetic-distribution;;
+          *" output -json stack "*) echo '{"project":"g4t1-crm","environment":"prod"}';;
         esac''',
         "aws": '''echo "aws:$*" >> "$TRACE"
         case "$1 $2" in
           "sts get-caller-identity") echo 123456789012;;
-          "ecr describe-images") echo "sha256:$(printf 'a%.0s' {1..64})";;
+          "ecr describe-images") if [ "$IMAGE_ABSENT" = 1 ]; then exit 1; fi; echo "sha256:$(printf 'a%.0s' {1..64})";;
+          "lambda get-function") echo "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/synthetic@sha256:$(printf 'b%.0s' {1..64})";;
           *) exit 92;;
         esac''',
         "python3": '''case "$*" in
@@ -96,7 +98,7 @@ def release(tmp_path, *args, fail_migration=False):
         path = tmp_path / "scripts" / name
         path.write_bytes(f'#!/usr/bin/env bash\necho "{name}" >> "$TRACE"\n'.encode())
         path.chmod(0o755)
-    env = {**os.environ, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)),
+    env = {**os.environ, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)), "IMAGE_ABSENT": str(int(image_absent)),
            "AURORA_CLUSTER_ARN": "must-not-use-inherited-target", "AURORA_SECRET_ARN": "wrong-target",
            "AURORA_DATABASE": "wrong_database"}
     # PWD is resolved by Bash on each platform; fake tools precede every real deployment tool.
@@ -113,6 +115,14 @@ def test_plan_only_lists_files_without_sql_or_release(tmp_path):
     assert "migration-plan" not in trace and "migration-apply" not in trace
     assert "release-spa" not in trace and "release-images" not in trace
     assert "tofu:tofu:apply" not in trace and "tofu:workloads:apply" not in trace
+
+
+def test_unbuilt_backend_still_previews_workloads_using_exact_live_core_digest(tmp_path):
+    done, trace = release(tmp_path, "plan", image_absent=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "lambda get-function" in trace and "tofu:workloads:plan" in trace
+    assert "Preview uses the currently deployed Core digest" in done.stdout
+    assert "migration-apply" not in trace and "release-images.sh" not in trace
 
 
 def test_approved_release_migrates_before_lambda_and_spa(tmp_path):

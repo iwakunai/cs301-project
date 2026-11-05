@@ -90,6 +90,7 @@ class UploadInput(Input):
     fileName: str = Field(min_length=1, max_length=200)
     fileSizeBytes: int = Field(ge=1, le=20 * 1024 * 1024)
     mimeType: str = Field(max_length=100)
+    sha256: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
 class EvidenceInput(UploadInput):
@@ -462,7 +463,12 @@ def create_source(client_id: str, body: SourceInput, request: Request, actor: Ac
 def audio_upload(client_id: str, body: UploadInput, request: Request, actor: Actor):
     with db.tx() as conn:
         client = authorize_client(conn, actor, client_id, write=True)
-        result = storage.register_upload(conn, actor, client_id, body.model_dump(), "AUDIO")
+        from . import runtime
+        if runtime.is_cloud():
+            from .audio_cloud import registration
+            result = registration(conn, actor, client_id, body.model_dump())
+        else:
+            result = storage.register_upload(conn, actor, client_id, body.model_dump(), "AUDIO")
     mark(request, "AUDIO_UPLOAD_REGISTERED", "EVIDENCE", result["evidenceId"], client_id)
     return result
 

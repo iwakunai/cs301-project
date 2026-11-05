@@ -1,0 +1,39 @@
+name: Transcribe checks
+on:
+  push:
+    paths: ['backend/**', 'scripts/verify-transcribe-image.py', '.github/workflows/transcribe-checks.yml']
+  pull_request:
+    paths: ['backend/**', 'scripts/verify-transcribe-image.py', '.github/workflows/transcribe-checks.yml']
+permissions:
+  contents: read
+jobs:
+  native-and-postgres:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:16.15-alpine
+        env:
+          POSTGRES_PASSWORD: transcribe-isolated-only
+          POSTGRES_DB: transcribe_test
+        ports: ['5432:5432']
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Synthetic test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          python -m pip install -r backend/requirements-lambda.txt 'pytest==9.1.1' 'psycopg[binary,pool]==3.3.6'
+      - name: Cloud contracts and real PostgreSQL concurrency
+        working-directory: backend
+        env:
+          TRANSCRIBE_TEST_POSTGRES_DSN: postgresql://postgres:transcribe-isolated-only@127.0.0.1:5432/transcribe_test
+        run: python -m pytest tests/test_transcribe_slice.py tests/test_transcribe_postgres.py tests/test_audio_decode.py -q
+      - name: Build arm64 Lambda image without publishing
+        run: scripts/release-images.sh --build-only
+      - name: Decode containers and import deployed handlers without network access
+        run: python scripts/verify-transcribe-image.py "localhost/crm-lambda:$(git rev-parse HEAD)"

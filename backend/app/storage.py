@@ -13,6 +13,7 @@ import uuid
 from pathlib import Path
 from fastapi import APIRouter, Depends, Request
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, ConfigDict, Field
 from . import db, jobs, records
 from .auth import current_user
 from .core import authorize_client
@@ -119,15 +120,41 @@ async def upload(id:str,request:Request,token:str,actor=Depends(current_user)):
     return {key: evidence[key] for key in ("id", "uploadStatus", "uploadedAt")}
 
 
+class AudioCompletion(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    versionId: str | None = Field(default=None, min_length=1, max_length=1024, pattern=r"^[^\x00-\x1f]+$")
+
+
+@router.post("/uploads/{id}/complete")
+def complete_audio(id: str, body: AudioCompletion, request: Request, actor=Depends(current_user)):
+    from . import runtime, audio_cloud
+    if not runtime.is_cloud():
+        fail(404, "NOT_FOUND", "Cloud audio completion is unavailable in this environment.")
+    from .aws.storage import ObjectIntegrityError
+    try:
+        result = audio_cloud.complete(actor, id, body.versionId)
+    except (ObjectIntegrityError, ValueError):
+        fail(422, "ORIGINAL_INTEGRITY", "The recording could not be verified against its registration.")
+    request.state.audit_action = "AUDIO_UPLOAD_ACCEPTED"
+    request.state.audit_entity_type = "EVIDENCE"
+    request.state.audit_entity_id = id
+    return result
+
+
 @router.get("/evidence/{id}/access")
 def access(id:str,actor=Depends(current_user)):
     with db.tx() as c:
         ev=records.load(c,"evidence",id);authorize_client(c,actor,ev["clientId"],write=True)
+        from . import runtime
+        cloud_audio = runtime.is_cloud() and ev.get("kind") == "AUDIO"
         row=c.execute("SELECT accepted_path FROM uploads WHERE id=?",(id,)).fetchone()
         if not row or not row["accepted_path"]:fail(404,"ORIGINAL_UNAVAILABLE","This record has no uploaded original. Upload a file to review it.")
         # Channel attachments on cloud are bound to an exact S3 version; scoped viewing of S3
         # originals belongs to the documents-audio slice (docs/aws-channels/DOCUMENTS-AUDIO-HANDOFF.md).
-        if row["accepted_path"].startswith("s3://"):fail(409,"ORIGINAL_VIEW_UNAVAILABLE","This original is stored safely, but viewing it is not available yet.")
+        if row["accepted_path"].startswith("s3://") and not cloud_audio:fail(409,"ORIGINAL_VIEW_UNAVAILABLE","This original is stored safely, but viewing it is not available yet.")
+    if cloud_audio:
+        from . import audio_cloud
+        return audio_cloud.access(actor, id)
     return {"accessUrl":f"/api/v1/evidence/{id}/original","expiresInSeconds":0}
 
 

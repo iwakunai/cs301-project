@@ -62,6 +62,8 @@ export interface EvidenceUploadRegistration {
   directUploadUrl: string;
   requiredHeaders: Record<string, string>;
   expiresInSeconds: number;
+  uploadMode?: 'S3_PRESIGNED';
+  completionUrl?: string;
 }
 
 export interface ApiClient {
@@ -123,7 +125,7 @@ export interface ApiClient {
     clientId: string,
     data: { channel: InteractionChannel; title: string; rawContent: string; metadata?: any }
   ): Promise<InteractionSource>;
-  registerAudioUpload(clientId: string, fileName: string, fileSizeBytes: number, mimeType: string): Promise<EvidenceUploadRegistration>;
+  registerAudioUpload(clientId: string, fileName: string, fileSizeBytes: number, mimeType: string, sha256?: string): Promise<EvidenceUploadRegistration>;
   queueAiJob(clientId: string, sourceId: string, expectedVersion: number, expectedClientVersion: number): Promise<AsyncAcceptedJob>;
   retryAiSummary(clientId: string, proposalId: string, expectedVersion: number, expectedClientVersion: number): Promise<AsyncAcceptedJob>;
   getInteractionJob(clientId: string, jobId: string): Promise<{

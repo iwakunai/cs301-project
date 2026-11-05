@@ -1,12 +1,12 @@
 # Amazon Transcribe migration plan
 
-Status: PROPOSED, planning only. Prepared 5 November 2026, Asia/Singapore.
+Status: PROPOSED for integration/deployment. Local implementation is recorded in [IMPLEMENTATION.md](IMPLEMENTATION.md). Prepared 5 November 2026, Asia/Singapore.
 
 Repository inspected: https://github.com/cs301-itsa/project-2026-27T1-g4-t1
 
 Baseline: main commit f42603eff66d6e90abfd79039975f6627d9cba13, including the channels merge. Task branch: feat/transcribe-aws-2026-11-05.
 
-This plan is based on source inspection, official documentation and limited user-navigated console observation. The account/region, standard jobs list, audio-bucket listing, function list, audio-queue existence/start settings and completion-rule target settings were observed; deployed image digests, installed migrations, service quotas and actual provider behavior remain unverified. No implementation, deployment or cloud acceptance is claimed.
+The original plan below records the inspected baseline and rollout contract. Local implementation now exists on the task branch; it is not merged or deployed. The account/region, standard jobs list, audio-bucket listing, function list, audio-queue existence/start settings and completion-rule target settings were observed; deployed image digests, installed migrations, service quotas and actual provider behavior remain unverified. Keep local checks and cloud acceptance separate.
 
 Read this file first, then [the exact code change map](CODE-CHANGE-MAP.md), [the console runbook](CONSOLE-RUNBOOK.md) and [verification and rollback](VERIFICATION.md).
 
