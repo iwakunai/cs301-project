@@ -82,7 +82,7 @@ Done on 4 November 2026 (reported by the team; the audit rows were also seen in 
 - Cognito user created, TOTP enrolled, sign-in through `https://itsag1t7.com` works and the CRM loads.
 - Root staff record exists in Aurora (actor `Root Administrator`, role `ROOT`).
 - Root's sign-in is recorded in `audit_events` (`LOGIN_COMPLETE`), and Root's page loads are recorded as `GET_USERS`.
-- Root cannot open the CRM's Audit log (it is Admin-only, in the UI and at `/api/v1/audit-events`). Read audit rows through Aurora with the Data API, or through an Admin's Audit log page once an Admin exists.
+- Root can open the CRM's Audit log and sees every event (changed after this note was written; the Admin view hides Root activity). Audit rows can also be read through Aurora with the Data API.
 - The B10 object for each event appears only after the queue triggers are on (section 2.4). They have been on since 5 November and objects appear (reported); recording check 8's hash comparison is still open.
 
 Left to do from here:

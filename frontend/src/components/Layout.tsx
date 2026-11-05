@@ -17,7 +17,7 @@ export const workspaceRoutes = (role: string | null) => [...(role === 'AGENT'
   ? [{ route: 'dashboard', label: 'My dashboard', icon: Layers }, { route: 'clients', label: 'My clients', icon: FolderOpen }, { route: 'import-runs', label: 'Data imports', icon: FileSpreadsheet }]
   : role === 'ADMIN'
   ? [{ route: 'staff', label: 'Agent management', icon: Users }, { route: 'clients', label: 'Client directory', icon: FolderOpen }, { route: 'audit', label: 'Audit log', icon: Shield }, { route: 'import-runs', label: 'Data imports', icon: FileSpreadsheet }]
-  : role === 'ROOT' ? [{ route: 'staff', label: 'Admin management', icon: Users }] : []), ...(role ? [{ route: 'security', label: 'Sign-in & security', icon: Shield }] : [])];
+  : role === 'ROOT' ? [{ route: 'staff', label: 'Admin management', icon: Users }, { route: 'audit', label: 'Audit log', icon: Shield }] : []), ...(role ? [{ route: 'security', label: 'Sign-in & security', icon: Shield }] : [])];
 
 export const Layout: React.FC<LayoutProps> = ({ currentRoute, onRouteChange, breadcrumbs = [], children }) => {
   const [menuOpen, setMenuOpen] = useState(false);

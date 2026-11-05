@@ -135,7 +135,23 @@ def users(role: str | None = None, actor=Depends(current_user)):
                     owner = client["assignedAgentId"]
                     counts[owner] = counts.get(owner, 0) + 1
             staff = [{**u, "assignedClientCount": counts.get(u["id"], 0)} for u in staff]
+        if runtime.is_cloud() and staff:
+            seen = last_sign_ins(c, [u["id"] for u in staff])
+            staff = [{**u, "lastLoginAt": seen.get(u["id"], u.get("lastLoginAt", "Never"))} for u in staff]
         return staff
+
+
+def last_sign_ins(c, ids):
+    """Latest successful Cognito sign-in per staff id, from the durable LOGIN_COMPLETE audit rows.
+
+    cloud_sessions is pruned about a day after sign-in and a user-record write would bump its version,
+    so the audit trail is the only authoritative source that does neither.
+    """
+    action = "data::jsonb->>'action'" if c.postgres else "json_extract(data,'$.action')"
+    marks = ",".join("?" * len(ids))
+    rows = c.execute(f"SELECT actor_id, MAX(timestamp) AS last FROM audit_events WHERE {action}=? AND outcome='SUCCESS' AND actor_id IN ({marks}) GROUP BY actor_id",
+                     ("LOGIN_COMPLETE", *ids)).fetchall()
+    return {r["actor_id"]: r["last"] for r in rows}
 
 
 def email_in_use(c, email):
