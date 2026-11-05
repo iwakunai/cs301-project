@@ -35,6 +35,15 @@ def test_clean_cloud_and_clean_local(env):
     assert runtime.assert_runtime("core") == "local"
 
 
+def test_ai_worker_needs_its_model(env):
+    env.delenv("BEDROCK_MODEL_ARN", raising=False)
+    assert runtime.assert_runtime("worker") == "aws"
+    with pytest.raises(runtime.UnsafeRuntime, match="BEDROCK_MODEL_ARN is required"):
+        runtime.assert_runtime("ai")
+    env.setenv("BEDROCK_MODEL_ARN", "arn:aws:bedrock:ap-southeast-1::foundation-model/example.model-v1:0")
+    assert runtime.assert_runtime("ai") == "aws"
+
+
 def test_workers_do_not_need_cognito(env):
     for name in ("COGNITO_USER_POOL_ID", "COGNITO_CLIENT_ID", "AUTH_ALLOWED_ORIGINS"):
         env.delenv(name)

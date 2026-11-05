@@ -8,6 +8,12 @@ are acknowledged without re-running.
 Failure handling: a domain refusal (HTTPException 4xx from features.fail, for example
 STALE_JOB_OWNER or VERSION_CONFLICT) is terminal at once, because retrying the same stale job
 cannot succeed. Anything else goes back to PENDING and SQS redelivers, up to MAX_ATTEMPTS.
+
+Optional keyword hooks for consumers that need more (the AI worker); omitted, behaviour is as above:
+terminal(error, job) -> bool replaces is_terminal; on_terminal(c, job) runs inside the transaction
+that records a terminal failure; reclaim_limit fails a job whose expired lease is found at or past
+that many attempts (a delivery that died without recording anything) instead of running it again;
+failure_message may be a callable(error) -> str.
 """
 import json
 import logging
@@ -22,16 +28,32 @@ class ClaimHeld(RuntimeError):
     """Another delivery holds the lease; SQS redelivers after the visibility timeout."""
 
 
-def claim(job_id, kind, lease_seconds, now=None):
+class WorkerStopped(RuntimeError):
+    """Passed to a callable failure_message when reclaim_limit fails a job whose earlier deliveries
+    all stopped (timeout, out-of-memory, crash) before recording an outcome."""
+
+
+def _message(failure_message, error):
+    return failure_message(error) if callable(failure_message) else failure_message
+
+
+def claim(job_id, kind, lease_seconds, now=None, *, reclaim_limit=None, on_reclaim_limit=None):
+    """Lease the job. Returns the job, None for an already finished job, or ("failed", job) when
+    reclaim_limit is reached (on_reclaim_limit(c, job) then records the failure in this transaction)."""
     from app import db, jobs, records
     now = int(now if now is not None else time.time())
     with db.tx() as c:
         lock = " FOR UPDATE" if c.postgres else ""
-        row = c.execute("SELECT kind,status FROM jobs WHERE id=?" + lock, (job_id,)).fetchone()
+        row = c.execute("SELECT kind,status,attempts,lease_until FROM jobs WHERE id=?" + lock, (job_id,)).fetchone()
         if not row or row["kind"] != kind:
             raise ValueError(f"{kind} job not found.")
         if row["status"] in {"COMPLETED", "FAILED"}:
             return None
+        if (reclaim_limit is not None and row["status"] == "RUNNING" and row["lease_until"] is not None
+                and row["lease_until"] < now and row["attempts"] >= reclaim_limit):
+            job = jobs.get(c, job_id)
+            on_reclaim_limit(c, job)
+            return ("failed", job)
         claimed = c.execute("UPDATE jobs SET status='RUNNING',attempts=attempts+1,lease_until=?,updated_at=? "
                             "WHERE id=? AND (status='PENDING' OR (status='RUNNING' AND lease_until<?))",
                             (now + lease_seconds, records.now(), job_id, now))
@@ -69,13 +91,22 @@ def is_terminal(error, job):
     return job["attempts"] >= MAX_ATTEMPTS
 
 
-def record_failure(job, terminal, message):
-    from app import db, records
+def _fail_row(c, job, terminal, message, on_terminal=None):
+    from app import records
+    updated = c.execute("UPDATE jobs SET status=?,error=?,lease_until=NULL,updated_at=? "
+                        "WHERE id=? AND attempts=? AND status='RUNNING'",
+                        ("FAILED" if terminal else "PENDING", message, records.now(), job["id"], job["attempts"]))
+    if updated.rowcount and terminal and on_terminal is not None:
+        on_terminal(c, job)
+    return bool(updated.rowcount)
+
+
+def record_failure(job, terminal, message, on_terminal=None):
+    """on_terminal(c, job) runs in the same transaction, only when this delivery's row was updated
+    and the failure is terminal."""
+    from app import db
     with db.tx() as c:
-        updated = c.execute("UPDATE jobs SET status=?,error=?,lease_until=NULL,updated_at=? "
-                            "WHERE id=? AND attempts=? AND status='RUNNING'",
-                            ("FAILED" if terminal else "PENDING", message, records.now(), job["id"], job["attempts"]))
-        return bool(updated.rowcount)
+        return _fail_row(c, job, terminal, message, on_terminal)
 
 
 def audit(service, job, state):
@@ -97,26 +128,33 @@ def capture_revisions(context, action):
         logging.getLogger("crm.audit").error("Worker revision audit unavailable; saved state preserved")
 
 
-def run(job_id, *, kind, service, lease_seconds, work, failure_message, now=None):
+def run(job_id, *, kind, service, lease_seconds, work, failure_message, now=None,
+        terminal=None, on_terminal=None, reclaim_limit=None):
     """Claim, run work(job) -> result (work commits the result via complete()), audit the outcome.
 
     Returns "duplicate", "completed" or "failed"; raises (so SQS retries) for transient errors.
     """
     from app import records
-    job = claim(job_id, kind, lease_seconds, now)
-    if job is None:
-        return "duplicate"
+    stopped = _message(failure_message, WorkerStopped("The worker stopped before finishing."))
     context = {"actor": service, "revisions": []}
     token = records.request_context.set(context)
     try:
+        # on_terminal may save records, so the SERVICE context also covers the reclaim-limit path.
+        job = claim(job_id, kind, lease_seconds, now, reclaim_limit=reclaim_limit,
+                    on_reclaim_limit=lambda c, stale: _fail_row(c, stale, True, stopped, on_terminal))
+        if job is None:
+            return "duplicate"
+        if isinstance(job, tuple):
+            audit(service, job[1], "FAILED")
+            return "failed"
         try:
             work(job)
         except ClaimHeld:
             raise
         except Exception as error:
-            terminal = is_terminal(error, job)
-            recorded = record_failure(job, terminal, failure_message)
-            if not terminal:
+            final = (terminal or is_terminal)(error, job)
+            recorded = record_failure(job, final, _message(failure_message, error), on_terminal)
+            if not final:
                 raise
             if recorded:
                 audit(service, job, "FAILED")

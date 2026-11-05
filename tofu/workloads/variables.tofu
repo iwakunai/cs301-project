@@ -44,6 +44,12 @@ variable "enabled_slices" {
     condition     = alltrue([for s in var.enabled_slices : contains(["core-audit", "imports", "channels", "transcribe", "documents-audio", "ai", "reminders-kyc-notify"], s)])
     error_message = "Unknown slice. Valid: core-audit, imports, channels, transcribe, documents-audio, ai, reminders-kyc-notify."
   }
+
+  # Without a model the ai-worker would deploy with no BEDROCK_MODEL_ARN and no Bedrock grant (functions.tofu, iam.tofu).
+  validation {
+    condition     = !contains(var.enabled_slices, "ai") || var.bedrock_model_arn != ""
+    error_message = "The ai slice needs bedrock_model_arn (the reviewed Singapore foundation model, also listed in backend/app/aws/providers.py APPROVED_BEDROCK_MODELS)."
+  }
 }
 
 variable "image_digests" {
@@ -123,8 +129,14 @@ variable "enabled_job_kinds" {
   default     = ["AUDIT"]
 
   validation {
-    condition     = length(var.enabled_job_kinds) > 0 && alltrue([for k in var.enabled_job_kinds : contains(["AUDIT", "IMPORT", "AUDIO", "REMINDER", "KYC_REVIEW", "NOTIFICATION"], k)])
-    error_message = "The publisher code maps only AUDIT, IMPORT, AUDIO, REMINDER, KYC_REVIEW and NOTIFICATION to a queue (backend/app/lambda_handlers/publisher.py QUEUE_ENV)."
+    condition     = length(var.enabled_job_kinds) > 0 && alltrue([for k in var.enabled_job_kinds : contains(["AUDIT", "IMPORT", "AUDIO", "REMINDER", "KYC_REVIEW", "NOTIFICATION", "AI"], k)])
+    error_message = "The publisher code maps only AUDIT, IMPORT, AUDIO, REMINDER, KYC_REVIEW, NOTIFICATION and AI to a queue (backend/app/lambda_handlers/publisher.py QUEUE_ENV)."
+  }
+
+  # ai-q is consumed only by the ai slice's worker.
+  validation {
+    condition     = !contains(var.enabled_job_kinds, "AI") || contains(var.enabled_slices, "ai")
+    error_message = "AI needs the ai slice in enabled_slices (its worker consumes ai-q)."
   }
 
   # reminder-q, kyc-q and notify-q are consumed only by the reminders-kyc-notify slice.
