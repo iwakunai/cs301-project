@@ -732,7 +732,7 @@ This account sits under an organization whose management account this repo canno
 
 The workflow in `.github/workflows/deploy.yml` signs in to AWS with GitHub's OIDC provider instead of an IAM user or stored keys. Every pull request plans with a read-only role, and a merge to `main` (or a manual apply or rollback) applies with a deploy role. Both are covered by the setup list in `docs/OPENTOFU.md` ("Automated deploy"). Once these exist, developers no longer need the deploy role or any AWS write access to ship. Build them after the local deploy role works, as an administrator: the OIDC provider and the roles are administration, and Policy A denies the deploy role `iam:CreateOpenIDConnectProvider`.
 
-**How the sign-in works.** A job that declares `permissions: id-token: write` can ask GitHub for a short-lived token. For a job that names a GitHub environment, the token's `sub` claim is `repo:<org>/<repo>:environment:<name>`. AWS accepts the token only if the OIDC provider exists and the role's trust policy matches `aud` and `sub`. The `plan` job names the `plan` environment and the `apply` job names `production`, so each role trusts exactly one environment. The `sub` claim does not contain a branch: the limit to `main` comes from the `production` environment's deployment-branch rule, not from AWS.
+**How the sign-in works.** A job that declares `permissions: id-token: write` can ask GitHub for a short-lived token. For a job that names a GitHub environment, the token's `sub` claim is `<prefix>:environment:<name>`. The prefix depends on the repository: classic repositories use `repo:<org>/<repo>`, but a repository with **immutable subject claims** (which includes `cs301-itsa/project-2026-27T1-g4-t1`) uses `repo:<org>@<org id>/<repo>@<repo id>`, so a trust policy written with the plain name never matches. Read the real prefix from GitHub (section 3.1) instead of assuming it. AWS accepts the token only if the OIDC provider exists and the role's trust policy matches `aud` and `sub`. The `plan` job names the `plan` environment and the `apply` job names `production`, so each role trusts exactly one environment. The `sub` claim does not contain a branch: the limit to `main` comes from the `production` environment's deployment-branch rule, not from AWS.
 
 ## 3.1 Choose the values
 
@@ -743,6 +743,9 @@ ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 STATE_BUCKET=g4t1-crm-tfstate-$ACCOUNT-$REGION-an    # from Part 1
 TAG_VALUE=g4t1-crm
 REPO=cs301-itsa/project-2026-27T1-g4-t1              # <org>/<repo>, exactly as on GitHub (case matters)
+# The `sub` prefix this repository's OIDC tokens really carry (needs read access to the repository):
+SUB_PREFIX=$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq 'if .use_immutable_subject then .sub_claim_prefix else "repo:" + env.REPO end')
+echo "$SUB_PREFIX"   # for this repository: repo:cs301-itsa@<org id>/project-2026-27T1-g4-t1@<repo id>
 OIDC_ARN="arn:aws:iam::${ACCOUNT}:oidc-provider/token.actions.githubusercontent.com"
 D=$(mktemp -d); echo "$D"                            # policy files go here, outside the repo
 ```
@@ -777,7 +780,7 @@ cat <<EOF
     "Condition": {
       "StringEquals": {
         "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-        "token.actions.githubusercontent.com:sub": "repo:${REPO}:environment:$1"
+        "token.actions.githubusercontent.com:sub": "${SUB_PREFIX}:environment:$1"
       }
     }
   }]
@@ -787,7 +790,7 @@ EOF
 
 trust production > "$D/trust-deploy.json"
 python3 -c "import json,sys; json.load(open(sys.argv[1])); print('trust ok')" "$D/trust-deploy.json"
-grep '"sub"' "$D/trust-deploy.json"      # must read repo:<org>/<repo>:environment:production
+grep '"sub"' "$D/trust-deploy.json"      # must read <SUB_PREFIX>:environment:production
 
 aws iam create-role --role-name g4t1-crm-gha-deploy \
   --assume-role-policy-document "file://$D/trust-deploy.json" \
@@ -853,7 +856,7 @@ aws iam create-policy --policy-name g4t1-crm-gha-plan-extra \
 
 trust plan > "$D/trust-plan.json"
 python3 -c "import json,sys; json.load(open(sys.argv[1])); print('trust ok')" "$D/trust-plan.json"
-grep '"sub"' "$D/trust-plan.json"        # must read repo:<org>/<repo>:environment:plan
+grep '"sub"' "$D/trust-plan.json"        # must read <SUB_PREFIX>:environment:plan
 
 aws iam create-role --role-name g4t1-crm-gha-plan \
   --assume-role-policy-document "file://$D/trust-plan.json" \
@@ -894,11 +897,26 @@ Open a pull request. In its `plan` job, the "Configure AWS credentials" step mus
 
 | Error | Cause |
 |---|---|
-| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | The `sub` in the trust policy does not match: wrong repository spelling or case, wrong environment name, or the job does not name an environment. Compare the `grep '"sub"'` output with the job's `environment:`. |
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | The `sub` in the trust policy does not match: the plain `repo:<org>/<repo>` form on a repository that uses immutable subject claims (the usual cause here; see 3.1 and the fix below), wrong repository spelling or case, wrong environment name, or the job does not name an environment. Compare the `grep '"sub"'` output with `gh api repos/<org>/<repo>/actions/oidc/customization/sub` and the job's `environment:`. |
 | `Could not load credentials` or a missing OIDC token message | The job has no `id-token: write`, or it is a pull request from a fork (forks get no token). |
 | `AccessDenied` during `tofu plan` | The plan role lacks a read action. Add it to `g4t1-crm-gha-plan-extra`. |
 | `AccessDenied` on `rds-data:` or `secretsmanager:` during apply | The migration policy is missing or scoped to the wrong cluster or secret. |
 | Plan skipped, `plan-gate` red | `AWS_PLAN_ROLE_ARN` is unset or not a repository variable. |
+
+### Fixing roles created with the wrong `sub`
+
+Rewrite the trust policy of an existing role in place. No other part of the role changes, and the policy attachments stay:
+
+```sh
+for pair in "g4t1-crm-gha-plan:plan" "g4t1-crm-gha-deploy:production"; do
+  role=${pair%%:*}; env_name=${pair##*:}
+  trust "$env_name" > "$D/trust-$env_name.json"
+  grep '"sub"' "$D/trust-$env_name.json"
+  aws iam update-assume-role-policy --role-name "$role" --policy-document "file://$D/trust-$env_name.json"
+done
+```
+
+Then re-run the failed workflow run (`gh run rerun <run id> --failed`).
 
 ## 3.7 Notes
 
