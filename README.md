@@ -10,7 +10,7 @@ The [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WO
 
 # Scrooge Global Bank CRM — local integration build
 
-> Course repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. The runnable application and original contributor history are prepared on `keane-and-srikar`; the default branch remains unchanged until the team explicitly requests and reviews an integration. Read [team setup instructions](docs/TEAM-DEVELOPMENT.md). Existing OpenTofu starter files are preserved; this branch creates no AWS resources.
+> Course repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. The runnable application and original contributor history are on the default branch `main`. Read [team setup instructions](docs/TEAM-DEVELOPMENT.md). Existing OpenTofu starter files are preserved; this branch creates no AWS resources.
 
 **Task filters — 15 October 2026.** Search, five status choices and unfinished-work shortcuts replace the completed/dismissed checkbox. [Walkthrough, scoped tests and screenshots](docs/task-filters/README.md).
 
@@ -36,7 +36,7 @@ Normal frontend builds now include the reviewed Scrooge runtime artwork, themed 
 
 Open the [team handoff reader](team-instructions/index.html) or [ordered setup and migration instructions](team-instructions/00-START-HERE.md).
 
-Use the [course application repository](https://github.com/cs301-itsa/project-2026-27T1-g4-t1) and [team setup guide](docs/TEAM-DEVELOPMENT.md). For this delivery, clone the repository and switch to `keane-and-srikar` before starting Docker; the default branch does not yet contain this application. Give your coding assistant this repository's `AGENTS.md`, the migration guide and a concrete task. Changes use reviewed task branches. No pull request is created for this delivery; the user will request one separately. Synthetic banking demo inputs are included; model downloads and runtime state are not.
+Use the [course application repository](https://github.com/cs301-itsa/project-2026-27T1-g4-t1) and [team setup guide](docs/TEAM-DEVELOPMENT.md). Clone the repository and start from the default branch `main` before starting Docker. Give your coding assistant this repository's `AGENTS.md`, the migration guide and a concrete task. Changes use reviewed task branches off `main`. No pull request is created unless the user explicitly requests one. Synthetic banking demo inputs are included; model downloads and runtime state are not.
 
 Read [the role and tab walkthrough](docs/ROLE-AND-TAB-WALKTHROUGH.md) for Agent/Admin/Root responsibilities and why Accounts differs from Transactions. The [13 October frontend verification](docs/frontend-redesign/Verification.md) records the redesign checks; the [9 October UI review](docs/local-acceptance/Role-UI-Review.md) preserves earlier three-role evidence.
 

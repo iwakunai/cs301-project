@@ -14,7 +14,7 @@ Maintain docs/AWS-MIGRATION.md in the same change whenever endpoints, tables, wo
 
 ## Team development
 
-Application: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. This delivery is on `keane-and-srikar`, pending team integration; do not assume default-branch code is the application. Read docs/TEAM-DEVELOPMENT.md. Report actual checkout paths, branches, commits, source dates and missing access. Questions remain read-only. The user's implementation request authorizes related code, documentation and tests; unrelated work needs its own scope.
+Application: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. The application is on the default branch `main`; make changes on a task branch. Read docs/TEAM-DEVELOPMENT.md. Report actual checkout paths, branches, commits, source dates and missing access. Questions remain read-only. The user's implementation request authorizes related code, documentation and tests; unrelated work needs its own scope.
 
 Inspect the working tree before fetching or pulling. Use --ff-only on a clean branch only; preserve unfinished work. No automatic stash, reset, force push, main push or self-merge. Use a task branch and stage only intentional files. Review changed scripts before execution. Never run resets, production operations, deployments or destructive integration checks as ordinary CI/setup.
 

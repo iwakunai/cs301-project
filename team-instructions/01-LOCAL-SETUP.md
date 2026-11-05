@@ -3,7 +3,7 @@
 Install Git and Docker Desktop with Linux containers. Windows/macOS with 16–32 GB RAM are the expected machines. CPU processing can be slow; a GPU is optional. Allow disk space for images, models, database and synthetic uploads.
 
 ```sh
-git clone --branch keane-and-srikar https://github.com/cs301-itsa/project-2026-27T1-g4-t1.git
+git clone https://github.com/cs301-itsa/project-2026-27T1-g4-t1.git
 cd project-2026-27T1-g4-t1
 git status --short --branch
 git rev-parse HEAD

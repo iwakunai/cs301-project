@@ -1557,11 +1557,16 @@ export class MockApiClient implements ApiClient {
     limit?: number;
   }): Promise<PaginatedResult<AuditEvent>> {
     await delay();
-    if (this.currentUser.role !== 'ADMIN') {
-      throw this.createError(403, 'FORBIDDEN_AUDIT', 'Protected Audit Log Viewer is restricted strictly to Operations Administrators.');
+    if (this.currentUser.role !== 'ADMIN' && this.currentUser.role !== 'ROOT') {
+      throw this.createError(403, 'FORBIDDEN_AUDIT', 'Protected Audit Log Viewer is restricted to administrators.');
     }
 
     let list = [...this.auditEvents];
+    if (this.currentUser.role === 'ADMIN') {
+      // Root outranks Operations Admin: hide what root did and what was done to a root account.
+      const rootIds = new Set(this.users.filter((u) => u.role === 'ROOT').map((u) => u.id));
+      list = list.filter((a) => a.actorRole !== 'ROOT' && !rootIds.has(a.actorUserId) && !rootIds.has(a.entityId));
+    }
 
     if (params?.actor) {
       const q = params.actor.toLowerCase();

@@ -2,7 +2,7 @@
 
 To integrate a reviewed application branch, use [the integration guide](../docs/REVIEWED-INTEGRATION.md). Keep the course setup and previous removals. The author creates the team PR separately.
 
-Use `keane-and-srikar` as the application baseline until explicitly integrated. Read repository AGENTS.md and [TEAM-DEVELOPMENT.md](../docs/TEAM-DEVELOPMENT.md). Do not build against starter main accidentally.
+Use the default branch `main` as the application baseline and work on a task branch. Read repository AGENTS.md and [TEAM-DEVELOPMENT.md](../docs/TEAM-DEVELOPMENT.md). Never push to `main` directly.
 
 1. Confirm requested behavior, actual checkout/branch/head and unfinished changes. Read affected code and current requirements/migration/test evidence.
 2. Fetch safely; fast-forward only a clean compatible branch. Never silently stash/reset/delete/force-push someone else's work.
@@ -16,7 +16,7 @@ Use `keane-and-srikar` as the application baseline until explicitly integrated. 
 
 Copy and replace the final task:
 
-> Work in https://github.com/cs301-itsa/project-2026-27T1-g4-t1 using `keane-and-srikar` as the application baseline. First report actual path, branch, commit, dirty changes and file access. Read AGENTS.md, README.md, team-instructions/00-START-HERE.md, docs/TEAM-DEVELOPMENT.md, docs/AWS-MIGRATION.md and docs/TEST-EVIDENCE.md, then inspect affected source. Preserve contributor history, authorization, source/version lineage, human approvals and local Docker defaults. Prepared AWS adapters are not runtime wiring or deployment. Make only the requested change, update relevant migration/docs/tests and run meaningful checks; inspect actual rendered UI for frontend changes. Exclude credentials/runtime/model caches from Git. Do not reset shared demos, deploy/delete cloud resources, rewrite history, force-push, push main, merge or create a PR unless explicitly requested. Finish with behavior, tested scope, limits and exact proposed commit. My task is: [concrete task].
+> Work in https://github.com/cs301-itsa/project-2026-27T1-g4-t1 using `main` as the application baseline (on a task branch). First report actual path, branch, commit, dirty changes and file access. Read AGENTS.md, README.md, team-instructions/00-START-HERE.md, docs/TEAM-DEVELOPMENT.md, docs/AWS-MIGRATION.md and docs/TEST-EVIDENCE.md, then inspect affected source. Preserve contributor history, authorization, source/version lineage, human approvals and local Docker defaults. Prepared AWS adapters are not runtime wiring or deployment. Make only the requested change, update relevant migration/docs/tests and run meaningful checks; inspect actual rendered UI for frontend changes. Exclude credentials/runtime/model caches from Git. Do not reset shared demos, deploy/delete cloud resources, rewrite history, force-push, push main, merge or create a PR unless explicitly requested. Finish with behavior, tested scope, limits and exact proposed commit. My task is: [concrete task].
 
 Written prompts/roles do not transfer hidden chat state or install agents/tools. Report missing access; discussions can remain read-only. Application code explains current behavior; original requirements and confirmed decisions govern intent. Record contradictions rather than treating old diagrams/screenshots as proof.
 

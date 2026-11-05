@@ -30,7 +30,7 @@ export const AuditViewer: React.FC = () => {
   const [outcomeFilter, setOutcomeFilter] = useState<string>('ALL');
 
   const fetchAuditEvents = async () => {
-    if (role !== 'ADMIN') return;
+    if (role !== 'ADMIN' && role !== 'ROOT') return;
     const sequence = ++requestSequence.current;
     setIsLoading(true);
     setErrorMessage(null);
@@ -57,7 +57,7 @@ export const AuditViewer: React.FC = () => {
     fetchAuditEvents();
   }, [role, page, actorFilter, actionFilter, entityFilter, outcomeFilter]);
 
-  if (role !== 'ADMIN') {
+  if (role !== 'ADMIN' && role !== 'ROOT') {
     return (
       <div className="bg-white border border-neutral-200 rounded-lg p-10 max-w-lg mx-auto text-center space-y-3">
         <Lock className="w-8 h-8 text-rose-600 mx-auto" />
@@ -65,8 +65,8 @@ export const AuditViewer: React.FC = () => {
           Protected Audit Log Restricted
         </h2>
         <p className="text-sm text-neutral-600 leading-relaxed">
-          The Protected Business Audit Viewer is restricted strictly to Operations Administrators.
-          Relationship Managers and Root Administrators do not have audit read access under separation-of-duties invariants.
+          The Protected Business Audit Viewer is restricted to Operations Administrators and the Root Administrator.
+          Relationship Managers do not have audit read access under separation-of-duties invariants.
         </p>
       </div>
     );
@@ -98,7 +98,7 @@ export const AuditViewer: React.FC = () => {
         <div className="space-y-1">
           <p className="font-semibold text-neutral-800">Protected operational history</p>
           <p>
-            Records exclude balances and raw identity evidence. Access to this viewer is restricted to Operations Administrators, and every query is itself audited.
+            Records exclude balances and raw identity evidence. Access to this viewer is restricted to administrators, and every query is itself audited. Operations Administrators do not see Root Administrator activity.
           </p>
         </div>
       </div>

@@ -366,3 +366,40 @@ def test_queue_arn_is_derived_from_the_configured_url():
     for bad in ("", "https://sqs.us-east-1.amazonaws.com/123456789012/q", "http://sqs.ap-southeast-1.amazonaws.com/1/q"):
         with pytest.raises(ValueError):
             queue_arn(bad)
+
+
+def audit_rows(cloud, who, **params):
+    response = cloud.http.get("/api/v1/audit-events", params={"limit": 100, **params}, headers=cloud.headers(who))
+    assert response.status_code == 200, response.text
+    return response.json()
+
+
+def test_audit_log_root_sees_everything_and_admin_never_sees_root(cloud):
+    from app import audit
+    cloud.http.get("/api/v1/users", headers=cloud.headers("root"))
+    cloud.http.get("/api/v1/users", headers=cloud.headers("admin"))
+    create_client(cloud)
+    audit.capture({"id": "usr-admin", "name": "admin", "role": "ADMIN"}, "TEST_TARGET_ROOT", "USER", "usr-root")
+    assert cloud.http.get("/api/v1/audit-events", headers=cloud.headers("agentA")).status_code == 403
+
+    seen = audit_rows(cloud, "root")
+    assert {"ROOT", "ADMIN", "AGENT"} <= {e["actorRole"] for e in seen["items"]}
+    assert any(e["entityId"] == "usr-root" and e["actorRole"] == "ADMIN" for e in seen["items"])
+
+    hidden = audit_rows(cloud, "admin")
+    assert hidden["items"] and hidden["total"] == len(hidden["items"])
+    assert not [e for e in hidden["items"] if "usr-root" in (e["actorUserId"], e["entityId"])]
+    assert hidden["total"] < seen["total"]
+    probe = audit_rows(cloud, "admin", actor="usr-root")
+    assert probe["items"] == [] and probe["total"] == 0
+
+
+def test_staff_list_shows_last_sign_in_from_login_audit(cloud):
+    cloud.http.get("/api/v1/users", headers=cloud.headers("agentA"))  # first call of a new session = sign-in
+    admin_view = {u["id"]: u for u in cloud.http.get("/api/v1/users", headers=cloud.headers("admin")).json()}
+    events = [json.loads(r["data"]) for r in cloud.sql("SELECT data FROM audit_events")]
+    mine = [e["timestamp"] for e in events if e["action"] == "LOGIN_COMPLETE" and e["actorUserId"] == "usr-agent-a"]
+    assert mine and admin_view["usr-agent-a"]["lastLoginAt"] == max(mine)
+    assert admin_view["usr-agent-b"].get("lastLoginAt") in (None, "Never")
+    root_view = {u["id"]: u for u in cloud.http.get("/api/v1/users", headers=cloud.headers("root")).json()}
+    assert root_view["usr-admin"]["lastLoginAt"] not in (None, "Never")

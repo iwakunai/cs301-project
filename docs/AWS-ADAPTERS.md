@@ -59,7 +59,7 @@ The AWS test files inject fake clients or Botocore Stubber responses. Their shar
 6. **Wire delivery and audit.** Enable partial-batch responses on SQS event sources. Keep application idempotency despite duplicate deliveries; queues do not make SQL effects exactly-once. Persist SES attempts and reconcile ambiguous outcomes. Keep audit capture after the business outcome and distinguish accepted capture, committed audit event and final S3 sink receipt.
 7. **Package and deploy separately.** Add trusted HTTP/SQS/Scheduler/completion entry points, Lambda runtime/image configuration and one reviewed IaC allocation. Select the IaC owner deliberately; the course repository's OpenTofu starter does not deploy this app. PROPOSED at `bad9871` (branch `infra/opentofu-aws-2026-10-29`): OpenTofu definitions of the allocation, including per-function roles derived from these adapters' needs; see [OPENTOFU.md](OPENTOFU.md). Wire IAM/KMS/CORS/events/timeouts/concurrency, budgets, pause/drain/resume and teardown. Then collect actual AWS acceptance evidence.
 
-This course-repository delivery includes the adapter source and tests on `keane-and-srikar`. The default branch remains unchanged and no pull request is created. Integration with the running application and live AWS acceptance are still required.
+This course-repository delivery includes the adapter source and tests on the default branch `main`. No pull request is created unless explicitly requested. Integration with the running application and live AWS acceptance are still required.
 
 ## Privacy, retention and costs
 
