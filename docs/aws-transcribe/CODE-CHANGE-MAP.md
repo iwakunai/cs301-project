@@ -89,6 +89,7 @@ Migration 0004 creates audio_provider_jobs with these columns (TEXT unless noted
     provider_job_name UNIQUE, output_bucket, output_key, output_version
     language_code NOT NULL, request_json
     state NOT NULL
+    enrollment_suppressed INTEGER NOT NULL DEFAULT 0
     generation BIGINT NOT NULL DEFAULT 0
     lease_until BIGINT, next_check_at BIGINT NOT NULL
     attempts INTEGER NOT NULL DEFAULT 0, last_error_code
@@ -103,6 +104,8 @@ Start claim uses a short PostgreSQL transaction with client -> uploads -> eviden
 Acquire a transaction-scoped advisory lock using the fixed project key 3010401 before counting PREPARING/STARTING/START_UNKNOWN/WAITING_PROVIDER/COLLECTING admissions. Enforce TRANSCRIBE_MAX_INFLIGHT for new admissions. Already admitted jobs reconcile without taking a second slot. Serialize this lock before any provider-row acquisition; use one documented global lock order and real PostgreSQL concurrency tests. Do not approximate this lock with an unguarded COUNT.
 
 Claim lease: 150 seconds, longer than a 120-second invocation. attempts counts processing claims, not creation of a new provider job. Provider waiting releases the short lease but retains admission until a definite terminal provider state; stale work must not release an outstanding provider slot prematurely.
+
+If a waiting provider's owner/source becomes stale, set enrollment_suppressed=1 without mutating the source, keep its active private provider state and continue bounded status reconciliation. Mark SUPPRESSED only after definite provider completion/failure or proof the start never occurred. A stale public job may be failed safely while this private binding still occupies its provider admission slot. Never clear suppression merely because an owner is reassigned back.
 
 Data API commit uncertainty stops that attempt. Re-read the stable row/execution result before deciding whether further work is needed. The offline SQLite harness must explicitly model the advisory-lock call; it cannot establish PostgreSQL locking correctness.
 

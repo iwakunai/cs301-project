@@ -12,8 +12,10 @@ No Transcribe implementation, application test pass, AWS access test or cloud co
 - Current-file publication reference scan: 891 files scanned, zero restricted matches; environment/configuration data excluded. This does not scan past commits or establish absence of information in rendered binary images.
 - Changed JSON documents parsed successfully; seven local links in new documents resolved.
 - Staged change boundary contains documentation only; no backend/frontend/runtime/infrastructure implementation was changed. Whitespace check passed.
-- User-operated browser navigation was observed in AWS account 426909276917, Asia Pacific (Singapore): standard Transcription jobs showed zero with no search filter; initial Create transcription job fields were inspected. No provider job was submitted and no AWS configuration was changed.
+- User-operated browser navigation was observed in AWS account 426909276917, Asia Pacific (Singapore): standard Transcription jobs showed zero with no search filter; initial Create transcription job fields were inspected; B06 audio existed with Objects (0); the CRM function list contained ten functions including email-adapter/wa-adapter and no audio-start/audio-result; both audio work queues and matching DLQs existed. No provider job was submitted and no AWS configuration was changed.
 - Native Chrome reading worked; automated input reported failed to activate captured window. The user handled navigation/login/MFA. No AWS CLI access or secret retrieval was used.
+- Start queue details were observed: Standard, SSE-SQS, DLQ Enabled, 12-minute visibility, four-day retention, zero delay/receive wait, 256 KiB maximum message, zero available/in-flight/delayed messages. No edit was needed. This does not establish completion-queue policy, consumer IAM or actual event delivery.
+- Completion rule was observed Enabled on default with Transcribe COMPLETED/FAILED pattern; target audio-result-q uses Matched event input, five retries, one-hour event age and target-failure DLQ. No rule/target edit was needed. This is a configuration observation, not an event-delivery test.
 
 These are planning/documentation and visible-page checks, not deployment/provider/workflow acceptance.
 
@@ -51,6 +53,7 @@ Required failure cases:
 - Result refers to another job/output key, truncated or oversized JSON, invalid/overlapping timing, no speech and provider FAILED.
 - Owner reassigned, staff disabled, client deleted or source changed while provider runs.
 - Two start workers compete for the same job and for the last admission slot.
+- Owner changes during provider execution: no source enrollment and no premature admission-slot release; terminal completion is still reconciled.
 - Result worker crashes or loses SQL acknowledgement: one source transition, one execution result and deduplicated outcome audit.
 - Independent audit is unavailable: business result persists and retained SERVICE revision context supports the existing revision repair.
 

@@ -6,7 +6,7 @@ Repository inspected: https://github.com/cs301-itsa/project-2026-27T1-g4-t1
 
 Baseline: main commit f42603eff66d6e90abfd79039975f6627d9cba13, including the channels merge. Task branch: feat/transcribe-aws-2026-11-05.
 
-This plan is based on source inspection and official documentation. AWS account configuration, deployed image digests, installed migrations, service quotas and actual provider behavior were not inspected in this planning session. No implementation, deployment or cloud acceptance is claimed.
+This plan is based on source inspection, official documentation and limited user-navigated console observation. The account/region, standard jobs list, audio-bucket listing, function list, audio-queue existence/start settings and completion-rule target settings were observed; deployed image digests, installed migrations, service quotas and actual provider behavior remain unverified. No implementation, deployment or cloud acceptance is claimed.
 
 Read this file first, then [the exact code change map](CODE-CHANGE-MAP.md), [the console runbook](CONSOLE-RUNBOOK.md) and [verification and rollback](VERIFICATION.md).
 
@@ -36,6 +36,8 @@ Done means a signed-in owning Agent can upload or record synthetic audio, obtain
 | event sources | One global enable flag | Add default-empty per-queue overrides for isolated activation |
 | frontend | Existing signed-header PUT support; assumes local acceptance; original playback fetches a URL without custom headers | Add S3 transfer/finalization inside the HTTP client; issue browser-compatible audio read URLs |
 | release | One shared image digest updates every selected function | Retain this behavior and explicitly regression-test its impact |
+
+Limited live observation on 5 November confirmed account 426909276917 in Singapore, zero standard transcription jobs, the existing B06 audio bucket with zero listed objects, ten CRM functions including both channel adapters but neither audio worker, and both audio queues with matching DLQs. The start queue already has 12-minute visibility/four-day retention; the enabled default-bus completion rule already targets audio-result-q with matched-event input, five retries, one-hour age and target-failure DLQ. This supersedes an eight-function assumption for this plan only; it does not establish channel/provider workflow acceptance or the full foundation inventory.
 
 The channels handoff is authoritative for accepted attachment shape: [DOCUMENTS-AUDIO-HANDOFF.md](../aws-channels/DOCUMENTS-AUDIO-HANDOFF.md). Older README/status narratives can predate the current source; they are not evidence of live deployment.
 
@@ -83,6 +85,8 @@ Decisions:
 | COMPLETED | Result/source/job committed together | Acknowledge duplicates |
 | FAILED | Definite invalid media/provider failure or explicit output-limit failure | Visible error; retain original |
 | SUPPRESSED | Current owner/source/client fence no longer matches | No source mutation; retain safe outcome |
+
+If ownership/source becomes stale while a provider job is still active, set the private enrollment_suppressed flag and keep reconciling its provider state. Do not release its admission slot by marking SUPPRESSED until the provider is definitely terminal or definitely never started.
 
 Persist the provider binding before making any provider start call. The binding includes owner at acceptance, client/source/evidence versions, original bucket/key/version/hash, normalized key/version/hash, language, format, exact output key and stable job name.
 

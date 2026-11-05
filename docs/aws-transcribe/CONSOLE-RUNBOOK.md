@@ -1,6 +1,6 @@
 # Transcribe AWS Console runbook
 
-PROPOSED operating instructions, 5 November 2026. Configuration steps have not been performed. Names below are derived from the inspected manifest and the repository's account/domain configuration. A browser observation confirmed the account/region, zero listed standard transcription jobs and the initial create-job form; it did not verify every named resource. Verify existing resources before changing anything.
+PROPOSED operating instructions, 5 November 2026. Configuration steps have not been performed. Names below are derived from the inspected manifest and the repository's account/domain configuration. Browser observation confirmed account/region, zero listed standard jobs, the initial create-job form, the empty audio bucket, ten CRM functions without audio workers, audio queues/start settings and the completion rule/target; it did not verify every named resource. Verify existing resources before changing anything.
 
 Use this after the implementation and checks in [PLAN.md](PLAN.md). Console labels follow current AWS documentation; small label differences can occur. Stop on a mismatched resource/account instead of creating a second resource.
 
@@ -94,7 +94,9 @@ Open SQS -> Queues -> select each audio work queue.
 | Dead-letter queue | matching dlq-audio-q | matching dlq-audio-result-q |
 | Maximum receives | 5 | 5 |
 
-Configuration -> Edit (or the queue's Edit button) exposes visibility and retention. Dead-letter queue -> Edit exposes the matching DLQ and maximum receives. Encryption is inspected in the Encryption section; preserve the existing mode. Save only reviewed corrections.
+On the observed console, expand More in Details to read visibility, retention, delay and receive-wait settings. The top Edit link exposes editable values. Dead-letter queue -> Edit exposes the matching DLQ and maximum receives. Encryption is inspected in the Encryption section; preserve the existing mode. Save only reviewed corrections.
+
+Observed start queue values on 5 November: Standard, SSE-SQS, DLQ Enabled, visibility 12 Minutes, retention 4 Days, delay 0 Seconds, receive wait 0 Seconds, maximum message size 256 KiB, zero available/in-flight/delayed messages. These settings already match this plan; no edit is required. Its Queue policies tab has no queue resource policy, which alone does not prevent same-account identity-policy access. The completion queue needs its separate EventBridge source policy and was not verified by inspecting the start queue.
 
 For each consumer DLQ verify 14-day retention. Redrive allow policy must allow only its matching source queue.
 
@@ -105,6 +107,8 @@ Do not purge existing queues. Polling messages in the console can change visibil
 ## 6. Existing EventBridge completion route
 
 Open Amazon EventBridge -> Rules -> Event bus default -> g4t1-crm-prod-transcribe-completion.
+
+Observed on 5 November: this rule exists and is Enabled on default; it matches Transcribe COMPLETED/FAILED. Its target is the existing audio-result-q, input Matched event, retries 5, maximum age 1h, DLQ target-failure. These target settings need no change. Consumer deployment, completion-queue policy and actual event delivery remain separate checks.
 
 Inspect Event pattern and Targets. The implementation should update only this existing Transcribe rule with the following project-job filter:
 
