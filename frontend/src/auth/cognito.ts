@@ -1,12 +1,18 @@
-// Cognito managed login with authorization code + PKCE (VITE_AUTH_MODE=cognito builds only).
+// Cognito authentication: custom staff UI by default, hosted OAuth/PKCE as rollback.
 // Public build-time values only: VITE_COGNITO_DOMAIN (https://<prefix>.auth.<region>.amazoncognito.com)
-// and VITE_COGNITO_CLIENT_ID. The API stays same-origin (/api/v1 through CloudFront): no CORS.
+// VITE_COGNITO_CLIENT_ID and VITE_COGNITO_USER_POOL_ID. The API stays same-origin (/api/v1 through CloudFront): no CORS.
 //
 // The access token lives in memory only. The refresh token is kept in sessionStorage (this tab only)
 // so a reload does not force a new sign-in: a deliberate trade-off, bounded by the 1-hour refresh
 // lifetime and revoked on sign-out. Mutations are never retried automatically.
 
 export const cognitoMode = import.meta.env.VITE_AUTH_MODE === 'cognito';
+// Hosted OAuth remains an operator-selectable rollback. Local Docker auth is unchanged.
+export const customSignInMode = cognitoMode && import.meta.env.VITE_COGNITO_SIGN_IN_UI !== 'hosted';
+let customClient: typeof import('./cognitoCustom') | undefined;
+export async function customSignInClient() {
+  return customClient ??= await import('./cognitoCustom');
+}
 
 const domain = (import.meta.env.VITE_COGNITO_DOMAIN || '').replace(/\/$/, '');
 const clientId = import.meta.env.VITE_COGNITO_CLIENT_ID || '';
@@ -42,7 +48,11 @@ export function clearTokens() {
   accessToken = null; accessExpiresAt = 0;
   window.clearTimeout(refreshTimer);
   sessionStorage.removeItem(REFRESH_KEY);
+  customClient?.clearCustomChallenge();
 }
+
+// Called only after the SDK has completed password AND authenticator challenges.
+export function acceptCustomTokens(tokens: TokenResponse) { tokenGeneration++; store(tokens); }
 
 export const currentAccessToken = () => (accessToken && Date.now() < accessExpiresAt ? accessToken : null);
 export const hasRefreshToken = () => !!sessionStorage.getItem(REFRESH_KEY);
@@ -57,7 +67,7 @@ async function tokenRequest(body: Record<string, string>): Promise<TokenResponse
   return response.json();
 }
 
-export async function login(options: { prompt?: 'login'; returnHash?: string } = {}) {
+export async function login(options: { prompt?: 'login'; returnHash?: string; hosted?: boolean } = {}) {
   if (options.prompt === 'login') {
     // Classic hosted UI ignores prompt=login. End its cookie session first, then
     // start a NEW PKCE exchange on return; /logout does not document PKCE parameters.
@@ -72,6 +82,11 @@ export async function login(options: { prompt?: 'login'; returnHash?: string } =
       } catch { /* Still revoke the refresh token and end the Cognito cookie below. */ }
     }
     await logout();
+    return;
+  }
+  if (customSignInMode && !options.hosted) {
+    sessionStorage.setItem(REAUTH_KEY, options.returnHash || '');
+    location.assign(`${location.origin}/#login`);
     return;
   }
   const verifier = random(48);
@@ -116,11 +131,23 @@ export function refresh(): Promise<boolean> {
   const token = sessionStorage.getItem(REFRESH_KEY);
   if (!token) return Promise.resolve(false);
   const generation = tokenGeneration;
-  refreshing ??= tokenRequest({ grant_type: 'refresh_token', refresh_token: token })
+  refreshing ??= (customSignInMode ? customRefresh(token) : tokenRequest({ grant_type: 'refresh_token', refresh_token: token }))
     .then(tokens => { if (generation !== tokenGeneration) return false; store(tokens); return true; })
-    .catch(() => { clearTokens(); window.dispatchEvent(new Event('crm-session-expired')); return false; })
+    .catch(() => { if (generation === tokenGeneration) { clearTokens(); window.dispatchEvent(new Event('crm-session-expired')); } return false; })
     .finally(() => { refreshing = null; });
   return refreshing;
+}
+
+async function customRefresh(token: string): Promise<TokenResponse> {
+  const response = await fetch('https://cognito-idp.ap-southeast-1.amazonaws.com/', {
+    method: 'POST', cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15000),
+    headers: { 'Content-Type': 'application/x-amz-json-1.1', 'X-Amz-Target': 'AWSCognitoIdentityProviderService.InitiateAuth' },
+    body: JSON.stringify({ ClientId: clientId, AuthFlow: 'REFRESH_TOKEN_AUTH', AuthParameters: { REFRESH_TOKEN: token } }),
+  });
+  const body = await response.json();
+  const value = body.AuthenticationResult;
+  if (!response.ok || typeof value?.AccessToken !== 'string' || typeof value?.ExpiresIn !== 'number') throw new Error('Sign in again.');
+  return { access_token: value.AccessToken, expires_in: value.ExpiresIn, refresh_token: value.RefreshToken };
 }
 
 export async function logout() {
@@ -128,9 +155,14 @@ export async function logout() {
   clearTokens();
   if (token) {
     try {
-      await fetch(`${domain}/oauth2/revoke`, { method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(10000),
+      if (customSignInMode) {
+        await fetch('https://cognito-idp.ap-southeast-1.amazonaws.com/', { method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(10000),
+          headers: { 'Content-Type': 'application/x-amz-json-1.1', 'X-Amz-Target': 'AWSCognitoIdentityProviderService.RevokeToken' },
+          body: JSON.stringify({ ClientId: clientId, Token: token }) });
+      } else await fetch(`${domain}/oauth2/revoke`, { method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(10000),
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token, client_id: clientId }) });
     } catch { /* The refresh token still expires within the hour; the CRM session is already revoked. */ }
   }
+  // Also end any old hosted-login cookie, so fallback cannot silently reuse an earlier login.
   location.assign(`${domain}/logout?${new URLSearchParams({ client_id: clientId, logout_uri: logoutUri() })}`);
 }

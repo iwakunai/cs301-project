@@ -1,3 +1,12 @@
+# Custom sign-in review — 5 November 2026
+
+- AUTH-UI-01: Cloud UI redirected away from the existing password/MFA design. Prepared custom SDK connection and shared cloud presentation, retaining hosted rollback.
+- AUTH-UI-02: SDK-issued access tokens would fail the openid-only API scope. Prepared compatible method scopes plus API deployment hash; live acceptance remains open.
+- AUTH-UI-03: CSP blocked the regional Cognito API. Prepared the exact Singapore origin; deployed-header verification remains open.
+- AUTH-UI-04: SDK configuration initially reset the custom storage adapter. Fixed initialization order and checked actual SDK storage with synthetic browser tests.
+- AUTH-UI-05: Pending SDK metadata and refresh races needed cleanup. Clear pending metadata after each transition/cancel; stale success/failure cannot replace/end a newer session. Token regression checks pass.
+- Open: real Cognito pool/client/MFA/recovery/refresh/throttling, current staff mappings and deployed roles/security acceptance. [Evidence and limits](custom-sign-in/VERIFICATION.md). No independent reviewer or AWS modification is claimed.
+
 # AI reliability review - 17 October 2026
 
 The user authorized implementation with no model change. Semantic counterexamples, source/date coverage, private diagnostics and guarded summary-only retry have regressions. Source-based drafts are labelled and remain unapproved; metrics and schema validity do not certify semantic quality. [Scope, evidence and open gates](ai-quality/IMPLEMENTATION.md). Role lenses are not independent human approval.

@@ -121,6 +121,14 @@ echo "Account $actual confirmed."
 
 release_spa() {  # build and upload the checked-out SPA to the bucket and distribution of the workloads stack
   local bucket distribution
+  # Both normal releases and SPA-only rollback need the existing public pool ID.
+  # The SPA-only path has not initialized foundation yet. Backend init/output reads
+  # existing state; it does not plan, apply, migrate or change a resource.
+  if [ "${VITE_COGNITO_SIGN_IN_UI:-custom}" != hosted ] && [ -z "${VITE_COGNITO_USER_POOL_ID:-}" ]; then
+    (cd tofu && tofu init -input=false -backend-config=backend.hcl >/dev/null)
+    VITE_COGNITO_USER_POOL_ID="$(cd tofu && tofu output -raw cognito_user_pool_id)" || die "could not read the existing Cognito pool ID."
+    export VITE_COGNITO_USER_POOL_ID
+  fi
   bucket="$(cd tofu/workloads && tofu output -raw spa_bucket)"
   distribution="$(cd tofu/workloads && tofu output -raw distribution_id)"
   scripts/release-spa.sh "$bucket" "$distribution"

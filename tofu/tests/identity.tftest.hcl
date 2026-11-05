@@ -52,6 +52,11 @@ run "app_client_is_pkce_public_client" {
   command = plan
 
   assert {
+    condition     = toset(aws_cognito_user_pool_client.spa.explicit_auth_flows) == toset(["ALLOW_USER_SRP_AUTH", "ALLOW_REFRESH_TOKEN_AUTH"])
+    error_message = "Custom sign-in uses SRP and refresh; no admin/password-only/custom Lambda auth flows."
+  }
+
+  assert {
     condition     = contains(aws_cognito_user_pool_client.spa.allowed_oauth_scopes, "aws.cognito.signin.user.admin")
     error_message = "Own-account password and TOTP operations require the self-service scope."
   }
