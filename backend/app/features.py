@@ -19,7 +19,7 @@ import base64
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, StrictBool
 
 from . import ai, channels, db, jobs, records, storage, media, risk as risk_rules
@@ -319,6 +319,20 @@ def onboarding_view(conn, review):
               "status", "agentDecisionNotes"}
     result = {key: value for key, value in review.items() if key in fields}
     result["activeOcrJobs"] = [ocr_view(conn, job) for job in review.get("activeOcrJobs", [])]
+    from . import runtime
+    if runtime.is_cloud():
+        # The UI polls PENDING/RUNNING jobs. Completed OCR records do not exist yet
+        # while a provider is working, so expose safe live job receipts separately.
+        known = {job.get("evidenceId") for job in result["activeOcrJobs"]}
+        for ev in records.list_records(conn, "evidence", client_id=review.get("clientId")):
+            if (ev.get("kind") != "DOCUMENT" or ev.get("uploadStatus") != "UPLOADED"
+                    or ev.get("documentType") == channels.UNCLASSIFIED or ev["id"] in known
+                    or ev["id"] in review.get("excludedEvidenceIds", [])):
+                continue
+            job = jobs.get(conn, ev["jobId"])
+            if job["kind"] == "DOCUMENT" and job["client_id"] == review["clientId"]:
+                result["activeOcrJobs"].append(ocr_view(conn, {**jobs.public(job), "clientId": review["clientId"],
+                    "evidenceId": ev["id"], "extractions": []}))
     checklist_fields = {"type", "category", "acceptedTypes", "label", "isMandatory", "isSatisfied", "evidenceId"}
     result["evidenceChecklist"] = [{key: value for key, value in item.items() if key in checklist_fields}
                                     for item in review.get("evidenceChecklist", [])]
@@ -710,6 +724,29 @@ def list_tasks(client_id: str, actor: Actor):
         return records.list_records(conn, "task", client_id=client_id)
 
 
+@router.get("/follow-up-tasks")
+def list_follow_up_tasks(actor: Actor, clientId: Annotated[list[str], Query(min_length=1, max_length=100)]):
+    """Tasks for several of the Agent's own clients in two reads (the dashboard otherwise asks once per client).
+
+    Same access as GET /clients/{id}/tasks: Agents only, each client must be currently assigned to the caller."""
+    ids = list(dict.fromkeys(clientId))
+    with db.tx() as conn:
+        if actor["role"] != "AGENT":
+            fail(403, "FORBIDDEN_ROLE", "Your role cannot perform this client operation.")
+        marks = ",".join("?" * len(ids))
+        owners = {r["id"]: json.loads(r["data"]).get("assignedAgentId") for r in conn.execute(
+            f"SELECT id,data FROM records WHERE kind='client' AND id IN ({marks})", ids).fetchall()}
+        for id in ids:
+            if id not in owners:
+                fail(404, "NOT_FOUND", "Requested record is not available.")
+            if owners[id] != actor["id"]:
+                fail(403, "FORBIDDEN_OWNERSHIP", "This client is not assigned to you.")
+        by_client = {id: [] for id in ids}
+        for r in conn.execute(f"SELECT client_id,data FROM records WHERE kind='task' AND client_id IN ({marks}) ORDER BY id", ids).fetchall():
+            by_client[r["client_id"]].append(json.loads(r["data"]))
+        return [task for id in ids for task in by_client[id]]
+
+
 @router.post("/clients/{client_id}/tasks", status_code=201)
 def create_task(client_id: str, body: TaskCreate, request: Request, actor: Actor):
     with db.tx() as conn:
@@ -742,7 +779,12 @@ def evidence_upload(client_id: str, body: EvidenceInput, request: Request, actor
         client = authorize_client(conn, actor, client_id, write=True)
         if onboarding(conn, client_id)["status"] in {"APPROVED", "REJECTED"}:
             fail(409, "REVIEW_CLOSED", "Begin a new evidence review cycle before uploading another document.")
-        result = storage.register_upload(conn, actor, client_id, body.model_dump(), "DOCUMENT")
+        from . import runtime
+        if runtime.is_cloud():
+            from . import document_cloud
+            result = document_cloud.registration(conn, actor, client_id, body.model_dump())
+        else:
+            result = storage.register_upload(conn, actor, client_id, body.model_dump(), "DOCUMENT")
     mark(request, "EVIDENCE_UPLOAD_REGISTERED", "EVIDENCE", result["evidenceId"], client_id)
     return result
 
@@ -809,7 +851,14 @@ def refresh_evidence_checklist(review, evidence):
 def save_review(conn, kind, row, client_id, expected):
     row["reviewVersion"] = expected + 1
     row["version"] = expected + 1
-    return save(conn, kind, row, client_id, expected if find(conn, kind, client_id) else None)
+    # OCR records are authoritative and rehydrated by onboarding(); do not duplicate full
+    # originals/extractions into the review's SQL row (Aurora Data API has a 64 KiB row limit).
+    from . import runtime
+    stored = {k: v for k, v in row.items() if k != "activeOcrJobs"} if kind == "onboarding" and runtime.is_cloud() else row
+    if kind == "onboarding" and runtime.is_cloud() and len(json.dumps(stored, sort_keys=True).encode()) > 24 * 1024:
+        fail(422, "REVIEW_STORAGE_LIMIT", "Review exceeds its safe storage bound. Reduce declaration notes or review a smaller evidence set.")
+    saved = save(conn, kind, stored, client_id, expected if find(conn, kind, client_id) else None)
+    return row if stored is not row else saved
 
 
 @router.get("/clients/{client_id}/onboarding")
@@ -1324,6 +1373,11 @@ def execute_job(conn, job, media_result=None, ai_result=None):
                   "sourceSha256": evidence["sha256"], "sourceVersion": evidence["acceptedVersion"],
                   "notice": media_result.get("notice", "Inspect the exact original before approval.")}
         reconciliation.identify_candidates(result)
+        from . import runtime
+        if runtime.is_cloud():
+            # Candidates retain their source boxes/block IDs and quotes; the original is in S3.
+            # Avoid a second full copy of every LINE/form/table in this SQL record.
+            result["pages"] = [{k: page[k] for k in ("pageNumber", "width", "height")} for page in media_result["pages"]]
         save(conn, "ocr", result, client_id)
         review = onboarding(conn, client_id)
         if review["status"] not in {"APPROVED", "REJECTED"}:

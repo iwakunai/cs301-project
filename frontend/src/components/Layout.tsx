@@ -45,7 +45,6 @@ export const Layout: React.FC<LayoutProps> = ({ currentRoute, onRouteChange, bre
     </aside>
     <div className="workspace-content">
       <SessionWarning />
-      <div role="note" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-950">Demo environment · Use synthetic data only</div>
       <header className="workspace-header">
         <nav aria-label="Breadcrumb" className="workspace-breadcrumbs"><span className="breadcrumb-home">Workspace</span>{breadcrumbs.map((crumb, index) => <React.Fragment key={index}><ChevronRight size={14} />{crumb.route ? <button onClick={() => onRouteChange(crumb.route!)}>{crumb.label}</button> : <span>{crumb.label}</span>}</React.Fragment>)}</nav>
         {role !== 'ROOT' && <ClientFinder onNavigate={onRouteChange} />}

@@ -35,9 +35,9 @@ export const RmDashboard: React.FC<RmDashboardProps> = ({ onNavigateToClients, o
       setClients(result.items);
       setTotalClients(result.total);
       setClientsLoaded(true);
-      const taskLists = await Promise.all(result.items.map(client => api.listFollowUpTasks(client.id)));
+      const followUps = await api.listFollowUpTasksForClients(result.items.map(client => client.id));
       if (sequence !== requestSequence.current) return;
-      setTasks(taskLists.flat());
+      setTasks(followUps);
       setTasksLoaded(true);
     } catch (error: any) {
       if (sequence === requestSequence.current) setErrorMessage(error.message || 'Your workspace could not be refreshed. Try again.');
@@ -46,7 +46,8 @@ export const RmDashboard: React.FC<RmDashboardProps> = ({ onNavigateToClients, o
     }
   };
 
-  useEffect(() => { loadDashboardData(); }, [currentUser]);
+  // Key on identity: every session refresh (60 s, focus) replaces the currentUser object.
+  useEffect(() => { loadDashboardData(); }, [currentUser?.id]);
 
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Singapore', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const openTasks = tasks.filter(task => ['PENDING', 'IN_PROGRESS'].includes(task.status)).sort((a, b) => a.dueDate.localeCompare(b.dueDate));

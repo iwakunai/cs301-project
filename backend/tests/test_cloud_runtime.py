@@ -310,7 +310,7 @@ def test_publisher_lease_prevents_double_send_after_failed_send(cloud):
 
 def test_publisher_requires_reviewed_job_kinds(cloud, monkeypatch):
     from app.lambda_handlers import publisher
-    monkeypatch.setenv("ENABLED_JOB_KINDS", "AUDIT,DOCUMENT")
+    monkeypatch.setenv("ENABLED_JOB_KINDS", "AUDIT,UNIMPLEMENTED")
     with pytest.raises(ValueError):
         publisher.publish(object())
 

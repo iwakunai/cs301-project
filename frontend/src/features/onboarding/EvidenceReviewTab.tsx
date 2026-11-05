@@ -102,6 +102,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
   // Selected Evidence Preview URL modal
 
   const [selectedPreviewUrl, setSelectedPreviewUrl] = useState<string | null>(null);
+  const [previewExpirySeconds, setPreviewExpirySeconds] = useState(0);
 
   const [isLoadingPreview, setIsLoadingPreview] = useState<boolean>(false);
 
@@ -182,6 +183,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
       const res = await api.getEvidenceAccessUrl(evidenceId);
 
       setSelectedPreviewUrl(res.accessUrl);
+      setPreviewExpirySeconds(res.expiresInSeconds);
 
     } catch (err: any) {
 
@@ -394,7 +396,7 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
 
     <Modal isOpen={!!selectedPreviewUrl} onClose={() => setSelectedPreviewUrl(null)} title="Inspect the original document" description="Compare the saved original with the candidate and its source location." maxWidth="max-w-2xl">
       <div className="review-workspace space-y-4">
-        <div className="review-original-link"><FileText className="w-8 h-8" /><div><h3>Protected original document</h3><p>Access expires automatically after 15 minutes. Request fresh access when needed.</p></div></div>
+        <div className="review-original-link"><FileText className="w-8 h-8" /><div><h3>Protected original document</h3><p>{previewExpirySeconds > 0 ? `This link expires after ${previewExpirySeconds} seconds. Request fresh access when needed.` : "Original access requires your active staff session."}</p></div></div>
         <a href={selectedPreviewUrl || undefined} target="_blank" rel="noopener noreferrer" className="review-button review-button-primary inline-flex"><ExternalLink className="w-4 h-4" />Open original in a new tab</a>
         <p className="review-help">Review original text, amounts, currencies and ownership. Recognition confidence alone does not establish authenticity or approve a value.</p>
         <div className="flex justify-end border-t border-neutral-200 pt-4"><button onClick={() => setSelectedPreviewUrl(null)} className="review-button">Close</button></div>

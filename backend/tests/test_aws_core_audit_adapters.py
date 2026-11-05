@@ -95,7 +95,8 @@ def test_pool_configuration_is_validated():
 def test_migration_files_parse_and_apply_in_order(tmp_path):
     from cloud_harness import migrate
     module, runner, applied = migrate(tmp_path / "m.db")
-    assert applied == ["0001_baseline.sql", "0002_cloud_identity.sql", "0003_cloud_security.sql", "0004_transcribe_jobs.sql"]
+    assert applied == ["0001_baseline.sql", "0002_cloud_identity.sql", "0003_cloud_security.sql", "0004_transcribe_jobs.sql",
+                       "0005_perf_indexes.sql", "0006_textract_jobs.sql"]
     files = module.discover()
     assert runner.plan(files) == []                      # idempotent
     assert all("-- statement" not in s for f in files for s in f["statements"])

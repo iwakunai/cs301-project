@@ -16,7 +16,7 @@ DAY1 = {"core", "publisher", "capture", "audit_writer", "auth_worker"}
 IMPORTS = {"manifest", "fetch", "processor"}
 CHANNELS = {"email_adapter", "wa_adapter"}
 REMINDERS_KYC_NOTIFY = {"reminder_due", "reminder_worker", "due_sweep", "kyc_worker", "notify_worker", "feedback_worker"}
-IMPLEMENTED = DAY1 | IMPORTS | CHANNELS | {"audio_start", "audio_result"} | REMINDERS_KYC_NOTIFY | {"ai_worker"}
+IMPLEMENTED = DAY1 | IMPORTS | CHANNELS | {"audio_start", "audio_result"} | REMINDERS_KYC_NOTIFY | {"ai_worker", "doc_start", "doc_result"}
 FUNCTIONS = DAY1 | {"manifest", "fetch", "processor", "email_adapter", "wa_adapter", "audio_start", "audio_result",
                     "doc_start", "doc_result", "ai_worker", "reminder_due", "reminder_worker", "due_sweep", "kyc_worker",
                     "notify_worker", "feedback_worker"}
@@ -66,7 +66,7 @@ def test_unrecognised_core_events_are_refused(cloud, payload):
         core.handler(payload, None)
 
 
-@pytest.mark.parametrize("module,mode", [("publisher", "PUBLISH"), ("capture", "REPAIR"), ("fetch", "DAILY_IMPORT")])
+@pytest.mark.parametrize("module,mode", [("publisher", "PUBLISH"), ("capture", "REPAIR"), ("fetch", "DAILY_IMPORT"), ("doc_start", "REPAIR_START"), ("doc_result", "REPAIR_RESULT")])
 def test_worker_modes_are_exact(cloud, module, mode):
     handler = importlib.import_module(f"app.lambda_handlers.{module}").handler
     for wrong in ({"mode": mode + "X"}, {"mode": mode, "x": 1}, event("apigw-health.json")):

@@ -41,8 +41,8 @@ variable "enabled_slices" {
   default     = []
 
   validation {
-    condition     = alltrue([for s in var.enabled_slices : contains(["core-audit", "imports", "channels", "transcribe", "documents-audio", "ai", "reminders-kyc-notify"], s)])
-    error_message = "Unknown slice. Valid: core-audit, imports, channels, transcribe, documents-audio, ai, reminders-kyc-notify."
+    condition     = alltrue([for s in var.enabled_slices : contains(["core-audit", "imports", "channels", "transcribe", "textract", "documents-audio", "ai", "reminders-kyc-notify"], s)])
+    error_message = "Unknown slice. Valid: core-audit, imports, channels, transcribe, textract, documents-audio, ai, reminders-kyc-notify."
   }
 
   # Without a model the ai-worker would deploy with no BEDROCK_MODEL_ARN and no Bedrock grant (functions.tofu, iam.tofu).
@@ -139,8 +139,8 @@ variable "enabled_job_kinds" {
   default     = ["AUDIT"]
 
   validation {
-    condition     = length(var.enabled_job_kinds) > 0 && alltrue([for k in var.enabled_job_kinds : contains(["AUDIT", "IMPORT", "AUDIO", "REMINDER", "KYC_REVIEW", "NOTIFICATION", "AI"], k)])
-    error_message = "The publisher code maps only AUDIT, IMPORT, AUDIO, REMINDER, KYC_REVIEW, NOTIFICATION and AI to a queue (backend/app/lambda_handlers/publisher.py QUEUE_ENV)."
+    condition     = length(var.enabled_job_kinds) > 0 && alltrue([for k in var.enabled_job_kinds : contains(["AUDIT", "IMPORT", "AUDIO", "REMINDER", "KYC_REVIEW", "NOTIFICATION", "AI", "DOCUMENT"], k)])
+    error_message = "The publisher code maps only AUDIT, IMPORT, AUDIO, REMINDER, KYC_REVIEW, NOTIFICATION, AI and DOCUMENT to a queue (backend/app/lambda_handlers/publisher.py QUEUE_ENV)."
   }
 
   # ai-q is consumed only by the ai slice's worker.
@@ -251,5 +251,41 @@ variable "ses_sandbox_recipients" {
   validation {
     condition     = alltrue([for r in var.ses_sandbox_recipients : can(regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", r))])
     error_message = "Each sandbox recipient must be an email address."
+  }
+}
+
+variable "textract_publication_enabled" {
+  description = "Publish DOCUMENT only after the staged OCR workers and pending attachment backlog are reviewed. Other publisher kinds are preserved."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.textract_publication_enabled || (contains(var.enabled_slices, "core-audit") && (contains(var.enabled_slices, "textract") || contains(var.enabled_slices, "documents-audio")))
+    error_message = "DOCUMENT publication requires core-audit and both document workers."
+  }
+}
+variable "textract_intake_enabled" {
+  description = "Accept new browser DOCUMENT uploads only after OCR activation acceptance."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.textract_intake_enabled || var.textract_publication_enabled
+    error_message = "Document intake requires DOCUMENT publication."
+  }
+}
+variable "textract_processing_enabled" {
+  description = "Enable only document queue mappings and repair schedules, preserving other workloads."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.textract_publication_enabled || var.textract_processing_enabled
+    error_message = "DOCUMENT publication requires document processing mappings and repair enabled."
+  }
+}
+variable "textract_max_inflight" {
+  type    = number
+  default = 2
+  validation {
+    condition     = contains([1, 2], var.textract_max_inflight)
+    error_message = "Textract outstanding jobs are bounded to one or two."
   }
 }

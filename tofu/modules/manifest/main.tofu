@@ -9,7 +9,7 @@ locals {
   # Enablement slices follow docs/AWS-MIGRATION.md stages 5-6.
   slices = ["core-audit", "imports", "channels", "documents-audio", "ai", "reminders-kyc-notify"]
   # Additive selection alias; legacy documents-audio membership is preserved.
-  slice_aliases = { transcribe = ["audio-start", "audio-result"] }
+  slice_aliases = { transcribe = ["audio-start", "audio-result"], textract = ["doc-start", "doc-result"] }
 
   # sse = "kms" uses the shared bucket key; the SPA origin uses SSE-S3 so CloudFront OAC can read it.
   # browser_upload = true adds an exact-origin CORS rule for signed-URL uploads straight from the SPA.
@@ -163,17 +163,19 @@ locals {
       max_queue_concurrency = 2
     })
     doc-start = merge(local.function_defaults, {
-      slice        = "documents-audio", timeout_seconds = 60, memory_mb = 512
-      rds          = true
-      buckets_read = { evidence = "*" }
-      invokes      = ["capture"]
-      provider     = ["textract_start"]
+      slice                 = "documents-audio", timeout_seconds = 60, memory_mb = 1024
+      rds                   = true
+      buckets_read          = { evidence = "*" }
+      invokes               = ["capture"]
+      provider              = ["textract_start"]
+      max_queue_concurrency = 2
     })
     doc-result = merge(local.function_defaults, {
-      slice    = "documents-audio", timeout_seconds = 180, memory_mb = 1024
-      rds      = true
-      invokes  = ["capture"]
-      provider = ["textract_read"]
+      slice                 = "documents-audio", timeout_seconds = 180, memory_mb = 1024
+      rds                   = true
+      invokes               = ["capture"]
+      provider              = ["textract_read"]
+      max_queue_concurrency = 2
     })
     ai-worker = merge(local.function_defaults, {
       slice    = "ai", timeout_seconds = 240, memory_mb = 1024

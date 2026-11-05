@@ -50,7 +50,7 @@ resource "aws_scheduler_schedule" "this" {
   for_each = local.scheduled
 
   name                         = "${var.project}-${var.environment}-${each.key}"
-  state                        = lookup(var.schedule_state_overrides, each.key, var.schedules_enabled) ? "ENABLED" : "DISABLED"
+  state                        = (contains(["doc-start-repair", "doc-result-repair"], each.key) ? var.textract_processing_enabled : lookup(var.schedule_state_overrides, each.key, var.schedules_enabled)) ? "ENABLED" : "DISABLED"
   schedule_expression          = each.value.expression
   schedule_expression_timezone = "Asia/Singapore"
 

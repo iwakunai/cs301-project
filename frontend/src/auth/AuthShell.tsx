@@ -11,7 +11,7 @@ export function AuthShell({ children }: { children: ReactNode }) {
         <p>A clear view of your clients. A considered next step. One connected workspace for the people behind every relationship.</p>
         <div className="login-mascot-panel"><Mascot name="money" /></div>
         <div className="login-value"><ShieldCheck size={18} /><span>Staff access protected by multi-factor authentication</span></div>
-      </div><div><p className="login-footer"><span className="environment-dot" />SYNTHETIC DATA ONLY</p><AssetAttribution /></div>
+      </div><div><AssetAttribution /></div>
     </section>
     <main className="login-form-wrap"><div className="login-form-card">
       <div className="login-lock"><LockKeyhole size={24} /></div>{children}

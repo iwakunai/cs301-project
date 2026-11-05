@@ -6,6 +6,7 @@ locals {
   batch_sizes = {
     ingestion      = 5
     ai-q           = 1
+    doc-q          = 1
     doc-result-q   = 1
     audio-q        = 1
     audio-result-q = 1
@@ -21,7 +22,7 @@ resource "aws_lambda_event_source_mapping" "this" {
 
   event_source_arn                   = module.manifest.queue_arns[each.key]
   function_name                      = module.manifest.function_names[each.value.consumer]
-  enabled                            = lookup(var.event_source_state_overrides, each.key, var.event_sources_enabled)
+  enabled                            = contains(["doc-q", "doc-result-q"], each.key) ? var.textract_processing_enabled : lookup(var.event_source_state_overrides, each.key, var.event_sources_enabled)
   batch_size                         = lookup(local.batch_sizes, each.key, 10)
   maximum_batching_window_in_seconds = 0
 

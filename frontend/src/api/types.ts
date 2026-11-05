@@ -156,6 +156,8 @@ export interface ApiClient {
   ): Promise<{ approvedInteractionId?: string }>;
   listApprovedInteractions(clientId: string): Promise<ApprovedInteraction[]>;
   listFollowUpTasks(clientId: string): Promise<FollowUpTask[]>;
+  /** Tasks for several of the Agent's own clients in one request (dashboard). */
+  listFollowUpTasksForClients(clientIds: string[]): Promise<FollowUpTask[]>;
   createFollowUpTask(clientId: string, task: Omit<FollowUpTask, 'id' | 'createdAt' | 'updatedAt' | 'clientId' | 'version'>): Promise<FollowUpTask>;
   updateFollowUpTask(clientId: string, taskId: string, updates: Partial<FollowUpTask>, expectedVersion: number): Promise<FollowUpTask>;
 
@@ -165,7 +167,8 @@ export interface ApiClient {
     docType: EvidenceDocumentType,
     fileName: string,
     fileSizeBytes: number,
-    mimeType: string
+    mimeType: string,
+    sha256?: string
   ): Promise<EvidenceUploadRegistration>;
   uploadFile(registration: EvidenceUploadRegistration, file: File, progressCallback?: (percent: number) => void): Promise<Pick<EvidenceObject, 'id' | 'uploadStatus' | 'uploadedAt'>>;
   getDocumentJob(clientId: string, jobId: string): Promise<DocumentOcrJob>;
