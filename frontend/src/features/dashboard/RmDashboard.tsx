@@ -35,9 +35,9 @@ export const RmDashboard: React.FC<RmDashboardProps> = ({ onNavigateToClients, o
       setClients(result.items);
       setTotalClients(result.total);
       setClientsLoaded(true);
-      const taskLists = await Promise.all(result.items.map(client => api.listFollowUpTasks(client.id)));
+      const followUps = await api.listFollowUpTasksForClients(result.items.map(client => client.id));
       if (sequence !== requestSequence.current) return;
-      setTasks(taskLists.flat());
+      setTasks(followUps);
       setTasksLoaded(true);
     } catch (error: any) {
       if (sequence === requestSequence.current) setErrorMessage(error.message || 'Your workspace could not be refreshed. Try again.');

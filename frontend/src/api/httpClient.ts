@@ -132,6 +132,7 @@ export const httpApiClient: ApiClient = {
   manualSourceDecision: (clientId, sourceId, decision, manualSummary, tasks, expectedVersion, expectedClientVersion) => request(`${client(clientId)}/interaction-sources/${id(sourceId)}/manual-decision`, 'POST', { decision, manualSummary, tasks, expectedVersion, expectedClientVersion }),
   listApprovedInteractions: clientId => request(`${client(clientId)}/approved-interactions`),
   listFollowUpTasks: clientId => request(`${client(clientId)}/tasks`),
+  listFollowUpTasksForClients: clientIds => clientIds.length ? request(`/follow-up-tasks?${clientIds.map(value => `clientId=${id(value)}`).join('&')}`) : Promise.resolve([]),
   createFollowUpTask: (clientId, task) => request(`${client(clientId)}/tasks`, 'POST', task),
   updateFollowUpTask: (clientId, taskId, updates, expectedVersion) => request(`${client(clientId)}/tasks/${id(taskId)}`, 'PATCH', { ...updates, expectedVersion }),
   registerEvidenceUpload: (clientId, docType, fileName, fileSizeBytes, mimeType) => request(`${client(clientId)}/evidence-uploads`, 'POST', { documentType: docType, fileName, fileSizeBytes, mimeType }),
