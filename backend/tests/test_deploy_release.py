@@ -358,6 +358,18 @@ def test_manual_assessment_modes_cannot_run_the_infrastructure_apply_job():
     assert 'python scripts/provision-assessment.py' in account_job
 
 
+def test_staff_relink_is_explicit_only_in_the_manual_assessment_job():
+    source = (ROOT / ".github/workflows/deploy.yml").read_text()
+    option = source.split("      assessment_relink_existing_staff:\n", 1)[1].split("\npermissions:", 1)[0]
+    assert "type: boolean" in option and "default: false" in option
+    job = source.split("\n  assessment-accounts:\n", 1)[1]
+    assert "RELINK_EXISTING_STAFF: ${{ inputs.assessment_relink_existing_staff }}" in job
+    assert 'if [ "$RELINK_EXISTING_STAFF" = true ]; then' in job
+    assert "args+=(--relink-existing-staff)" in job
+    assert 'if [ "$MODE" = assessment-provision ]; then args+=(--confirm-relink relink-assessment-staff); fi' in job
+    assert "--relink-existing-staff" not in source.split("\n  assessment-accounts:\n", 1)[0]
+
+
 @pytest.mark.parametrize("phase,active,expected", [
     ("staged", False, "0"), ("staged", "false", "0"),
     ("staged", True, "0"), ("active", False, "0"),

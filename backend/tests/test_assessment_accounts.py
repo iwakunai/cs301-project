@@ -152,7 +152,8 @@ def test_operator_identity_lookup_accepts_confirmed_and_first_password_accounts_
 
 @pytest.mark.parametrize("apply", [False, True])
 @pytest.mark.parametrize("account_matches", [False, True])
-def test_operator_entrypoint_uses_real_client_factory_and_bound_foundation(cloud, monkeypatch, capsys, apply, account_matches):
+@pytest.mark.parametrize("has_staff", [False, True])
+def test_operator_entrypoint_uses_real_client_factory_and_bound_foundation(cloud, monkeypatch, capsys, apply, account_matches, has_staff):
     """Run the script with offline SDK/SQL doubles instead of bypassing its preflight."""
     import boto3
     import json
@@ -188,8 +189,14 @@ def test_operator_entrypoint_uses_real_client_factory_and_bound_foundation(cloud
             return {"records": []}
         return execute(**kwargs)
     monkeypatch.setattr(cloud.rds, "execute_statement", sql)
+    if has_staff:
+        grading_staff(cloud)
     before = cloud.sql("SELECT COUNT(*) AS n FROM staff_identities")[0]["n"]
     args = ["--apply", "--confirm", "link-assessment-accounts"] if apply else []
+    if has_staff:
+        args += ["--relink-existing-staff"]
+        if apply:
+            args += ["--confirm-relink", "relink-assessment-staff"]
     if not account_matches:
         assert operator.main(args) == 1
         captured = capsys.readouterr()
@@ -202,10 +209,10 @@ def test_operator_entrypoint_uses_real_client_factory_and_bound_foundation(cloud
     result = json.loads(capsys.readouterr().out)
     assert result["applied"] is apply
     assert [(r["email"], r["role"], r["action"]) for r in result["accounts"]] == [
-        ("admin@crm.com", "ADMIN", "created" if apply else "would-create"),
+        ("admin@crm.com", "ADMIN", ("relinked" if apply else "would-relink") if has_staff else ("created" if apply else "would-create")),
         ("agent1@crm.com", "AGENT", "created" if apply else "would-create")]
     assert calls == ["sts", "cognito-idp"]
-    assert cloud.sql("SELECT COUNT(*) AS n FROM staff_identities")[0]["n"] == before + (2 if apply else 0)
+    assert cloud.sql("SELECT COUNT(*) AS n FROM staff_identities")[0]["n"] == before + ((1 if has_staff else 2) if apply else 0)
 
 
 @pytest.mark.parametrize("provider_code,expected", [
@@ -236,3 +243,136 @@ def test_cognito_failure_preserves_safe_code_without_provider_message(monkeypatc
     monkeypatch.setattr(operator, "run", fail)
     assert operator.main([]) == 1
     assert "cognito-agent (AssessmentIdentityInvalid)" in capsys.readouterr().err
+
+
+def grading_staff(cloud, *, email="admin@crm.com", role="ADMIN", status="ACTIVE", provider="staff", mapped=True):
+    from app import db, records
+    import time
+    user = {"id": str(uuid.uuid4()), "name": "Existing grading staff", "email": email, "role": role,
+            "status": status, "identityProvider": provider, "version": 1, "createdAt": "original-date",
+            "assignedClientCount": 7, "retainedField": "synthetic-retained-value"}
+    old_sub = str(uuid.uuid4())
+    with db.tx() as c:
+        records.save(c, "user", user)
+        if mapped:
+            c.execute("INSERT INTO staff_identities(sub,user_id,created_at) VALUES(?,?,?)", (old_sub, user["id"], int(time.time())))
+    return user, old_sub
+
+
+def test_explicit_relink_preserves_user_and_ownership_revokes_old_access_and_is_idempotent(cloud, monkeypatch):
+    from app import db, records
+    import time
+    user, old_sub = grading_staff(cloud)
+    subs = identities()
+    old_headers = headers(cloud, old_sub, "staff")
+    assert cloud.http.get("/api/v1/auth/session", headers=old_headers).status_code == 200
+    with db.tx() as c:
+        records.save(c, "relink-test-owner", {"id": "retained-owned-record", "version": 1}, owner_id=user["id"])
+    ownership = cloud.sql("SELECT id,owner_id,version,data FROM records WHERE kind='relink-test-owner'")
+    with db.tx() as c:
+        preview = operator.provision(c, subs, relink_existing_staff=True)
+    assert preview[0]["action"] == "would-relink" and preview[0]["id"] == user["id"]
+    assert cloud.http.get("/api/v1/auth/session", headers=old_headers).status_code == 200
+    with pytest.raises(ValueError):
+        with db.tx() as c:
+            operator.provision(c, subs, apply=True)
+    with db.tx() as c:
+        applied = operator.provision(c, subs, apply=True, relink_existing_staff=True)
+        updated = records.load(c, "user", user["id"])
+    assert applied[0]["action"] == "relinked" and applied[0]["id"] == user["id"]
+    for key in ("id", "role", "status", "name", "email", "createdAt", "assignedClientCount", "retainedField"):
+        assert updated[key] == user[key]
+    assert updated["identityProvider"] == "assessment" and updated["version"] == user["version"] + 1
+    assert cloud.sql("SELECT id,owner_id,version,data FROM records WHERE kind='relink-test-owner'") == ownership
+    assert not cloud.sql("SELECT sub FROM staff_identities WHERE sub=?", (old_sub,))
+    assert all(row["revoked_at"] is not None for row in cloud.sql("SELECT revoked_at FROM cloud_sessions WHERE user_id=?", (user["id"],)))
+    assert cloud.http.get("/api/v1/auth/session", headers=old_headers).status_code == 403
+    monkeypatch.setenv("ASSESSMENT_ACCESS_ENABLED", "1")
+    cutoff = cloud.sql("SELECT security_changed_at FROM staff_identities WHERE sub=?", (subs["admin@crm.com"],))[0]["security_changed_at"]
+    stale = headers(cloud, subs["admin@crm.com"], auth_time=cutoff)
+    assert cloud.http.get("/api/v1/auth/session", headers=stale).status_code == 401
+    new_headers = headers(cloud, subs["admin@crm.com"], auth_time=max(cutoff + 1, int(time.time())))
+    response = cloud.http.get("/api/v1/auth/session", headers=new_headers)
+    assert response.status_code == 200 and response.json()["user"]["id"] == user["id"]
+    with db.tx() as c:
+        again = operator.provision(c, subs, apply=True, relink_existing_staff=True)
+        assert records.load(c, "user", user["id"])["version"] == updated["version"]
+    assert all(row["action"] == "unchanged" for row in again)
+
+
+@pytest.mark.parametrize("options", [
+    {"role": "ROOT"}, {"role": "AGENT"}, {"status": "DISABLED"},
+    {"provider": "assessment"}, {"mapped": False},
+])
+def test_relink_flag_cannot_escalate_reactivate_or_replace_unexpected_identity(cloud, options):
+    from app import db, records
+    user, old_sub = grading_staff(cloud, **options)
+    with pytest.raises(ValueError):
+        with db.tx() as c:
+            operator.provision(c, identities(), apply=True, relink_existing_staff=True)
+    with db.tx() as c:
+        assert records.load(c, "user", user["id"]) == user
+    assert bool(cloud.sql("SELECT sub FROM staff_identities WHERE sub=?", (old_sub,))) == options.get("mapped", True)
+
+
+def test_second_account_conflict_rolls_back_admin_relink_and_session_revocation(cloud):
+    from app import db, records
+    user, old_sub = grading_staff(cloud)
+    grading_staff(cloud, email="agent1@crm.com", role="ROOT")
+    old_headers = headers(cloud, old_sub, "staff")
+    assert cloud.http.get("/api/v1/auth/session", headers=old_headers).status_code == 200
+    with pytest.raises(ValueError):
+        with db.tx() as c:
+            operator.provision(c, identities(), apply=True, relink_existing_staff=True)
+    with db.tx() as c:
+        assert records.load(c, "user", user["id"])["identityProvider"] == "staff"
+    assert cloud.sql("SELECT sub FROM staff_identities WHERE user_id=?", (user["id"],))[0]["sub"] == old_sub
+    assert cloud.http.get("/api/v1/auth/session", headers=old_headers).status_code == 200
+
+
+def test_relink_confirmation_is_required_before_any_provider_call(monkeypatch):
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Provider/configuration must not be read before explicit confirmation")
+    monkeypatch.setattr(operator.subprocess, "run", forbidden)
+    with pytest.raises(SystemExit) as error:
+        operator.run(["--apply", "--confirm", "link-assessment-accounts", "--relink-existing-staff"])
+    assert error.value.code == 2
+
+
+def test_agent_relink_retains_client_access_and_other_agent_isolation(cloud, monkeypatch):
+    from app import db
+    from test_cloud_runtime import CLIENT_BODY
+    user, old_sub = grading_staff(cloud, email="agent1@crm.com", role="AGENT")
+    old_headers = headers(cloud, old_sub, "staff")
+    created = cloud.http.post("/api/v1/clients", headers=old_headers, json=CLIENT_BODY)
+    assert created.status_code == 201
+    client_id = created.json()["id"]
+    before = cloud.sql("SELECT owner_id,data,version FROM records WHERE kind='client' AND id=?", (client_id,))
+    subs = identities()
+    with db.tx() as c:
+        operator.provision(c, subs, apply=True, relink_existing_staff=True)
+    assert cloud.sql("SELECT owner_id,data,version FROM records WHERE kind='client' AND id=?", (client_id,)) == before
+    monkeypatch.setenv("ASSESSMENT_ACCESS_ENABLED", "1")
+    cutoff = cloud.sql("SELECT security_changed_at FROM staff_identities WHERE user_id=?", (user["id"],))[0]["security_changed_at"]
+    fresh = headers(cloud, subs["agent1@crm.com"], auth_time=cutoff + 1)
+    assert cloud.http.get(f"/api/v1/clients/{client_id}", headers=fresh).status_code == 200
+    assert cloud.http.get(f"/api/v1/clients/{client_id}", headers=old_headers).status_code == 403
+    assert cloud.http.get(f"/api/v1/clients/{client_id}", headers=cloud.headers("agentB")).status_code == 403
+
+
+@pytest.mark.parametrize("duplicate_email", [False, True])
+def test_relink_refuses_duplicate_email_or_subject_owned_by_someone_else(cloud, duplicate_email):
+    from app import db, records
+    user, old_sub = grading_staff(cloud)
+    subs = identities()
+    if duplicate_email:
+        grading_staff(cloud)
+    else:
+        _, occupied_sub = grading_staff(cloud, email="unrelated@example.test")
+        subs["admin@crm.com"] = occupied_sub
+    with pytest.raises(ValueError):
+        with db.tx() as c:
+            operator.provision(c, subs, apply=True, relink_existing_staff=True)
+    with db.tx() as c:
+        assert records.load(c, "user", user["id"]) == user
+    assert cloud.sql("SELECT sub FROM staff_identities WHERE user_id=?", (user["id"],))[0]["sub"] == old_sub

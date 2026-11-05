@@ -1,3 +1,7 @@
+# Explicit grading-staff relink - 6 November 2026 (PROPOSED)
+
+The operator's targeted read-only result confirms an existing ACTIVE/ADMIN staff-provider record for admin@crm.com; provisioning correctly refused a silent replacement. Based on main8796872, the manual assessment workflow gains a separate default-off relink checkbox. It preserves the exact grading user's CRM ID/role/ownership, replaces only its identity mapping, revokes old CRM sessions and rejects pre-change assessment tokens. Matching roles/status, row locks, both-account transaction, conflict refusal and idempotence remain required. Merge alone performs no relink. No IAM, Cognito, schema, infrastructure allocation or application endpoint change. [Operator sequence and limits](assessment-accounts/README.md#existing-grading-staff-relink---6-november-2026-proposed).
+
 # Assessment operator preview correction - 6 November 2026 (PROPOSED)
 
 Based on merged main9c50b16. The operator-reported staged apply completed; assessment access remains0. The subsequent preview exposed an omitted STS service in the shared client allowlist. Corrects the existing account preflight and adds bounded stage/error-code diagnostics without changing IAM, roles, passwords, schema or rollout. No AWS operation was performed by this correction. Live preview/provision/activation remain pending. [Receipt, scope and retry procedure](assessment-accounts/README.md#operator-preview-correction---6-november-2026).

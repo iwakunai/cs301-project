@@ -45,6 +45,10 @@ on:
         description: 'apply and rollback: allow a plan that destroys or replaces resources. A merge never does; read the plan first.'
         type: boolean
         default: false
+      assessment_relink_existing_staff:
+        description: 'assessment modes only: explicitly relink existing ACTIVE grading staff to the assessment pool, preserving CRM IDs/roles/ownership and revoking old CRM sessions.'
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -344,7 +348,12 @@ jobs:
       - name: Preview or explicitly link the two assessment accounts
         env:
           MODE: ${{ inputs.mode }}
+          RELINK_EXISTING_STAFF: ${{ inputs.assessment_relink_existing_staff }}
         run: |
           args=()
           if [ "$MODE" = assessment-provision ]; then args+=(--apply --confirm link-assessment-accounts); fi
+          if [ "$RELINK_EXISTING_STAFF" = true ]; then
+            args+=(--relink-existing-staff)
+            if [ "$MODE" = assessment-provision ]; then args+=(--confirm-relink relink-assessment-staff); fi
+          fi
           python scripts/provision-assessment.py "${args[@]}"

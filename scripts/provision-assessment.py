@@ -43,7 +43,34 @@ def stage(name):
         raise ProvisioningFailure(name, error) from None
 
 
-def provision(c, identities, *, apply=False):
+def relink_staff(c, candidate, email, role, sub, *, apply):
+    """Explicit, atomic conversion of one fixed grading account; retain its CRM identity."""
+    from app import auth_cloud, records
+    lock = " FOR UPDATE" if c.postgres else ""
+    row = c.execute("SELECT data FROM records WHERE kind='user' AND id=?" + lock,
+                    (candidate["id"],)).fetchone()
+    user = json.loads(row["data"]) if row else {}
+    old = c.execute("SELECT sub FROM staff_identities WHERE user_id=?" + lock,
+                    (candidate["id"],)).fetchall()
+    if (user.get("email", "").lower() != email or user.get("role") != role
+            or user.get("status") != "ACTIVE" or user.get("identityProvider", "staff") != "staff"
+            or len(old) != 1 or old[0]["sub"] == sub):
+        raise ValueError("Existing grading staff record is not eligible for an explicit relink.")
+    if apply:
+        auth_cloud.revoke_user_sessions(c, user["id"])
+        removed = c.execute("DELETE FROM staff_identities WHERE user_id=? AND sub=?",
+                            (user["id"], old[0]["sub"]))
+        if removed.rowcount != 1:
+            raise ValueError("Existing grading mapping changed; relink refused.")
+        now = int(time.time())
+        c.execute("INSERT INTO staff_identities(sub,user_id,created_at,security_changed_at) VALUES(?,?,?,?)",
+                  (sub, user["id"], now, now))
+        updated = {**user, "identityProvider": "assessment", "updatedAt": records.now()}
+        records.save(c, "user", updated, expected=user["version"])
+    return {"email": email, "role": role, "action": "relinked" if apply else "would-relink", "id": user["id"]}
+
+
+def provision(c, identities, *, apply=False, relink_existing_staff=False):
     from app import records
     from app.assessment import ACCOUNTS
     if set(identities) != set(ACCOUNTS) or len(set(identities.values())) != 2:
@@ -55,6 +82,9 @@ def provision(c, identities, *, apply=False):
         same_email = [u for u in users if u.get("email", "").lower() == email]
         mapping = c.execute("SELECT user_id FROM staff_identities WHERE sub=?", (sub,)).fetchone()
         if same_email or mapping:
+            if relink_existing_staff and len(same_email) == 1 and not mapping:
+                result.append(relink_staff(c, same_email[0], email, role, sub, apply=apply))
+                continue
             if (len(same_email) != 1 or not mapping or mapping["user_id"] != same_email[0]["id"]
                     or same_email[0].get("identityProvider") != "assessment"
                     or same_email[0]["role"] != role or same_email[0]["status"] != "ACTIVE"):
@@ -76,9 +106,14 @@ def run(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--confirm", default="")
+    parser.add_argument("--relink-existing-staff", action="store_true",
+                        help="Preview/relink only fixed grading staff with matching ACTIVE roles, preserving CRM IDs.")
+    parser.add_argument("--confirm-relink", default="")
     args = parser.parse_args(argv)
     if args.apply and args.confirm != "link-assessment-accounts":
         parser.error("--apply requires --confirm link-assessment-accounts")
+    if args.apply and args.relink_existing_staff and args.confirm_relink != "relink-assessment-staff":
+        parser.error("Applying a staff relink requires --confirm-relink relink-assessment-staff")
     # Bind all settings to the initialized foundation state, never inherited SQL/pool overrides.
     with stage("foundation-output"):
         output = subprocess.run(["tofu", "-chdir=tofu", "output", "-json", "stack"], cwd=ROOT,
@@ -107,11 +142,12 @@ def run(argv=None):
         with db.tx() as c:
             # Serialise rare operator runs before duplicate checks. No business feature locks change.
             c.execute("SELECT pg_advisory_xact_lock(301202611)")
-            result = provision(c, identities, apply=args.apply)
+            result = provision(c, identities, apply=args.apply, relink_existing_staff=args.relink_existing_staff)
     if args.apply:
         operator = {"id": "service-assessment-provisioning", "name": "Assessment provisioning operator", "role": "SERVICE"}
         for row in result:
-            audit.capture(operator, "ASSESSMENT_PROVISION", "USER", row["id"],
+            action = "ASSESSMENT_RELINK" if row["action"] == "relinked" else "ASSESSMENT_PROVISION"
+            audit.capture(operator, action, "USER", row["id"],
                           event_id=str(uuid.uuid5(uuid.NAMESPACE_URL, "assessment-provision:" + identities[row["email"]])))
     print(json.dumps({"applied": args.apply, "accounts": [{k: r[k] for k in ("email", "role", "action")} for r in result]}))
     return 0
