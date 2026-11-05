@@ -120,5 +120,6 @@ test('Operations Admin has operational views and no private client sections', as
 test('Root retains staff-only navigation and no client portfolio', async ({page}) => {
   await signIn(page,'jane.root@staff.scroogebank.internal'); await capture(page,'root-staff'); await accessibility(page,'root-staff');
   await route(page,'clients'); await expect(page.getByRole('heading',{name:'This page is outside your role'})).toBeVisible(); expect((await page.request.get('/api/v1/clients')).status()).toBe(403);
+  await route(page,'audit'); await expect(page.getByRole('heading',{name:'Audit log'})).toBeVisible(); expect((await page.request.get('/api/v1/audit-events')).status()).toBe(200); await capture(page,'root-audit');
   await route(page,'staff'); await page.setViewportSize({width:390,height:844}); await capture(page,'root-staff-mobile');
 });

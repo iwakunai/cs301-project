@@ -4,7 +4,7 @@ Reviewed against the running local application and actual source on 9 October 20
 
 ## Start with the person signing in
 
-An Agent works with their currently assigned clients. An Operations Admin manages Agents and operational oversight. Root Admin manages Operations Admins. These are separate responsibilities; Root does not automatically inherit access to client finances or the audit viewer.
+An Agent works with their currently assigned clients. An Operations Admin manages Agents and operational oversight. Root Admin manages Operations Admins. These are separate responsibilities; Root does not automatically inherit access to client finances. Root can open the audit log and sees every event; the Operations Admin audit view hides events performed by, or targeting, a Root account.
 
 | Role | Workspace pages | Purpose |
 |---|---|---|
@@ -13,9 +13,10 @@ An Agent works with their currently assigned clients. An Operations Admin manage
 | Agent | Data imports | Inspect source import information limited to currently owned client rows. |
 | Operations Admin | Agent management | Create/manage Agents, request recovery emails, and deactivate departing Agents with safe portfolio reassignment. |
 | Operations Admin | Client directory | Read client identity, verification/status and assignment. No financial records or private feature decisions. |
-| Operations Admin | Audit log | Inspect sanitized records of operations and outcomes, including protected audit queries themselves. |
+| Operations Admin | Audit log | Inspect sanitized records of operations and outcomes, including protected audit queries themselves, excluding Root account activity. |
 | Operations Admin | Data imports | Inspect import progress, counts and permitted rejection details without client balances or raw evidence. |
 | Root Admin | Admin management | Create/manage Operations Admin accounts. Root's own account is protected from changes in this workspace. |
+| Root Admin | Audit log | Inspect all sanitized audit records, including Root's own activity and Operations Admin actions. |
 
 The menu hides unavailable pages. A manually entered URL now shows a clear role restriction rather than an empty screen. Backend authorization is still necessary: hiding a tab alone is never the security boundary.
 

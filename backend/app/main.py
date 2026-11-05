@@ -152,9 +152,15 @@ def health():
 
 @app.get("/api/v1/audit-events")
 def audit_events(startDate:str|None=None,endDate:str|None=None,actor:str|None=None,action:str|None=None,outcome:str|None=None,entityType:str|None=None,cursor:str|None=None,limit:int=Query(25,ge=1,le=100),staff=Depends(auth.current_user)):
-    if staff["role"]!="ADMIN":core.fail(403,"FORBIDDEN_ROLE","Protected audit access is restricted to Operations Administrators.")
+    if staff["role"] not in {"ROOT","ADMIN"}:core.fail(403,"FORBIDDEN_ROLE","Protected audit access is restricted to administrators.")
     with db.tx() as c:
         where,args="1=1",[]
+        if staff["role"]=="ADMIN":
+            # Root outranks Operations Admin: hide what root did and what was done to a root account.
+            roots=[u["id"] for u in records.list_records(c,"user") if u["role"]=="ROOT"]
+            if roots:
+                marks=",".join("?"*len(roots))
+                where+=f" AND actor_id NOT IN ({marks}) AND COALESCE(entity_id,'') NOT IN ({marks})";args+=roots*2
         if startDate:where+=" AND timestamp>=?";args.append(startDate)
         if endDate:where+=" AND timestamp<=?";args.append(endDate+"T23:59:59Z")
         if actor:where+=" AND actor_id=?";args.append(actor)
