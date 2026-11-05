@@ -46,7 +46,8 @@ export const RmDashboard: React.FC<RmDashboardProps> = ({ onNavigateToClients, o
     }
   };
 
-  useEffect(() => { loadDashboardData(); }, [currentUser]);
+  // Key on identity: every session refresh (60 s, focus) replaces the currentUser object.
+  useEffect(() => { loadDashboardData(); }, [currentUser?.id]);
 
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Singapore', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
   const openTasks = tasks.filter(task => ['PENDING', 'IN_PROGRESS'].includes(task.status)).sort((a, b) => a.dueDate.localeCompare(b.dueDate));

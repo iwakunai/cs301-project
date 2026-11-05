@@ -74,7 +74,7 @@ export const ClientDetailShell: React.FC<ClientDetailShellProps> = ({
   useEffect(() => {
     fetchClientData();
     return () => { requestSequence.current += 1; };
-  }, [clientId, role, activeTab]);
+  }, [clientId, role]); // not activeTab: tabs report changes through onClientChanged / onClientUpdated
 
   const refreshClientContext = async () => {
     if (currentClientId.current !== clientId) return;
@@ -282,7 +282,7 @@ export const ClientDetailShell: React.FC<ClientDetailShellProps> = ({
         )}
 
         {displayedTab === 'kyc' && (
-          <KycTab clientId={client.id} onClientChanged={refreshClientContext} />
+          <KycTab clientId={client.id} clientEmail={client.email} onClientChanged={refreshClientContext} />
         )}
 
         {displayedTab === 'tasks' && (
