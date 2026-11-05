@@ -1,5 +1,8 @@
 name: CRM checks
-on: [push, pull_request]
+on:
+  push:
+    branches: [main]
+  pull_request:
 permissions:
   contents: read
 jobs:
@@ -108,3 +111,26 @@ jobs:
               (cd "$m" && tofu init -backend=false -input=false && tofu validate && tofu test)
             fi
           done
+  # The Cognito release build, which scripts/release-spa.sh makes after a merge. Running it here, with dummy
+  # public values, means a bundle that release would refuse (local fixture credentials, local sign-in UI)
+  # fails the pull request instead of the deploy. Make this a required check with the others.
+  cognito-bundle:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+      - name: Install
+        working-directory: frontend
+        run: npm ci --no-fund --no-audit
+      - name: Cognito-mode build and bundle check
+        working-directory: frontend
+        env:
+          VITE_AUTH_MODE: cognito
+          VITE_COGNITO_DOMAIN: https://ci.auth.ap-southeast-1.amazoncognito.com
+          VITE_COGNITO_CLIENT_ID: ci
+        run: |
+          npm run build
+          npm run test:cognito-bundle
