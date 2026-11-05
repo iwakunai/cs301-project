@@ -33,6 +33,8 @@
 .review-check-icon { width:36px; height:36px; border-radius:8px; background:#f4f3ee; color:#8a8170; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 .review-check-icon.is-complete { background:#eaf3ee; color:#17634f; }
 .review-job { border:1px solid #e0e4dd; border-radius:6px; padding:14px; }
+.review-unclassified { border:1px solid #ecd9a8; background:#fdf8ea; border-radius:8px; padding:14px 16px; margin-bottom:16px; }
+.review-unclassified select { border:1px solid #cbd2ce; border-radius:6px; background:white; padding:8px 10px; font-size:13px; min-height:38px; max-width:220px; }
 .review-progress { display:block; width:100%; height:6px; border:0; border-radius:8px; overflow:hidden; accent-color:#17634f; }
 .review-progress::-webkit-progress-bar { background:#e6e9e1; }
 .review-progress::-webkit-progress-value { background:#17634f; }

@@ -355,6 +355,8 @@ def test_agent_classifies_and_releases_the_held_job(channels_env):
                           headers=cloud.headers("agentA")).json()["detail"]["code"] == "ALREADY_CLASSIFIED"
     review = cloud.http.get(f"/api/v1/clients/{client['id']}/onboarding", headers=cloud.headers("agentA")).json()
     assert review["unclassifiedEvidence"] == []
+    access = cloud.http.get(f"/api/v1/evidence/{item['evidenceId']}/access", headers=cloud.headers("agentA"))
+    assert access.status_code == 409 and access.json()["detail"]["code"] == "ORIGINAL_VIEW_UNAVAILABLE"
     assert audit_events(cloud, "EVIDENCE_CLASSIFIED")
 
 

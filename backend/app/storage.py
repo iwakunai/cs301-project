@@ -125,6 +125,9 @@ def access(id:str,actor=Depends(current_user)):
         ev=records.load(c,"evidence",id);authorize_client(c,actor,ev["clientId"],write=True)
         row=c.execute("SELECT accepted_path FROM uploads WHERE id=?",(id,)).fetchone()
         if not row or not row["accepted_path"]:fail(404,"ORIGINAL_UNAVAILABLE","This record has no uploaded original. Upload a file to review it.")
+        # Channel attachments on cloud are bound to an exact S3 version; scoped viewing of S3
+        # originals belongs to the documents-audio slice (docs/aws-channels/DOCUMENTS-AUDIO-HANDOFF.md).
+        if row["accepted_path"].startswith("s3://"):fail(409,"ORIGINAL_VIEW_UNAVAILABLE","This original is stored safely, but viewing it is not available yet.")
     return {"accessUrl":f"/api/v1/evidence/{id}/original","expiresInSeconds":0}
 
 
@@ -134,6 +137,7 @@ def original(id:str,actor=Depends(current_user)):
         ev=records.load(c,"evidence",id);authorize_client(c,actor,ev["clientId"],write=True)
         row=c.execute("SELECT * FROM uploads WHERE id=?",(id,)).fetchone()
         if not row or not row["accepted_path"]:fail(404,"ORIGINAL_UNAVAILABLE","No accepted original.")
+        if row["accepted_path"].startswith("s3://"):fail(409,"ORIGINAL_VIEW_UNAVAILABLE","This original is stored safely, but viewing it is not available yet.")
         path=Path(row["accepted_path"])
         if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=row["digest"]:fail(409,"ORIGINAL_INTEGRITY","Original failed integrity verification.")
     return FileResponse(path,media_type=ev["mimeType"],filename=ev["fileName"],headers={"Cache-Control":"no-store","Content-Security-Policy":"sandbox","X-Content-Type-Options":"nosniff"})

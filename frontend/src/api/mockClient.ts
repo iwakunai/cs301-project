@@ -1219,6 +1219,13 @@ export class MockApiClient implements ApiClient {
     return review;
   }
 
+  async classifyEvidence(clientId: string, evidenceId: string, documentType: EvidenceDocumentType, expectedVersion: number): Promise<{ evidenceId: string; documentType: EvidenceDocumentType; version: number }> {
+    await delay();
+    await this.loadClient(clientId);
+    // Unclassified documents arrive only through cloud email intake, which the mock does not simulate.
+    throw this.createError(404, 'NOT_FOUND', `No emailed document ${evidenceId} awaits a category (${documentType}, version ${expectedVersion}).`);
+  }
+
   async setDeclarations(clientId: string, notes: string, expectedVersion: number): Promise<OnboardingReview> {
     await delay();
     const review = await this.getOnboardingReview(clientId);

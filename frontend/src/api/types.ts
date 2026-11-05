@@ -168,6 +168,7 @@ export interface ApiClient {
   uploadFile(registration: EvidenceUploadRegistration, file: File, progressCallback?: (percent: number) => void): Promise<Pick<EvidenceObject, 'id' | 'uploadStatus' | 'uploadedAt'>>;
   getDocumentJob(clientId: string, jobId: string): Promise<DocumentOcrJob>;
   getOnboardingReview(clientId: string): Promise<OnboardingReview>;
+  classifyEvidence(clientId: string, evidenceId: string, documentType: EvidenceDocumentType, expectedVersion: number): Promise<{ evidenceId: string; documentType: EvidenceDocumentType; version: number }>;
   setDeclarations(clientId: string, notes: string, expectedVersion: number, structured?: NonNullable<OnboardingReview['structuredDeclarations']>): Promise<OnboardingReview>;
   reopenOnboarding(clientId: string, reason: string, expectedVersion: number): Promise<OnboardingReview>;
   decideOnboarding(
