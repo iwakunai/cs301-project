@@ -24,8 +24,7 @@ foundation_state = {
 # --- What to deploy ----------------------------------------------------------------------------
 
 # core-audit, imports and channels have handlers (imports: docs/aws-imports/README.md, upload the source
-# fixture first with scripts/upload-source-fixture.sh; channels: docs/aws-channels/README.md, not yet
-# deployed). Listing any other slice deploys functions that refuse every event. scripts/deploy.sh
+# fixture first with scripts/upload-source-fixture.sh; channels: docs/aws-channels/README.md). Listing any other slice deploys functions that refuse every event. scripts/deploy.sh
 # overrides this value with its --slices flag (default: deploy/slices.txt), so a plan through
 # deploy.sh covers both unless you pass fewer.
 enabled_slices = ["core-audit"]

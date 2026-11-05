@@ -1,5 +1,7 @@
 # The slices deployed to AWS, read by scripts/deploy.sh and the Deploy workflow. A pull request that edits
 # this file shows its effect in the plan, and merging applies it. List exactly the deployed slices: leaving
 # one out removes its functions, and adding one deploys it. Comma-separated or one per line.
-# channels has handlers but is not deployed yet (docs/aws-channels/README.md).
-core-audit,imports
+# Check the real set before editing: aws lambda list-functions --query "Functions[?starts_with(FunctionName,'g4t1-crm-prod')].FunctionName"
+# (each function's slice is in tofu/modules/manifest/main.tofu). An unattended apply refuses a plan that removes
+# resources, so a wrong list stops the run instead of deleting (scripts/deploy.sh --allow-destroy).
+core-audit,imports,channels

@@ -44,7 +44,7 @@ def test_migration_accepts_exact_legacy_line_endings_but_rejects_content_changes
             runner._check(module.discover(tmp_path), applied)
 
 
-def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="staged"):
+def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="staged", plan_json=None):
     bash = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else shutil.which("bash")
     if not bash or not Path(bash).is_file():
         pytest.skip("Bash required for isolated release orchestration check")
@@ -68,7 +68,7 @@ def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="
         "tofu": '''echo "tofu:${PWD##*/}:$*" >> "$TRACE"
         case " $* " in
           *" plan "*) exit 2;;
-          *" show "*) echo '{}';;
+          *" show "*) if [ -n "${PLAN_JSON_FILE:-}" ]; then cat "$PLAN_JSON_FILE"; else echo '{}'; fi;;
           *" console "*) echo '\"{\\\"core-audit\\\":[\\\"core\\\"],\\\"imports\\\":[\\\"processor\\\"],\\\"channels\\\":[\\\"email-adapter\\\"],\\\"transcribe\\\":[\\\"audio-start\\\",\\\"audio-result\\\"]}\"';;
           *" output -raw ecr_repository_url "*) echo '123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/synthetic';;
           *" output -raw spa_bucket "*) echo synthetic-spa;;
@@ -103,7 +103,11 @@ def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="
         path = tmp_path / "scripts" / name
         path.write_bytes(f'#!/usr/bin/env bash\necho "{name}" >> "$TRACE"\n'.encode())
         path.chmod(0o755)
-    env = {**os.environ, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)), "IMAGE_ABSENT": str(int(image_absent)), "TRANSCRIBE_ROLLOUT": rollout,
+    extra_env = {}
+    if plan_json is not None:  # what the fake `tofu show -json` prints for every stack
+        (tmp_path / "plan.json").write_text(plan_json, encoding="utf-8")
+        extra_env["PLAN_JSON_FILE"] = str(tmp_path / "plan.json")
+    env = {**os.environ, **extra_env, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)), "IMAGE_ABSENT": str(int(image_absent)), "TRANSCRIBE_ROLLOUT": rollout,
            "AURORA_CLUSTER_ARN": "must-not-use-inherited-target", "AURORA_SECRET_ARN": "wrong-target",
            "AURORA_DATABASE": "wrong_database"}
     # PWD is resolved by Bash on each platform; fake tools precede every real deployment tool.
@@ -205,3 +209,50 @@ def test_rollback_cannot_release_the_spa(tmp_path):
     assert done.returncode != 0
     assert "does not release the SPA" in done.stderr
     assert trace == "" or "tofu:" not in trace
+
+
+def plan_with(*changes):
+    import json
+    return json.dumps({"resource_changes": [
+        {"address": address, "type": address.split(".")[0], "change": {"actions": actions}} for address, actions in changes]})
+
+
+DESTROY_PLAN = plan_with(("aws_lambda_function.wa_adapter", ["delete"]))
+REPLACE_PLAN = plan_with(("aws_lambda_function.core", ["delete", "create"]))
+
+
+def test_unattended_apply_refuses_a_plan_that_destroys_resources(tmp_path):
+    done, trace = release(tmp_path, "apply", "--yes", plan_json=DESTROY_PLAN)
+    assert done.returncode != 0
+    assert "destroy aws_lambda_function.wa_adapter" in done.stdout
+    assert "--allow-destroy" in done.stderr and "deploy/slices.txt" in done.stderr
+    # refused before the first stack was applied, and nothing later ran
+    assert "tofu:tofu:apply" not in trace and "migration-apply" not in trace
+    assert "tofu:workloads:apply" not in trace and "release-images.sh" not in trace
+
+
+def test_replacement_counts_as_destruction(tmp_path):
+    done, trace = release(tmp_path, "apply", "--yes", plan_json=REPLACE_PLAN)
+    assert done.returncode != 0
+    assert "replace aws_lambda_function.core" in done.stdout
+    assert "tofu:tofu:apply" not in trace
+
+
+def test_allow_destroy_lets_an_unattended_apply_proceed_and_still_lists_the_plan(tmp_path):
+    done, trace = release(tmp_path, "apply", "--yes", "--allow-destroy", plan_json=DESTROY_PLAN)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "destroy aws_lambda_function.wa_adapter" in done.stdout
+    assert "tofu:tofu:apply" in trace and "tofu:workloads:apply" in trace
+
+
+def test_plan_only_lists_destroys_but_does_not_fail(tmp_path):
+    done, trace = release(tmp_path, "plan", plan_json=DESTROY_PLAN)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "removes 1 resource(s)" in done.stdout and "tofu:tofu:apply" not in trace
+
+
+def test_allow_destroy_is_only_for_apply(tmp_path):
+    for args in (("plan", "--allow-destroy"), ("spa", "--allow-destroy")):
+        done, trace = release(tmp_path, *args)
+        assert done.returncode != 0 and trace == ""
+
