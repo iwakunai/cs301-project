@@ -91,8 +91,11 @@ def handle(event, *, key_source=signing_key, now=None):
     try:
         try:
             secret = key_source()
-        except Exception:
-            logging.getLogger("crm.lambda").error("Channel signing key unavailable")
+        except Exception as error:
+            # Type and AWS error code only: never the message, which could echo request details.
+            code = getattr(error, "response", {}).get("Error", {}).get("Code", "")
+            logging.getLogger("crm.lambda").error("Channel signing key unavailable (%s%s)",
+                                                  type(error).__name__, f" {code}" if code else "")
             secret = ""
         channels.require_secret(secret)
         stamp = headers.get("x-channel-timestamp", "")

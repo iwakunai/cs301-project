@@ -457,6 +457,26 @@ def test_signing_key_is_cached_and_an_empty_container_is_unconfigured(monkeypatc
     assert client.calls == 1 and wa_adapter.signing_key(client, now=400) == SECRET and client.calls == 2
 
 
+def test_signing_key_uses_a_permitted_secrets_manager_client(monkeypatch):
+    """Regression (5 Nov 2026 rollout): the default client went through make_client, whose service
+    allowlist lacked secretsmanager, so every live request answered 503 CHANNEL_NOT_CONFIGURED."""
+    import boto3
+    from app.lambda_handlers import wa_adapter
+
+    made = []
+
+    class Secrets:
+        def get_secret_value(self, SecretId):
+            return {"SecretString": SECRET}
+
+    monkeypatch.setenv("AWS_ADAPTERS_ENABLED", "1")
+    monkeypatch.setenv("CHANNEL_SIGNING_SECRET_NAME", "g4t1-crm-prod/channel-signing")
+    monkeypatch.setattr(boto3, "client", lambda service, **kw: made.append((service, kw["region_name"])) or Secrets())
+    monkeypatch.setattr(wa_adapter, "_secret", {"value": None, "until": 0})
+    assert wa_adapter.signing_key(now=0) == SECRET
+    assert made == [("secretsmanager", "ap-southeast-1")]
+
+
 # ---------- local routes still behave as before ----------
 
 def test_trace_free_fingerprint_ignores_only_trace_headers():
