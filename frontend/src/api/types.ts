@@ -167,7 +167,8 @@ export interface ApiClient {
     docType: EvidenceDocumentType,
     fileName: string,
     fileSizeBytes: number,
-    mimeType: string
+    mimeType: string,
+    sha256?: string
   ): Promise<EvidenceUploadRegistration>;
   uploadFile(registration: EvidenceUploadRegistration, file: File, progressCallback?: (percent: number) => void): Promise<Pick<EvidenceObject, 'id' | 'uploadStatus' | 'uploadedAt'>>;
   getDocumentJob(clientId: string, jobId: string): Promise<DocumentOcrJob>;

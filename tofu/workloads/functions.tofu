@@ -4,11 +4,13 @@
 
 locals {
   # Rollout profiles change AUDIO only; preserve kinds owned by other deployed slices.
-  publisher_job_kinds = var.transcribe_publication_enabled == null ? var.enabled_job_kinds : distinct(concat(
+  audio_publisher_job_kinds = var.transcribe_publication_enabled == null ? var.enabled_job_kinds : distinct(concat(
     ["AUDIT", "IMPORT"],
     [for kind in var.enabled_job_kinds : kind if kind != "AUDIO"],
     var.transcribe_publication_enabled == true ? ["AUDIO"] : [],
   ))
+
+  publisher_job_kinds = distinct(concat([for kind in local.audio_publisher_job_kinds : kind if kind != "DOCUMENT"], var.textract_publication_enabled ? ["DOCUMENT"] : []))
 
   # Manifest scaling with the operator's overrides applied.
   scaling = {
@@ -32,7 +34,8 @@ locals {
       length(f.buckets_read) + length(f.buckets_write) == 0 ? {} : { AWS_KMS_KEY_ARN = local.stack.kms_key_arn },
       # The publisher bridges only reviewed kinds whose consumers are deployed; the rest stay PENDING.
       fn == "publisher" ? { ENABLED_JOB_KINDS = join(",", local.publisher_job_kinds) } : {},
-      fn == "core" ? { TRANSCRIBE_INTAKE_ENABLED = var.transcribe_intake_enabled ? "1" : "0" } : {},
+      fn == "core" ? { TRANSCRIBE_INTAKE_ENABLED = var.transcribe_intake_enabled ? "1" : "0", TEXTRACT_INTAKE_ENABLED = var.textract_intake_enabled ? "1" : "0" } : {},
+      contains(["doc-start", "doc-result"], fn) ? { TEXTRACT_MAX_INFLIGHT = tostring(var.textract_max_inflight), AWS_BUCKET_EVIDENCE = module.manifest.bucket_names["evidence"], AWS_KMS_KEY_ARN = local.stack.kms_key_arn } : {},
       contains(["audio-start", "audio-result"], fn) ? {
         TRANSCRIBE_LANGUAGE_CODE = var.transcribe_language_code
         TRANSCRIBE_MAX_INFLIGHT  = tostring(var.transcribe_max_inflight)
@@ -40,7 +43,7 @@ locals {
         AWS_BUCKET_AUDIO = module.manifest.bucket_names["audio"]
       } : {},
       contains(f.provider, "bedrock") && var.bedrock_model_arn != "" ? { BEDROCK_MODEL_ARN = var.bedrock_model_arn } : {},
-      contains(f.provider, "textract_start") ? { TEXTRACT_SNS_TOPIC_ARN = local.stack.textract_topic_arn, TEXTRACT_PUBLISH_ROLE_ARN = local.stack.textract_role_arn } : {},
+      contains(["doc-start", "doc-result"], fn) ? { TEXTRACT_SNS_TOPIC_ARN = local.stack.textract_topic_arn, TEXTRACT_PUBLISH_ROLE_ARN = local.stack.textract_role_arn } : {},
       contains(f.provider, "ses_send") ? { SES_IDENTITY_ARN = local.stack.ses_identity_arn, SES_CONFIGURATION_SET_NAME = local.stack.ses_configuration_set, SES_FROM_ADDRESS = "${var.ses_from_local_part}@${var.domain_name}" } : {},
       contains(f.provider, "channel_signing_secret") ? { CHANNEL_SIGNING_SECRET_NAME = local.channel_signing_secret_name } : {},
     )

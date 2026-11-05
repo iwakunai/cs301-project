@@ -64,7 +64,7 @@ class FakeRdsData:
     def execute_statement(self, *, sql, transactionId, parameters=(), **kwargs):
         raw = self.open[transactionId]
         self.statements.append(sql)
-        if sql == "SELECT pg_advisory_xact_lock(3010401)":
+        if sql in {"SELECT pg_advisory_xact_lock(3010401)", "SELECT pg_advisory_xact_lock(3010501)"}:
             # Explicit offline model only; BEGIN IMMEDIATE serializes this fake.
             # This is not evidence of PostgreSQL advisory-lock correctness.
             return {"records": []}

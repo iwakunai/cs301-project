@@ -47,6 +47,11 @@ def save(conn, kind, data, client_id=None, owner_id=None, expected=None):
     client_id = client_id or data.get("clientId") or (old["client_id"] if old else None)
     owner_id = owner_id or data.get("assignedAgentId") or (old["owner_id"] if old else None)
     serialized = json.dumps(data, sort_keys=True)
+    if kind == "ocr":
+        from . import runtime
+        if runtime.is_cloud() and len(serialized.encode()) > 24 * 1024:
+            # Audit reads old+new snapshots together; both must fit the Data API row limit.
+            fail(422, "DOCUMENT_STORAGE_LIMIT", "Extracted document exceeds its safe review size. Use a shorter document or manual review.")
     if kind == "client":
         conn.execute("INSERT INTO client_identities(id,email,phone) VALUES(?,?,?) ON CONFLICT(id) DO UPDATE SET email=excluded.email,phone=excluded.phone",
                      (id, data["email"].strip().lower(), data["phone"].replace(" ", "").replace("-", "")))

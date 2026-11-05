@@ -65,6 +65,13 @@ class FakeObjects:
 def channels_env(cloud, monkeypatch):
     monkeypatch.setenv("AWS_QUEUE_URL_MIME_Q", QUEUE_URL)
     monkeypatch.setenv("AWS_BUCKET_MIME", BUCKET)
+    from app import document_cloud
+    from app.aws.storage import S3PrivateObjects
+    from test_transcribe_slice import KMS
+    from types import SimpleNamespace
+    viewer = S3PrivateObjects("g4t1-crm-prod-evidence", "originals/", KMS,
+        client=SimpleNamespace(generate_presigned_url=lambda *a, **kw: "https://synthetic.invalid/original"))
+    monkeypatch.setattr(document_cloud, "document_store", lambda: viewer)
     client = create_client(cloud, email=SENDER, phone=PHONE)
     return cloud, client, FakeMail(), FakeObjects("g4t1-crm-prod-evidence", "originals/"), FakeObjects("g4t1-crm-prod-audio", "audio/")
 
@@ -356,7 +363,7 @@ def test_agent_classifies_and_releases_the_held_job(channels_env):
     review = cloud.http.get(f"/api/v1/clients/{client['id']}/onboarding", headers=cloud.headers("agentA")).json()
     assert review["unclassifiedEvidence"] == []
     access = cloud.http.get(f"/api/v1/evidence/{item['evidenceId']}/access", headers=cloud.headers("agentA"))
-    assert access.status_code == 409 and access.json()["detail"]["code"] == "ORIGINAL_VIEW_UNAVAILABLE"
+    assert access.status_code == 200 and access.json()["accessUrl"] == "https://synthetic.invalid/original"
     assert audit_events(cloud, "EVIDENCE_CLASSIFIED")
 
 

@@ -7,6 +7,7 @@ import { FilePicker } from '../../components/files/FilePicker';
 import { SelectedFile, fileMime } from '../../components/files/fileRules';
 import { sendRegisteredFile } from '../../components/files/registeredUpload';
 import { takeDocumentHandoff } from '../../components/files/fileHandoff';
+import { audioChecksum } from '../../components/files/audioChecksum';
 import { useDraftGuard } from '../../components/draftGuard';
 
 export function DocumentUploader({ clientId, clientName, open, onClose, onRequestOpen, closed, suggestedCategory, onSaved }: {
@@ -29,7 +30,7 @@ export function DocumentUploader({ clientId, clientName, open, onClose, onReques
         const update = (patch: Partial<SelectedFile>) => { if (mounted.current) setFiles(current => current.map(file => file.id === item.id ? { ...file, ...patch } : file)); };
         update({ status: 'uploading', progress: undefined, error: undefined });
         try {
-          const registration = await sendRegisteredFile(api, item, () => api.registerEvidenceUpload(clientId, item.category!, item.file.name, item.file.size, fileMime(item.file)), update);
+          const registration = await sendRegisteredFile(api, item, async () => api.registerEvidenceUpload(clientId, item.category!, item.file.name, item.file.size, fileMime(item.file), await audioChecksum(item.file)), update);
           update({ status: 'saved', registration, progress: 100, error: undefined }); saved++;
         } catch (failure: any) {
           update({ status: failure.uncertain ? 'uncertain' : 'failed', error: failure.message || 'Upload failed. The selected original was kept.' }); failed++;

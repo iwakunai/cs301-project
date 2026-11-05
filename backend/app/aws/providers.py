@@ -177,6 +177,20 @@ class BedrockProposals:
         return ai.restore_original_quotes(result, original, text, mapping)
 
 
+def _textract_call(client, method, **params):
+    try:
+        return getattr(client, method)(**params)
+    except ClientError as error:
+        code = error.response.get("Error", {}).get("Code", "")
+        if (code == "InvalidJobIdException" or (method == "start_document_analysis" and code in {
+                "AccessDeniedException", "BadDocumentException", "DocumentTooLargeException", "UnsupportedDocumentException",
+                "InvalidParameterException", "InvalidS3ObjectException", "IdempotentParameterMismatchException"})):
+            raise media.MediaError("OCR_PROVIDER_REFUSED", "OCR configuration or document was refused. Review the original and provider permissions.") from None
+        raise CloudProviderError("OCR_RETRY_REQUIRED", "OCR service is temporarily unavailable; retry the saved request.") from None
+    except BotoCoreError:
+        raise CloudProviderError("PROVIDER_OUTCOME_UNKNOWN", "OCR outcome is uncertain; reconcile the saved request.") from None
+
+
 class TextractDocuments:
     def __init__(self, input_bucket, notification_topic_arn, notification_role_arn, *, client=None):
         self.bucket = _bucket(input_bucket)
@@ -184,32 +198,39 @@ class TextractDocuments:
         if not isinstance(notification_role_arn, str) or not re.fullmatch(r"arn:aws:iam::\d{12}:role/[A-Za-z0-9_+=,.@/-]+", notification_role_arn):
             raise CloudConfigurationError("Expected the Textract notification IAM role ARN.")
         self.role = notification_role_arn
-        self.client = client if client is not None else make_client("textract")
+        self.client = client if client is not None else make_client("textract", read_timeout=15)
 
-    def start(self, job_key, key, version, source_sha256):
+    def plan_start(self, job_key, key, version, source_sha256):
         key, version, digest = _key(key), _version(version), _digest(source_sha256)
         token = _token("textract", job_key, self.bucket, key, version, digest, self.topic, self.role)
-        response = _call(self.client, "start_document_analysis",
-            DocumentLocation={"S3Object": {"Bucket": self.bucket, "Name": key, "Version": version}},
-            FeatureTypes=["FORMS", "TABLES"], ClientRequestToken=token, JobTag=token,
-            NotificationChannel={"SNSTopicArn": self.topic, "RoleArn": self.role})
+        return {"DocumentLocation": {"S3Object": {"Bucket": self.bucket, "Name": key, "Version": version}},
+                "FeatureTypes": ["FORMS", "TABLES"], "ClientRequestToken": token, "JobTag": token,
+                "NotificationChannel": {"SNSTopicArn": self.topic, "RoleArn": self.role}}
+
+    def start(self, job_key, key, version, source_sha256):
+        request = self.plan_start(job_key, key, version, source_sha256)
+        response = _textract_call(self.client, "start_document_analysis", **request)
         job_id = response.get("JobId")
         if not isinstance(job_id, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", job_id):
             raise CloudProviderError("PROVIDER_OUTCOME_UNKNOWN", "OCR start returned no valid provider job identity; reconcile the saved request token before retrying.")
-        return {"jobId": job_id, "requestToken": token, "status": "PENDING",
-                "sourceSha256": digest, "sourceBucket": self.bucket, "sourceKey": key, "sourceVersion": version}
+        return {"jobId": job_id, "requestToken": request["ClientRequestToken"], "status": "PENDING",
+                "sourceSha256": source_sha256, "sourceBucket": self.bucket, "sourceKey": key, "sourceVersion": version}
 
     def collect(self, job_id, source_sha256, *, page_dimensions):
         """Dimensions come from the registered original's trusted render metadata."""
         _token(job_id)
         digest = _digest(source_sha256)
         pages, seen_tokens, block_ids, text_size = {}, set(), set(), 0
+        blocks = {}
+        deadline = time.monotonic() + 100
         next_token, expected_pages = None, None
         for _ in range(32):
+            if time.monotonic() > deadline:
+                raise CloudProviderError("OCR_COLLECTION_RETRY", "OCR collection exceeded this attempt's time bound; retry the saved job.")
             params = {"JobId": job_id, "MaxResults": 1000}
             if next_token is not None:
                 params["NextToken"] = next_token
-            response = _call(self.client, "get_document_analysis", **params)
+            response = _textract_call(self.client, "get_document_analysis", **params)
             status = response.get("JobStatus")
             if status == "IN_PROGRESS" and not pages and next_token is None:
                 return {"jobId": job_id, "status": "PENDING"}
@@ -235,6 +256,7 @@ class TextractDocuments:
                 if not identity or identity in block_ids or len(block_ids) >= 20000:
                     raise media.MediaError("OCR_INVALID_RESULT", "OCR returned duplicate, missing or excessive block identities.")
                 block_ids.add(identity)
+                blocks[identity] = block
                 if block.get("BlockType") != "LINE":
                     continue
                 number, text = block.get("Page"), block.get("Text", "")
@@ -261,6 +283,7 @@ class TextractDocuments:
         else:
             raise media.MediaError("DOCUMENT_LIMIT", "OCR pagination exceeds the bounded collection limit.")
         ordered = [pages[number] for number in sorted(pages)]
+        _ocr_relationship_lines(blocks, pages)
         for page in ordered:
             page["text"] = "\n".join(line["text"] for line in page["lines"])
         text = "\n\n".join(page["text"] for page in ordered)
@@ -270,6 +293,63 @@ class TextractDocuments:
             raise media.MediaError("NO_DOCUMENT_TEXT", "No readable OCR text; use clearer originals or manual review.")
         return {"provider": "AWS_TEXTRACT", "rawText": text, "pages": ordered, "sourceSha256": digest,
             "notice": "AWS OCR, not document authentication. Coordinates use supplied registered render dimensions; SHA-256 is supplied registered lineage. All candidates require human review."}
+
+
+def _ocr_relationship_lines(blocks, pages):
+    """Preserve printed form pairs/table rows; never infer missing values from the CRM."""
+    def related(block, kind):
+        ids = [identity for rel in block.get("Relationships", []) if rel.get("Type") == kind for identity in rel.get("Ids", [])]
+        if len(ids) > 2000 or any(identity not in blocks for identity in ids):
+            raise media.MediaError("OCR_INVALID_RESULT", "OCR has missing or excessive relationship references.")
+        return [blocks[identity] for identity in ids]
+
+    def words(block):
+        return " ".join(child.get("Text", "") for child in related(block, "CHILD") if child.get("BlockType") == "WORD")
+
+    def line(text, items):
+        page = items[0].get("Page")
+        if page not in pages or any(item.get("Page") != page for item in items):
+            raise media.MediaError("OCR_INVALID_RESULT", "OCR relationship crosses page bounds.")
+        boxes, scores = [], []
+        for item in items:
+            box = item.get("Geometry", {}).get("BoundingBox", {})
+            score = item.get("Confidence")
+            if (type(score) not in (int, float) or not math.isfinite(score) or not 0 <= score <= 100
+                    or any(type(box.get(k)) not in (int, float) or not math.isfinite(box[k]) or not 0 <= box[k] <= 1 for k in ("Left", "Top", "Width", "Height"))
+                    or box["Left"] + box["Width"] > 1.000001 or box["Top"] + box["Height"] > 1.000001):
+                raise media.MediaError("OCR_INVALID_RESULT", "OCR relationship has invalid geometry/confidence.")
+            boxes.append(box)
+            scores.append(score)
+        left, top = min(b["Left"] for b in boxes), min(b["Top"] for b in boxes)
+        right, bottom = max(b["Left"] + b["Width"] for b in boxes), max(b["Top"] + b["Height"] for b in boxes)
+        canvas = pages[page]
+        return {"text": text, "confidencePercent": min(scores), "sourceBlockIds": [b["Id"] for b in items],
+                "boundingBox": {"left": left * canvas["width"], "top": top * canvas["height"],
+                                "width": (right-left) * canvas["width"], "height": (bottom-top) * canvas["height"]}}
+
+    for block in blocks.values():
+        if block.get("BlockType") == "KEY_VALUE_SET" and "KEY" in block.get("EntityTypes", []):
+            key = words(block).strip().rstrip(":")
+            for value in related(block, "VALUE"):
+                text = words(value).strip()
+                if key and text:
+                    if len(key + text) > 1000:
+                        raise media.MediaError("DOCUMENT_LIMIT", "OCR form field exceeds its bound.")
+                    mapped = line(key + ": " + text, [block, value])
+                    pages[block["Page"]].setdefault("formLines", []).append(mapped)
+        if block.get("BlockType") == "TABLE":
+            rows = {}
+            for cell in related(block, "CHILD"):
+                if cell.get("BlockType") == "CELL":
+                    rows.setdefault(cell.get("RowIndex"), []).append(cell)
+            for cells in rows.values():
+                cells.sort(key=lambda c: c.get("ColumnIndex", 0))
+                text = " ".join(words(c) for c in cells)
+                if text:
+                    if len(text) > 2000:
+                        raise media.MediaError("DOCUMENT_LIMIT", "OCR table row exceeds its bound.")
+                    mapped = line(text, cells)
+                    pages[cells[0]["Page"]].setdefault("tableLines", []).append(mapped)
 
 
 class TranscribeAudio:

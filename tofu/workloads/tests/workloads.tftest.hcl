@@ -405,8 +405,8 @@ run "event_sources_can_be_switched_on_explicitly" {
   }
 
   assert {
-    condition     = alltrue([for m in aws_lambda_event_source_mapping.this : m.enabled == true])
-    error_message = "event_sources_enabled turns every deployed mapping on."
+    condition     = alltrue([for key, m in aws_lambda_event_source_mapping.this : m.enabled == !contains(["doc-q", "doc-result-q"], key)])
+    error_message = "The global switch enables existing mappings but preserves the explicit document processing gate."
   }
 }
 
@@ -460,8 +460,8 @@ run "schedules_can_be_enabled_explicitly" {
   }
 
   assert {
-    condition     = alltrue([for s in aws_scheduler_schedule.this : s.state == "ENABLED"])
-    error_message = "schedules_enabled switches every deployed schedule on."
+    condition     = alltrue([for key, s in aws_scheduler_schedule.this : s.state == (contains(["doc-start-repair", "doc-result-repair"], key) ? "DISABLED" : "ENABLED")])
+    error_message = "The global schedule switch preserves the explicit document processing gate."
   }
 }
 
@@ -743,7 +743,7 @@ run "lifecycle_repair_can_stay_disabled_while_other_schedules_run" {
 
   assert {
     condition = alltrue([for k, s in aws_scheduler_schedule.this :
-      s.state == (k == "lifecycle-repair" ? "DISABLED" : "ENABLED")
+      s.state == (contains(["lifecycle-repair", "doc-start-repair", "doc-result-repair"], k) ? "DISABLED" : "ENABLED")
     ])
     error_message = "A per-schedule override keeps lifecycle-repair DISABLED while every other schedule is enabled."
   }
@@ -791,8 +791,8 @@ run "unreviewed_job_kinds_are_refused" {
   command = plan
 
   variables {
-    # DOCUMENT has no queue in publisher.py QUEUE_ENV (AI was the example until the ai slice mapped it).
-    enabled_job_kinds = ["AUDIT", "DOCUMENT"]
+    # Unknown kinds must still be rejected after adding the reviewed DOCUMENT mapping.
+    enabled_job_kinds = ["AUDIT", "UNIMPLEMENTED"]
   }
 
   expect_failures = [var.enabled_job_kinds]
@@ -807,8 +807,8 @@ run "scaling_is_off_by_default" {
   }
 
   assert {
-    condition     = alltrue([for q, m in aws_lambda_event_source_mapping.this : length(m.scaling_config) == 0 if !contains(["audio-q", "audio-result-q", "ai-q"], q)])
-    error_message = "Queues keep their existing default scaling; audio and AI have a bounded cap."
+    condition     = alltrue([for q, m in aws_lambda_event_source_mapping.this : length(m.scaling_config) == 0 if !contains(["audio-q", "audio-result-q", "ai-q", "doc-q", "doc-result-q"], q)])
+    error_message = "Queues keep their existing default scaling; audio, AI and document queues have a bounded cap."
   }
 }
 
@@ -1203,4 +1203,74 @@ run "ai_deploys_without_traffic_under_the_staged_transcribe_overlay" {
     condition     = !contains(split(",", module.function["publisher"].environment_variables.ENABLED_JOB_KINDS), "AI")
     error_message = "Nothing is sent to ai-q until AI is added to the overlay's enabled_job_kinds."
   }
+}
+
+
+run "textract_alias_deploys_only_document_workers_and_starts_inert" {
+  command = plan
+  variables {
+    enabled_slices        = ["core-audit", "imports", "channels", "textract"]
+    enabled_job_kinds     = ["AUDIT", "IMPORT"]
+    event_sources_enabled = true
+    schedules_enabled     = true
+  }
+  assert {
+    condition     = contains(keys(module.function), "doc-start") && contains(keys(module.function), "doc-result") && !contains(keys(module.function), "audio-start")
+    error_message = "Textract selects two document workers without changing Transcribe membership."
+  }
+  assert {
+    condition     = !aws_lambda_event_source_mapping.this["doc-q"].enabled && !aws_lambda_event_source_mapping.this["doc-result-q"].enabled && aws_lambda_event_source_mapping.this["ingestion"].enabled && aws_scheduler_schedule.this["doc-start-repair"].state == "DISABLED"
+    error_message = "New document mappings/repair start off even with global switches on; imports remain on."
+  }
+  assert {
+    condition     = module.function["core"].environment_variables.TEXTRACT_INTAKE_ENABLED == "0" && module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT"
+    error_message = "No browser intake or backlog publication before explicit activation."
+  }
+}
+run "textract_activation_preserves_transcribe_ai_and_notifications" {
+  command = plan
+  variables {
+    enabled_slices                 = ["core-audit", "imports", "channels", "transcribe", "textract", "ai", "reminders-kyc-notify"]
+    enabled_job_kinds              = ["AUDIT", "IMPORT", "AI", "NOTIFICATION"]
+    transcribe_publication_enabled = true
+    transcribe_intake_enabled      = true
+    textract_publication_enabled   = true
+    textract_processing_enabled    = true
+    textract_intake_enabled        = true
+    event_sources_enabled          = true
+  }
+  assert {
+    condition     = toset(split(",", module.function["publisher"].environment_variables.ENABLED_JOB_KINDS)) == toset(["AUDIT", "IMPORT", "AI", "NOTIFICATION", "AUDIO", "DOCUMENT"])
+    error_message = "Document activation must preserve the complete existing publisher configuration."
+  }
+  assert {
+    condition     = module.function["core"].environment_variables.TRANSCRIBE_INTAKE_ENABLED == "1" && module.function["core"].environment_variables.TEXTRACT_INTAKE_ENABLED == "1" && aws_lambda_event_source_mapping.this["doc-q"].enabled && aws_lambda_event_source_mapping.this["doc-result-q"].enabled
+    error_message = "Both intakes and document mappings are explicitly active."
+  }
+  assert {
+    condition     = module.function["doc-start"].environment_variables.AWS_BUCKET_EVIDENCE == module.manifest.bucket_names["evidence"] && module.function["doc-result"].environment_variables.TEXTRACT_SNS_TOPIC_ARN != "" && aws_lambda_event_source_mapping.this["doc-q"].batch_size == 1 && one(aws_lambda_event_source_mapping.this["doc-q"].scaling_config).maximum_concurrency == 2
+    error_message = "Workers receive their exact binding configuration and bounded queue admission."
+  }
+}
+run "textract_publication_requires_document_workers" {
+  command = plan
+  variables {
+    enabled_slices               = ["core-audit"]
+    textract_processing_enabled  = true
+    textract_publication_enabled = true
+  }
+  expect_failures = [var.textract_publication_enabled]
+}
+run "textract_intake_requires_publication" {
+  command = plan
+  variables { textract_intake_enabled = true }
+  expect_failures = [var.textract_intake_enabled]
+}
+run "textract_publication_requires_processing" {
+  command = plan
+  variables {
+    enabled_slices               = ["core-audit", "textract"]
+    textract_publication_enabled = true
+  }
+  expect_failures = [var.textract_processing_enabled]
 }
