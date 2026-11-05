@@ -14,6 +14,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import ai_quality as quality
 
 
+# The cloud (Bedrock) adapter refuses multi-chunk input; Core refuses the same input at request time
+# with this text, so the request check and the worker check report the same thing.
+CLOUD_INPUT_LIMIT = "Use a shorter interaction for this cloud adapter or write a summary."
+
+
 class AIError(ValueError):
     def __init__(self,code,message):
         self.code,self.message=code,message

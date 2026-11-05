@@ -16,7 +16,7 @@ DAY1 = {"core", "publisher", "capture", "audit_writer", "auth_worker"}
 IMPORTS = {"manifest", "fetch", "processor"}
 CHANNELS = {"email_adapter", "wa_adapter"}
 REMINDERS_KYC_NOTIFY = {"reminder_due", "reminder_worker", "due_sweep", "kyc_worker", "notify_worker", "feedback_worker"}
-IMPLEMENTED = DAY1 | IMPORTS | CHANNELS | {"audio_start", "audio_result"} | REMINDERS_KYC_NOTIFY
+IMPLEMENTED = DAY1 | IMPORTS | CHANNELS | {"audio_start", "audio_result"} | REMINDERS_KYC_NOTIFY | {"ai_worker"}
 FUNCTIONS = DAY1 | {"manifest", "fetch", "processor", "email_adapter", "wa_adapter", "audio_start", "audio_result",
                     "doc_start", "doc_result", "ai_worker", "reminder_due", "reminder_worker", "due_sweep", "kyc_worker",
                     "notify_worker", "feedback_worker"}
@@ -115,7 +115,8 @@ def test_lambda_image_imports_without_local_heavy_dependencies(tmp_path):
     for modules, env in (("core, app.lambda_handlers.publisher, app.lambda_handlers.audit_writer, "
                           "app.lambda_handlers.fetch, app.lambda_handlers.processor, app.lambda_handlers.email_adapter, "
                           "app.lambda_handlers.wa_adapter, app.features", cloud_env()),
-                         ("manifest", {k: v for k, v in cloud_env().items() if k not in database})):
+                         ("manifest", {k: v for k, v in cloud_env().items() if k not in database}),
+                         ("ai_worker", {**cloud_env(), "BEDROCK_MODEL_ARN": "arn:aws:bedrock:ap-southeast-1::foundation-model/example.model-v1:0"})):
         result = subprocess.run([sys.executable, "-c", script.replace("{modules}", modules)], env={**keep, **env},
                                 cwd=BACKEND, capture_output=True, text=True)
         assert result.returncode == 0 and result.stdout.strip() == "ok", result.stderr[-2000:]

@@ -10,7 +10,7 @@ import math
 import re
 import time
 
-from botocore.exceptions import BotoCoreError, ClientError
+from botocore.exceptions import BotoCoreError, ClientError, ConnectTimeoutError, ReadTimeoutError
 
 from .. import ai, media
 from .common import CloudConfigurationError, make_client, require_sg_arn
@@ -64,11 +64,64 @@ def _token(*parts):
     return hashlib.sha256(json.dumps(parts, separators=(",", ":")).encode()).hexdigest()
 
 
+# Reviewed Bedrock models the AI worker may call: the trusted allowlist BedrockProposals checks. It is
+# never built from BEDROCK_MODEL_ARN, so changing the model takes a reviewed code change here as well as
+# the bedrock_model_arn tfvars change. Phase 0 choice (docs/aws-ai/README.md): Claude Sonnet 5, on demand.
+CLAUDE_SONNET_5 = "arn:aws:bedrock:ap-southeast-1::foundation-model/anthropic.claude-sonnet-5"
+APPROVED_BEDROCK_MODELS = frozenset({CLAUDE_SONNET_5})
+
+# Per-model Converse settings. Claude Sonnet 5 rejects a non-default temperature (400), and without an
+# explicit setting it runs adaptive thinking, whose tokens count against maxTokens and bill as output:
+# a truncated answer would fail as AI_INCOMPLETE_OUTPUT. Grounded extraction does not need it, so it is off.
+# Other models keep temperature 0 and send no model-specific fields.
+_MODEL_REQUEST = {
+    CLAUDE_SONNET_5: ({}, {"thinking": {"type": "disabled"}}),
+}
+_DEFAULT_REQUEST = ({"temperature": 0}, None)
+
+
+def _request(model, max_tokens):
+    """inferenceConfig and additionalModelRequestFields for one Converse call."""
+    sampling, fields = _MODEL_REQUEST.get(model, _DEFAULT_REQUEST)
+    params = {"inferenceConfig": {"maxTokens": max_tokens, **sampling}}
+    if fields:
+        params["additionalModelRequestFields"] = fields
+    return params
+
+# Same character set as tofu/workloads/variables.tofu bedrock_model_arn, so an ARN the plan accepts
+# cannot fail when the Lambda starts.
+BEDROCK_MODEL_ARN = re.compile(r"arn:aws:bedrock:ap-southeast-1::foundation-model/[A-Za-z0-9._:-]+")
+
+# Converse errors a later attempt may get past. Every other Bedrock error is a refusal.
+_BEDROCK_TRANSIENT = {"ThrottlingException", "ServiceUnavailableException", "ModelNotReadyException",
+                      "InternalServerException", "ServiceQuotaExceededException"}
+_TIMEOUT = "The model did not answer in time; retry later or review manually."
+
+
+def _converse(client, **params):
+    """The extraction call, with Bedrock failures mapped to AIError codes the worker can act on.
+
+    Fixed messages only: never source text, and no "reconcile" advice, because Converse changes nothing.
+    """
+    try:
+        return client.converse(**params)
+    except ClientError as exc:
+        code = exc.response.get("Error", {}).get("Code", "")
+        if code == "ModelTimeoutException":
+            raise ai.AIError("AI_TIMEOUT", _TIMEOUT) from None
+        if code in _BEDROCK_TRANSIENT:
+            raise ai.AIError("AI_TRANSPORT", "The model service is busy or unavailable; retry later or review manually.") from None
+        raise ai.AIError("AI_PROVIDER_REJECTED", "The model service refused the request; review manually.") from None
+    except (ConnectTimeoutError, ReadTimeoutError):
+        raise ai.AIError("AI_TIMEOUT", _TIMEOUT) from None
+    except BotoCoreError:
+        raise ai.AIError("AI_TRANSPORT", "The model service could not be reached; retry later or review manually.") from None
+
+
 class BedrockProposals:
     """Explicit allowlist must come from trusted server config, never a browser."""
     def __init__(self, model_arn, allowed_models, *, max_tokens=2400, client=None):
-        if (not isinstance(model_arn, str) or not re.fullmatch(
-                r"arn:aws:bedrock:ap-southeast-1::foundation-model/[A-Za-z0-9.:-]+", model_arn)
+        if (not isinstance(model_arn, str) or not BEDROCK_MODEL_ARN.fullmatch(model_arn)
                 or not isinstance(allowed_models, (list, tuple, set, frozenset)) or model_arn not in allowed_models):
             raise CloudConfigurationError("Choose an explicitly allowlisted Singapore foundation model; profiles are prohibited.")
         if type(max_tokens) is not int or not 256 <= max_tokens <= 2400:
@@ -86,11 +139,11 @@ class BedrockProposals:
         # This prepared adapter has a two-call deadline contract. Cloud chunk
         # orchestration must be wired before accepting multi-chunk sources.
         if len(chunks) > 1:
-            raise ai.AIError("AI_INPUT_LIMIT", "Use a shorter interaction for this cloud adapter or write a summary.")
-        response = _call(self.client, "converse", modelId=self.model,
+            raise ai.AIError("AI_INPUT_LIMIT", ai.CLOUD_INPUT_LIMIT)
+        response = _converse(self.client, modelId=self.model,
             system=[{"text": ai.EXTRACTION_INSTRUCTIONS}],
             messages=[{"role": "user", "content": [{"text": json.dumps(ai.extraction_input(text))}]}],
-            inferenceConfig={"maxTokens": self.max_tokens, "temperature": 0})
+            **_request(self.model, self.max_tokens))
         blocks = response.get("output", {}).get("message", {}).get("content", [])
         if response.get("stopReason") != "end_turn" or not blocks or any(set(block) != {"text"} for block in blocks):
             raise ai.AIError("AI_INCOMPLETE_OUTPUT", "Model output was incomplete or unsupported; review manually or retry.")
@@ -107,7 +160,7 @@ class BedrockProposals:
                 synthesis = _call(self.client, "converse", modelId=self.model,
                     system=[{"text": messages[0]["content"] + "\nOutput schema: " + json.dumps(ai.synthesis_schema(result, text))}],
                     messages=[{"role": message["role"], "content": [{"text": message["content"]}]} for message in messages[1:]],
-                    inferenceConfig={"maxTokens": min(900, self.max_tokens), "temperature": 0})
+                    **_request(self.model, min(900, self.max_tokens)))
                 blocks = synthesis.get("output", {}).get("message", {}).get("content", [])
                 if synthesis.get("stopReason") == "end_turn" and blocks and all(set(block) == {"text"} for block in blocks):
                     content = "".join(block["text"] for block in blocks)
