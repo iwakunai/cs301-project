@@ -129,11 +129,9 @@ def users(role: str | None = None, actor=Depends(current_user)):
         permitted = {"ROOT","ADMIN"} if actor["role"]=="ROOT" else {"AGENT"}
         staff = [u for u in records.list_records(c,"user") if u["role"] in permitted and (not role or u["role"]==role)]
         if actor["role"] == "ADMIN":
-            counts = {}
-            for client in records.list_records(c, "client"):
-                if client["status"] != "DELETED":
-                    owner = client["assignedAgentId"]
-                    counts[owner] = counts.get(owner, 0) + 1
+            status = "data::jsonb->>'status'" if c.postgres else "json_extract(data,'$.status')"
+            counts = {r["owner_id"]: r["n"] for r in c.execute(
+                f"SELECT owner_id, COUNT(*) AS n FROM records WHERE kind='client' AND COALESCE({status},'')<>'DELETED' GROUP BY owner_id").fetchall()}
             staff = [{**u, "assignedClientCount": counts.get(u["id"], 0)} for u in staff]
         if runtime.is_cloud() and staff:
             seen = last_sign_ins(c, [u["id"] for u in staff])
@@ -271,14 +269,16 @@ def clients(search: str="",status: str|None=None,riskBand: str|None=None,page: i
         if riskBand:
             # ponytail: evaluate scoped matching profiles before paging; a persisted
             # risk projection/index replaces this scan if directory load demands it.
-            matching = [client_view(c, json.loads(r["data"]), actor) for r in
-                c.execute("SELECT data FROM records WHERE "+where+" ORDER BY id", args).fetchall()]
+            rows = [json.loads(r["data"]) for r in c.execute("SELECT data FROM records WHERE "+where+" ORDER BY id", args).fetchall()]
+            related = related_records(c, [row["id"] for row in rows])
+            matching = [client_view(c, row, actor, related) for row in rows]
             confirmed = [row for row in matching if row["riskConfirmed"]]
             return {"items":confirmed[(page-1)*pageSize:page*pageSize],"total":len(confirmed),
                 "page":page,"pageSize":pageSize,"hasMore":page*pageSize<len(confirmed)}
         total=c.execute("SELECT COUNT(*) AS total FROM records WHERE "+where,args).fetchone()["total"]
         found=[json.loads(r["data"]) for r in c.execute("SELECT data FROM records WHERE "+where+" ORDER BY id LIMIT ? OFFSET ?",(*args,pageSize,(page-1)*pageSize)).fetchall()]
-        return {"items":[client_view(c, row, actor) for row in found],"total":total,"page":page,"pageSize":pageSize,"hasMore":page*pageSize<total}
+        related = related_records(c, [row["id"] for row in found])
+        return {"items":[client_view(c, row, actor, related) for row in found],"total":total,"page":page,"pageSize":pageSize,"hasMore":page*pageSize<total}
 
 
 # Stored ownership, reviewed evidence and future internal fields must never become
@@ -295,17 +295,30 @@ TRANSACTION_VIEW_FIELDS = frozenset({
 })
 
 
-def client_view(conn, row, actor):
-    """Project an authorized profile; a default band is not a risk decision."""
+def related_records(conn, ids):
+    """KYC and onboarding records for many clients, a bounded number of ids per statement."""
+    found = {}
+    for start in range(0, len(ids), 100):
+        chunk = list(ids[start:start + 100])
+        marks = ",".join("?" * len(chunk))
+        for r in conn.execute(f"SELECT kind,id,data FROM records WHERE kind IN ('kyc','onboarding') AND id IN ({marks})", chunk).fetchall():
+            found[(r["kind"], r["id"])] = json.loads(r["data"])
+    return found
+
+
+def client_view(conn, row, actor, related=None):
+    """Project an authorized profile; a default band is not a risk decision.
+
+    Lists pass `related` (from related_records) so each client does not cost two more reads."""
     fields = CLIENT_FIELDS_BY_ROLE.get(actor["role"])
     if fields is None:
         fail(403, "FORBIDDEN_ROLE", "Your role has no client portfolio.")
     from . import risk as risk_rules
-    record = conn.execute("SELECT data FROM records WHERE kind='kyc' AND id=?", (row["id"],)).fetchone()
-    review = json.loads(record["data"]) if record else {}
+    if related is None:
+        related = related_records(conn, [row["id"]])
+    review = related.get(("kyc", row["id"]), {})
     risk = review.get("riskAssessment", {})
-    approved = conn.execute("SELECT data FROM records WHERE kind='onboarding' AND id=?", (row["id"],)).fetchone()
-    evidence = json.loads(approved["data"]) if approved else {}
+    evidence = related.get(("onboarding", row["id"]), {})
     current = risk_rules.evaluate(row, review.get("riskInputs"), evidence) if risk.get("isConfirmedByStaff") else None
     confirmed = bool(current and not current["isProvisional"]
         and current["inputFingerprint"] == risk.get("inputFingerprint"))

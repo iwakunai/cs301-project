@@ -19,7 +19,7 @@ import base64
 from typing import Annotated, Literal
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, StrictBool
 
 from . import ai, channels, db, jobs, records, storage, media, risk as risk_rules
@@ -708,6 +708,29 @@ def list_tasks(client_id: str, actor: Actor):
     with db.tx() as conn:
         authorize_client(conn, actor, client_id, money=True)
         return records.list_records(conn, "task", client_id=client_id)
+
+
+@router.get("/follow-up-tasks")
+def list_follow_up_tasks(actor: Actor, clientId: Annotated[list[str], Query(min_length=1, max_length=100)]):
+    """Tasks for several of the Agent's own clients in two reads (the dashboard otherwise asks once per client).
+
+    Same access as GET /clients/{id}/tasks: Agents only, each client must be currently assigned to the caller."""
+    ids = list(dict.fromkeys(clientId))
+    with db.tx() as conn:
+        if actor["role"] != "AGENT":
+            fail(403, "FORBIDDEN_ROLE", "Your role cannot perform this client operation.")
+        marks = ",".join("?" * len(ids))
+        owners = {r["id"]: json.loads(r["data"]).get("assignedAgentId") for r in conn.execute(
+            f"SELECT id,data FROM records WHERE kind='client' AND id IN ({marks})", ids).fetchall()}
+        for id in ids:
+            if id not in owners:
+                fail(404, "NOT_FOUND", "Requested record is not available.")
+            if owners[id] != actor["id"]:
+                fail(403, "FORBIDDEN_OWNERSHIP", "This client is not assigned to you.")
+        by_client = {id: [] for id in ids}
+        for r in conn.execute(f"SELECT client_id,data FROM records WHERE kind='task' AND client_id IN ({marks}) ORDER BY id", ids).fetchall():
+            by_client[r["client_id"]].append(json.loads(r["data"]))
+        return [task for id in ids for task in by_client[id]]
 
 
 @router.post("/clients/{client_id}/tasks", status_code=201)

@@ -157,7 +157,8 @@ def audit_events(startDate:str|None=None,endDate:str|None=None,actor:str|None=No
         where,args="1=1",[]
         if staff["role"]=="ADMIN":
             # Root outranks Operations Admin: hide what root did and what was done to a root account.
-            roots=[u["id"] for u in records.list_records(c,"user") if u["role"]=="ROOT"]
+            role="data::jsonb->>'role'" if c.postgres else "json_extract(data,'$.role')"
+            roots=[r["id"] for r in c.execute(f"SELECT id FROM records WHERE kind='user' AND {role}='ROOT'").fetchall()]
             if roots:
                 marks=",".join("?"*len(roots))
                 where+=f" AND actor_id NOT IN ({marks}) AND COALESCE(entity_id,'') NOT IN ({marks})";args+=roots*2
