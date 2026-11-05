@@ -1,11 +1,16 @@
 name: Transcribe checks
 on:
   push:
+    branches: [main]
     paths: ['backend/**', 'scripts/verify-transcribe-image.py', '.github/workflows/transcribe-checks.yml']
   pull_request:
     paths: ['backend/**', 'scripts/verify-transcribe-image.py', '.github/workflows/transcribe-checks.yml']
 permissions:
   contents: read
+# One run per ref. A newer pull request update cancels the older run; pushes to main always finish.
+concurrency:
+  group: transcribe-checks-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   native-and-postgres:
     runs-on: ubuntu-24.04-arm
