@@ -50,10 +50,12 @@ Your worker only needs to keep its usual rule: process a job only when it is `PE
 - It never writes B06 `processing/`, never calls Textract or Transcribe, and never moves a job past `PENDING`.
 - WhatsApp attachments are refused with `422` on cloud for now. Only email produces attachments in this slice.
 - A document attachment to a closed review cycle is refused (that attachment only) and never stored, so you will not see it.
+- It does not serve S3 originals to the browser. `GET /evidence/{id}/access` for an `s3://` original returns 409 `ORIGINAL_VIEW_UNAVAILABLE` until your slice adds scoped S3 access; please replace that check with your presigned GET (or equivalent) for both browser and channel originals.
 
 ## 5. Open questions for you
 
 1. B08 key prefix and the version fields (§1).
 2. Is `actorId = ownerId` acceptable for system-received attachments (§2)?
 3. Does the `HELD` → `PENDING` release for `UNCLASSIFIED` fit your worker (§3)?
-4. Will your browser finalize step use the same `S3PrivateObjects` helpers (`write_once` / exact-version verify)? If you add an originals-specific writer, we will switch to it.
+4. Who builds S3 original viewing (§4)? We assume your slice, for every original.
+5. Will your browser finalize step use the same `S3PrivateObjects` helpers (`write_once` / exact-version verify)? If you add an originals-specific writer, we will switch to it.
