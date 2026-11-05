@@ -27,7 +27,19 @@ locals {
   event_rule_arns = { for k, r in local.event_rules : k => "arn:aws:events:${local.region}:${var.allowed_account_id}:rule/${var.project}-${var.environment}-${k}" }
 
   # Queues that managed services write to, and who may do so.
-  queue_sender_statements = {
+  queue_sender_statements = merge(var.inbound_email_enabled ? {
+    mime-q = [{
+      Sid       = "RawMimeNotificationOnly"
+      Effect    = "Allow"
+      Principal = { Service = "s3.amazonaws.com" }
+      Action    = "sqs:SendMessage"
+      Resource  = local.queue_arns["mime-q"]
+      Condition = {
+        ArnEquals    = { "aws:SourceArn" = local.bucket_arns["mime"] }
+        StringEquals = { "aws:SourceAccount" = var.allowed_account_id }
+      }
+    }]
+    } : {}, {
     doc-result-q = [{
       Sid       = "TextractTopicOnly"
       Effect    = "Allow"
@@ -60,7 +72,7 @@ locals {
       Resource  = local.queue_arns["target-failure"]
       Condition = { ArnEquals = { "aws:SourceArn" = values(local.event_rule_arns) } }
     }]
-  }
+  })
 }
 
 resource "aws_ecr_repository" "this" {

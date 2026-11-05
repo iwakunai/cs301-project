@@ -9,7 +9,7 @@ locals {
 
   bucket_key_policy = {
     Version = "2012-10-17"
-    Statement = [
+    Statement = concat([
       {
         Sid       = "EnableIamPolicies"
         Effect    = "Allow"
@@ -25,7 +25,22 @@ locals {
         Resource  = "*"
         Condition = { StringEquals = { "aws:SourceArn" = local.trail_arn } }
       },
-    ]
+      ],
+      # SES receipt writes B05 objects under the bucket's default SSE-KMS (the S3 action leaves
+      # KmsKeyArn unset, manifest B05), so the writer needs a data key. Only through this rule.
+      var.inbound_email_enabled ? [{
+        Sid       = "SesReceiptRuleEncrypt"
+        Effect    = "Allow"
+        Principal = { Service = "ses.amazonaws.com" }
+        Action    = ["kms:GenerateDataKey*", "kms:Encrypt"]
+        Resource  = "*"
+        Condition = {
+          StringEquals = {
+            "aws:SourceAccount" = var.allowed_account_id
+            "aws:SourceArn"     = local.receipt_rule_arn
+          }
+        }
+    }] : [])
   }
 }
 

@@ -60,6 +60,7 @@ locals {
   # against handlers: the exact six publisher destinations, channel attachment writes (C11) and
   # Transcribe/Textract caller-credential S3 access. The imports rows (manifest, fetch, processor)
   # match their handlers on feat/imports-slice; processor's capture invoke is unused (in-process audit).
+  # The channels rows (email-adapter, wa-adapter) match their handlers on feat/channels-slice.
   function_defaults = {
     rds           = false
     buckets_read  = {}
@@ -125,14 +126,21 @@ locals {
       buckets_read = { raw = "*" }
       invokes      = ["capture"]
     })
+    # Channels rows match their handlers on feat/channels-slice (D-CH1, D-CH5). email-adapter reads one
+    # exact B05 raw/ version and writes formal attachments once to B08 originals/ or B06 audio/ (never
+    # processing/). Both may invoke Capture as the diagram shows; audit is in-process until that path exists.
     email-adapter = merge(local.function_defaults, {
-      slice        = "channels", timeout_seconds = 60, memory_mb = 512
-      rds          = true
-      buckets_read = { mime = "*" }
+      slice = "channels", timeout_seconds = 60, memory_mb = 512
+      rds   = true
+      # Read on the written prefixes too: a retried conditional create verifies the existing object (HEAD).
+      buckets_read  = { mime = "raw/*", evidence = "originals/*", audio = "audio/*" }
+      buckets_write = { evidence = "originals/*", audio = "audio/*" }
+      invokes       = ["capture"]
     })
     wa-adapter = merge(local.function_defaults, {
       slice    = "channels", timeout_seconds = 29, memory_mb = 512
       rds      = true
+      invokes  = ["capture"]
       provider = ["channel_signing_secret"]
     })
     audio-start = merge(local.function_defaults, {
