@@ -485,10 +485,15 @@ def request_ai(client_id: str, source_id: str, body: AiRequest, request: Request
         text = source.get("transcribedText") or source.get("rawContent")
         if not text:
             fail(422, "NO_SOURCE_TEXT", "Wait for transcription or enter a manual note.")
+        from . import runtime
         try:
-            ai.preflight(ai.minimize(text, client))
+            chunks = ai.preflight(ai.minimize(text, client))
         except ai.AIError as exc:
             fail(422, exc.code, exc.message)
+        if runtime.is_cloud() and len(chunks) > 1:
+            # The Bedrock adapter has a two-call deadline and refuses multi-chunk input
+            # (app.aws.providers.BedrockProposals.propose); refuse here rather than after enqueue.
+            fail(422, "AI_INPUT_LIMIT", ai.CLOUD_INPUT_LIMIT)
         source["aiStatus"] = "AI_REQUESTED"
         source = save(conn, "source", source, client_id, body.expectedVersion)
         job = jobs.enqueue(conn, "AI", client_id, {"sourceId": source_id,
@@ -496,7 +501,8 @@ def request_ai(client_id: str, source_id: str, body: AiRequest, request: Request
                            "ownerId": client["assignedAgentId"]})
     mark(request, "AI_JOB_REQUESTED", "INTERACTION", source_id, client_id)
     return {"jobId": job["jobId"], "statusUrl": f"/api/v1/clients/{client_id}/interaction-jobs/{job['jobId']}",
-            "message": "Local AI job queued; review the provider result before approval.", "acceptedAt": now()}
+            "message": ("AI draft queued" if runtime.is_cloud() else "Local AI job queued")
+            + "; review the provider result before approval.", "acceptedAt": now()}
 
 
 @router.get("/clients/{client_id}/interaction-jobs/{job_id}")
@@ -536,6 +542,10 @@ def guard_proposal(conn, client_id, proposal):
 
 @router.post("/clients/{client_id}/ai-proposals/{proposal_id}/summary-jobs", status_code=202)
 def request_summary(client_id: str, proposal_id: str, body: AiRequest, request: Request, actor: Actor):
+    from . import runtime
+    if runtime.is_cloud():
+        # v1: the cloud AI worker has no Bedrock summary retry (docs/aws-ai/README.md).
+        fail(422, "AI_SUMMARY_RETRY_UNAVAILABLE", "Summary retry is not available on this deployment. Write the summary in the draft, or request a new draft from the source.")
     with db.tx() as conn:
         client = authorize_client(conn, actor, client_id, write=True)
         check_version(client, body.expectedClientVersion)
@@ -1274,9 +1284,11 @@ def execute_job(conn, job, media_result=None, ai_result=None):
                     "proposedFollowUpTasks": [], "createdAt": now(),
                     "provider": "DETERMINISTIC_LOCAL_FIXTURE", "sourceVersion": source["version"] + 1,
                     "clientVersion": client["version"], "maskingNotice": "Pattern masking is not full anonymization."}
-        if os.getenv("AI_PROVIDER", "DETERMINISTIC_LOCAL_FIXTURE") == "OLLAMA_LOCAL":
+        from . import runtime
+        if runtime.is_cloud() or os.getenv("AI_PROVIDER", "DETERMINISTIC_LOCAL_FIXTURE") == "OLLAMA_LOCAL":
+            # Cloud never saves the deterministic fixture: the AI worker passes the Bedrock result in.
             if not ai_result:
-                fail(422, "AI_RESULT_REQUIRED", "Real local model output is required; no fixture fallback.")
+                fail(422, "AI_RESULT_REQUIRED", "Real model output is required; no fixture fallback.")
             proposal.update(ai_result)
         save(conn, "proposal", proposal, client_id)
         source.update({"aiStatus": "PROPOSAL_READY", "aiProposalId": proposal["id"]})

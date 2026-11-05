@@ -132,6 +132,65 @@ def test_bedrock_disallows_cross_region_profiles_and_unreviewed_models(bad):
         BedrockProposals(MODEL, [], client=object())
 
 
+def test_claude_sonnet_5_requests_send_no_temperature_and_disable_thinking():
+    from app.aws.providers import APPROVED_BEDROCK_MODELS, CLAUDE_SONNET_5
+    assert APPROVED_BEDROCK_MODELS == {CLAUDE_SONNET_5}
+    sdk = client("bedrock-runtime")
+    quote = "Please send a recent bill with the new address."
+    extraction = grouped(requests=["sentence-0"])
+    grounded = ai.assemble_output(extraction, quote, CLAUDE_SONNET_5)
+    messages = ai.synthesis_messages(grounded, quote)
+    no_thinking = {"thinking": {"type": "disabled"}}
+    with Stubber(sdk) as stub:
+        stub.add_response("converse", converse_response(json.dumps(extraction)), {
+            "modelId": CLAUDE_SONNET_5, "system": [{"text": ai.EXTRACTION_INSTRUCTIONS}],
+            "messages": [{"role": "user", "content": [{"text": json.dumps(ai.extraction_input(quote))}]}],
+            "inferenceConfig": {"maxTokens": 2400}, "additionalModelRequestFields": no_thinking})
+        stub.add_response("converse", converse_response(json.dumps({"summaryStatements": [
+            {"sourceFactIds": ["F1"], "text": "A recent address bill was requested."}]})), {
+            "modelId": CLAUDE_SONNET_5,
+            "system": [{"text": messages[0]["content"] + "\nOutput schema: " + json.dumps(ai.synthesis_schema(grounded, quote))}],
+            "messages": [{"role": m["role"], "content": [{"text": m["content"]}]} for m in messages[1:]],
+            "inferenceConfig": {"maxTokens": 900}, "additionalModelRequestFields": no_thinking})
+        result = BedrockProposals(CLAUDE_SONNET_5, APPROVED_BEDROCK_MODELS, client=sdk).propose({"rawContent": quote}, {})
+        stub.assert_no_pending_responses()
+    assert result["summaryStatus"] == "READY" and result["model"] == CLAUDE_SONNET_5
+
+
+def test_bedrock_model_pattern_matches_the_tofu_validation():
+    # tofu/workloads/variables.tofu bedrock_model_arn allows "_" too; an ARN the plan accepts must start.
+    underscored = "arn:aws:bedrock:ap-southeast-1::foundation-model/vendor.model_name-v1:0"
+    assert BedrockProposals(underscored, [underscored], client=object()).model == underscored
+
+
+@pytest.mark.parametrize("error_code,code", [
+    ("ThrottlingException", "AI_TRANSPORT"), ("ServiceUnavailableException", "AI_TRANSPORT"),
+    ("ModelNotReadyException", "AI_TRANSPORT"), ("InternalServerException", "AI_TRANSPORT"),
+    ("ServiceQuotaExceededException", "AI_TRANSPORT"), ("ModelTimeoutException", "AI_TIMEOUT"),
+    ("AccessDeniedException", "AI_PROVIDER_REJECTED"), ("ValidationException", "AI_PROVIDER_REJECTED"),
+    ("ResourceNotFoundException", "AI_PROVIDER_REJECTED"), ("ModelErrorException", "AI_PROVIDER_REJECTED")])
+def test_bedrock_extraction_errors_become_ai_codes_with_fixed_text(error_code, code):
+    sdk = client("bedrock-runtime")
+    with Stubber(sdk) as stub:
+        stub.add_client_error("converse", service_error_code=error_code, service_message="Original text.")
+        with pytest.raises(ai.AIError) as error:
+            BedrockProposals(MODEL, [MODEL], client=sdk).propose({"rawContent": "Original text."}, {})
+        stub.assert_no_pending_responses()
+    assert error.value.code == code
+    assert "Original text" not in error.value.message and "reconcile" not in error.value.message
+
+
+def test_bedrock_read_timeout_is_ai_timeout():
+    from botocore.exceptions import ReadTimeoutError
+
+    class Slow:
+        def converse(self, **params):
+            raise ReadTimeoutError(endpoint_url="https://bedrock-runtime.ap-southeast-1.amazonaws.com")
+    with pytest.raises(ai.AIError) as error:
+        BedrockProposals(MODEL, [MODEL], client=Slow()).propose({"rawContent": "Original text."}, {})
+    assert error.value.code == "AI_TIMEOUT"
+
+
 @pytest.mark.parametrize("text,reason,code", [
     (json.dumps(grouped(requests=["Invented quote"])), "end_turn", "AI_INVALID_OUTPUT"),
     ("{}", "max_tokens", "AI_INCOMPLETE_OUTPUT"),

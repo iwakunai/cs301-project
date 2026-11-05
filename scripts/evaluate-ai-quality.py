@@ -1,4 +1,9 @@
-"""Synthetic evaluation export. Model changes and automatic quality approval forbidden."""
+"""Synthetic evaluation export. Model changes and automatic quality approval forbidden.
+
+--live-bedrock MODEL_ARN is the cloud quality gate (docs/aws-ai/README.md, Phase 2): an operator runs it
+by hand with deploy credentials and AWS_ADAPTERS_ENABLED=1. It calls the same BedrockProposals adapter
+as the ai-worker and records latency and Bedrock token usage per record. CI never runs it.
+"""
 import argparse
 import hashlib
 import json
@@ -18,29 +23,61 @@ def cases():
             for family in families for index, prefix in enumerate(variants)]
 
 
+class UsageRecorder:
+    """Wraps the Converse client to keep the token counts Bedrock reports for each call."""
+    def __init__(self, client):
+        self.client, self.calls = client, []
+
+    def converse(self, **params):
+        response = self.client.converse(**params)
+        usage = response.get("usage", {})
+        self.calls.append({key: usage.get(key) for key in ("inputTokens", "outputTokens")})
+        return response
+
+
+def bedrock(model_arn):
+    from app.aws import providers
+    recorder = UsageRecorder(providers.make_client("bedrock-runtime", read_timeout=75))
+    # Evaluating a candidate model comes before approving it, so this run's allowlist is the operator's
+    # explicit choice; the ai-worker itself only accepts providers.APPROVED_BEDROCK_MODELS.
+    return providers.BedrockProposals(model_arn, [model_arn], client=recorder), recorder
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live-local", action="store_true", help="Explicitly invoke the existing configured local model; no downloads or model overrides")
+    parser.add_argument("--live-bedrock", metavar="MODEL_ARN", help="Explicitly call this Singapore Bedrock foundation model (billed; operator only, AWS_ADAPTERS_ENABLED=1)")
     parser.add_argument("--split", choices=["development", "holdout"], default="development")
     parser.add_argument("--limit", type=int, default=60)
     parser.add_argument("--repeat", type=int, choices=[1,2,3], default=1)
     parser.add_argument("--output", type=Path)
     args = parser.parse_args()
+    if args.live_local and args.live_bedrock:
+        parser.error("Choose one live provider.")
+    live = args.live_local or bool(args.live_bedrock)
+    provider, recorder = bedrock(args.live_bedrock) if args.live_bedrock else (None, None)
     selected = [item for item in cases() if item["split"] == args.split][:max(0, min(args.limit,60))]
     report = {"kind": "synthetic-evaluation-not-semantic-acceptance", "records": len(selected),
               "distinctFamilies": len({item["family"] for item in selected}), "liveLocal": args.live_local,
+              "liveBedrock": args.live_bedrock,
               "pipelineVersion": ai.PIPELINE_VERSION, "humanReleaseReview": "PENDING",
               "limits": "Agent-authored labels and lexical indicators, not independent human grading. Five variants share each family. Holdout has not been used for prompt tuning. No automatic model selection or approval.", "rows": []}
     for case in selected:
         ai.preflight(case["source"])
-        for trial in range(args.repeat if args.live_local else 1):
+        for trial in range(args.repeat if live else 1):
             row = {"id": case["id"], "family":case["family"], "split":args.split, "trial":trial+1,
                    "inputSha256":hashlib.sha256(case["source"].encode()).hexdigest(), "expected": {key:case[key] for key in ("required","forbidden")},
                    "humanReview": "PENDING"}
-            if args.live_local:
+            if live:
                 started = time.monotonic()
+                if recorder:
+                    recorder.calls = []
+                    row["bedrockCalls"] = recorder.calls
                 try:
-                    result = ai.process({"rawContent":case["source"]}, {})
+                    if provider:
+                        result = provider.propose({"rawContent":case["source"]}, {})
+                    else:
+                        result = ai.process({"rawContent":case["source"]}, {})
                     summary = result.get("proposedSummary", "")
                     row.update(seconds=round(time.monotonic()-started,3), summaryStatus=result.get("summaryStatus"),
                                summary=summary, diagnostics=result.get("aiDiagnostics"),

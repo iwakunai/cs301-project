@@ -58,6 +58,10 @@ def assert_runtime(role="core"):
     if role == "source":
         problems += [f"{name} must not reach the source function" for name in COMMON_REQUIRED if os.getenv(name)]
     problems += [f"{name} is required" for name in required if not os.getenv(name)]
+    # The AI worker's model; whether it is approved is checked per job against the code allowlist
+    # (app.aws.providers.APPROVED_BEDROCK_MODELS), so a bad model fails the job and frees its source.
+    if role == "ai" and not os.getenv("BEDROCK_MODEL_ARN"):
+        problems.append("BEDROCK_MODEL_ARN is required")
     if role == "core" and os.getenv("AUTH_ALLOWED_ORIGINS") and not _https_origins(os.getenv("AUTH_ALLOWED_ORIGINS")):
         problems.append("AUTH_ALLOWED_ORIGINS must list https:// origins only")
     problems += [f"{name} is a local adapter setting" for name in LOCAL_ONLY if os.getenv(name)]

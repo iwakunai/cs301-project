@@ -73,5 +73,7 @@ schedule_state_overrides = { "lifecycle-repair" = false }
 # api_rate_limit     = 150
 # api_burst_limit    = 300
 
-# Not used by the core-audit slice. Empty grants no Bedrock access.
-# bedrock_model_arn = ""
+# Required when the ai slice is deployed (the plan fails without it); empty grants no Bedrock access.
+# An in-region ap-southeast-1 foundation-model ARN that is also listed in
+# backend/app/aws/providers.py APPROVED_BEDROCK_MODELS (docs/aws-ai/README.md, Phase 0).
+# bedrock_model_arn = "arn:aws:bedrock:ap-southeast-1::foundation-model/<model id>"
