@@ -14,7 +14,6 @@
   },
   "limits": "Local frontend/source and scoped browser evidence; no cloud or full provider/business acceptance.",
   "publication": {
-    "application_pr": "https://github.com/kweeyf/Scrooge-Bank-CRM/pull/9",
     "status": "MERGED - application PR #9 at b1948ca",
     "previous_code_commit": "d80579c7f0e22fe13b8360c0acbe65c654af71b8"
   },

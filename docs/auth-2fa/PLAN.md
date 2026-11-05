@@ -4,21 +4,19 @@
 
 Recommended first delivery: staff email and password → server-bound MFA challenge → dedicated authenticator screen with six visual boxes → authenticated workspace. Implement the server challenge and abuse controls before replacing the current form. Add secure recovery, enrollment and session management as subsequent increments; keep the existing Cognito migration boundary.
 
-## 1. Verified repository baseline and wiki limits
+## 1. Historical application baseline and evidence limits
 
 | Item | Verified state |
 | --- | --- |
-| App checkout | `C:/solarc/wiki/Scrooge-Bank-CRM` |
+| App checkout | Application source at the commit recorded below |
 | App source | Fetched main `49dc6fa9fcfc8439d698089d5fac8fc751fd0a5e`, merge of PR #13, dated 17 October 2026 |
 | Synchronization | Clean local main fast-forwarded from `b1948ca`; clean local srikar fast-forwarded from `2bc3830`; remote srikar pushed normally to `49dc6fa`. Remote main and srikar independently checked equal with `git ls-remote`. No main push or new merge commit. |
 | Planning branch | `plan/auth-2fa-2026-10-17`, based on that main |
-| Wiki checkout | `C:/solarc/wiki/CS301LLMWIKI`, clean main `4979f3b8761c7ad0641c2416895cf9d31276a5e7`; fetched and pulled with `--ff-only`, already current |
-| Knowledge freshness | Wiki current-status still describes app PR #13 as pending and main as `b1948ca`. Fetched app Git history supersedes that dated publication claim. Wiki history was preserved. |
 | Research | Primary guidance and official product documentation accessed 17 October 2026; links below |
 
-Used the wiki's [scrooge-query procedure](https://github.com/kweeyf/CS301LLMWIKI/blob/4979f3b8761c7ad0641c2416895cf9d31276a5e7/.agents/skills/scrooge-query/SKILL.md), index, schema, current status, F1 staff, shared contracts, architecture, requirements, decisions/gaps and migration-security articles. These establish Python/TypeScript, one modular Python Core, mandatory staff MFA, synthetic-only local operation, current role/owner checks and planned Cognito identity. They do **not** establish approved lockout thresholds, idle timeout policy, authenticator recovery policy or deployed Cognito behavior.
+The application contracts use Python/TypeScript, one modular Python Core, mandatory staff MFA, synthetic-only local operation, current role/owner checks and planned Cognito identity. This historical planning snapshot does **not** establish approved lockout thresholds, idle timeout policy, authenticator recovery policy or deployed Cognito behavior. Consult the current implementation and [AWS migration guide](../AWS-MIGRATION.md) before relying on dated status statements.
 
-Preserve the planned allocation of 21 functions, 11 buckets, 29 queues, two APIs and ten schedules. This plan requires no extra deployment unit. Any future resource addition needs an explicit architecture/cost decision. Original requirements and confirmed decisions continue to control. Relevant wiki references: [F1](https://github.com/kweeyf/CS301LLMWIKI/blob/4979f3b8761c7ad0641c2416895cf9d31276a5e7/.wiki/wiki/features/f1-staff.md), [architecture](https://github.com/kweeyf/CS301LLMWIKI/blob/4979f3b8761c7ad0641c2416895cf9d31276a5e7/.wiki/wiki/topics/architecture.md), [gaps](https://github.com/kweeyf/CS301LLMWIKI/blob/4979f3b8761c7ad0641c2416895cf9d31276a5e7/.wiki/wiki/features/decisions-and-gaps.md), [migration](https://github.com/kweeyf/CS301LLMWIKI/blob/4979f3b8761c7ad0641c2416895cf9d31276a5e7/.wiki/wiki/topics/migration-security.md).
+Preserve the planned allocation of 21 functions, 11 buckets, 29 queues, two APIs and ten schedules. This plan requires no extra deployment unit. Any future resource addition needs an explicit architecture/cost decision. Original requirements and confirmed decisions continue to control. See the [resource manifest](../../architecture/Fixed-Resource-Manifest.md) and [application migration guide](../AWS-MIGRATION.md).
 
 ## 2. Current behavior and gaps
 

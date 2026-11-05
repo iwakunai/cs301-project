@@ -300,3 +300,8 @@ Production remains the separately authorized Cognito OAuth2/OIDC+PKCE migration:
 # Cloud account Security page — 4 November 2026 (PROPOSED)
 
 The signed-in Cognito Security page now has a proposed self-service implementation, separate from hosted-login branding. Read [the implementation and ordered release steps](cloud-security/README.md) and [actual verification](cloud-security/VERIFICATION.md). New cloud-only password/MFA routes, own-session APIs, the allowed/requested `aws.cognito.signin.user.admin` scope and additive migration `0003_cloud_security.sql` travel together. Apply the migration before the new Core image, publish the frontend after its backend/configuration, and obtain fresh sign-ins. Keep the local Docker/auth baseline. No cloud change or deployment was performed by this increment; dated sections below retain their original scope.
+# Transcribe migration planning - 5 November 2026
+
+PROPOSED, planning only, based on inspected course main f42603eff66d6e90abfd79039975f6627d9cba13. The [Transcribe plan](aws-transcribe/PLAN.md) includes an exact [code change map](aws-transcribe/CODE-CHANGE-MAP.md), [AWS Console runbook](aws-transcribe/CONSOLE-RUNBOOK.md) and [acceptance/rollback gates](aws-transcribe/VERIFICATION.md).
+
+The proposed opt-in increment implements the two existing audio workers, cloud audio upload/finalization and original access, stable provider jobs, native timing and bounded recovery. It preserves channel accepted-original bindings and existing import/security/document behavior. No runtime code, schema, infrastructure or deployed configuration changed while preparing this plan. It does not enable the unfinished document or AI workers or establish live AWS acceptance.
