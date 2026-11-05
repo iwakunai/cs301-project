@@ -814,3 +814,61 @@ run "reservations_within_the_quota_are_accepted" {
     error_message = "Reservations up to quota minus 100 are accepted."
   }
 }
+
+# --- imports slice (Flow C): what backend/app/lambda_handlers/{manifest,fetch,processor}.py read ---
+
+run "import_jobs_need_the_imports_slice" {
+  command = plan
+
+  variables {
+    enabled_slices    = ["core-audit"]
+    enabled_job_kinds = ["AUDIT", "IMPORT"]
+  }
+
+  expect_failures = [var.enabled_job_kinds]
+}
+
+run "imports_slice_handlers_get_what_they_read" {
+  command = plan
+
+  variables {
+    enabled_slices    = ["core-audit", "imports"]
+    enabled_job_kinds = ["AUDIT", "IMPORT"]
+  }
+
+  assert {
+    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT"
+    error_message = "The publisher sends IMPORT once the imports slice is deployed."
+  }
+
+  assert {
+    condition = alltrue([for k in ["AWS_BUCKET_SOURCE_S3", "AWS_KMS_KEY_ARN"] :
+      contains(keys(module.function["manifest"].environment_variables), k)
+    ])
+    error_message = "The manifest function reads the fixture from B02 under the bucket key."
+  }
+
+  assert {
+    condition     = !anytrue([for k in keys(module.function["manifest"].environment_variables) : startswith(k, "AURORA_")])
+    error_message = "The manifest function gets no CRM database settings (runtime role 'source' refuses them)."
+  }
+
+  assert {
+    condition = alltrue([for k in ["SOURCE_API_URL", "AWS_BUCKET_RAW", "AWS_BUCKET_QUARANTINE", "AWS_KMS_KEY_ARN"] :
+      contains(keys(module.function["fetch"].environment_variables), k)
+    ])
+    error_message = "Fetch gets the source API endpoint, B03, B04 and the key (Aurora settings come from the foundation backend_env)."
+  }
+
+  assert {
+    condition = alltrue([for k in ["AWS_BUCKET_RAW", "AWS_QUEUE_URL_INGESTION", "AWS_KMS_KEY_ARN"] :
+      contains(keys(module.function["processor"].environment_variables), k)
+    ])
+    error_message = "The processor gets B03, its ingestion queue URL and the key (Aurora settings come from the foundation backend_env)."
+  }
+
+  assert {
+    condition     = jsondecode(aws_scheduler_schedule.this["import-fetch"].target[0].input) == { mode = "DAILY_IMPORT" }
+    error_message = "The daily pull sends exactly the payload fetch.py accepts."
+  }
+}

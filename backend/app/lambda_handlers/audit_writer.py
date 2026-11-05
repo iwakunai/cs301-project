@@ -9,23 +9,17 @@ Key: audit/<yyyy>/<mm>/<eventId> (no extension; S3PrivateObjects binds keys to U
 """
 import json
 import os
-import re
 import time
 from datetime import datetime
 
 from . import bootstrap
+from . import queue_arn as _queue_arn
 
 log = bootstrap("worker")
 
-_QUEUE_URL = re.compile(r"^https://sqs\.(ap-southeast-1)\.amazonaws\.com/(\d{12})/([A-Za-z0-9_-]{1,80})$")
-
 
 def queue_arn(url):
-    match = _QUEUE_URL.match(url or "")
-    if not match:
-        raise ValueError("AWS_QUEUE_URL_AUDIT_Q must be a Singapore SQS queue URL.")
-    region, account, name = match.groups()
-    return f"arn:aws:sqs:{region}:{account}:{name}"
+    return _queue_arn(url, "AWS_QUEUE_URL_AUDIT_Q")
 
 
 def store_for(timestamp):

@@ -85,8 +85,14 @@ variable "enabled_job_kinds" {
   default     = ["AUDIT"]
 
   validation {
-    condition     = length(var.enabled_job_kinds) > 0 && alltrue([for k in var.enabled_job_kinds : contains(["AUDIT"], k)])
-    error_message = "The publisher code maps only AUDIT to a queue (backend/app/lambda_handlers/publisher.py QUEUE_ENV)."
+    condition     = length(var.enabled_job_kinds) > 0 && alltrue([for k in var.enabled_job_kinds : contains(["AUDIT", "IMPORT"], k)])
+    error_message = "The publisher code maps only AUDIT and IMPORT to a queue (backend/app/lambda_handlers/publisher.py QUEUE_ENV)."
+  }
+
+  # IMPORT goes to the ingestion queue, which only the imports slice's processor consumes.
+  validation {
+    condition     = !contains(var.enabled_job_kinds, "IMPORT") || contains(var.enabled_slices, "imports")
+    error_message = "IMPORT needs the imports slice in enabled_slices (its processor consumes the ingestion queue)."
   }
 }
 

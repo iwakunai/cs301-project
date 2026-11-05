@@ -12,7 +12,7 @@
 # Sets OPERATOR_PYTHON to the virtualenv's interpreter.
 
 operator_env() {
-  local tool candidate py expected actual creds venv stamp want exports
+  local tool candidate py expected actual creds venv stamp want exports sha256
   for tool in aws tofu; do command -v "$tool" >/dev/null || die "$tool is not installed."; done
   for candidate in python3.12 python3.13 python3; do
     if command -v "$candidate" >/dev/null; then py="$candidate"; break; fi
@@ -36,7 +36,9 @@ operator_env() {
 
   venv="${OPERATOR_VENV:-${XDG_CACHE_HOME:-$HOME/.cache}/g4t1-crm/operator-venv}"
   stamp="$venv/.requirements.sha256"
-  want="$(cat backend/requirements-lambda.txt backend/requirements-aws.txt | shasum -a 256 | cut -d' ' -f1)"
+  # sha256sum on Linux (coreutils), shasum on macOS: both print "<hex>  -".
+  if command -v sha256sum >/dev/null; then sha256=(sha256sum); else sha256=(shasum -a 256); fi
+  want="$(cat backend/requirements-lambda.txt backend/requirements-aws.txt | "${sha256[@]}" | cut -d' ' -f1)"
   if [ ! -x "$venv/bin/python" ] || [ "$(cat "$stamp" 2>/dev/null)" != "$want" ]; then
     echo "Preparing the Python environment in $venv"
     "$py" -m venv "$venv"

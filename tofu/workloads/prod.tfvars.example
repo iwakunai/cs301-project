@@ -23,8 +23,11 @@ foundation_state = {
 
 # --- What to deploy ----------------------------------------------------------------------------
 
-# Only the core-audit slice has handlers. Listing any other slice deploys functions that
-# refuse every event.
+# core-audit and imports have handlers (imports: docs/aws-imports/README.md; upload the source
+# fixture first with scripts/upload-source-fixture.sh). Listing any other slice deploys
+# functions that refuse every event. scripts/deploy.sh overrides this value with its --slices
+# flag (default core-audit), so with deploy.sh pass --slices core-audit,imports every time
+# once imports is deployed.
 enabled_slices = ["core-audit"]
 
 # First apply: leave both off and check https://api.<domain>/health and a signed-in call
@@ -38,7 +41,8 @@ schedule_state_overrides = { "lifecycle-repair" = false }
 
 # --- Optional (defaults shown) -------------------------------------------------------------------
 
-# Job kinds the publisher sends to SQS. Only AUDIT has a consumer.
+# Job kinds the publisher sends to SQS. AUDIT (core-audit) and IMPORT (needs the imports slice)
+# have consumers. Add IMPORT only after the imports slice is applied and smoke-tested.
 # enabled_job_kinds = ["AUDIT"]
 
 # Must match the image architecture built by scripts/release-images.sh (linux/arm64).

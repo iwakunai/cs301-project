@@ -1,6 +1,6 @@
 # AWS status, next steps and remaining slices
 
-Written 4 November 2026 on branch `infra/opentofu-aws-2026-10-29` at `26e3aee` (working tree clean). Updated later the same day after the Root administrator was created its TOTP was enrolled and Root signed in.
+Written 4 November 2026 on branch `infra/opentofu-aws-2026-10-29` at `26e3aee` (working tree clean). Updated later the same day after the Root administrator was created its TOTP was enrolled and Root signed in. Updated on 5 November 2026 after an Admin and Agent A were created, the demo data was seeded and the core-audit triggers were switched on (all reported by the team; see the verification table).
 
 ## How much of this is verified
 
@@ -11,9 +11,14 @@ Written 4 November 2026 on branch `infra/opentofu-aws-2026-10-29` at `26e3aee` (
 | `scripts/migrate-aurora.sh --apply` has been run | Reported by the team. Consistent with `https://api.itsag1t7.com/health` answering `{"status":"ok","environment":"aws","database":"aurora-data-api","awsReady":true,"enabledJobKinds":[]}` on 4 Nov. That proves the API reaches Aurora, not that every migration is recorded. |
 | `audit_events` rows are being written to Aurora | **Seen** in a Data API query pasted by the team on 4 Nov (`SELECT ... FROM audit_events ORDER BY timestamp DESC LIMIT 10`). The pasted output was cut off after about six rows: `GET_USERS` events from 13:31 to 13:45 UTC, all `SUCCESS`, actor name `Root Administrator`, role `ROOT`, `ipAddress` `NOT_CAPTURED`. This confirms the Root staff record exists in Aurora and that Core's in-process audit capture works over the Data API. A `LOGIN_COMPLETE` row was not in the visible part of that paste; the team has since reported it confirmed in the database (not pasted, so the row's time and event ID are not recorded here). |
 | The Root administrator exists, has TOTP and can sign in | Reported by the team: TOTP enrolled and "sign in works" through `https://itsag1t7.com`. Not re-checked: no Cognito or Aurora call was made and the session was not observed. If the sign-in reached the CRM screens (not only the Cognito page), that also implies the API Gateway authorizer accepted the token and Core found a staff mapping for it, but that is an inference. The address used, the audit and session rows, and where the TOTP secret is stored are not recorded here. |
+| An Admin and Agent A exist; demo data is seeded (5 Nov) | Reported by the team. Root created the Admin and the Admin created Agent A through the CRM; Cognito emailed the temporary passwords. `scripts/seed-cloud.sh --demo-data --owner-a <Agent A>` loaded the demo clients and accounts. One observation: the first Admin creation left the Staff dialog loading although Cognito sent the email; not diagnosed (Network status and Core logs not captured). Agent B is not recorded as created. |
+| Acceptance checks 1 and 11 pass (recorded 4 Nov UTC / 5 Nov SGT) | Response headers pasted by the team; see the recorded results in [aws-core-audit/README.md](aws-core-audit/README.md#recorded-in-account-results). Check 1: `GET https://api.itsag1t7.com/health` 200 at 18:31:01 UTC. Check 11: a signed-in app request through CloudFront 200 at 18:33:25 UTC, and an unsigned one refused by the authorizer at 18:32:12 UTC. |
+| Core-audit triggers are on (5 Nov) | Reported by the team. Workloads plan from `main` (`ab50df0`) with `event_sources_enabled = true`, `schedules_enabled = true` and the `lifecycle-repair` override kept: **0 to add, 4 to change, 0 to destroy**; applied with `scripts/deploy.sh apply` (image reused, foundation no changes). The four changed resources were not pasted. |
+| Audit events reach B10 (5 Nov) | Reported by the team: objects appear in `g4t1-crm-prod-audit-s3-426909276917` under `audit/2026/11/`. Object keys, version IDs and the `audit_deliveries` hash comparison were not recorded, so check 8 is still open as evidence. DLQ and publisher-log state not recorded. |
+| imports slice deployed and importing (5 Nov) | Reported by the team, with pasted apply output and queue counts: applied with `--slices core-audit,imports` (20 to add, 6 to change, 0 to destroy), two runs for 2026-11-04 Completed (2 accepted, 0 rejected each), Agent A sees both demo accounts' transactions and balances, Admin sees the overview only, all four relevant queues at 0, `import-fetch` enabled (0/1/0). Details: [aws-imports/README.md](aws-imports/README.md#rollout-record-5-november-2026). |
 | Anything else about the live account | **Not verified.** The AWS credentials in the session that wrote this file had expired (`InvalidClientTokenId`), so no `tofu state list` or `describe-*` call was made. Run the checks in section 2.1 with a fresh deploy-role session. |
 
-Nothing below is acceptance evidence. The `/health` result above is an informal look at acceptance check 1. None of the 12 in-account checks in `docs/aws-core-audit/README.md` has been run and recorded in the format that file asks for.
+Of the 12 in-account checks in `docs/aws-core-audit/README.md`, checks 1 and 11 are recorded there (5 November). The other ten are not yet recorded; the rest of this file is status, not acceptance evidence.
 
 ## 1. What is provisioned
 
@@ -45,17 +50,21 @@ Region `ap-southeast-1` (CloudFront, WAF and its certificate in `us-east-1`). Ac
 | Observability | SNS alerts topic with the email subscription, queue-depth alarms on the DLQs and failure queues, CloudTrail trail, USD 400 monthly budget alert |
 | Email and OCR plumbing | SES configuration set with event destination; Textract SNS topic and its queue subscription |
 
-### Workloads stack (`tofu/workloads/`), `enabled_slices = ["core-audit"]`
+### Workloads stack (`tofu/workloads/`), slices `core-audit` and `imports` (since 5 November)
+
+Deploy with `scripts/deploy.sh … --slices core-audit,imports` every time from now on; the default (`core-audit`) would plan to remove the imports slice.
 
 | Area | Resources |
 |---|---|
-| Lambda functions (5 of 21) | `core`, `publisher`, `capture`, `audit-writer`, `auth-worker`. Container image `backend-edd8efd...`, arm64. One IAM role and one log group each. |
+| Lambda functions (8 of 21) | core-audit: `core`, `publisher`, `capture`, `audit-writer`, `auth-worker`. imports (5 November): `manifest`, `fetch`, `processor`. All on the image built from `feat/imports-slice` at `8f5a68c` (backend tree `29ddd6e…`), arm64; before 5 November the core-audit functions ran `backend-edd8efd...`. One IAM role and one log group each. |
+| Source API (imports) | HTTP API `g4t1-crm-prod-source`, IAM (SigV4) only, backed by `manifest`; only `fetch` may invoke it. `https://t4qrbtetjk.execute-api.ap-southeast-1.amazonaws.com` |
 | API | API Gateway REST API `crm` with the Cognito authorizer, `/health` and a proxy route to `core`, the `api.itsag1t7.com` custom domain and base-path mapping, stage settings (150 rps, burst 300) |
-| Queue triggers | Mappings for `audit-q` (audit-writer) and `auth-q` (auth-worker). **Defined but off** (`event_sources_enabled = false`). |
-| Schedules | `outbox-publish`, `audit-repair`, `lifecycle-repair`, plus the scheduler role. **Defined but off** (`schedules_enabled = false`). `lifecycle-repair` stays off even after the others are switched on, until acceptance check 7 passes. |
+| Queue triggers | Mappings for `audit-q` (audit-writer) and `auth-q` (auth-worker). **On since 5 November** (`event_sources_enabled = true`). Nothing feeds `auth-q` yet, and `auth-worker` only acknowledges (KNOWN-GAPS.md gap 2). `ingestion` (processor), on since 5 November. |
+| Schedules | `outbox-publish`, `audit-repair`, `lifecycle-repair`, plus the scheduler role. `outbox-publish` and `audit-repair` **on since 5 November** (`schedules_enabled = true`). `lifecycle-repair` **still off** (override) until acceptance check 7 passes. `import-fetch` (daily 02:00 Singapore, target `fetch`) **on since 5 November**. |
+| Publisher job kinds | `enabled_job_kinds = ["AUDIT", "IMPORT"]` since 5 November. |
 | Async capture | Event-invoke config on `capture` (failure destination `capture-failure`) |
 
-Not created because their slices are not enabled: the other 16 Lambda functions and their roles and log groups, the `source` HTTP API, the `channel_signing` secret (exists only with `wa-adapter`), and the schedules and queue triggers that belong to them.
+Not created because their slices are not enabled: the other 13 Lambda functions and their roles and log groups, the `channel_signing` secret (exists only with `wa-adapter`), and the schedules and queue triggers that belong to them.
 
 ## 2. Steps from here
 
@@ -74,27 +83,31 @@ Done on 4 November 2026 (reported by the team; the audit rows were also seen in 
 - Root staff record exists in Aurora (actor `Root Administrator`, role `ROOT`).
 - Root's sign-in is recorded in `audit_events` (`LOGIN_COMPLETE`), and Root's page loads are recorded as `GET_USERS`.
 - Root cannot open the CRM's Audit log (it is Admin-only, in the UI and at `/api/v1/audit-events`). Read audit rows through Aurora with the Data API, or through an Admin's Audit log page once an Admin exists.
-- The B10 object for each event appears only after the queue triggers are on (section 2.4), so that part of check 8 is still open.
+- The B10 object for each event appears only after the queue triggers are on (section 2.4). They have been on since 5 November and objects appear (reported); recording check 8's hash comparison is still open.
 
 Left to do from here:
 
-1. Root creates an Admin, and the Admin creates an Agent, through the CRM. Use real inboxes: Cognito emails each new user a temporary password, and there is no internal mail on `itsag1t7.com`. This is acceptance check 6.
-2. Optional, once an Agent A exists: `scripts/seed-cloud.sh --demo-data --owner-a <agent user id>`.
+1. ~~Root creates an Admin, and the Admin creates an Agent~~ Done 5 November (reported): an Admin and Agent A. Create Agent B for check 4. Recording the full check 6 (new user signs in, enrols TOTP, `REAUTH_REQUIRED` after 5 minutes) is still open.
+2. ~~Demo data~~ Done 5 November (reported): `--demo-data` with Agent A as owner.
 3. Keep the Root password and TOTP secret in the team password manager. If Root's address has no inbox (for example `root@itsag1t7.com`), recovery is by an operator running `aws cognito-idp admin-set-user-password --permanent`, because "Forgot your password?" goes to the dead address, and a lost TOTP secret needs an operator reset of Root's MFA.
 
 ### 2.3 Run the core-audit acceptance checks
 
 `docs/aws-core-audit/README.md` lists 12. Record each with a timestamp, request IDs, B10 object version IDs (not contents), the image digest and the commit SHA. Order that matters:
 
-1. Check 1 (`/health` shows `environment: aws`, `database: aurora-data-api`): seen passing on 4 Nov, but not yet recorded with a timestamp, request ID, image digest and commit SHA. Check 11 (a token through CloudFront is accepted) comes before the rest. Together they prove the edge and the authorizer. Root can now sign in, so check 11 can be done with Root's token: call `/api/v1/auth/session` through CloudFront with it.
+1. ~~Checks 1 and 11~~ Recorded 5 November (see aws-core-audit/README.md). Together they prove the edge and the authorizer.
 2. Checks 2 to 8: sign-in, client create and edit, 409 on a stale save, Agent B denied, Admin has no financials, staff create and disable, audit row and B10 object match.
 3. Checks 9 and 10: audit sink outage and recovery, idle and absolute expiry.
 4. Check 12: `pytest`, frontend lint and build, and local Compose still pass.
 5. Run the live Aurora contract tests, `backend/tests/live/test_dataapi_live.py`. The migrated database makes this possible for the first time. The 6 tests are opt-in and have never run.
 
-### 2.4 Switch the triggers on
+### 2.4 Switch the triggers on: done 5 November (except `lifecycle-repair`)
 
-Only after checks 1 and 11 pass. In `tofu/workloads/prod.tfvars`:
+Applied on 5 November from `main` (reported by the team; plan 0 to add, 4 to change, 0 to destroy), and audit objects appear in B10. Checks 1 and 11 had not been recorded as evidence first. Still to do: checks 8 and 9, then, once check 7 passes, remove the `lifecycle-repair` override and apply again.
+
+Operator notes from this apply: the workloads var file (`tofu/workloads/prod.tfvars`) must hold the workloads settings, including `foundation_state`, not a copy of the foundation's; `tofu/workloads/backend.hcl` must use the workloads state key, never the foundation's; and `scripts/deploy.sh` runs `tofu fmt -check` over both var files, so format them after editing (`tofu -chdir=tofu fmt prod.tfvars workloads/prod.tfvars`).
+
+Original instructions: only after checks 1 and 11 pass. In `tofu/workloads/prod.tfvars`:
 
 ```hcl
 event_sources_enabled    = true
@@ -107,12 +120,14 @@ Run `scripts/deploy.sh apply --slices core-audit`. Then run checks 8 and 9, whic
 ### 2.5 Housekeeping
 
 - Push the commits and run `.github/workflows/deploy.yml` once as plan-only. It has never run. The OIDC provider, the two roles and the GitHub environment variables listed in the runbook are not set up yet.
-- Fix the two foundation `tofu test` failures that exist on the base commit (`queues.tftest.hcl` `every_work_queue_redrives_to_its_own_dlq`, `storage.tftest.hcl` `audio_processing_prefix_is_write_protected`), or record them as accepted. `scripts/deploy.sh check` will report them.
+- ~~Fix the two foundation `tofu test` failures~~ Resolved: on 5 November the foundation `tofu test` gave 39 passed, 0 failed, including `every_work_queue_redrives_to_its_own_dlq` and `audio_processing_prefix_is_write_protected` (checked on `feat/imports-slice`, whose foundation files equal `main`'s).
 - Update `docs/AWS-MIGRATION.md` and `docs/aws-core-audit/README.md` from "nothing applied" to the real state once the acceptance results exist. They still say nothing has been applied.
 - Price the running stack against the USD 400 budget. Aurora (two Serverless v2 instances, 0.5 ACU minimum), WAF, CloudFront and the KMS key are standing costs that have not been priced.
 - Teardown (`docs/AWS-APPLY-AND-TEARDOWN.md` section 4) is for the end of the project and needs an explicit request and the approval in M14.
 
-### 2.6 Known gaps inside core-audit (decide whether to fix before the next slice)
+### 2.6 Known gaps inside core-audit (recorded, not fixed)
+
+Decided 5 November 2026: these are recorded rather than fixed for now. Fix designs, checked against the diagram, manifest and code, and what each fix must not break: [aws-core-audit/KNOWN-GAPS.md](aws-core-audit/KNOWN-GAPS.md).
 
 | Gap | Where |
 |---|---|
@@ -124,11 +139,11 @@ Run `scripts/deploy.sh apply --slices core-audit`. Then run checks 8 and 9, whic
 
 ## 3. Slices still to implement
 
-The manifest has six slices. Only **core-audit** has working handlers. The other five are in the manifest, so their resources are planned, but their 16 Lambda handlers raise `slice not enabled`, and enabling a slice before its handlers exist deploys functions that refuse every event. Listed in the order `docs/AWS-MIGRATION.md` stage 6 suggests.
+The manifest has six slices. **core-audit** has working handlers on `main`. **imports** is deployed (5 November) from `feat/imports-slice` at `8f5a68c`, not yet merged into `main`; see [aws-imports/README.md](aws-imports/README.md). The other four are in the manifest, so their resources are planned, but their 13 Lambda handlers raise `slice not enabled`, and enabling a slice before its handlers exist deploys functions that refuse every event. Listed in the order `docs/AWS-MIGRATION.md` stage 6 suggests.
 
 | Slice | Functions (handler status) | Queues (consumer) | Schedules | Provider and account prerequisites |
 |---|---|---|---|---|
-| **imports** | `manifest`, `fetch`, `processor` (all stubs) | `ingestion` (processor) | `import-fetch` (daily 02:00) | The `source` HTTP API (IAM only, backed by `manifest`) appears with this slice; `fetch` needs `source_api_invoke`; B02, B03, B04. |
+| **imports** (**deployed 5 November**) | `manifest`, `fetch`, `processor` (implemented on `feat/imports-slice`; stubs on `main` until merged) | `ingestion` (processor) | `import-fetch` (daily 02:00) | The `source` HTTP API (IAM only, backed by `manifest`) appears with this slice; `fetch` needs `source_api_invoke`; B02, B03, B04. |
 | **channels** | `email-adapter`, `wa-adapter` (stubs) | `mime-q` (email-adapter) | none | SES inbound or an SMTP drop into B05; WhatsApp signing key in the new `channel_signing` secret (M10, value set by hand); public webhook under `/channels`. |
 | **documents-audio** | `doc-start`, `doc-result`, `audio-start`, `audio-result` (stubs) | `doc-q`, `doc-result-q`, `audio-q`, `audio-result-q` | `doc-start-repair`, `doc-result-repair`, `audio-start-repair`, `audio-result-repair` (15 min) | Textract and Transcribe; service quotas (M7); B06, B07, B08; Textract SNS topic already exists. Exact-version S3 reads, result pagination, saved provider jobs that outlive an invocation. |
 | **ai** | `ai-worker` (stub) | `ai-q` | none | Bedrock model access in `ap-southeast-1` (M6, an open gate); set `bedrock_model_arn`. Output stays a human-reviewed proposal. |
