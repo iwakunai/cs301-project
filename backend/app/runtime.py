@@ -53,7 +53,10 @@ def assert_runtime(role="core"):
     problems = []
     if os.getenv("AWS_ADAPTERS_ENABLED") != "1":
         problems.append("AWS_ADAPTERS_ENABLED must be 1")
-    required = COMMON_REQUIRED + (CORE_REQUIRED if role == "core" else ())
+    # "source" is the Manifest Lambda: the mock bank's export side, with no CRM database (Flow C).
+    required = () if role == "source" else COMMON_REQUIRED + (CORE_REQUIRED if role == "core" else ())
+    if role == "source":
+        problems += [f"{name} must not reach the source function" for name in COMMON_REQUIRED if os.getenv(name)]
     problems += [f"{name} is required" for name in required if not os.getenv(name)]
     if role == "core" and os.getenv("AUTH_ALLOWED_ORIGINS") and not _https_origins(os.getenv("AUTH_ALLOWED_ORIGINS")):
         problems.append("AUTH_ALLOWED_ORIGINS must list https:// origins only")

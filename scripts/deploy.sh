@@ -15,7 +15,8 @@
 #       whose own approval gate has already run. destroy is never wired in.
 #
 # Expects, as in docs/OPENTOFU.md: tofu/backend.hcl, tofu/<var-file>, tofu/workloads/backend.hcl,
-# tofu/workloads/<var-file> (all git-ignored). Slices default to core-audit: the others have no handlers yet.
+# tofu/workloads/<var-file> (all git-ignored). Slices default to core-audit. core-audit and imports have
+# handlers; once imports is deployed, pass --slices core-audit,imports every time, or the plan removes it.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$PWD"

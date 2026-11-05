@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
+import { cognitoMode } from '../../auth/cognito';
 import { ImportRunSummary } from '../../types';
 import { DataTable, StatusBadge, Modal, Alert, PageHeader, SectionHeader, SegmentedControl, Skeleton } from '../../components/UI';
 import {
@@ -46,8 +47,10 @@ export const ImportRunsView: React.FC = () => {
     finally { setStartingImport(false); }
   };
   useEffect(() => {
-    if (!runs.some(run => ['PENDING','RUNNING'].includes(run.status))) return;
-    const timer = setInterval(() => api.listImportRuns().then(result => setRuns(result.items)).catch(error => setErrorMessage(error.message)), 2000);
+    // Cloud: a PENDING run waits for the next scheduled source pull (daily), so poll only while one is RUNNING.
+    const active = cognitoMode ? ['RUNNING'] : ['PENDING', 'RUNNING'];
+    if (!runs.some(run => active.includes(run.status))) return;
+    const timer = setInterval(() => api.listImportRuns().then(result => setRuns(result.items)).catch(error => setErrorMessage(error.message)), cognitoMode ? 10000 : 2000);
     return () => clearInterval(timer);
   }, [runs.map(run => `${run.id}:${run.status}`).join(',')]);
 
@@ -96,7 +99,7 @@ export const ImportRunsView: React.FC = () => {
         </div>
       </div>
 
-      {role === 'ADMIN' && <section className="bg-white border border-neutral-200 rounded-lg p-5 space-y-4"><SectionHeader title="Start an import" description="Request a dated export from the banking source." /><form onSubmit={startImport} className="flex flex-wrap items-end gap-4"><label className="text-sm font-medium text-neutral-700">Export date<input className="block border border-neutral-300 rounded-lg px-3 py-2.5 mt-2" type="date" required value={importDate} onChange={event => setImportDate(event.target.value)} /></label><button className="task-button task-button-primary" disabled={startingImport} type="submit"><FileSpreadsheet size={16} />{startingImport ? 'Queuing…' : 'Queue import'}</button><p className="text-xs text-neutral-500 max-w-sm">Queueing requests processing. The run status below confirms its outcome.</p></form></section>}
+      {role === 'ADMIN' && <section className="bg-white border border-neutral-200 rounded-lg p-5 space-y-4"><SectionHeader title="Start an import" description="Request a dated export from the banking source." /><form onSubmit={startImport} className="flex flex-wrap items-end gap-4"><label className="text-sm font-medium text-neutral-700">Export date<input className="block border border-neutral-300 rounded-lg px-3 py-2.5 mt-2" type="date" required value={importDate} onChange={event => setImportDate(event.target.value)} /></label><button className="task-button task-button-primary" disabled={startingImport} type="submit"><FileSpreadsheet size={16} />{startingImport ? 'Queuing…' : 'Queue import'}</button><p className="text-xs text-neutral-500 max-w-sm">{cognitoMode ? 'Queued runs are fetched at the next scheduled source pull (daily, 02:00 Singapore time). The run status below confirms its outcome.' : 'Queueing requests processing. The run status below confirms its outcome.'}</p></form></section>}
       <div className="flex flex-wrap items-center justify-between gap-3"><SectionHeader title="Import history" description="Counts describe the runs currently returned for your role." /><SegmentedControl value={view} onChange={setView} options={[{ value: 'ALL', label: 'All runs', count: runs.length }, { value: 'PROCESSING', label: 'Processing' }, { value: 'ATTENTION', label: 'Needs attention' }]} /></div>
       {/* Import Runs Table */}
       <DataTable

@@ -128,6 +128,22 @@ class S3PrivateObjects:
         result = self.client.head_object(**self._params(registration_id, version_id or "null"), ChecksumMode="ENABLED")
         return self._verify(result, size=size, mime_type=mime_type, sha256=sha256, version_id=version_id)
 
+    def current_version(self, registration_id, *, mime_type="application/json"):
+        """Exact current version of an operator-uploaded object (for example the source fixture).
+
+        Returns what read_bytes needs. Requires versioning, SSE-KMS under the configured key and
+        a stored SHA-256 checksum, so later reads are bound to this exact version and digest.
+        """
+        result = self.client.head_object(**self._params(registration_id), ChecksumMode="ENABLED")
+        stored = result.get("ChecksumSHA256", "")
+        try:
+            sha256 = base64.b64decode(stored, validate=True).hex()
+        except (ValueError, TypeError):
+            raise ObjectIntegrityError("Object has no stored SHA-256 checksum.") from None
+        if len(sha256) != 64:
+            raise ObjectIntegrityError("Object has no stored SHA-256 checksum.")
+        return self._verify(result, size=result.get("ContentLength"), mime_type=mime_type, sha256=sha256)
+
     def read_url(self, registration_id, version_id, *, expires_in=60):
         """Call only after current staff/owner + accepted-version authorization."""
         params = {**self._params(registration_id, version_id or "null"), "ResponseCacheControl": "no-store",

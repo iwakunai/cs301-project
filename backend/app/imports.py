@@ -12,7 +12,7 @@ import httpx
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel,ConfigDict,Field,ValidationError
 from typing import Literal
-from . import db,jobs,records
+from . import db,jobs,records,runtime
 from .auth import current_user
 from .core import page
 from .errors import fail
@@ -39,12 +39,40 @@ class TransactionRow(BaseModel):
     description:str=Field(max_length=500)
 
 
+class SourceIntegrityError(ValueError):
+    """The source answered, but its manifest or bytes cannot be trusted. Retries cannot fix this."""
+
+    def __init__(self, message, data=None):
+        super().__init__(message)
+        self.data=data
+
+
+def new_run(day,trigger=None,actor_id=None):
+    run={"id":str(uuid.uuid4()),"sourceFilename":f"transactions-{day}.json","exportDate":str(day),"status":"PENDING","startedAt":records.now(),"progressPercent":0,"acceptedCount":0,"rejectedCount":0,"totalRecordsProcessed":0,"version":1}
+    if trigger:run["trigger"]=trigger
+    if actor_id:run["requestedBy"]=actor_id
+    return run
+
+
+def export_day(run):
+    """Runs registered before exportDate existed carry the day only in their filename."""
+    if run.get("exportDate"):return date.fromisoformat(run["exportDate"])
+    match=re.fullmatch(r"transactions-(\d{4}-\d{2}-\d{2})\.json",run.get("sourceFilename",""))
+    if not match:raise SourceIntegrityError("Import run has no export date")
+    return date.fromisoformat(match.group(1))
+
+
 @router.post("/import-runs",status_code=202)
 def start_import(body:ImportRequest,actor=Depends(current_user)):
     if actor["role"] not in {"ADMIN","ROOT"}:fail(403,"FORBIDDEN_ROLE","Only operational staff start imports.")
     with db.tx() as c:
-        run={"id":str(uuid.uuid4()),"sourceFilename":f"transactions-{body.date}.json","status":"PENDING","startedAt":records.now(),"progressPercent":0,"acceptedCount":0,"rejectedCount":0,"totalRecordsProcessed":0,"version":1}
+        run=new_run(body.date,"STAFF_REQUEST",actor["id"])
         records.save(c,"import",run)
+        if runtime.is_cloud():
+            # Architecture Flow C: only the scheduled Fetch calls the source. A staff request
+            # registers a PENDING run that the next scheduled pull fetches and verifies.
+            return {"runId":run["id"],"status":"PENDING","acceptedAt":run["startedAt"],
+                    "message":"Saved. The next scheduled source pull (daily 02:00 Singapore time) will fetch and import it."}
         result=jobs.enqueue(c,"IMPORT",None,{"runId":run["id"],"date":str(body.date),"actorId":actor["id"]})
     return {**result,"runId":run["id"]}
 
@@ -72,13 +100,21 @@ def sweep_daily(c, as_of=None):
     hour=int(os.getenv("DAILY_IMPORT_HOUR_SINGAPORE","2"))
     if not 0<=hour<=23:raise ValueError("Invalid local import schedule hour")
     completed_day=clock.date()-timedelta(days=1 if clock.hour>=hour else 2)
+    run=register_daily(c,completed_day,"LOCAL_DAILY_SCHEDULE")
+    if run is None:return None
+    receipt=jobs.enqueue(c,"IMPORT",None,{"runId":run["id"],"date":str(completed_day),"actorId":"local-scheduler"})
+    c.execute("UPDATE idempotency SET response=? WHERE id=?",(json.dumps(receipt),"daily-import:"+completed_day.isoformat()))
+    return receipt
+
+
+def register_daily(c,completed_day,trigger):
+    """At most one scheduled run per export day, whichever scheduler registers it."""
     key="daily-import:"+completed_day.isoformat()
     if c.execute("SELECT id FROM idempotency WHERE id=?",(key,)).fetchone():return None
-    run={"id":str(uuid.uuid4()),"sourceFilename":f"transactions-{completed_day}.json","status":"PENDING","startedAt":records.now(),"progressPercent":0,"acceptedCount":0,"rejectedCount":0,"totalRecordsProcessed":0,"version":1,"trigger":"LOCAL_DAILY_SCHEDULE"}
+    run=new_run(completed_day,trigger)
     records.save(c,"import",run)
-    receipt=jobs.enqueue(c,"IMPORT",None,{"runId":run["id"],"date":str(completed_day),"actorId":"local-scheduler"})
-    c.execute("INSERT INTO idempotency(id,fingerprint,response) VALUES(?,?,?)",(key,key,json.dumps(receipt)))
-    return receipt
+    c.execute("INSERT INTO idempotency(id,fingerprint,response) VALUES(?,?,?)",(key,key,json.dumps({"runId":run["id"]})))
+    return run
 
 
 @router.get("/import-runs/{id}")
@@ -88,18 +124,32 @@ def run(id:str,actor=Depends(current_user)):
     return r
 
 
+def fetch_export(day,base_url,get):
+    """Manifest, then the exact bytes it names. get(url) returns the body or raises on transport/HTTP errors.
+
+    Every integrity failure is a SourceIntegrityError; bytes already downloaded travel with it
+    so the caller can quarantine them.
+    """
+    try:
+        m=json.loads(get(f"{base_url}/exports/{day}"))
+        if not isinstance(m,dict) or m.get("schemaVersion")!=1 or type(m.get("sizeBytes")) is not int or not 0<m["sizeBytes"]<=10*1024*1024:raise ValueError
+        if not isinstance(m.get("version"),str) or not re.fullmatch(r"[0-9a-f]{64}",str(m.get("sha256",""))):raise ValueError
+    except ValueError:
+        raise SourceIntegrityError("Unsupported manifest") from None
+    # Never follow a source-controlled arbitrary URL/redirect into an intranet.
+    expected=f"{base_url}/objects/{day}/{m['version']}"
+    if m.get("downloadUrl")!=expected:raise SourceIntegrityError("Untrusted download URL")
+    data=get(expected)
+    if len(data)!=m["sizeBytes"] or hashlib.sha256(data).hexdigest()!=m["sha256"]:raise SourceIntegrityError("Source size/hash mismatch",data)
+    return m,data
+
+
 def fetch_manifest(job):
     url=os.getenv("SOURCE_URL","http://127.0.0.1:8001")
-    day=job["payload"]["date"]
     with httpx.Client(timeout=10,follow_redirects=False) as http:
-        manifest=http.get(f"{url}/exports/{day}");manifest.raise_for_status();m=manifest.json()
-        if m.get("schemaVersion")!=1 or not 0<m.get("sizeBytes",0)<=10*1024*1024:raise ValueError("Unsupported manifest")
-        # Never follow a source-controlled arbitrary URL/redirect into an intranet.
-        expected=f"{url}/objects/{day}/{m['version']}"
-        if m.get("downloadUrl")!=expected:raise ValueError("Untrusted download URL")
-        response=http.get(expected);response.raise_for_status();data=response.content
-    if len(data)!=m["sizeBytes"] or hashlib.sha256(data).hexdigest()!=m["sha256"]:raise ValueError("Source size/hash mismatch")
-    return m,data
+        def get(target):
+            response=http.get(target);response.raise_for_status();return response.content
+        return fetch_export(job["payload"]["date"],url,get)
 
 
 def process(conn,job,manifest,data):

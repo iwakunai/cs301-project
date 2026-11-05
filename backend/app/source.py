@@ -10,21 +10,20 @@ from fastapi import Request
 import hmac
 import time
 import httpx
+from . import source_export
 
 app=FastAPI(title="Independent synthetic banking source")
 fixture=json.loads((Path(__file__).resolve().parents[1]/"fixtures"/("demo-source.json" if os.getenv("SEED_PROFILE")=="demo" else "source.json")).read_text())
 
 
 def content(day):
-    balances=[{**b,"snapshotTimestamp":str(day)+"T00:00:00+00:00"} for b in fixture["balances"]]
-    return json.dumps({"schemaVersion":1,"exportDate":str(day),**fixture,"balances":balances},sort_keys=True).encode()
+    return source_export.export_bytes(fixture,day)
 
 
 @app.get("/exports/{day}")
 def manifest(day:date):
-    data=content(day);version=str(day)
     base=os.getenv("SOURCE_PUBLIC_URL","http://127.0.0.1:8001")
-    return {"schemaVersion":1,"version":version,"sizeBytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"downloadUrl":f"{base}/objects/{day}/{version}","provider":"SYNTHETIC_LOCAL_SOURCE"}
+    return source_export.manifest(content(day),day,base,"SYNTHETIC_LOCAL_SOURCE")
 
 
 @app.get("/objects/{day}/{version}")

@@ -13,6 +13,8 @@ from test_cloud_runtime import cloud, cloud_env  # noqa: F401  (fixture)
 BACKEND = Path(__file__).resolve().parents[1]
 EVENTS = BACKEND / "tests" / "events"
 DAY1 = {"core", "publisher", "capture", "audit_writer", "auth_worker"}
+IMPORTS = {"manifest", "fetch", "processor"}
+IMPLEMENTED = DAY1 | IMPORTS
 FUNCTIONS = DAY1 | {"manifest", "fetch", "processor", "email_adapter", "wa_adapter", "audio_start", "audio_result",
                     "doc_start", "doc_result", "ai_worker", "reminder_due", "reminder_worker", "due_sweep", "kyc_worker",
                     "notify_worker", "feedback_worker"}
@@ -27,7 +29,7 @@ def test_every_manifest_function_has_a_handler_module():
     assert present == FUNCTIONS and len(FUNCTIONS) == 21
 
 
-@pytest.mark.parametrize("name", sorted(FUNCTIONS - DAY1))
+@pytest.mark.parametrize("name", sorted(FUNCTIONS - IMPLEMENTED))
 def test_disabled_slices_refuse_every_event(name):
     module = importlib.import_module(f"app.lambda_handlers.{name}")
     with pytest.raises(NotImplementedError, match="slice not enabled"):
@@ -62,7 +64,7 @@ def test_unrecognised_core_events_are_refused(cloud, payload):
         core.handler(payload, None)
 
 
-@pytest.mark.parametrize("module,mode", [("publisher", "PUBLISH"), ("capture", "REPAIR")])
+@pytest.mark.parametrize("module,mode", [("publisher", "PUBLISH"), ("capture", "REPAIR"), ("fetch", "DAILY_IMPORT")])
 def test_worker_modes_are_exact(cloud, module, mode):
     handler = importlib.import_module(f"app.lambda_handlers.{module}").handler
     for wrong in ({"mode": mode + "X"}, {"mode": mode, "x": 1}, event("apigw-health.json")):
@@ -103,9 +105,14 @@ def test_lambda_image_imports_without_local_heavy_dependencies(tmp_path):
         "sys.meta_path.insert(0, B())\n"
         "from app import runtime\n"
         f"runtime.FIXTURES = __import__('pathlib').Path({str(tmp_path)!r})\n"
-        "import app.lambda_handlers.core, app.lambda_handlers.publisher, app.lambda_handlers.audit_writer\n"
+        "import app.lambda_handlers.{modules}\n"
         "print('ok')\n")
     keep = {k: v for k, v in os.environ.items() if k not in {"DATABASE_URL", "SQLITE_PATH", "OBJECT_ROOT"}}
-    result = subprocess.run([sys.executable, "-c", script], env={**keep, **cloud_env()}, cwd=BACKEND,
-                            capture_output=True, text=True)
-    assert result.returncode == 0 and result.stdout.strip() == "ok", result.stderr[-2000:]
+    database = {"AURORA_CLUSTER_ARN", "AURORA_SECRET_ARN", "AURORA_DATABASE"}
+    # The Manifest Lambda gets no Aurora settings (foundation backend_env no_database), so it loads on its own.
+    for modules, env in (("core, app.lambda_handlers.publisher, app.lambda_handlers.audit_writer, "
+                          "app.lambda_handlers.fetch, app.lambda_handlers.processor", cloud_env()),
+                         ("manifest", {k: v for k, v in cloud_env().items() if k not in database})):
+        result = subprocess.run([sys.executable, "-c", script.replace("{modules}", modules)], env={**keep, **env},
+                                cwd=BACKEND, capture_output=True, text=True)
+        assert result.returncode == 0 and result.stdout.strip() == "ok", result.stderr[-2000:]

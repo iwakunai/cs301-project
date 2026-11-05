@@ -58,7 +58,8 @@ locals {
   # timeout_seconds bounds the queue visibility timeout (6x) and stays under the 900s Lambda cap.
   # PROPOSED rows (no code yet at commit 724f4b2): derived from the manifest text, to be confirmed
   # against handlers: the exact six publisher destinations, channel attachment writes (C11) and
-  # Transcribe/Textract caller-credential S3 access.
+  # Transcribe/Textract caller-credential S3 access. The imports rows (manifest, fetch, processor)
+  # match their handlers on feat/imports-slice; processor's capture invoke is unused (in-process audit).
   function_defaults = {
     rds           = false
     buckets_read  = {}
