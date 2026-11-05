@@ -1383,8 +1383,11 @@ def reminders(client_id: str, actor: Actor):
         return records.list_records(conn, "reminder", client_id=client_id)
 
 
-def sweep_due(conn, at=None, limit=200):
+def sweep_due(conn, at=None, limit=200, reminders=True, kyc_reviews=True):
     """Trusted bounded worker entry, never selectable from an HTTP body.
+
+    The local worker runs both halves; on AWS reminder-due runs only the task
+    reminders and due-sweep only the KYC due/expiry half (separate schedules).
 
     Prototype due/expiry policy is deliberately distinct from bank account
     execution. SQL uniqueness makes repeated sweeps enqueue each task once.
@@ -1403,7 +1406,7 @@ def sweep_due(conn, at=None, limit=200):
         return [json.loads(row["data"]) for row in conn.execute(
             f"SELECT data FROM records WHERE kind=? AND {projection}<=?{eligible} ORDER BY id LIMIT ?", (kind, boundary, limit)).fetchall()]
 
-    for task in due_rows("task", "dueDate", today):
+    for task in (due_rows("task", "dueDate", today) if reminders else []):
         if task["status"] in {"COMPLETED", "CANCELLED"} or not task["inAppReminderEnabled"] or task["dueDate"] > today:
             continue
         client = find(conn, "client", task["clientId"])
@@ -1423,7 +1426,7 @@ def sweep_due(conn, at=None, limit=200):
     deadline = "(data::jsonb->>'responseDeadlineDate')" if conn.postgres else "json_extract(data, '$.responseDeadlineDate')"
     held = "(data::jsonb->>'isOnHold')" if conn.postgres else "json_extract(data, '$.isOnHold')"
     responded = "EXISTS (SELECT 1 FROM jsonb_array_elements(data::jsonb->'contactAttempts') AS item WHERE item->>'clientResponded'='true')" if conn.postgres else "EXISTS (SELECT 1 FROM json_each(data, '$.contactAttempts') WHERE json_extract(value, '$.clientResponded')=1)"
-    kycs = [json.loads(row["data"]) for row in conn.execute(
+    kycs = [] if not kyc_reviews else [json.loads(row["data"]) for row in conn.execute(
         f"SELECT data FROM records WHERE kind='kyc' AND (({states}='COMPLETED' AND {next_date}<=?) OR ({states}='IN_REVIEW' AND {deadline}<? AND CAST({held} AS TEXT) NOT IN ('true','1') AND NOT {responded})) ORDER BY id LIMIT ?", (today, today, limit)).fetchall()]
     for review in kycs:
         client = find(conn, "client", review["clientId"])

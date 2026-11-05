@@ -2,7 +2,9 @@
 
 One container image serves all 21 functions; OpenTofu selects the module with
 image_config.command. Implemented: the core-audit slice (core, publisher, capture,
-audit_writer, auth_worker) and the imports slice (manifest, fetch, processor).
+audit_writer, auth_worker), the imports slice (manifest, fetch, processor) and the
+reminders-kyc-notify slice (reminder_due, reminder_worker, due_sweep, kyc_worker,
+notify_worker, feedback_worker).
 Every other module refuses all events.
 """
 import json

@@ -23,8 +23,9 @@ foundation_state = {
 
 # --- What to deploy ----------------------------------------------------------------------------
 
-# core-audit and imports have handlers (imports: docs/aws-imports/README.md; upload the source
-# fixture first with scripts/upload-source-fixture.sh). Listing any other slice deploys
+# core-audit, imports and reminders-kyc-notify have handlers (imports: docs/aws-imports/README.md;
+# upload the source fixture first with scripts/upload-source-fixture.sh;
+# reminders-kyc-notify: docs/aws-reminders-kyc-notify/README.md). Listing any other slice deploys
 # functions that refuse every event. scripts/deploy.sh overrides this value with its --slices
 # flag (default core-audit), so with deploy.sh pass --slices core-audit,imports every time
 # once imports is deployed.
@@ -41,9 +42,16 @@ schedule_state_overrides = { "lifecycle-repair" = false }
 
 # --- Optional (defaults shown) -------------------------------------------------------------------
 
-# Job kinds the publisher sends to SQS. AUDIT (core-audit) and IMPORT (needs the imports slice)
-# have consumers. Add IMPORT only after the imports slice is applied and smoke-tested.
+# Job kinds the publisher sends to SQS. AUDIT (core-audit), IMPORT (needs the imports slice) and
+# REMINDER, KYC_REVIEW, NOTIFICATION (need the reminders-kyc-notify slice) have consumers. Add a
+# kind only after its slice is applied and smoke-tested (docs/aws-reminders-kyc-notify/README.md).
+# Enabling NOTIFICATION also sends every NOTIFICATION job still PENDING in Aurora.
 # enabled_job_kinds = ["AUDIT"]
+
+# reminders-kyc-notify: notify-worker sends from <ses_from_local_part>@<domain>. While the SES
+# sandbox is on, list each verified recipient address here (and verify it in SES first).
+# ses_from_local_part    = "no-reply"
+# ses_sandbox_recipients = []
 
 # Must match the image architecture built by scripts/release-images.sh (linux/arm64).
 # lambda_architecture = "arm64"

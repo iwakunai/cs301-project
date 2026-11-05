@@ -14,7 +14,8 @@ BACKEND = Path(__file__).resolve().parents[1]
 EVENTS = BACKEND / "tests" / "events"
 DAY1 = {"core", "publisher", "capture", "audit_writer", "auth_worker"}
 IMPORTS = {"manifest", "fetch", "processor"}
-IMPLEMENTED = DAY1 | IMPORTS
+REMINDERS_KYC_NOTIFY = {"reminder_due", "reminder_worker", "due_sweep", "kyc_worker", "notify_worker", "feedback_worker"}
+IMPLEMENTED = DAY1 | IMPORTS | REMINDERS_KYC_NOTIFY
 FUNCTIONS = DAY1 | {"manifest", "fetch", "processor", "email_adapter", "wa_adapter", "audio_start", "audio_result",
                     "doc_start", "doc_result", "ai_worker", "reminder_due", "reminder_worker", "due_sweep", "kyc_worker",
                     "notify_worker", "feedback_worker"}
