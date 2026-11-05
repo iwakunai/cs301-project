@@ -53,7 +53,7 @@ locals {
 }
 
 output "assessment_identity" {
-  value = var.assessment_rollout == "disabled" ? {} : {
+  value = var.assessment_rollout == "disabled" ? null : {
     pool_id   = aws_cognito_user_pool.assessment[0].id
     pool_arn  = aws_cognito_user_pool.assessment[0].arn
     client_id = aws_cognito_user_pool_client.assessment[0].id

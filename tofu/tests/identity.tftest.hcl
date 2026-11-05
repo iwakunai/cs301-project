@@ -199,6 +199,11 @@ run "assessment_pool_is_isolated_and_staged_by_explicit_choice" {
     condition     = local.assessment_env.ASSESSMENT_ACCESS_ENABLED == "0"
     error_message = "Staging creates identities without granting CRM access."
   }
+  assert {
+    condition     = output.assessment_identity.active == false && output.stack.assessment_identity.active == false
+    error_message = "Staged outputs must carry a boolean false, never the truthy string false."
+  }
+
 }
 
 run "assessment_is_absent_by_default" {
@@ -213,7 +218,7 @@ run "assessment_activation_is_explicit" {
   command = plan
   variables { assessment_rollout = "active" }
   assert {
-    condition     = local.assessment_env.ASSESSMENT_ACCESS_ENABLED == "1" && aws_cognito_user_pool.this.mfa_configuration == "ON"
+    condition     = local.assessment_env.ASSESSMENT_ACCESS_ENABLED == "1" && output.assessment_identity.active == true && output.stack.assessment_identity.active == true && aws_cognito_user_pool.this.mfa_configuration == "ON"
     error_message = "Activation must preserve the original pool's required MFA."
   }
 }

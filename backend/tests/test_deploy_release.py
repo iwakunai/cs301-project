@@ -44,7 +44,7 @@ def test_migration_accepts_exact_legacy_line_endings_but_rejects_content_changes
             runner._check(module.discover(tmp_path), applied)
 
 
-def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="staged", assessment_rollout="disabled", sign_in_ui="custom", pool_id=None, plan_json=None, ecr_denied=False):
+def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="staged", assessment_rollout="disabled", assessment_active=True, sign_in_ui="custom", pool_id=None, plan_json=None, ecr_denied=False):
     bash = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else shutil.which("bash")
     if not bash or not Path(bash).is_file():
         pytest.skip("Bash required for isolated release orchestration check")
@@ -74,7 +74,7 @@ def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="
           *" output -raw spa_bucket "*) echo synthetic-spa;;
           *" output -raw distribution_id "*) echo synthetic-distribution;;
           *" output -json stack "*) echo '{"project":"g4t1-crm","environment":"prod"}';;
-          *" output -json assessment_identity "*) echo '{"pool_id":"ap-southeast-1_Assessment","client_id":"assessmentclient","active":true}';;
+          *" output -json assessment_identity "*) printf '{"pool_id":"ap-southeast-1_Assessment","client_id":"assessmentclient","active":%s}\n' "$ASSESSMENT_ACTIVE_JSON";;
           *" output -raw cognito_user_pool_id "*) echo ap-southeast-1_SyntheticPool;;
         esac''',
         "aws": '''echo "aws:$*" >> "$TRACE"
@@ -106,6 +106,7 @@ def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="
         body = f'#!/usr/bin/env bash\nset -euo pipefail\necho "{name}" >> "$TRACE"\n'
         if name == "release-spa.sh":
             body += 'echo "spa-pool:${VITE_COGNITO_USER_POOL_ID:-unset}" >> "$TRACE"\n'
+            body += 'echo "assessment-enabled:${VITE_ASSESSMENT_ENABLED:-unset}" >> "$TRACE"\n'
             body += '[ "${VITE_COGNITO_SIGN_IN_UI:-custom}" = hosted ] || [[ "${VITE_COGNITO_USER_POOL_ID:-}" =~ ^ap-southeast-1_[A-Za-z0-9]+$ ]]\n'
         path.write_bytes(body.encode())
         path.chmod(0o755)
@@ -116,6 +117,8 @@ def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="
     env = {**os.environ, **extra_env, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)), "IMAGE_ABSENT": str(int(image_absent)), "TRANSCRIBE_ROLLOUT": rollout, "ASSESSMENT_ROLLOUT": assessment_rollout, "ECR_DENIED": str(int(ecr_denied)),
            "AURORA_CLUSTER_ARN": "must-not-use-inherited-target", "AURORA_SECRET_ARN": "wrong-target",
            "AURORA_DATABASE": "wrong_database"}
+    import json
+    env["ASSESSMENT_ACTIVE_JSON"] = json.dumps(assessment_active)
     env["VITE_COGNITO_SIGN_IN_UI"] = sign_in_ui
     if pool_id is None:
         env.pop("VITE_COGNITO_USER_POOL_ID", None)
@@ -353,3 +356,14 @@ def test_manual_assessment_modes_cannot_run_the_infrastructure_apply_job():
     assert "test \"$REF\" = refs/heads/main" in account_job
     assert "group: deploy-apply" in account_job
     assert 'python scripts/provision-assessment.py' in account_job
+
+
+@pytest.mark.parametrize("phase,active,expected", [
+    ("staged", False, "0"), ("staged", "false", "0"),
+    ("staged", True, "0"), ("active", False, "0"),
+    ("active", "false", "0"), ("active", True, "1"),
+])
+def test_assessment_spa_enablement_requires_active_phase_and_a_real_true_boolean(tmp_path, phase, active, expected):
+    done, trace = release(tmp_path, "spa", assessment_rollout=phase, assessment_active=active)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "assessment-enabled:"+expected in trace
