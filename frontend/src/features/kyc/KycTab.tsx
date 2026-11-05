@@ -41,10 +41,12 @@ function policyDate(band: RiskBand, intervals?: Record<RiskBand, number>) {
 }
 interface KycTabProps {
   clientId: string;
+  /** Approved email already loaded by the Client 360 shell; avoids a second client read. */
+  clientEmail?: string;
   onClientChanged?: () => void;
 }
 
-export const KycTab: React.FC<KycTabProps> = ({ clientId, onClientChanged }) => {
+export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientChanged }) => {
   const api = useApi();
 
 
@@ -95,8 +97,11 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, onClientChanged }) => 
     setIsLoading(true);
     setErrorMessage(null);
     try {
-      const [data, client] = await Promise.all([api.getKycReview(clientId), api.getClient(clientId)]);
-      setApprovedEmail(client.email); setContactTarget(client.email);
+      const [data, email] = await Promise.all([
+        api.getKycReview(clientId),
+        clientEmail !== undefined ? Promise.resolve(clientEmail) : api.getClient(clientId).then(client => client.email)
+      ]);
+      setApprovedEmail(email); setContactTarget(email);
       setWorkspace(data);
       setFactorValues(data.riskInputs || {});
       setFactorNotes(data.riskInputs?.notes || "");

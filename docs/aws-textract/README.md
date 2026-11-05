@@ -1,6 +1,6 @@
 # Feature 5 cloud documents / Textract
 
-PROPOSED on `keane/textract-document-processing`, based on main `941e33b`. This is a code implementation, not a record of an AWS deployment. No AWS configuration, production SQL or provider job was changed/run in this implementation session. See [verification](VERIFICATION.md).
+PROPOSED on `keane/textract-document-processing`, originally based on main `941e33b`, now integrated with latest main `8dd650a` (PR18). This is a code implementation, not a record of an AWS deployment. No AWS configuration, production SQL or provider job was changed/run in this implementation session. See [verification](VERIFICATION.md).
 
 ## User outcome
 
@@ -28,7 +28,7 @@ DocumentUploader -> Core register -> signed conditional S3 PUT (B08 originals/<e
 | `features.py`, `media.py`, `records.py` | Existing candidate/reconciliation/approval flow; deduplicate the same form/line value; bounded SQL snapshots |
 | `storage.py` | Reuse the audio completion route, dispatching by the server-owned upload kind; audio path preserved |
 | Frontend uploader / HTTP adapter | SHA-256 registration, existing direct S3 transport and acceptance reconciliation; local transport unchanged |
-| `0005_textract_jobs.sql` | Additive private `document_provider_jobs` table/index; no changes to previous migrations |
+| `0006_textract_jobs.sql` | Additive private `document_provider_jobs` table/index; no changes to previous migrations |
 | OpenTofu / `deploy/slices.txt` | `textract` alias selects the two existing document functions; explicit staged/active controls |
 
 No new physical bucket, queue, API or Lambda allocation: the architecture remains21functions/11buckets/29queues/2APIs/10schedules. Enabling the alias deploys the already allocated document workers; do not remove any existing selected slice.
@@ -68,7 +68,7 @@ Textract reads the private original because it must extract PII. Do not redact i
 ## Staged deployment and activation (operator-owned; not executed here)
 
 1. Review the branch, migrations and actual plans, including existing image identities, enabled slices/kinds, Transcribe rollout and current CSP. Use the team's established deploy role/pipeline; no credentials belong in source. The shared image updates other selected functions, so smoke-test them too.
-2. The code appends `textract` to `deploy/slices.txt` while retaining core-audit,imports,channels,transcribe,reminders-kyc-notify,ai. Migration0005 runs through the existing pre-release migration stage. Initial `textract_processing_enabled`, `textract_publication_enabled` and `textract_intake_enabled` all defaultfalse: deploy two workers without processing/accepting documents. Do not change other feature switches.
+2. The code appends `textract` to `deploy/slices.txt` while retaining core-audit,imports,channels,transcribe,reminders-kyc-notify,ai. Migration0006 runs through the existing pre-release migration stage. Initial `textract_processing_enabled`, `textract_publication_enabled` and `textract_intake_enabled` all defaultfalse: deploy two workers without processing/accepting documents. Do not change other feature switches.
 3. Preserve the actual current `TRANSCRIBE_ROLLOUT` repository/environment setting. Its existing default is staged; an unrelated release must not accidentally restage already active audio. The OCR work deliberately does not replace that workflow/setting. Likewise preserve all existing publisher kinds/private settings. Resolve current manual CSP drift using the reviewed main configuration and verify public headers.
 4. Verify worker image/imports, migration presence, environment references, document S3/KMS permissions, Textract notification role, SNS subscription/queue policy, scheduler grants and DLQ alarms. Measure paid FORMS+TABLES usage against the USD400 Weeks5–12 budget; no Free Tier or credits assumed.
 5. Inspect pending DOCUMENT jobs, including classified channel backlog. Decide explicitly whether old synthetic jobs should run. Never reset the live demo or mutate old jobs automatically as part of deployment.

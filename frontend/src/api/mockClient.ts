@@ -1026,6 +1026,12 @@ export class MockApiClient implements ApiClient {
     return this.tasks.filter((t) => t.clientId === clientId);
   }
 
+  async listFollowUpTasksForClients(clientIds: string[]): Promise<FollowUpTask[]> {
+    await delay();
+    for (const clientId of clientIds) await this.loadClient(clientId);
+    return clientIds.flatMap((clientId) => this.tasks.filter((t) => t.clientId === clientId));
+  }
+
   async createFollowUpTask(clientId: string, task: Omit<FollowUpTask, 'id' | 'createdAt' | 'updatedAt' | 'clientId'>): Promise<FollowUpTask> {
     await delay();
     await this.loadClient(clientId);
