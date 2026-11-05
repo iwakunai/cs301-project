@@ -48,12 +48,14 @@ def release(tmp_path, *args, fail_migration=False):
     bash = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else shutil.which("bash")
     if not bash or not Path(bash).is_file():
         pytest.skip("Bash required for isolated release orchestration check")
-    for name in ("scripts", "stubs", "tofu/workloads", "tofu/modules/manifest"):
+    for name in ("scripts", "stubs", "deploy", "tofu/workloads", "tofu/modules/manifest"):
         (tmp_path / name).mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / "scripts/deploy.sh", tmp_path / "scripts/deploy.sh")
     for name in ("tofu/backend.hcl", "tofu/workloads/backend.hcl", "tofu/workloads/prod.tfvars"):
         (tmp_path / name).write_text("", encoding="utf-8")
     (tmp_path / "tofu/prod.tfvars").write_text('allowed_account_id = "123456789012"\n', encoding="utf-8")
+    # The fake manifest below knows only the core-audit slice, so the checkout's slices file lists just that.
+    (tmp_path / "deploy/slices.txt").write_text("# slices\ncore-audit\n", encoding="utf-8")
     tools = {
         "git": '''case "$1" in
           status) exit 0;;
@@ -136,3 +138,44 @@ def test_unapproved_noninteractive_release_stops_before_sql(tmp_path):
     assert done.returncode != 0
     assert "migration-plan" not in trace and "migration-apply" not in trace
     assert "tofu:tofu:apply" not in trace and "aws:ecr" not in trace
+
+
+def test_slices_default_to_the_committed_file_and_can_be_overridden(tmp_path):
+    done, _ = release(tmp_path, "plan")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "Slices: core-audit (from deploy/slices.txt)" in done.stdout
+    done, _ = release(tmp_path, "plan", "--slices", "core-audit")
+    assert "Slices: core-audit (from --slices)" in done.stdout
+
+
+def test_spa_command_releases_only_the_spa(tmp_path):
+    done, trace = release(tmp_path, "spa")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "release-spa.sh" in trace
+    assert "tofu:workloads:init" in trace and "tofu:workloads:output" in trace
+    for forbidden in ("inventory", "migration-plan", "migration-apply", "aws:ecr", "release-images.sh",
+                      "tofu:tofu:apply", "tofu:workloads:apply", "tofu:workloads:plan", "tofu:tofu:plan"):
+        assert forbidden not in trace, forbidden
+
+
+def test_spa_command_takes_no_slices_or_rollback_flags(tmp_path):
+    for flag in (["--slices", "core-audit"], ["--rollback"], ["--spa"]):
+        done, trace = release(tmp_path, "spa", *flag)
+        assert done.returncode != 0 and "release-spa.sh" not in trace
+        assert "'spa' takes only --var-file" in done.stderr
+
+
+def test_rollback_skips_migrations_and_never_builds(tmp_path):
+    done, trace = release(tmp_path, "apply", "--yes", "--rollback")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "migration-plan" not in trace and "migration-apply" not in trace
+    assert "release-images.sh" not in trace and "release-spa.sh" not in trace
+    assert "tofu:tofu:apply" in trace and "tofu:workloads:apply" in trace
+    assert "database migrations skipped" in done.stdout
+
+
+def test_rollback_cannot_release_the_spa(tmp_path):
+    done, trace = release(tmp_path, "apply", "--yes", "--rollback", "--spa")
+    assert done.returncode != 0
+    assert "does not release the SPA" in done.stderr
+    assert trace == "" or "tofu:" not in trace

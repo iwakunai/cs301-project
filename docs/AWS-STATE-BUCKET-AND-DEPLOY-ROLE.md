@@ -659,7 +659,7 @@ Do not paste those values into any file in the repo.
 - **Plan** whenever you like. A `plan` takes the state lock for a moment, but never changes AWS.
 - **Apply** one person at a time, from the reviewed branch. `use_lockfile = true` makes a second concurrent `apply` fail instead of corrupting state, but it does not tell you someone is mid-apply, so agree in the team channel first. `deploy.sh` also refuses a dirty tree and the wrong account.
 - **Optional split:** create a read-only `g4t1-crm-tofu-plan` role for everyone and keep `g4t1-crm-tofu-deploy` for a smaller group (for example `g4t1-crm-appliers`). Not set up here.
-- **Later, with GitHub Actions** (Part 3), merges plan and apply through the OIDC roles, so developers need no AWS write access at all.
+- **Later, with GitHub Actions** (Part 3), a merged pull request plans and applies through the OIDC roles, so developers need no AWS write access at all.
 
 ## 2.6 Expect to iterate
 
@@ -728,31 +728,201 @@ This account sits under an organization whose management account this repo canno
 
 ---
 
-# Part 3: GitHub Actions roles (later)
+# Part 3: GitHub Actions roles (OIDC)
 
-The workflow in `.github/workflows/deploy.yml` needs two roles that trust GitHub's OIDC provider instead of an IAM user. Both are covered by the setup list in `docs/OPENTOFU.md` ("Automated deploy"). Once these exist, merges plan and apply through them and developers no longer need the deploy role or any AWS write access to ship. A member account can create the OIDC provider unless an SCP forbids it. Build them after the local deploy role works:
+The workflow in `.github/workflows/deploy.yml` signs in to AWS with GitHub's OIDC provider instead of an IAM user or stored keys. Every pull request plans with a read-only role, and a merge to `main` (or a manual apply or rollback) applies with a deploy role. Both are covered by the setup list in `docs/OPENTOFU.md` ("Automated deploy"). Once these exist, developers no longer need the deploy role or any AWS write access to ship. Build them after the local deploy role works, as an administrator: the OIDC provider and the roles are administration, and Policy A denies the deploy role `iam:CreateOpenIDConnectProvider`.
 
-- **Deploy role:** the same four permission policies as Part 2. Replace the trust policy with:
-  ```json
-  {
-    "Version": "2012-10-17",
-    "Statement": [{
-      "Effect": "Allow",
-      "Principal": {"Federated": "arn:aws:iam::<account-id>:oidc-provider/token.actions.githubusercontent.com"},
-      "Action": "sts:AssumeRoleWithWebIdentity",
-      "Condition": {
-        "StringEquals": {
-          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-          "token.actions.githubusercontent.com:sub": "repo:<org>/<repo>:environment:production"
-        }
+**How the sign-in works.** A job that declares `permissions: id-token: write` can ask GitHub for a short-lived token. For a job that names a GitHub environment, the token's `sub` claim is `<prefix>:environment:<name>`. The prefix depends on the repository: classic repositories use `repo:<org>/<repo>`, but a repository with **immutable subject claims** (which includes `cs301-itsa/project-2026-27T1-g4-t1`) uses `repo:<org>@<org id>/<repo>@<repo id>`, so a trust policy written with the plain name never matches. Read the real prefix from GitHub (section 3.1) instead of assuming it. AWS accepts the token only if the OIDC provider exists and the role's trust policy matches `aud` and `sub`. The `plan` job names the `plan` environment and the `apply` job names `production`, so each role trusts exactly one environment. The `sub` claim does not contain a branch: the limit to `main` comes from the `production` environment's deployment-branch rule, not from AWS.
+
+## 3.1 Choose the values
+
+```sh
+export AWS_PROFILE=<an administrator profile>
+REGION=ap-southeast-1
+ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+STATE_BUCKET=g4t1-crm-tfstate-$ACCOUNT-$REGION-an    # from Part 1
+TAG_VALUE=g4t1-crm
+REPO=cs301-itsa/project-2026-27T1-g4-t1              # <org>/<repo>, exactly as on GitHub (case matters)
+# The `sub` prefix this repository's OIDC tokens really carry (needs read access to the repository):
+SUB_PREFIX=$(gh api "repos/$REPO/actions/oidc/customization/sub" --jq 'if .use_immutable_subject then .sub_claim_prefix else "repo:" + env.REPO end')
+echo "$SUB_PREFIX"   # for this repository: repo:cs301-itsa@<org id>/project-2026-27T1-g4-t1@<repo id>
+OIDC_ARN="arn:aws:iam::${ACCOUNT}:oidc-provider/token.actions.githubusercontent.com"
+D=$(mktemp -d); echo "$D"                            # policy files go here, outside the repo
+```
+
+## 3.2 Create the OIDC provider (once per account)
+
+```sh
+# Empty output means it does not exist yet.
+aws iam list-open-id-connect-providers --query "OpenIDConnectProviderList[?Arn=='${OIDC_ARN}']"
+
+aws iam create-open-id-connect-provider \
+  --url https://token.actions.githubusercontent.com \
+  --client-id-list sts.amazonaws.com \
+  --tags "Key=g4t1,Value=${TAG_VALUE}"
+```
+
+If the command asks for `--thumbprint-list`, your CLI is older than AWS's change to validate GitHub's certificate chain itself. Use the thumbprint from GitHub's or AWS's current documentation. If an SCP denies this, only the organization's administrator can fix it (section 2.9).
+
+## 3.3 Create the deploy role
+
+It trusts only the `production` environment and gets the four Part 2 policies, which must already exist (section 2.4).
+
+```sh
+trust() {  # trust <environment>: a trust policy for this repository and that GitHub environment
+cat <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [{
+    "Effect": "Allow",
+    "Principal": {"Federated": "${OIDC_ARN}"},
+    "Action": "sts:AssumeRoleWithWebIdentity",
+    "Condition": {
+      "StringEquals": {
+        "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+        "token.actions.githubusercontent.com:sub": "${SUB_PREFIX}:environment:$1"
       }
-    }]
-  }
-  ```
-  You must first create the OIDC provider (`aws iam create-open-id-connect-provider`). Policy A denies `iam:CreateOpenIDConnectProvider` to the deploy role itself, so create it as an administrator.
-- **Plan role:** read-only on the resources in the stacks, plus read and write on the state bucket's lock files (`use_lockfile = true` writes an object during `plan`). Trust `sub` = `repo:<org>/<repo>:environment:plan`. The AWS-managed `ViewOnlyAccess` policy is a starting point; it does not read object data, but it may miss some `Get*` calls on bucket and queue configuration that the provider makes. Test it with a PR plan.
+    }
+  }]
+}
+EOF
+}
 
-Neither GitHub role has been created or tested.
+trust production > "$D/trust-deploy.json"
+python3 -c "import json,sys; json.load(open(sys.argv[1])); print('trust ok')" "$D/trust-deploy.json"
+grep '"sub"' "$D/trust-deploy.json"      # must read <SUB_PREFIX>:environment:production
+
+aws iam create-role --role-name g4t1-crm-gha-deploy \
+  --assume-role-policy-document "file://$D/trust-deploy.json" \
+  --description "GitHub Actions deploy role for g4t1-crm (production environment only)" \
+  --tags "Key=g4t1,Value=${TAG_VALUE}"
+
+for f in a-state-guardrails b-data c-compute d-edge-iam; do
+  aws iam attach-role-policy --role-name g4t1-crm-gha-deploy \
+    --policy-arn "arn:aws:iam::${ACCOUNT}:policy/g4t1-crm-tofu-$f" || break
+done
+```
+
+**Add the migration policy.** A merge now runs `scripts/migrate.py --apply` through the Data API, which the four policies deliberately do not allow (section 2.1). Give the pipeline role only this, scoped to the one cluster and secret, and do not attach it to the developers' role. The cluster and secret ARNs come from the foundation stack (run this with a profile that can read its state):
+
+```sh
+tofu -chdir=tofu output -json backend_env | python3 -I -c "import json,sys; e=json.load(sys.stdin)['core']; print(e['AURORA_CLUSTER_ARN']); print(e['AURORA_SECRET_ARN'])"
+CLUSTER_ARN=<first line>; SECRET_ARN=<second line>
+
+cat > "$D/gha-migrate.json" <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid": "DataApi", "Effect": "Allow",
+     "Action": ["rds-data:ExecuteStatement", "rds-data:BatchExecuteStatement", "rds-data:BeginTransaction",
+                "rds-data:CommitTransaction", "rds-data:RollbackTransaction"],
+     "Resource": "${CLUSTER_ARN}"},
+    {"Sid": "DbSecret", "Effect": "Allow", "Action": "secretsmanager:GetSecretValue", "Resource": "${SECRET_ARN}"}
+  ]
+}
+EOF
+aws iam create-policy --policy-name g4t1-crm-gha-migrate \
+  --policy-document "file://$D/gha-migrate.json" --tags "Key=g4t1,Value=${TAG_VALUE}"
+aws iam attach-role-policy --role-name g4t1-crm-gha-deploy \
+  --policy-arn "arn:aws:iam::${ACCOUNT}:policy/g4t1-crm-gha-migrate"
+```
+
+If the secret is encrypted with a customer-managed KMS key, also allow `kms:Decrypt` on that key. The database identity in the secret needs DDL privileges for the migrations (`docs/cloud-security/README.md`). Rollback skips migrations, so it does not use this policy.
+
+## 3.4 Create the plan role
+
+It trusts only the `plan` environment, which any branch or pull request in this repository can use, so keep it read-only. Besides the AWS-managed `ViewOnlyAccess`, it needs the state file, the lock file (`use_lockfile = true` writes `<key>.tflock` during `plan`) and the ECR reads that `deploy.sh plan` makes:
+
+```sh
+cat > "$D/gha-plan-extra.json" <<EOF
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Sid": "StateList", "Effect": "Allow", "Action": ["s3:ListBucket", "s3:GetBucketLocation"],
+     "Resource": "arn:aws:s3:::${STATE_BUCKET}"},
+    {"Sid": "StateRead", "Effect": "Allow", "Action": "s3:GetObject",
+     "Resource": "arn:aws:s3:::${STATE_BUCKET}/g4t1-crm/*"},
+    {"Sid": "StateLock", "Effect": "Allow", "Action": ["s3:PutObject", "s3:DeleteObject"],
+     "Resource": "arn:aws:s3:::${STATE_BUCKET}/g4t1-crm/*.tflock"},
+    {"Sid": "EcrRead", "Effect": "Allow",
+     "Action": ["ecr:DescribeRepositories", "ecr:DescribeImages", "ecr:ListTagsForResource",
+                "ecr:GetLifecyclePolicy", "ecr:GetRepositoryPolicy"],
+     "Resource": "arn:aws:ecr:${REGION}:${ACCOUNT}:repository/g4t1-crm-prod*"}
+  ]
+}
+EOF
+aws iam create-policy --policy-name g4t1-crm-gha-plan-extra \
+  --policy-document "file://$D/gha-plan-extra.json" --tags "Key=g4t1,Value=${TAG_VALUE}"
+
+trust plan > "$D/trust-plan.json"
+python3 -c "import json,sys; json.load(open(sys.argv[1])); print('trust ok')" "$D/trust-plan.json"
+grep '"sub"' "$D/trust-plan.json"        # must read <SUB_PREFIX>:environment:plan
+
+aws iam create-role --role-name g4t1-crm-gha-plan \
+  --assume-role-policy-document "file://$D/trust-plan.json" \
+  --description "GitHub Actions plan role for g4t1-crm (read-only, plan environment)" \
+  --tags "Key=g4t1,Value=${TAG_VALUE}"
+aws iam attach-role-policy --role-name g4t1-crm-gha-plan --policy-arn arn:aws:iam::aws:policy/job-function/ViewOnlyAccess
+aws iam attach-role-policy --role-name g4t1-crm-gha-plan --policy-arn "arn:aws:iam::${ACCOUNT}:policy/g4t1-crm-gha-plan-extra"
+```
+
+`ViewOnlyAccess` may miss some `Get*` calls on bucket and queue configuration that the provider makes during refresh. Expect to iterate on `AccessDenied` from a real plan, as in section 2.6, adding the single missing read action to `g4t1-crm-gha-plan-extra` each time. Do not swap in `ReadOnlyAccess`: it can read the contents of every bucket.
+
+## 3.5 Configure GitHub
+
+Run these from a clone, after `tofu fmt` has been run on both tfvars files (the workflow writes them into the tree and `deploy.sh` runs `tofu fmt -check`). Set `AWS_PLAN_ROLE_ARN` **last**, because setting it switches the plan and apply jobs on.
+
+```sh
+export GH_REPO=$REPO
+# The `plan` and `production` environments must already exist (Settings -> Environments). Do not recreate them
+# through the API: an empty PUT can reset a protection rule such as the branch limit.
+for env in plan production; do
+  gh variable set FOUNDATION_BACKEND --env "$env" < tofu/backend.hcl
+  gh variable set WORKLOADS_BACKEND  --env "$env" < tofu/workloads/backend.hcl
+  gh secret   set FOUNDATION_TFVARS  --env "$env" < tofu/prod.tfvars
+  gh secret   set WORKLOADS_TFVARS   --env "$env" < tofu/workloads/prod.tfvars
+done
+gh variable set AWS_DEPLOY_ROLE_ARN --env production --body "arn:aws:iam::${ACCOUNT}:role/g4t1-crm-gha-deploy"
+# For the SPA release (automatic on a frontend merge; also a manual apply with spa, or rollback-spa):
+#   gh variable set VITE_COGNITO_DOMAIN    --env production --body https://<prefix>.auth.ap-southeast-1.amazoncognito.com
+#   gh variable set VITE_COGNITO_CLIENT_ID --env production --body <client id>
+gh variable set AWS_PLAN_ROLE_ARN --body "arn:aws:iam::${ACCOUNT}:role/g4t1-crm-gha-plan"   # repository variable, last
+```
+
+Then, in the repository settings: limit the `production` environment to the `main` branch (leave it without reviewers; the merge gate replaces them), and add the `plan-gate` check to the Main ruleset once the first pull request plan passes.
+
+## 3.6 Test it, and read the errors
+
+Open a pull request. In its `plan` job, the "Configure AWS credentials" step must succeed and the plan must run. Then merge it and watch the `apply` job. Common failures:
+
+| Error | Cause |
+|---|---|
+| `Not authorized to perform sts:AssumeRoleWithWebIdentity` | The `sub` in the trust policy does not match: the plain `repo:<org>/<repo>` form on a repository that uses immutable subject claims (the usual cause here; see 3.1 and the fix below), wrong repository spelling or case, wrong environment name, or the job does not name an environment. Compare the `grep '"sub"'` output with `gh api repos/<org>/<repo>/actions/oidc/customization/sub` and the job's `environment:`. |
+| `Could not load credentials` or a missing OIDC token message | The job has no `id-token: write`, or it is a pull request from a fork (forks get no token). |
+| `AccessDenied` during `tofu plan` | The plan role lacks a read action. Add it to `g4t1-crm-gha-plan-extra`. |
+| `AccessDenied` on `rds-data:` or `secretsmanager:` during apply | The migration policy is missing or scoped to the wrong cluster or secret. |
+| Plan skipped, `plan-gate` red | `AWS_PLAN_ROLE_ARN` is unset or not a repository variable. |
+
+### Fixing roles created with the wrong `sub`
+
+Rewrite the trust policy of an existing role in place. No other part of the role changes, and the policy attachments stay:
+
+```sh
+for pair in "g4t1-crm-gha-plan:plan" "g4t1-crm-gha-deploy:production"; do
+  role=${pair%%:*}; env_name=${pair##*:}
+  trust "$env_name" > "$D/trust-$env_name.json"
+  grep '"sub"' "$D/trust-$env_name.json"
+  aws iam update-assume-role-policy --role-name "$role" --policy-document "file://$D/trust-$env_name.json"
+done
+```
+
+Then re-run the failed workflow run (`gh run rerun <run id> --failed`).
+
+## 3.7 Notes
+
+- The plan role is reachable by any same-repository pull request, which runs that branch's `scripts/deploy.sh` with it. That is why it is read-only and why the pull request, not the branch, is the unit of review.
+- The deploy role is reachable only from jobs on the `production` environment, which accepts `main` only. A rollback also checks out an earlier commit but must be a commit already merged to `main`.
+- Neither GitHub role has been created or tested.
 
 ---
 
@@ -764,4 +934,5 @@ Neither GitHub role has been created or tested.
 2  four policies, role, profile (2.2-2.5)
 3  tofu init, then scripts/deploy.sh plan; fix AccessDenied (2.6)
 4  harden (2.7) before relying on it
+5  GitHub OIDC provider and roles (Part 3), then the GitHub settings (3.5), then the plan-gate ruleset check
 ```
