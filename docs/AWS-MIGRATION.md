@@ -1,3 +1,7 @@
+# Assessment operator preview correction - 6 November 2026 (PROPOSED)
+
+Based on merged main9c50b16. The operator-reported staged apply completed; assessment access remains0. The subsequent preview exposed an omitted STS service in the shared client allowlist. Corrects the existing account preflight and adds bounded stage/error-code diagnostics without changing IAM, roles, passwords, schema or rollout. No AWS operation was performed by this correction. Live preview/provision/activation remain pending. [Receipt, scope and retry procedure](assessment-accounts/README.md#operator-preview-correction---6-november-2026).
+
 # Assessment account preparation - 6 November 2026 (PROPOSED)
 
 Separate opt-in assessment Cognito pool/client retains mandatory MFA on the existing staff pool. Exactly two verified, explicitly mapped assessment identities receive ADMIN/AGENT roles. Manual preview/provisioning requires no CRM Root login and sends no email; no passwords enter code/CI. No schema migration or new Lambda is required. [Design, file map, phased CI/CD and exact operator steps](assessment-accounts/README.md). No AWS configuration or account mapping was applied by this implementation. Local checks and current limitations are recorded below.
