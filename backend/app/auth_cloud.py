@@ -75,6 +75,12 @@ def current_user_cloud(request):
         if not mapping:
             fail(403, "STAFF_NOT_PROVISIONED", "This sign-in is not linked to a staff account.")
         actor = records.load(c, "user", mapping["user_id"])
+        from . import assessment
+        provider = getattr(found, "provider", "staff")
+        if assessment.provider_for(actor) != provider:
+            fail(403, "STAFF_NOT_PROVISIONED", "This sign-in is not linked to a staff account.")
+        if provider == "assessment" and (not assessment.active() or not assessment.eligible(actor)):
+            fail(403, "ASSESSMENT_UNAVAILABLE", "Assessment access is not available for this account.")
         if actor["status"] != "ACTIVE":
             fail(403, "STAFF_DISABLED", "Your staff account is no longer active.")
         # Also reject pre-change tokens that had never opened a CRM session.
@@ -181,12 +187,20 @@ def subject_for(c, user_id):
     return row["sub"] if row else None
 
 
-_admin, _admin_lock = None, threading.Lock()
+_admin, _assessment_admin, _admin_lock = None, None, threading.Lock()
 
 
-def staff_admin():
-    global _admin
+def staff_admin(provider="staff"):
+    global _admin, _assessment_admin
     with _admin_lock:
+        if provider == "assessment":
+            if _assessment_admin is None:
+                import os
+                from .aws.cognito_admin import CognitoStaffAdmin
+                _assessment_admin = CognitoStaffAdmin(os.getenv("ASSESSMENT_USER_POOL_ID", ""))
+            return _assessment_admin
+        if provider != "staff":
+            raise ValueError("Unknown staff identity provider.")
         if _admin is None:
             from .aws.cognito_admin import CognitoStaffAdmin
             _admin = CognitoStaffAdmin.from_env()
@@ -208,14 +222,17 @@ def lifecycle_repair(limit=50):
         pruned = c.execute("DELETE FROM cloud_sessions WHERE id IN (SELECT id FROM cloud_sessions "
                            "WHERE auth_time<? ORDER BY auth_time LIMIT 500)",
                            (now - ABSOLUTE_SECONDS - 86400,)).rowcount
-        rows = c.execute("SELECT s.sub FROM staff_identities s JOIN records r ON r.kind='user' AND r.id=s.user_id "
+        rows = c.execute("SELECT s.sub,s.user_id FROM staff_identities s JOIN records r ON r.kind='user' AND r.id=s.user_id "
                          "WHERE CAST(r.data AS jsonb)->>'status'='DISABLED' ORDER BY s.created_at LIMIT ?",
                          (limit,)).fetchall()
+        from .assessment import provider_for
+        targets = [(row["sub"], provider_for(records.load(c, "user", row["user_id"]))) for row in rows]
     disabled, failed = 0, 0
-    for row in rows:
+    for sub, provider in targets:
         try:
-            if staff_admin().is_enabled(row["sub"]):
-                staff_admin().disable(row["sub"])
+            admin = staff_admin() if provider == "staff" else staff_admin(provider)
+            if admin.is_enabled(sub):
+                admin.disable(sub)
                 disabled += 1
         except StaffIdentityError as exc:
             failed += 1

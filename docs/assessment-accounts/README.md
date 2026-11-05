@@ -1,0 +1,64 @@
+# Assessment accounts - implementation and operator handoff
+
+PROPOSED on feat/assessment-accounts-2026-11-05, based on main 941e33b. Source changes are not a deployment receipt. Final commit is identified by the feature branch/PR history. The account operator reported creating admin@crm.com and agent1@crm.com in the existing g4t1-crm-prod pool with verified emails and FORCE_CHANGE_PASSWORD status. No passwords or raw screenshots are retained here. Those existing identities remain untouched. The user explicitly selected a separate assessment pool on 6 November Singapore time to preserve mandatory MFA for ordinary staff.
+
+## Design and limits
+
+The optional g4t1-crm-prod-assessment pool has MFA OFF, admin-only creation, no client secret, SRP/refresh auth, strong passwords, 15-minute access tokens and 1-hour refresh tokens. The existing staff pool remains MFA ON. A second app client is created; no additional Lambda, database, queue, S3 bucket, domain or Cognito trigger is added. The existing regional Cognito API origin supports the custom UI, so no additional CSP origin is needed. Assessment accounts use custom sign-in only; hosted fallback remains for ordinary staff.
+
+A verified issuer selects one of two explicitly configured pool/client verifiers. Signature/issuer/client/token-type/time checks still apply. A SQL subject mapping must match the staff record's internal identityProvider field (staff by default; assessment only on operator-created assessment records). Only admin@crm.com/ADMIN and agent1@crm.com/AGENT are eligible in that provider. Neither email routing nor a browser provider flag grants a CRM role. The normal active-status, ownership, recent-authentication, security-cutoff and session checks remain authoritative on every request. An extra unmapped assessment-pool user is denied. Existing JSON staff records support this field without a schema migration; UserPatch cannot write it.
+
+ASSESSMENT_ROLLOUT selects disabled (default; no assessment resources), staged (pool/client exist, CRM assessment access off), or active (API trusts the second pool and Core permits the two mapped identities). To stop access after resources exist, use staged, not disabled: disabled would propose deleting protected resources. The assessment pool has both deletion protection and prevent_destroy. No deployment/rollback should remove the existing staff pool or data stores.
+
+## Changed paths
+
+- backend/app/assessment.py: exact allowed email/role pairs and internal provider binding.
+- backend/app/aws/identity.py and auth_cloud.py: two trusted identity providers, assessment gate and existing staff/session checks.
+- backend/app/aws/cognito_admin.py and core.py: read pre-created grading identities without sending invitations; route disable/reconciliation to their actual pool. Root/Admin HTTP role boundaries are unchanged.
+- backend/app/cloud_security.py: assessment accounts can manage password/sessions, with no unavailable MFA setup action.
+- frontend/src/auth/cognitoCustom.ts, cognito.ts and CognitoSignInPage.tsx: route the two emails to the configured assessment pool, permit password-only completion only for that profile, and preserve refresh/revocation provider selection across reload. Clear old profile state on logout and retain staff authenticator-completion checks.
+- scripts/provision-assessment.py: operator preview/apply for exactly two pre-created identities, fixed roles, atomic SQL mapping, duplicate/conflict refusal and independent SERVICE audit capture. No passwords are accepted, set, logged, or stored by this operation. No Root is created.
+- tofu/assessment-identity.tofu, outputs and workload authorizer/environment/IAM: optional pool/client, exact trust, scoped existing lifecycle grants and a fatal authorizer precondition if active resources have not been staged.
+- scripts/deploy.sh and existing Deploy workflow: reviewed staged/active rollout, public SPA identifiers from state, manual account-linking modes separated from infrastructure apply. The operator job shares the apply concurrency lock, requires main and binds its target/account to foundation output.
+
+## Step 1: stage through the reviewed PR
+
+1. GitHub repository -> Settings -> Secrets and variables -> Actions -> Variables -> New repository variable: ASSESSMENT_ROLLOUT = staged. Retain TRANSCRIBE_ROLLOUT and the complete deploy/slices.txt selection.
+2. Open the feature PR against current main. Review CRM checks and both stack plans before another teammate merges. Expected identity additions: one assessment pool and one public client; primary pool MFA remains ON. Workloads may update the Core environment and existing policy resource scopes. The new backend image is shared by the selected functions, so apply may update their image digests; inspect that fresh plan. No data store removal, primary pool replacement, public registration or IAM wildcard grant is required.
+3. On merge, the existing pipeline applies foundation, checks migrations, builds/releases the backend and updates workloads, then releases the changed SPA when public Cognito settings are configured. It does not create staff identities or SQL mappings. If a manual infrastructure run is needed: Actions -> Deploy -> Run workflow -> main, mode plan first; ref/slices blank, SPA unchecked, allow_destroy unchecked. After reviewing that plan, mode apply with SPA checked and allow_destroy unchecked.
+4. Confirm the new assessment pool exists and that ordinary staff still sign in with MFA. Assessment access is intentionally unavailable while staged.
+
+## Step 2: create users in the assessment pool
+
+AWS Console -> Singapore -> Cognito -> User pools -> g4t1-crm-prod-assessment -> Users -> Create user.
+
+Repeat for admin@crm.com and agent1@crm.com: Don't send an invitation; enter a strong temporary password privately; mark the synthetic email verified; create. A pool cannot directly move local users from the staff pool; these are separate identities with different subjects. Keep the earlier staff-pool entries untouched. Neither source code nor CI needs their passwords. Accounts may remain FORCE_CHANGE_PASSWORD until the operator completes the first sign-in later.
+
+## Step 3: preview and link CRM roles without a Root login
+
+Actions -> Deploy -> Run workflow -> branch main -> mode assessment-preview; ref/slices blank, SPA/allow_destroy unchecked. Review the output: exactly the two fixed email/role pairs, would-create or unchanged. This job reads account/pool/SQL metadata only and performs no infrastructure plan/apply or data writes.
+
+Then run the same workflow with mode assessment-provision. Choosing this mode explicitly authorizes linking the two records. It checks the current AWS account, verifies both pool identities are enabled with verified matching emails and valid subjects/status, then links both in one transaction. Existing matching rows are unchanged; any conflicting record aborts the transaction. Preview is not an approval that bypasses apply-time checks. Roles are ADMIN and AGENT, never ROOT. The job does not change passwords, MFA preferences, clients, ownership, staff outside these two records, or the existing Root.
+
+The production OIDC role needs its existing Data API/secret-reference access and AdminGetUser on the new pool. Verify actual role scope before the manual job. If its pool scope is limited to the old pool, the IAM owner must review a narrow extension; no broad IAM permission should be added just to make the job pass. Core's existing lifecycle action set is extended only to the exact new pool ARN. For SDK-derived IAM review, an authorised operator can run the local analysis tool (no upload/apply flag):
+
+    uvx iam-policy-autopilot@latest generate-policies <ABSOLUTE_APP>/backend/app/aws/cognito_admin.py <ABSOLUTE_APP>/backend/app/aws/data_api.py <ABSOLUTE_APP>/scripts/provision-assessment.py --region ap-southeast-1 --account 426909276917 --service-hints cognito-idp rds-data sts --tf-dir <ABSOLUTE_APP>/tofu --pretty
+
+This command is proposed for policy review, not executed or used to upload a policy by this change. The browser-guided operator may run the existing GitHub workflow; assistant AWS CLI access is not required.
+
+## Step 4: activate and finish passwords
+
+1. Set repository variable ASSESSMENT_ROLLOUT = active.
+2. Run Deploy/main/mode plan with ref/slices blank and destructive permission unchecked. Review the primary pool's unchanged MFA, second provider on the existing authorizer, API deployment snapshot, Core gate and any unrelated drift before applying.
+3. Run Deploy/main/mode apply with SPA checked, ref/slices blank and allow_destroy unchecked. No account linking or password operation is automatic.
+4. In a fresh browser, sign in as each grading identity. Enter its temporary password privately, respond to the new-password challenge with a different strong final password, then confirm the proper dashboard. No MFA setup should appear. The user should finish CONFIRMED. Hand over final passwords privately after testing; do not hand over temporary passwords or add them to the PR.
+5. Sign out, sign back in, reload and verify refresh/logout work for both identities. Verify ordinary staff still require MFA. Agent1 needs an intentionally assigned synthetic client; create a fresh synthetic workspace as that Agent or use a separately approved reassignment. Existing teammate client ownership is not changed by provisioning.
+6. Verify Agent1 cannot access user management or another Agent's client, and Admin cannot create Admins or use Root-only actions. No authoritative banking change is necessary for login acceptance.
+
+## Recovery, verification and cost
+
+Assessment password recovery uses the authorised operator because the prescribed addresses have no inbox. The security UI retains own-password and session controls and explains this recovery path. General user MFA enable/disable and staff reactivation remain separate features.
+
+To stop grading access, set staged and review/apply with an SPA release; existing assessment tokens are rejected by Core on their next request even if previously mapped. Optionally disable the two assessment identities and revoke their sessions through a separately authorised operation. Retain audit and synthetic evidence. Do not delete the pool or edit applied migrations as a rollback shortcut.
+
+This adds Cognito usage and ordinary API/Lambda/SQL/storage usage when exercised; it adds no always-on compute or new spending cap. A valid Cognito login is not proof of correct CRM ownership or full provider acceptance. Local verification receipts are in docs/TEST-EVIDENCE.md. Live plan/apply, role permissions, two-pool Cognito authentication, password completion and grading-account data acceptance remain pending until the operator follows these steps.

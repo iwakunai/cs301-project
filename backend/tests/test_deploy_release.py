@@ -44,7 +44,7 @@ def test_migration_accepts_exact_legacy_line_endings_but_rejects_content_changes
             runner._check(module.discover(tmp_path), applied)
 
 
-def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="staged", sign_in_ui="custom", pool_id=None, plan_json=None, ecr_denied=False):
+def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="staged", assessment_rollout="disabled", sign_in_ui="custom", pool_id=None, plan_json=None, ecr_denied=False):
     bash = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else shutil.which("bash")
     if not bash or not Path(bash).is_file():
         pytest.skip("Bash required for isolated release orchestration check")
@@ -74,6 +74,7 @@ def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="
           *" output -raw spa_bucket "*) echo synthetic-spa;;
           *" output -raw distribution_id "*) echo synthetic-distribution;;
           *" output -json stack "*) echo '{"project":"g4t1-crm","environment":"prod"}';;
+          *" output -json assessment_identity "*) echo '{"pool_id":"ap-southeast-1_Assessment","client_id":"assessmentclient","active":true}';;
           *" output -raw cognito_user_pool_id "*) echo ap-southeast-1_SyntheticPool;;
         esac''',
         "aws": '''echo "aws:$*" >> "$TRACE"
@@ -112,7 +113,7 @@ def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="
     if plan_json is not None:  # what the fake `tofu show -json` prints for every stack
         (tmp_path / "plan.json").write_text(plan_json, encoding="utf-8")
         extra_env["PLAN_JSON_FILE"] = str(tmp_path / "plan.json")
-    env = {**os.environ, **extra_env, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)), "IMAGE_ABSENT": str(int(image_absent)), "TRANSCRIBE_ROLLOUT": rollout, "ECR_DENIED": str(int(ecr_denied)),
+    env = {**os.environ, **extra_env, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)), "IMAGE_ABSENT": str(int(image_absent)), "TRANSCRIBE_ROLLOUT": rollout, "ASSESSMENT_ROLLOUT": assessment_rollout, "ECR_DENIED": str(int(ecr_denied)),
            "AURORA_CLUSTER_ARN": "must-not-use-inherited-target", "AURORA_SECRET_ARN": "wrong-target",
            "AURORA_DATABASE": "wrong_database"}
     env["VITE_COGNITO_SIGN_IN_UI"] = sign_in_ui
@@ -318,3 +319,37 @@ def test_deleting_the_deployment_outright_is_not_exempt(tmp_path):
 def test_other_replacements_are_still_counted(tmp_path):
     done, _ = release(tmp_path, "apply", "--yes", plan_json=plan_with(("aws_api_gateway_stage.crm[0]", ["delete", "create"])))
     assert done.returncode != 0 and "replace aws_api_gateway_stage.crm[0]" in done.stdout
+
+
+@pytest.mark.parametrize("phase", ["staged", "active"])
+def test_assessment_phase_reaches_both_stacks_without_changing_audio_overlay(tmp_path, phase):
+    done, trace = release(tmp_path, "plan", "--slices", "core-audit,imports,channels,transcribe", assessment_rollout=phase)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert trace.count("-var assessment_rollout=" + phase) == 2
+    assert "-var-file=transcribe-staged.tfvars.example" in trace
+
+
+def test_assessment_spa_reads_actual_public_identity_outputs(tmp_path):
+    done, trace = release(tmp_path, "spa", assessment_rollout="active")
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "output -json assessment_identity" in trace
+    assert "release-spa.sh" in trace
+
+
+def test_bad_assessment_mode_cannot_apply_either_stack(tmp_path):
+    done, trace = release(tmp_path, "apply", "--yes", assessment_rollout="typo")
+    assert done.returncode != 0
+    assert "tofu:tofu:apply" not in trace and "tofu:workloads:apply" not in trace
+
+
+def test_manual_assessment_modes_cannot_run_the_infrastructure_apply_job():
+    source=(ROOT / ".github/workflows/deploy.yml").read_text()
+    condition=source.split("\n  apply:\n",1)[1].split("concurrency:",1)[0]
+    assert "inputs.mode != 'plan'" not in condition
+    for mode in ("apply", "rollback", "rollback-spa"):
+        assert "inputs.mode == '"+mode+"'" in condition
+    assert "assessment-preview" not in condition and "assessment-provision" not in condition
+    account_job=source.split("\n  assessment-accounts:\n",1)[1]
+    assert "test \"$REF\" = refs/heads/main" in account_job
+    assert "group: deploy-apply" in account_job
+    assert 'python scripts/provision-assessment.py' in account_job

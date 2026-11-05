@@ -164,12 +164,18 @@ def provision_cloud(data, actor):
     from . import auth_cloud
     from .aws.cognito_admin import StaffIdentityError
     email=data.email.lower()
+    from .assessment import ACCOUNTS
+    import os
+    identity_provider = "assessment" if email in ACCOUNTS and os.getenv("ASSESSMENT_USER_POOL_ID") else "staff"
+    if identity_provider == "assessment" and data.role != ACCOUNTS[email][1]:
+        fail(422,"INVALID_ASSESSMENT_ROLE","Use the configured role for this assessment account.")
     with db.tx() as c:
         if email_in_use(c,email):fail(409,"DUPLICATE_EMAIL","A staff account already uses that email.")
     def unmapped(sub):
         with db.tx() as c:return not c.execute("SELECT user_id FROM staff_identities WHERE sub=?",(sub,)).fetchone()
     try:
-        sub=auth_cloud.staff_admin().create(email,data.name,reuse_unmapped=unmapped)
+        sub=(auth_cloud.staff_admin("assessment").assessment_identity(email) if identity_provider == "assessment"
+             else auth_cloud.staff_admin().create(email,data.name,reuse_unmapped=unmapped))
     except StaffIdentityError as exc:
         if exc.code=="UsernameExistsException":fail(409,"DUPLICATE_EMAIL","A staff account already uses that email.")
         logging.getLogger("crm.auth").error("Staff identity provisioning failed [%s]",exc.code)
@@ -177,6 +183,8 @@ def provision_cloud(data, actor):
     with db.tx() as c:
         if email_in_use(c,email):fail(409,"DUPLICATE_EMAIL","A staff account already uses that email.")
         user={**data.model_dump(),"id":str(uuid.uuid4()),"email":email,"version":1,"status":"ACTIVE","lastLoginAt":"Never","createdAt":records.now(),"updatedAt":records.now(),"assignedClientCount":0}
+        if identity_provider == "assessment":
+            user["identityProvider"] = "assessment"
         records.save(c,"user",user)
         c.execute("INSERT INTO staff_identities(sub,user_id,created_at) VALUES(?,?,?)",(sub,user["id"],int(time.time())))
     return user
@@ -240,7 +248,10 @@ def departure(id: str,data: Departure,actor=Depends(recent_user)):
         # After commit: SQL DISABLED already blocks every request; LIFECYCLE_REPAIR retries this.
         from . import auth_cloud
         from .aws.cognito_admin import StaffIdentityError
-        try:auth_cloud.staff_admin().disable(sub)
+        try:
+            from .assessment import provider_for
+            admin = auth_cloud.staff_admin() if provider_for(user) == "staff" else auth_cloud.staff_admin(provider_for(user))
+            admin.disable(sub)
         except StaffIdentityError as exc:logging.getLogger("crm.auth").error("Staff identity disable deferred to repair [%s]",exc.code)
     return {"success":True,"reassignedCount":len(clients)}
 

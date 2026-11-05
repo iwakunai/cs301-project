@@ -5,11 +5,11 @@ const ts = require('typescript');
 const assert = require('node:assert/strict');
 const { webcrypto } = require('node:crypto');
 const source = fs.readFileSync(require('node:path').join(__dirname,'../src/auth/cognito.ts'),'utf8').replaceAll('import.meta.env','testEnv');
-function client() {
+function client(overrides = {}) {
   const values = new Map(), requests = [], navigations = [], events = [];
   let finish, fail = false;
   const location = { origin: 'https://crm.example.test', pathname: '/', search: '', hash: '#security', assign: url => navigations.push(new URL(url)) };
-  const context = { exports: {}, testEnv: { VITE_AUTH_MODE:'cognito', VITE_COGNITO_CLIENT_ID:'syntheticclient', VITE_COGNITO_DOMAIN:'https://synthetic.auth.ap-southeast-1.amazoncognito.com' },
+  const context = { exports: {}, testEnv: { VITE_AUTH_MODE:'cognito', VITE_COGNITO_CLIENT_ID:'syntheticclient', VITE_COGNITO_DOMAIN:'https://synthetic.auth.ap-southeast-1.amazoncognito.com', ...overrides },
     location, sessionStorage: { getItem:k=>values.get(k)??null, setItem:(k,v)=>values.set(k,v), removeItem:k=>values.delete(k) },
     crypto:webcrypto, URLSearchParams, TextEncoder, btoa, AbortSignal, Event,
     window:{setTimeout:()=>1,clearTimeout(){},dispatchEvent:event=>events.push(event.type)},
@@ -54,6 +54,15 @@ async function run() {
   replacement.api.acceptCustomTokens({access_token:'new-session',refresh_token:'new-refresh',expires_in:900}); replacement.finish();
   assert.equal(await oldRefresh,false); assert.equal(replacement.api.currentAccessToken(),'new-session');
   assert.equal(replacement.values.get('crm.cognito.refresh'),'new-refresh'); assert.deepEqual(replacement.events,[]);
+  const assessment=client({VITE_ASSESSMENT_ENABLED:'1',VITE_ASSESSMENT_CLIENT_ID:'assessmentclient'});
+  assessment.api.acceptCustomTokens({access_token:'assessment-access',refresh_token:'assessment-refresh',expires_in:900},'assessment');
+  const assessmentRefresh=assessment.api.refresh();
+  assert.equal(JSON.parse(assessment.requests.at(-1).body).ClientId,'assessmentclient');
+  assessment.finish();assert.equal(await assessmentRefresh,true);
+  await assessment.api.logout();
+  assert.equal(JSON.parse(assessment.requests.at(-1).body).ClientId,'assessmentclient');
+  assert.equal(assessment.navigations.at(-1).hash,'#login');
+  assert.equal(assessment.values.has('crm.cognito.provider'),false);
   console.log('Custom tokens: same-origin sign-in, memory-only access, tab refresh, deduplication, fresh reauthentication, revocation, stale-response and failed-refresh checks pass.');
 }
 run().catch(error=>{console.error(error);process.exitCode=1;});

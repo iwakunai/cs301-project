@@ -1,3 +1,7 @@
+# Assessment account preparation - 6 November 2026 (PROPOSED)
+
+Separate opt-in assessment Cognito pool/client retains mandatory MFA on the existing staff pool. Exactly two verified, explicitly mapped assessment identities receive ADMIN/AGENT roles. Manual preview/provisioning requires no CRM Root login and sends no email; no passwords enter code/CI. No schema migration or new Lambda is required. [Design, file map, phased CI/CD and exact operator steps](assessment-accounts/README.md). No AWS configuration or account mapping was applied by this implementation. Local checks and current limitations are recorded below.
+
 # Transcribe production activation and CSP follow-up - 5 November 2026
 
 Latest22:16 Singapore public check: / and /index.html no longer included the two global S3 aliases. The earlier synthetic transcript/playback success remains valid, but fresh-page upload is not durably fixed; the actor/cause of this later drift is unverified. Reconcile this PR in the next reviewed infrastructure deployment.

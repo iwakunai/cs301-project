@@ -18,6 +18,15 @@ const domain = (import.meta.env.VITE_COGNITO_DOMAIN || '').replace(/\/$/, '');
 const clientId = import.meta.env.VITE_COGNITO_CLIENT_ID || '';
 const PKCE_KEY = 'crm.cognito.pkce';
 const REFRESH_KEY = 'crm.cognito.refresh';
+const PROVIDER_KEY = 'crm.cognito.provider';
+type IdentityProvider = 'staff' | 'assessment';
+function assessmentSession() { return sessionStorage.getItem(PROVIDER_KEY) === 'assessment'; }
+function refreshClientId() {
+  if (!assessmentSession()) return clientId;
+  const id = import.meta.env.VITE_ASSESSMENT_CLIENT_ID || '';
+  if (import.meta.env.VITE_ASSESSMENT_ENABLED !== '1' || !/^[a-z0-9]+$/.test(id)) throw new Error('Assessment sign-in is not available.');
+  return id;
+}
 const REAUTH_KEY = 'crm.cognito.reauthenticate';
 const redirectUri = () => `${location.origin}/auth/callback`;
 const logoutUri = () => `${location.origin}/`;
@@ -48,11 +57,17 @@ export function clearTokens() {
   accessToken = null; accessExpiresAt = 0;
   window.clearTimeout(refreshTimer);
   sessionStorage.removeItem(REFRESH_KEY);
+  sessionStorage.removeItem(PROVIDER_KEY);
   customClient?.clearCustomChallenge();
 }
 
 // Called only after the SDK has completed password AND authenticator challenges.
-export function acceptCustomTokens(tokens: TokenResponse) { tokenGeneration++; store(tokens); }
+export function acceptCustomTokens(tokens: TokenResponse, provider: IdentityProvider = 'staff') {
+  tokenGeneration++;
+  if (provider === 'assessment') sessionStorage.setItem(PROVIDER_KEY, provider);
+  else sessionStorage.removeItem(PROVIDER_KEY);
+  store(tokens);
+}
 
 export const currentAccessToken = () => (accessToken && Date.now() < accessExpiresAt ? accessToken : null);
 export const hasRefreshToken = () => !!sessionStorage.getItem(REFRESH_KEY);
@@ -142,7 +157,7 @@ async function customRefresh(token: string): Promise<TokenResponse> {
   const response = await fetch('https://cognito-idp.ap-southeast-1.amazonaws.com/', {
     method: 'POST', cache: 'no-store', credentials: 'omit', signal: AbortSignal.timeout(15000),
     headers: { 'Content-Type': 'application/x-amz-json-1.1', 'X-Amz-Target': 'AWSCognitoIdentityProviderService.InitiateAuth' },
-    body: JSON.stringify({ ClientId: clientId, AuthFlow: 'REFRESH_TOKEN_AUTH', AuthParameters: { REFRESH_TOKEN: token } }),
+    body: JSON.stringify({ ClientId: refreshClientId(), AuthFlow: 'REFRESH_TOKEN_AUTH', AuthParameters: { REFRESH_TOKEN: token } }),
   });
   const body = await response.json();
   const value = body.AuthenticationResult;
@@ -152,17 +167,20 @@ async function customRefresh(token: string): Promise<TokenResponse> {
 
 export async function logout() {
   const token = sessionStorage.getItem(REFRESH_KEY);
+  const assessment = assessmentSession();
+  let revokeClient = clientId;
+  try { revokeClient = refreshClientId(); } catch { /* Still clear the local session after configuration removal. */ }
   clearTokens();
   if (token) {
     try {
       if (customSignInMode) {
         await fetch('https://cognito-idp.ap-southeast-1.amazonaws.com/', { method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(10000),
           headers: { 'Content-Type': 'application/x-amz-json-1.1', 'X-Amz-Target': 'AWSCognitoIdentityProviderService.RevokeToken' },
-          body: JSON.stringify({ ClientId: clientId, Token: token }) });
+          body: JSON.stringify({ ClientId: revokeClient, Token: token }) });
       } else await fetch(`${domain}/oauth2/revoke`, { method: 'POST', credentials: 'omit', signal: AbortSignal.timeout(10000),
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token, client_id: clientId }) });
     } catch { /* The refresh token still expires within the hour; the CRM session is already revoked. */ }
   }
   // Also end any old hosted-login cookie, so fallback cannot silently reuse an earlier login.
-  location.assign(`${domain}/logout?${new URLSearchParams({ client_id: clientId, logout_uri: logoutUri() })}`);
+  location.assign(assessment ? `${location.origin}/#login` : `${domain}/logout?${new URLSearchParams({ client_id: clientId, logout_uri: logoutUri() })}`);
 }

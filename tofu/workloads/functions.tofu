@@ -33,6 +33,9 @@ locals {
       # The publisher bridges only reviewed kinds whose consumers are deployed; the rest stay PENDING.
       fn == "publisher" ? { ENABLED_JOB_KINDS = join(",", local.publisher_job_kinds) } : {},
       fn == "core" ? { TRANSCRIBE_INTAKE_ENABLED = var.transcribe_intake_enabled ? "1" : "0" } : {},
+      fn == "core" && try(local.assessment_identity.pool_id, "") != "" ? {
+        ASSESSMENT_ACCESS_ENABLED = local.assessment_active ? "1" : "0"
+      } : {},
       contains(["audio-start", "audio-result"], fn) ? {
         TRANSCRIBE_LANGUAGE_CODE = var.transcribe_language_code
         TRANSCRIBE_MAX_INFLIGHT  = tostring(var.transcribe_max_inflight)

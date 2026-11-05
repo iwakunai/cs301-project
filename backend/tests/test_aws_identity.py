@@ -42,8 +42,9 @@ def test_identity_contains_no_authorization_from_token_groups(keys):
     identity = validator(keys).verify(token(keys))
     assert identity.subject == SUBJECT and identity.client_id == CLIENT
     assert set(asdict(identity)) == {"subject", "client_id", "issued_at", "expires_at",
-                                     "auth_time", "origin_jti", "jti", "scopes"}
+                                     "auth_time", "origin_jti", "jti", "scopes", "provider"}
     assert identity.origin_jti == ORIGIN and identity.jti == JTI
+    assert identity.provider == "staff"
 
 
 def test_self_service_scopes_come_from_verified_claims(keys):
@@ -121,3 +122,21 @@ def test_untrusted_configuration_rejected(pool, client):
 def test_malformed_tokens_return_generic_errors(keys, encoded):
     with pytest.raises(InvalidAccessToken, match="^Invalid access token\\.$"):
         validator(keys).verify(encoded)
+
+
+def test_two_pool_router_validates_signatures_and_client_before_assigning_provider(keys):
+    from app.aws.identity import CognitoIdentityRouter
+    second = CognitoAccessTokenValidator("ap-southeast-1_Assessment", "assessmentclient", key_resolver=lambda kid: keys[1])
+    router = CognitoIdentityRouter(validator(keys), second)
+    assert router.verify(token(keys)).provider == "staff"
+    value = token(keys, iss=second.issuer, client_id="assessmentclient")
+    assert router.verify(value).provider == "assessment"
+    for invalid in [token(keys, iss="https://attacker.invalid"), token(keys, iss=second.issuer),
+                    token(keys, client_id="assessmentclient"), "malformed"]:
+        with pytest.raises(InvalidAccessToken):
+            router.verify(invalid)
+    other = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+    claims = jwt.decode(value, options={"verify_signature": False})
+    forged = jwt.encode(claims, other, algorithm="RS256", headers={"kid":"known-key"})
+    with pytest.raises(InvalidAccessToken):
+        router.verify(forged)

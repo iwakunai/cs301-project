@@ -73,3 +73,13 @@ for (const width of [320,390]) test(`security layout fits ${width}px`, async ({ 
   await expect(page.getByRole('heading', { name: 'Sign-in & security', exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+
+test('assessment account keeps password/session controls and shows operator recovery without MFA setup', async ({ page }) => {
+  await page.goto(fixture+'?assessment=1');
+  await expect(page.getByRole('button',{name:'Update password',exact:true})).toBeEnabled();
+  await expect(page.getByRole('button',{name:'Replace authenticator',exact:true})).toHaveCount(0);
+  await expect(page.getByText('This assessment account signs in with a password.',{exact:false})).toBeVisible();
+  await expect(page.getByText('Email recovery is not available for these testing addresses.',{exact:false})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Sign out this session',exact:true})).toBeVisible();
+});

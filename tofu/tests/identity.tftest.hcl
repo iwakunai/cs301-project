@@ -182,3 +182,38 @@ run "empty_zone_name_is_rejected" {
 
   expect_failures = [var.hosted_zone_name]
 }
+
+
+run "assessment_pool_is_isolated_and_staged_by_explicit_choice" {
+  command = plan
+  variables { assessment_rollout = "staged" }
+  assert {
+    condition = (aws_cognito_user_pool.this.mfa_configuration == "ON"
+      && aws_cognito_user_pool.assessment[0].mfa_configuration == "OFF"
+      && aws_cognito_user_pool.assessment[0].deletion_protection == "ACTIVE"
+      && aws_cognito_user_pool.assessment[0].admin_create_user_config[0].allow_admin_create_user_only
+    && !aws_cognito_user_pool_client.assessment[0].generate_secret)
+    error_message = "The two-account assessment pool must not weaken staff MFA or allow public registration."
+  }
+  assert {
+    condition     = local.assessment_env.ASSESSMENT_ACCESS_ENABLED == "0"
+    error_message = "Staging creates identities without granting CRM access."
+  }
+}
+
+run "assessment_is_absent_by_default" {
+  command = plan
+  assert {
+    condition     = length(aws_cognito_user_pool.assessment) == 0 && length(aws_cognito_user_pool_client.assessment) == 0
+    error_message = "Assessment infrastructure is opt-in."
+  }
+}
+
+run "assessment_activation_is_explicit" {
+  command = plan
+  variables { assessment_rollout = "active" }
+  assert {
+    condition     = local.assessment_env.ASSESSMENT_ACCESS_ENABLED == "1" && aws_cognito_user_pool.this.mfa_configuration == "ON"
+    error_message = "Activation must preserve the original pool's required MFA."
+  }
+}

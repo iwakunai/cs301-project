@@ -53,8 +53,14 @@ resource "aws_api_gateway_authorizer" "cognito" {
   name            = "cognito"
   rest_api_id     = aws_api_gateway_rest_api.crm[0].id
   type            = "COGNITO_USER_POOLS"
-  provider_arns   = [local.stack.cognito_user_pool_arn]
+  provider_arns   = local.cognito_provider_arns
   identity_source = "method.request.header.Authorization"
+  lifecycle {
+    precondition {
+      condition     = var.assessment_rollout != "active" || try(local.assessment_identity.pool_id, "") != ""
+      error_message = "Stage assessment infrastructure before planning active API access."
+    }
+  }
 }
 
 resource "aws_api_gateway_resource" "api" {
@@ -122,7 +128,7 @@ resource "aws_api_gateway_deployment" "crm" {
   rest_api_id = aws_api_gateway_rest_api.crm[0].id
 
   triggers = {
-    redeploy = sha1(jsonencode([local.crm_routes, local.stack.cognito_user_pool_arn, local.crm_access_scopes]))
+    redeploy = sha1(jsonencode([local.crm_routes, local.cognito_provider_arns, local.crm_access_scopes]))
   }
 
   lifecycle {

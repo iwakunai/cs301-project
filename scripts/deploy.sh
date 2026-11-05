@@ -129,6 +129,16 @@ release_spa() {  # build and upload the checked-out SPA to the bucket and distri
     VITE_COGNITO_USER_POOL_ID="$(cd tofu && tofu output -raw cognito_user_pool_id)" || die "could not read the existing Cognito pool ID."
     export VITE_COGNITO_USER_POOL_ID
   fi
+  export VITE_ASSESSMENT_ENABLED=0 VITE_ASSESSMENT_USER_POOL_ID= VITE_ASSESSMENT_CLIENT_ID=
+  if [ "${ASSESSMENT_ROLLOUT:-disabled}" != disabled ]; then
+    local assessment_json
+    (cd tofu && tofu init -input=false -backend-config=backend.hcl >/dev/null)
+    assessment_json="$(cd tofu && tofu output -json assessment_identity)" || die "Stage assessment resources before releasing their login configuration."
+    VITE_ASSESSMENT_USER_POOL_ID="$(printf '%s' "$assessment_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("pool_id", ""))')"
+    VITE_ASSESSMENT_CLIENT_ID="$(printf '%s' "$assessment_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("client_id", ""))')"
+    VITE_ASSESSMENT_ENABLED="$(printf '%s' "$assessment_json" | python3 -c 'import json,sys; print("1" if json.load(sys.stdin).get("active", False) else "0")')"
+    [ -n "$VITE_ASSESSMENT_USER_POOL_ID" ] && [ -n "$VITE_ASSESSMENT_CLIENT_ID" ] || die "Assessment identity outputs are incomplete."
+  fi
   bucket="$(cd tofu/workloads && tofu output -raw spa_bucket)"
   distribution="$(cd tofu/workloads && tofu output -raw distribution_id)"
   scripts/release-spa.sh "$bucket" "$distribution"
@@ -227,6 +237,9 @@ slices_json="[\"${slices//,/\",\"}\"]"
 # Audio is added to the observed ten-function production baseline. A narrow overlay preserves
 # its active audit/import/channel dispatch settings without exposing or replacing private tfvars.
 workload_flags=()
+assessment_phase="${ASSESSMENT_ROLLOUT:-disabled}"
+case "$assessment_phase" in disabled|staged|active) ;; *) die "ASSESSMENT_ROLLOUT must be disabled, staged or active." ;; esac
+echo "Assessment rollout: $assessment_phase."
 if [[ ",$slices," == *,transcribe,* ]]; then
   for required_slice in core-audit imports channels; do
     [[ ",$slices," == *,$required_slice,* ]] || die "transcribe rollout must preserve core-audit,imports,channels."
@@ -237,9 +250,11 @@ if [[ ",$slices," == *,transcribe,* ]]; then
   echo "Transcribe rollout: $audio_phase (preserving the active core/audit/import/channel baseline)."
 fi
 
+workload_flags+=( -var "assessment_rollout=$assessment_phase" )
+
 # ---------------------------------------------------------------- foundation
 echo; echo "=== foundation"
-apply_stack tofu foundation || exit 1
+apply_stack tofu foundation -var "assessment_rollout=$assessment_phase" || exit 1
 
 # ---------------------------------------------------------------- database (before any Lambda image update)
 if [ "$cmd" = apply ] && $rollback; then
