@@ -143,6 +143,8 @@ variables {
     region = "ap-southeast-1"
   }
   enabled_slices = ["core-audit", "imports", "channels", "documents-audio", "ai", "reminders-kyc-notify"]
+  # Placeholder: the ai slice needs a model ARN (variables.tofu enabled_slices validation).
+  bedrock_model_arn = "arn:aws:bedrock:ap-southeast-1::foundation-model/example.model-v1:0"
   image_digests = {
     core              = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
     publisher         = "sha256:0000000000000000000000000000000000000000000000000000000000000000"
@@ -771,7 +773,8 @@ run "unreviewed_job_kinds_are_refused" {
   command = plan
 
   variables {
-    enabled_job_kinds = ["AUDIT", "AI"]
+    # DOCUMENT has no queue in publisher.py QUEUE_ENV (AI was the example until the ai slice mapped it).
+    enabled_job_kinds = ["AUDIT", "DOCUMENT"]
   }
 
   expect_failures = [var.enabled_job_kinds]
@@ -786,8 +789,8 @@ run "scaling_is_off_by_default" {
   }
 
   assert {
-    condition     = alltrue([for q, m in aws_lambda_event_source_mapping.this : length(m.scaling_config) == 0 if !contains(["audio-q", "audio-result-q"], q)])
-    error_message = "Non-audio queues keep their existing default scaling; audio has a bounded cap."
+    condition     = alltrue([for q, m in aws_lambda_event_source_mapping.this : length(m.scaling_config) == 0 if !contains(["audio-q", "audio-result-q", "ai-q"], q)])
+    error_message = "Queues keep their existing default scaling; audio and AI have a bounded cap."
   }
 }
 
@@ -1089,5 +1092,97 @@ run "audio_rollout_retains_observed_import_publication_with_stale_base" {
   assert {
     condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT,AUDIO"
     error_message = "The observed import publisher remains enabled even when the private base still has its old AUDIT-only default."
+  }
+}
+
+# --- ai slice: what backend/app/lambda_handlers/ai_worker.py reads ---
+
+run "ai_jobs_need_the_ai_slice" {
+  command = plan
+
+  variables {
+    enabled_slices    = ["core-audit"]
+    enabled_job_kinds = ["AUDIT", "AI"]
+  }
+
+  expect_failures = [var.enabled_job_kinds]
+}
+
+run "ai_slice_needs_a_model_arn" {
+  command = plan
+
+  variables {
+    enabled_slices    = ["core-audit", "ai"]
+    bedrock_model_arn = ""
+  }
+
+  expect_failures = [var.enabled_slices]
+}
+
+run "model_arn_must_be_an_in_region_foundation_model" {
+  command = plan
+
+  variables {
+    bedrock_model_arn = "arn:aws:bedrock:ap-southeast-1:123456789012:inference-profile/apac.example.model-v1:0"
+  }
+
+  expect_failures = [var.bedrock_model_arn]
+}
+
+run "ai_worker_gets_its_queue_its_model_and_only_that_model" {
+  command = plan
+
+  variables {
+    enabled_slices    = ["core-audit", "ai"]
+    enabled_job_kinds = ["AUDIT", "AI"]
+  }
+
+  assert {
+    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,AI" && contains(keys(module.function["publisher"].environment_variables), "AWS_QUEUE_URL_AI_Q")
+    error_message = "The publisher sends AI to the queue its QUEUE_ENV maps the kind to."
+  }
+
+  assert {
+    condition = (contains(keys(module.function["ai-worker"].environment_variables), "AWS_QUEUE_URL_AI_Q")
+    && module.function["ai-worker"].environment_variables.BEDROCK_MODEL_ARN == "arn:aws:bedrock:ap-southeast-1::foundation-model/example.model-v1:0")
+    error_message = "ai-worker gets the URL of the queue whose ARN it checks and the model it may call."
+  }
+
+  assert {
+    condition = [for s in jsondecode(aws_iam_role_policy.this["ai-worker"].policy).Statement : s.Resource if contains(s.Action, "bedrock:InvokeModel")] == [
+      ["arn:aws:bedrock:ap-southeast-1::foundation-model/example.model-v1:0"]
+    ]
+    error_message = "ai-worker may invoke exactly the configured model."
+  }
+
+  assert {
+    condition     = aws_lambda_event_source_mapping.this["ai-q"].batch_size == 1 && one(aws_lambda_event_source_mapping.this["ai-q"].scaling_config).maximum_concurrency == 2
+    error_message = "AI uses one-message batches and at most two parallel invocations."
+  }
+}
+
+# Copies tofu/workloads/transcribe-staged.tfvars.example (tofu test cannot load the overlay file):
+# update these values when that overlay changes.
+run "ai_deploys_without_traffic_under_the_staged_transcribe_overlay" {
+  command = plan
+
+  variables {
+    enabled_slices               = ["core-audit", "imports", "channels", "transcribe", "reminders-kyc-notify", "ai"]
+    event_sources_enabled        = true
+    schedules_enabled            = true
+    enabled_job_kinds            = ["AUDIT", "IMPORT"]
+    event_source_state_overrides = { audio-q = false, audio-result-q = false }
+    schedule_state_overrides     = { lifecycle-repair = false, audio-start-repair = false, audio-result-repair = false }
+    transcribe_intake_enabled    = false
+  }
+
+  assert {
+    condition     = contains(keys(module.function), "ai-worker") && aws_lambda_event_source_mapping.this["ai-q"].enabled
+    error_message = "ai-worker deploys and its ai-q mapping follows event_sources_enabled."
+  }
+
+  assert {
+    condition     = !contains(split(",", module.function["publisher"].environment_variables.ENABLED_JOB_KINDS), "AI")
+    error_message = "Nothing is sent to ai-q until AI is added to the overlay's enabled_job_kinds."
   }
 }

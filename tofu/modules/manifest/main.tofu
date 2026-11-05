@@ -180,6 +180,8 @@ locals {
       rds      = true
       invokes  = ["capture"]
       provider = ["bedrock"]
+      # At most two Bedrock drafts at once (each up to two calls): bounds the model quota and Aurora use.
+      max_queue_concurrency = 2
     })
     reminder-due = merge(local.function_defaults, {
       slice = "reminders-kyc-notify", timeout_seconds = 60, memory_mb = 256
