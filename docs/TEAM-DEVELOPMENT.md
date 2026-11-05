@@ -4,7 +4,7 @@ For reviewed branch integration, follow [the integration guide](REVIEWED-INTEGRA
 
 Repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1
 
-Current delivery branch: `keane-and-srikar`. The default branch remains unchanged pending team integration. The existing course history, application commits and OpenTofu starter are retained. No pull request is created for this delivery; the user will request one separately.
+Application branch: `main` (the default branch). The existing course history, application commits and OpenTofu starter are retained. No pull request is created unless the user explicitly requests one.
 
 ## First setup
 
@@ -13,12 +13,12 @@ Install Git and Docker Desktop, use Linux containers, then run:
 ```sh
 git clone https://github.com/cs301-itsa/project-2026-27T1-g4-t1.git
 cd project-2026-27T1-g4-t1
-git switch --track origin/keane-and-srikar
+git switch main
 docker compose up --build -d
 docker compose exec ollama ollama pull qwen2.5:3b
 ```
 
-If the local delivery branch already exists, inspect its working tree and use `git switch keane-and-srikar` instead. Never reset or overwrite unfinished work to follow these instructions. On Windows or macOS with 16–32 GB RAM, allow disk space for images, model downloads and runtime volumes. The first audio job can download Whisper's small model; CPU transcription and AI latency vary by machine. A fresh clone is not model-ready before its downloads complete. Do not run a demo reset during setup.
+If `main` is already checked out, inspect its working tree and run `git pull --ff-only` only when it is clean; create a task branch for changes. Never reset or overwrite unfinished work to follow these instructions. On Windows or macOS with 16–32 GB RAM, allow disk space for images, model downloads and runtime volumes. The first audio job can download Whisper's small model; CPU transcription and AI latency vary by machine. A fresh clone is not model-ready before its downloads complete. Do not run a demo reset during setup.
 
 Open http://localhost:3000. Local mail is http://localhost:8025, API documentation http://localhost:8000/docs and health http://localhost:8000/health. README.md documents synthetic staff/TOTP fixtures, demo inputs and the eight-service runtime. Downloaded models and runtime data remain outside Git.
 

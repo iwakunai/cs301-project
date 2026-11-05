@@ -6,7 +6,7 @@ Latest task UI: Search + Status + Refresh, with All/Overdue/Due today/High prior
 
 Repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1
 
-**Use branch `keane-and-srikar`.** Default main remains the course starter pending team integration. This delivery publishes a branch only; no pull request is created. Use the final delivery receipt for the exact commit and verification results.
+**Use the default branch `main`** and work on task branches; no pull request is created unless explicitly requested. Use the final delivery receipt for the exact commit and verification results.
 
 The application uses Python and TypeScript/React, built locally first with synthetic data. Docker runs PostgreSQL, Core API, background workers, independent mock banking source, Mailpit, Ollama and frontend. Real local OCR/transcription/AI are available; their outputs require human review.
 

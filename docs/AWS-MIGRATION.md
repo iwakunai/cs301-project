@@ -56,7 +56,7 @@ Real AWS service clients and offline contract tests now exist under `backend/app
 
 Data API named SQL/repositories/schema migration, Cognito PKCE/current-staff context, exact-version S3 registration/required headers, provider job/completion binding, durable SQS outbox/partial failures, SES feedback/reconciliation and audit receipts require application wiring. Do not feed the failure-swallowing local `worker.tick` directly into a queue callback. Transcribe input immutability and OCR trusted page dimensions need explicit implementation. Lambda handlers/images, IaC/IAM/events/CORS/concurrency and actual cloud security/load/recovery/cost/teardown tests remain open. Existing feature rules/resource counts and local Docker operation are unchanged.
 
-The backend Docker image includes AWS SDK/JWT libraries for development; it remains a Uvicorn image. The course delivery includes this adapter preparation on `keane-and-srikar`; default main remains unchanged pending reviewed integration. No real AWS calls, deployment, shared demo reset or teardown is part of this change.
+The backend Docker image includes AWS SDK/JWT libraries for development; it remains a Uvicorn image. The course delivery includes this adapter preparation on the default branch `main`. No real AWS calls, deployment, shared demo reset or teardown is part of this change.
 
 **Maintained plan — 9 October 2026.** Reviewed against the actual application files and Compose configuration. This supersedes descriptions of the current runtime as fixture-only. It does not change the planned resource allocation or authorize deployment. Start with the dated implementation map below, then follow the numbered migration stages.
 
@@ -284,7 +284,7 @@ Dismissal UI clarity update (8 October 2026): numbered cards, exact-source acces
 Task cards, compact navigation and grouped decision/capture controls use the same frontend build and API adapters. No new endpoints, database tables, workers, resources or permissions. Ship the built static assets through the existing frontend deployment path. Browser acceptance must include mobile viewports and real device keyboards; see local-acceptance/Responsive-UI-Receipt.json.
 # Shared source control — 13 October 2026
 
-Application source: https://github.com/cs301-itsa/project-2026-27T1-g4-t1, delivery branch `keane-and-srikar`. Read [TEAM-DEVELOPMENT.md](TEAM-DEVELOPMENT.md) for branch setup and reviewed integration. Keep requirements, decisions, migration notes and dated test evidence with affected code. Publishing this branch creates no AWS resources and does not complete runtime wiring or live acceptance.
+Application source: https://github.com/cs301-itsa/project-2026-27T1-g4-t1, default branch `main`. Read [TEAM-DEVELOPMENT.md](TEAM-DEVELOPMENT.md) for branch setup and reviewed integration. Keep requirements, decisions, migration notes and dated test evidence with affected code. Publishing a branch creates no AWS resources and does not complete runtime wiring or live acceptance.
 
 ## Scrooge frontend feedback - 15 October 2026
 
