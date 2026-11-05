@@ -1,5 +1,7 @@
 # Transcribe AWS Console runbook
 
+Current activation follow-up: [confirmed staged503, publisher preservation and exact rollout steps](ACTIVATION-2026-11-05.md). Earlier planning observations below retain their dates.
+
 PROPOSED operating instructions, 5 November 2026. Configuration steps have not been performed. Names below are derived from the inspected manifest and the repository's account/domain configuration. Browser observation confirmed account/region, zero listed standard jobs, the initial create-job form, the empty audio bucket, ten CRM functions without audio workers, audio queues/start settings and the completion rule/target; it did not verify every named resource. Verify existing resources before changing anything.
 
 Use this after the implementation and checks in [PLAN.md](PLAN.md). Console labels follow current AWS documentation; small label differences can occur. Stop on a mismatched resource/account instead of creating a second resource.

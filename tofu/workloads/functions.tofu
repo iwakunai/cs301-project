@@ -3,6 +3,13 @@
 # selected by the image command (backend/app/lambda_handlers; only the core-audit slice is implemented).
 
 locals {
+  # Rollout profiles change AUDIO only; preserve kinds owned by other deployed slices.
+  publisher_job_kinds = var.transcribe_publication_enabled == null ? var.enabled_job_kinds : distinct(concat(
+    ["AUDIT", "IMPORT"],
+    [for kind in var.enabled_job_kinds : kind if kind != "AUDIO"],
+    var.transcribe_publication_enabled == true ? ["AUDIO"] : [],
+  ))
+
   # Manifest scaling with the operator's overrides applied.
   scaling = {
     for fn, f in module.manifest.functions : fn => {
@@ -24,7 +31,7 @@ locals {
       # S3PrivateObjects writes with SSE-KMS under this key and derives the expected bucket owner from it.
       length(f.buckets_read) + length(f.buckets_write) == 0 ? {} : { AWS_KMS_KEY_ARN = local.stack.kms_key_arn },
       # The publisher bridges only reviewed kinds whose consumers are deployed; the rest stay PENDING.
-      fn == "publisher" ? { ENABLED_JOB_KINDS = join(",", var.enabled_job_kinds) } : {},
+      fn == "publisher" ? { ENABLED_JOB_KINDS = join(",", local.publisher_job_kinds) } : {},
       fn == "core" ? { TRANSCRIBE_INTAKE_ENABLED = var.transcribe_intake_enabled ? "1" : "0" } : {},
       contains(["audio-start", "audio-result"], fn) ? {
         TRANSCRIBE_LANGUAGE_CODE = var.transcribe_language_code

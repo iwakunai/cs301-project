@@ -1,8 +1,8 @@
 # Overlay only for the observed core/audit/import/channel production baseline.
 # Applied after the private base tfvars by scripts/deploy.sh when transcribe is selected.
-event_sources_enabled = true
-schedules_enabled     = true
-enabled_job_kinds     = ["AUDIT", "IMPORT"]
+event_sources_enabled          = true
+schedules_enabled              = true
+transcribe_publication_enabled = false
 event_source_state_overrides = {
   audio-q        = false
   audio-result-q = false

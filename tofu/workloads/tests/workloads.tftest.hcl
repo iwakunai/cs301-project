@@ -1024,3 +1024,70 @@ run "audio_intake_requires_publication_and_workers" {
   }
   expect_failures = [var.transcribe_intake_enabled]
 }
+
+
+run "audio_activation_retains_other_publisher_kinds" {
+  command = plan
+  variables {
+    enabled_slices                 = ["core-audit", "imports", "channels", "transcribe", "reminders-kyc-notify"]
+    enabled_job_kinds              = ["AUDIT", "IMPORT", "REMINDER", "KYC_REVIEW", "NOTIFICATION"]
+    transcribe_publication_enabled = true
+    transcribe_intake_enabled      = true
+  }
+  assert {
+    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT,REMINDER,KYC_REVIEW,NOTIFICATION,AUDIO"
+    error_message = "Audio activation must retain every non-audio publisher kind and append AUDIO."
+  }
+  assert {
+    condition     = module.function["core"].environment_variables.TRANSCRIBE_INTAKE_ENABLED == "1"
+    error_message = "Intake may be enabled when the AUDIO override and workers are enabled."
+  }
+}
+
+run "audio_staging_removes_only_audio_publication" {
+  command = plan
+  variables {
+    enabled_slices                 = ["core-audit", "imports", "channels", "transcribe", "reminders-kyc-notify"]
+    enabled_job_kinds              = ["AUDIT", "AUDIO", "IMPORT", "REMINDER", "KYC_REVIEW", "NOTIFICATION"]
+    transcribe_publication_enabled = false
+  }
+  assert {
+    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT,REMINDER,KYC_REVIEW,NOTIFICATION"
+    error_message = "Staging must suppress AUDIO without suppressing other publishers."
+  }
+}
+
+run "audio_override_requires_audio_workers" {
+  command = plan
+  variables {
+    enabled_slices                 = ["core-audit"]
+    transcribe_publication_enabled = true
+  }
+  expect_failures = [var.transcribe_publication_enabled]
+}
+
+run "audio_intake_rejects_staged_publication_override" {
+  command = plan
+  variables {
+    enabled_slices                 = ["core-audit", "imports", "transcribe"]
+    enabled_job_kinds              = ["AUDIT", "AUDIO"]
+    transcribe_publication_enabled = false
+    transcribe_intake_enabled      = true
+  }
+  expect_failures = [var.transcribe_intake_enabled]
+}
+
+
+run "audio_rollout_retains_observed_import_publication_with_stale_base" {
+  command = plan
+  variables {
+    enabled_slices                 = ["core-audit", "imports", "channels", "transcribe"]
+    enabled_job_kinds              = ["AUDIT"]
+    transcribe_publication_enabled = true
+    transcribe_intake_enabled      = true
+  }
+  assert {
+    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT,AUDIO"
+    error_message = "The observed import publisher remains enabled even when the private base still has its old AUDIT-only default."
+  }
+}
