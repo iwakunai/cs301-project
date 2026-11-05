@@ -71,3 +71,12 @@ Selected synthetic renders: [desktop](transcript-desktop.png), [mobile transcrip
 | Main integration | Merged as `b1948ca156da2f2c4474088793bae0805f5645a3` |
 
 Role references are design/checking lenses, not independent reviewers. Affected documentation cites exact application commits, preserving dated receipts. The verification above describes this increment rather than later changes.
+
+
+## Keyboard chooser focus correction - 6 November 2026 (PROPOSED)
+
+Based on merged mainbb7841f. CI exposed a timing-dependent defect in the overlapping-passage task chooser: its initial-focus animation-frame callback could run after the user had focused another choice. Enter then opened the first task instead of the intended second task. Ordinary local repeats passed, while a controlled browser run holding and releasing animation frames reproduced the exact focus theft and wrong task. This is a pre-existing review UI defect; the assessment identity scripts are unaffected.
+
+Initial chooser focus now runs in a layout effect when the chooser is mounted, without a delayed callback. Escape still returns focus to the passage trigger; choosing a task still expands and focuses its existing task row. A regression holds animation frames across dismissal/reopen, focuses the second choice, then releases frames and activates the actual focused element. It failed before the fix and passed after it. The test does not refocus the intended locator before Enter, which would hide the race. No new waits, retries, weakened assertions, API changes or persistence changes are introduced.
+
+The production TypeScript/Vite build passed. The original chooser test and the new regression passed five consecutive runs each (10 checks). The synthetic chooser screenshot was visually inspected and showed focus retained on the second task. An exploratory unfiltered run also included two worker integration tests, which failed to reach their required local staff sign-in UI on this fixture server; those are outside the CI fixture selection and are not claimed as validated. Exact CI fixture results are recorded in TEST-EVIDENCE.md. No shared demo or AWS data/configuration was changed. This changes only frontend focus behavior; no schema, migration, IAM, resource allocation or deployment configuration change is needed.
