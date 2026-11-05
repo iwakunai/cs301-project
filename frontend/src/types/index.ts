@@ -541,6 +541,9 @@ export interface OnboardingReview {
 
   activeOcrJobs: DocumentOcrJob[];
 
+  /** Emailed documents whose sender stated no category. They satisfy nothing and are not processed until classified. */
+  unclassifiedEvidence?: Array<{ evidenceId: string; fileName: string; mimeType?: string; uploadedAt?: string; version: number }>;
+
   status: 'IN_PROGRESS' | 'PENDING_AGENT_DECISION' | 'APPROVED' | 'ADDITIONAL_EVIDENCE_REQUESTED' | 'REJECTED';
 
   agentDecisionNotes?: string;

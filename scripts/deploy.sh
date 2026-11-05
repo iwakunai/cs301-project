@@ -49,8 +49,9 @@ check_dir() {  # check_dir <dir> [init flags]
 
 run_checks() {
   (cd tofu && tofu fmt -check -recursive)
-  if grep -rn --include='*.tofu' 'aws_s3_bucket_notification' tofu; then
-    die "S3 notifications are not part of the allocation; they risk self-triggering loops."
+  # Exactly one S3 notification is allowed: B05 raw/ -> mime-q (tofu/email_inbound.tofu, diagram F4.1).
+  if grep -rn --include='*.tofu' 'aws_s3_bucket_notification' tofu | grep -v '^tofu/email_inbound\.tofu:[0-9]*:resource "aws_s3_bucket_notification" "mime" {$'; then
+    die "Only the B05 -> mime-q S3 notification is part of the allocation; others risk self-triggering loops."
   fi
   if grep -rnE --include='*.tofu' 'resource "aws_route53(_zone|_delegation_set|domains_[a-z_]+)"' tofu; then
     die "Hosted zones and registered domains are never created or deleted by these stacks (hosted_zone_name is looked up)."

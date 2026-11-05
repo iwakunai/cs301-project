@@ -128,6 +128,8 @@ Without `db_skip_final_snapshot = true`, Aurora keeps a final snapshot named `<p
 
 Buckets are created with `force_destroy = false`, and the ECR repository with `force_delete = false`, so `destroy` fails on anything that is not empty. This is deliberate.
 
+If inbound email is on (`inbound_email_enabled`, channels slice), first set it to `false` and apply foundation, so SES stops writing to B05 while you empty it. That apply removes the MX, the active receipt rule set and its rule, and the B05 → `mime-q` notification ([aws-channels](aws-channels/README.md#teardown-additions)). Received MIME in B05 and channel attachments in B08/B06 are emptied like any other bucket below.
+
 List the bucket names:
 
 ```sh

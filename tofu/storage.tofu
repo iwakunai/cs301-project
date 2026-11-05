@@ -1,6 +1,7 @@
 # The 11 physical buckets, each built from modules/s3-bucket. Per-bucket attributes (SSE, versioning, lock,
-# browser upload) come from local.buckets in manifest.tofu. No S3 bucket notification is defined anywhere
-# (CI enforces this): S3 events are not used as triggers, so no bucket can invoke a function on its own output.
+# browser upload) come from local.buckets in manifest.tofu. Exactly one S3 bucket notification exists:
+# B05 raw/ -> mime-q (email_inbound.tofu, diagram F4.1). The deploy script and CI fail on any other, so
+# no bucket can invoke a function on its own output.
 
 locals {
   # Bucket-specific policy statements stay here, next to the manifest, so the security policy is reviewed in
@@ -17,6 +18,20 @@ locals {
         Action    = "s3:GetObject"
         Resource  = "${local.bucket_arns[k]}/*"
         Condition = { StringLike = { "AWS:SourceArn" = "arn:aws:cloudfront::${var.allowed_account_id}:distribution/*" } }
+      }] : [],
+      # SES receipt (email_inbound.tofu) writes received MIME under raw/, only through this rule.
+      k == "mime" && var.inbound_email_enabled ? [{
+        Sid       = "SesReceiptRuleWrite"
+        Effect    = "Allow"
+        Principal = { Service = "ses.amazonaws.com" }
+        Action    = "s3:PutObject"
+        Resource  = "${local.bucket_arns[k]}/raw/*"
+        Condition = {
+          StringEquals = {
+            "AWS:SourceAccount" = var.allowed_account_id
+            "AWS:SourceArn"     = local.receipt_rule_arn
+          }
+        }
       }] : [],
       # audio/ = accepted originals, processing/ = verified immutable provider input.
       k == "audio" ? [{

@@ -4,6 +4,7 @@ import { LoadingState } from '../../components/Feedback';
 import './review-workspace.css';
 import { WealthSourceEditor } from './WealthSourceEditor';
 import { DocumentUploader } from './DocumentUploader';
+import { DOCUMENT_CATEGORIES } from '../../components/files/fileRules';
 import { WealthSourceDeclaration, OnboardingReview, EvidenceDocumentType } from '../../types';
 import { StatusBadge, Modal, Alert, PageHeader, SectionHeader, EmptyState, Skeleton } from '../../components/UI';
 import { FileText, Upload, CheckCircle2, AlertTriangle, ExternalLink, Loader2, RefreshCw, Eye, Shield, FileCheck } from 'lucide-react';
@@ -46,6 +47,23 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
   const [wealthSources, setWealthSources] = useState<WealthSourceDeclaration[]>([]);
 
   const [reopenReason, setReopenReason] = useState('');
+
+  const [categoryChoices, setCategoryChoices] = useState<Record<string, EvidenceDocumentType>>({});
+
+  const [classifyingId, setClassifyingId] = useState<string | null>(null);
+
+  async function classifyDocument(evidenceId: string, expectedVersion: number) {
+    const documentType = categoryChoices[evidenceId];
+    if (!documentType) return;
+    setClassifyingId(evidenceId); setErrorMessage(null);
+    try {
+      await api.classifyEvidence(clientId, evidenceId, documentType, expectedVersion);
+      setCategoryChoices(({ [evidenceId]: _done, ...rest }) => rest);
+      setSuccessNotice('Category saved. The document now goes through the usual extraction and review.');
+      await fetchReview();
+    } catch (error: any) { setErrorMessage(error.message || 'The category could not be saved.'); }
+    finally { setClassifyingId(null); }
+  }
 
   const [reopening, setReopening] = useState(false);
 
@@ -280,6 +298,24 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
       <section className="review-panel">
         <SectionHeader title="2. Supporting evidence" description="Checklist requirements reflect the current declarations and evidence rules."
           actions={<button className="review-button review-button-primary" onClick={() => { setErrorMessage(null); setUploadDocType(undefined); setIsUploadModalOpen(true); }} disabled={closed} title={closed ? 'Open a new review cycle to add documents.' : undefined}><Upload className="w-4 h-4" />Upload document</button>} />
+        {!!review.unclassifiedEvidence?.length && <div className="review-unclassified" aria-label="Emailed documents awaiting a category">
+          <h4 className="text-sm font-semibold">Emailed documents need a category</h4>
+          <p className="review-help">The client sent these by email without saying what they are. Choose a category so they count towards the checklist and go through extraction.</p>
+          <ul className="space-y-3 mt-3">{review.unclassifiedEvidence.map(item => <li key={item.evidenceId} className="review-checklist-item">
+            <div className="review-check-icon"><AlertTriangle className="w-5 h-5" /></div>
+            <div className="min-w-0 flex-1"><h4>{item.fileName}</h4>{item.uploadedAt && <p>Received {new Date(item.uploadedAt).toLocaleString()}</p>}</div>
+            <label className="review-label sr-only" htmlFor={`category-${item.evidenceId}`}>Category for {item.fileName}</label>
+            <select id={`category-${item.evidenceId}`} value={categoryChoices[item.evidenceId] || ''} disabled={closed || classifyingId === item.evidenceId}
+              onChange={event => setCategoryChoices(choices => ({ ...choices, [item.evidenceId]: event.target.value as EvidenceDocumentType }))}>
+              <option value="" disabled>Choose a category</option>
+              {DOCUMENT_CATEGORIES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <button className="review-button review-button-primary" disabled={closed || !categoryChoices[item.evidenceId] || classifyingId === item.evidenceId}
+              onClick={() => classifyDocument(item.evidenceId, item.version)}>{classifyingId === item.evidenceId && <Loader2 className="w-4 h-4 animate-spin" />}Save category</button>
+            <button className="review-button" onClick={() => handleInspectOriginal(item.evidenceId)} disabled={isLoadingPreview}><Eye className="w-4 h-4" /><span>Original</span></button>
+          </li>)}</ul>
+          {closed && <p className="review-help mt-2">This cycle is closed. Open a new review cycle to classify these documents.</p>}
+        </div>}
         <div className="review-checklist">
           {review.evidenceChecklist.map((item, index) => <div key={`${item.type}-${index}`} className="review-checklist-item">
             <div className={item.isSatisfied ? 'review-check-icon is-complete' : 'review-check-icon'}>{item.isSatisfied ? <CheckCircle2 className="w-5 h-5" /> : <FileText className="w-5 h-5" />}</div>
