@@ -21,7 +21,7 @@ locals {
     "img-src 'self' data: blob:",
     "media-src 'self' blob:",
     "frame-src 'self' blob:",
-    "connect-src ${join(" ", concat(["'self'", local.cognito_domain], local.upload_origins))}",
+    "connect-src ${join(" ", concat(["'self'", local.cognito_domain, "https://cognito-idp.${local.region}.amazonaws.com"], local.upload_origins))}",
     "font-src 'self' data:",
     "object-src 'none'",
     "base-uri 'self'",

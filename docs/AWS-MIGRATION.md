@@ -1,3 +1,7 @@
+# Custom staff sign-in — 5 November 2026 (PROPOSED, not deployed)
+
+Branch `keane/custom-sign-in-and-mfa`, based on course main `f42603e`, reuses the local login/authenticator design with Cognito SRP. It prepares the existing client SRP flow, compatible API scopes/redeployment and exact Singapore Cognito CSP endpoint. No pool replacement, new Lambda, database migration, browser AWS key or resource-count change. Local Docker auth remains unchanged; hosted OAuth/PKCE is an explicit build-time rollback. Apply reviewed infrastructure before releasing the custom SPA; scripts derive the public pool ID from foundation outputs. Real Cognito/roles/recovery/session/CSP acceptance remains open. [Ordered rollout, public configuration and limits](custom-sign-in/README.md) · [scoped checks](custom-sign-in/VERIFICATION.md). This proposed section supersedes older hosted-only UI wording below; it does not change observed deployment status. No AWS settings were modified to prepare this branch.
+
 # imports cloud slice — 5 November 2026 (PROPOSED at `a8e5061` on `feat/imports-slice`, based on `ab50df0`)
 
 Handlers for the second cloud slice, following the diagram's Flow C (daily pull). **Applied to AWS on 5 November 2026** (see Deployed below). [Flow, changes, operator steps and in-account acceptance checks](aws-imports/README.md).

@@ -3,6 +3,7 @@
 # bucket (B01) and invalidate the entry document. Operator-run with the deploy role.
 #
 #   VITE_COGNITO_DOMAIN=https://<prefix>.auth.ap-southeast-1.amazoncognito.com \
+#   VITE_COGNITO_USER_POOL_ID=ap-southeast-1_<pool id> \
 #   VITE_COGNITO_CLIENT_ID=<spa client id> scripts/release-spa.sh <spa bucket> <cloudfront distribution id>
 #
 # No CloudFront custom error responses are needed or allowed: the spa_routing function already
@@ -14,6 +15,10 @@ cd "$(dirname "$0")/.."
 bucket="${1:?usage: $0 <spa bucket> <distribution id>}"; distribution="${2:?usage: $0 <spa bucket> <distribution id>}"
 : "${VITE_COGNITO_DOMAIN:?set VITE_COGNITO_DOMAIN}" "${VITE_COGNITO_CLIENT_ID:?set VITE_COGNITO_CLIENT_ID}"
 [[ "$VITE_COGNITO_DOMAIN" =~ ^https://[a-z0-9-]+\.auth\.ap-southeast-1\.amazoncognito\.com$ ]] || { echo "Unexpected Cognito domain." >&2; exit 2; }
+if [ "${VITE_COGNITO_SIGN_IN_UI:-custom}" != hosted ]; then
+  : "${VITE_COGNITO_USER_POOL_ID:?set VITE_COGNITO_USER_POOL_ID for custom sign-in}"
+  [[ "$VITE_COGNITO_USER_POOL_ID" =~ ^ap-southeast-1_[A-Za-z0-9]+$ ]] || { echo "Unexpected Cognito pool region." >&2; exit 2; }
+fi
 if [ -n "$(git status --porcelain --untracked-files=no)" ]; then echo "Refusing: tracked changes are not committed." >&2; exit 1; fi
 
 cd frontend

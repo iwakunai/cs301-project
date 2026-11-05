@@ -1,3 +1,5 @@
+**Custom cloud sign-in — proposed, 5 November 2026.** The existing local sign-in design now has a Cognito SRP/MFA connection, with hosted OAuth as a rollback. Prepared only on `keane/custom-sign-in-and-mfa`; no AWS changes or publication. Read [implementation, rollout and previews](docs/custom-sign-in/README.md).
+
 Staff authentication update: [split sign-in, authenticator setup, recovery and session controls](docs/auth-2fa/IMPLEMENTATION.md). Enter email/password, then the six-digit code. New staff enroll their own authenticator; all roles can open Sign-in & security. Local sessions end after15 idle minutes or1 hour overall. Existing published demo accounts remain local fixtures.
 
 AI reliability update: [same-model summary recovery and validation](docs/ai-quality/IMPLEMENTATION.md). Qwen2.5 3B is unchanged; summary-only retry preserves task choices and source-based drafts remain subject to Agent review.

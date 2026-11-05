@@ -227,6 +227,10 @@ if $spa && [ "$cmd" = apply ]; then
   echo; echo "=== SPA"
   bucket="$(cd tofu/workloads && tofu output -raw spa_bucket)"
   distribution="$(cd tofu/workloads && tofu output -raw distribution_id)"
+  # Public identifier from the existing foundation; no new pool or secret.
+  if [ "${VITE_COGNITO_SIGN_IN_UI:-custom}" != hosted ] && [ -z "${VITE_COGNITO_USER_POOL_ID:-}" ]; then
+    export VITE_COGNITO_USER_POOL_ID="$(cd tofu && tofu output -raw cognito_user_pool_id)"
+  fi
   scripts/release-spa.sh "$bucket" "$distribution"
 fi
 

@@ -55,6 +55,6 @@ File selection and recording use shared controls. Direct document batches contai
 
 `npm run build` runs TypeScript checking and produces the static `dist` bundle. `npm run lint` checks types. Dependencies are pinned in package-lock.json. No browser GenAI keys, external font fetches or backend secrets are required.
 
-The HTTP domain contract remains the integration boundary. AWS migration builds this SPA to S3/CloudFront and replaces local auth with Cognito OAuth/PKCE. This Docker/Vite server is not deployed inside Lambda. Provider APIs remain backend-only. See the root implementation notes for cloud gates and repository/provider adapters.
+The HTTP domain contract remains the integration boundary. AWS migration builds this SPA to S3/CloudFront and uses Cognito-backed custom staff sign-in (with OAuth/PKCE as an operator-selected rollback). See [custom sign-in configuration, rollout and tests](../docs/custom-sign-in/README.md). This Docker/Vite server is not deployed inside Lambda. Provider APIs remain backend-only. See the root implementation notes for cloud gates and repository/provider adapters.
 
 The preserved original mockClient.ts/mockData.ts are reference seed sources, not production adapters; mockClient.ts is excluded from the active TypeScript build.

@@ -1,31 +1,21 @@
 // Cognito-mode (VITE_AUTH_MODE=cognito) sign-in, callback and security views.
-// Sign-in/recovery use managed login. Signed-in self-service lives in CloudSecurityPage;
+// Custom sign-in reuses the local design; hosted OAuth is an operator-selectable rollback.
+// Signed-in self-service lives in CloudSecurityPage;
 // the local LoginPage and local credential store remain excluded from cloud builds.
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, LockKeyhole, ShieldCheck } from 'lucide-react';
-import { AssetAttribution, BrandSignature, Mascot } from '../brand/Brand';
+import { ArrowRight } from 'lucide-react';
+import { AuthShell as Shell } from './AuthShell';
+import { CognitoSignInPage } from './CognitoSignInPage';
 import { authApi } from '../api/httpClient';
 import { useAuth } from './AuthContext';
-import { completeCallback, finishCallback, login, takeReauthenticationReturn } from './cognito';
+import { completeCallback, finishCallback, login, takeReauthenticationReturn, customSignInMode } from './cognito';
 import { CloudSecurityPage } from './CloudSecurityPage';
 
-function Shell({ children }: { children: React.ReactNode }) {
-  return <div className="login-shell">
-    <section className="login-story">
-      <a className="login-brand" href="/" aria-label="Scrooge Global Bank"><BrandSignature /></a>
-      <div className="login-story-content"><p className="eyebrow">THE RELATIONSHIP WORKSPACE</p><h1>Relationships,<br />well looked after.</h1>
-        <p>A clear view of your clients. A considered next step. One connected workspace for the people behind every relationship.</p>
-        <div className="login-mascot-panel"><Mascot name="money" /></div>
-        <div className="login-value"><ShieldCheck size={18} /><span>Staff access protected by multi-factor authentication</span></div>
-      </div><div><p className="login-footer"><span className="environment-dot" />SYNTHETIC DATA ONLY</p><AssetAttribution /></div>
-    </section>
-    <main className="login-form-wrap"><div className="login-form-card">
-      <div className="login-lock"><LockKeyhole size={24} /></div>{children}
-    </div></main>
-  </div>;
+export function CognitoLoginPage() {
+  return customSignInMode ? <CognitoSignInPage /> : <HostedLoginPage />;
 }
 
-export function CognitoLoginPage() {
+function HostedLoginPage() {
   const { isSessionExpired } = useAuth();
   const [pending, setPending] = useState(false);
   useEffect(() => {
