@@ -64,6 +64,10 @@ class FakeRdsData:
     def execute_statement(self, *, sql, transactionId, parameters=(), **kwargs):
         raw = self.open[transactionId]
         self.statements.append(sql)
+        if sql == "SELECT pg_advisory_xact_lock(3010401)":
+            # Explicit offline model only; BEGIN IMMEDIATE serializes this fake.
+            # This is not evidence of PostgreSQL advisory-lock correctness.
+            return {"records": []}
         cursor = raw.execute(sqlite_sql(sql), {p["name"]: _param(p) for p in parameters})
         if cursor.description is None:
             return {"numberOfRecordsUpdated": max(cursor.rowcount, 0), "records": []}

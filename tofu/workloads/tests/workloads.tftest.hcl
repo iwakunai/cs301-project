@@ -786,8 +786,8 @@ run "scaling_is_off_by_default" {
   }
 
   assert {
-    condition     = alltrue([for m in aws_lambda_event_source_mapping.this : length(m.scaling_config) == 0])
-    error_message = "No queue concurrency cap unless asked for."
+    condition     = alltrue([for q, m in aws_lambda_event_source_mapping.this : length(m.scaling_config) == 0 if !contains(["audio-q", "audio-result-q"], q)])
+    error_message = "Non-audio queues keep their existing default scaling; audio has a bounded cap."
   }
 }
 
@@ -962,4 +962,65 @@ run "reminders_kyc_notify_handlers_get_what_they_read" {
     condition     = jsondecode(aws_scheduler_schedule.this["reminder-due"].target[0].input) == { mode = "SWEEP" } && jsondecode(aws_scheduler_schedule.this["kyc-due"].target[0].input) == { mode = "SWEEP" }
     error_message = "Both daily sweeps send exactly the payload reminder_due.py and due_sweep.py accept."
   }
+}
+
+run "transcribe_alias_preserves_live_slices_without_document_workers" {
+  command = plan
+  variables {
+    enabled_slices               = ["core-audit", "imports", "channels", "transcribe"]
+    event_sources_enabled        = true
+    event_source_state_overrides = { audio-q = false, audio-result-q = false }
+    schedules_enabled            = true
+    schedule_state_overrides     = { lifecycle-repair = false, audio-start-repair = false, audio-result-repair = false }
+    enabled_job_kinds            = ["AUDIT", "IMPORT"]
+  }
+  assert {
+    condition     = toset(keys(module.function)) == toset(["core", "publisher", "capture", "audit-writer", "auth-worker", "manifest", "fetch", "processor", "email-adapter", "wa-adapter", "audio-start", "audio-result"])
+    error_message = "The audio alias adds exactly two workers to the ten-function live baseline."
+  }
+  assert {
+    condition     = !aws_lambda_event_source_mapping.this["audio-q"].enabled && !aws_lambda_event_source_mapping.this["audio-result-q"].enabled && aws_lambda_event_source_mapping.this["ingestion"].enabled && aws_lambda_event_source_mapping.this["mime-q"].enabled
+    error_message = "Audio mappings start disabled without disabling imports or channels."
+  }
+  assert {
+    condition     = alltrue([for q in ["audio-q", "audio-result-q"] : aws_lambda_event_source_mapping.this[q].batch_size == 1 && aws_lambda_event_source_mapping.this[q].maximum_batching_window_in_seconds == 0 && aws_lambda_event_source_mapping.this[q].scaling_config[0].maximum_concurrency == 2])
+    error_message = "Audio uses one-message partial batches, no window and at most two queue invocations."
+  }
+  assert {
+    condition     = module.function["core"].environment_variables.TRANSCRIBE_INTAKE_ENABLED == "0" && module.function["audio-start"].environment_variables.TRANSCRIBE_LANGUAGE_CODE == "en-GB" && module.function["audio-start"].environment_variables.TRANSCRIBE_MAX_INFLIGHT == "2"
+    error_message = "Intake is opt-in with supported language and bounded provider admission."
+  }
+  assert {
+    condition     = aws_scheduler_schedule.this["audio-start-repair"].state == "DISABLED" && aws_scheduler_schedule.this["audio-result-repair"].state == "DISABLED" && aws_scheduler_schedule.this["import-fetch"].state == "ENABLED"
+    error_message = "Staging audio repair does not disable the existing daily pull."
+  }
+  assert {
+    condition     = output.slice_functions.transcribe == ["audio-start", "audio-result"] && toset(output.slice_functions["documents-audio"]) == toset(["audio-start", "audio-result", "doc-start", "doc-result"])
+    error_message = "Selection and release use the common additive alias mapping."
+  }
+}
+
+run "audio_publication_requires_deployed_consumers" {
+  command = plan
+  variables {
+    enabled_slices    = ["core-audit"]
+    enabled_job_kinds = ["AUDIT", "AUDIO"]
+  }
+  expect_failures = [var.enabled_job_kinds]
+}
+
+run "audio_language_must_be_supported" {
+  command = plan
+  variables { transcribe_language_code = "en-SG" }
+  expect_failures = [var.transcribe_language_code]
+}
+
+run "audio_intake_requires_publication_and_workers" {
+  command = plan
+  variables {
+    enabled_slices            = ["core-audit", "transcribe"]
+    enabled_job_kinds         = ["AUDIT"]
+    transcribe_intake_enabled = true
+  }
+  expect_failures = [var.transcribe_intake_enabled]
 }

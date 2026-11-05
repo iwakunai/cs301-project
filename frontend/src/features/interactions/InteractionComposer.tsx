@@ -8,6 +8,7 @@ import { AudioRecorder } from '../../components/files/AudioRecorder';
 import { useAudioRecorder } from '../../components/files/useAudioRecorder';
 import { DIRECT_FILE_LIMIT, SelectedFile, fileMime } from '../../components/files/fileRules';
 import { sendRegisteredFile } from '../../components/files/registeredUpload';
+import { audioChecksum } from '../../components/files/audioChecksum';
 import { useDraftGuard } from '../../components/draftGuard';
 
 export type CaptureMethod = 'note' | 'upload' | 'record';
@@ -49,7 +50,7 @@ export function InteractionComposer({ clientId, clientName, method, onMethodChan
         const update = (patch: Partial<SelectedFile>) => setFiles(current => current.map(file => file.id === item.id ? { ...file, ...patch } : file));
         update({ status: 'uploading', progress: undefined, error: undefined });
         try {
-          const registration = await sendRegisteredFile(api, item, () => api.registerAudioUpload(clientId, item.file.name, item.file.size, fileMime(item.file)), update);
+          const registration = await sendRegisteredFile(api, item, async () => api.registerAudioUpload(clientId, item.file.name, item.file.size, fileMime(item.file), await audioChecksum(item.file)), update);
           setFiles([]); onSaved('Original recording saved. Transcription is queued; you can continue client work and return to review the transcript.', registration.evidenceId);
         } catch (failure: any) { update({ status: failure.uncertain ? 'uncertain' : 'failed', error: failure.message || 'The original could not be uploaded. Your selected recording was kept.' }); throw failure; }
       }

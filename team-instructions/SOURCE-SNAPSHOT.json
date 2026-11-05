@@ -56,7 +56,7 @@
     "upload_contracts": 8,
     "repository_guard_cases": 4,
     "compose": "PASS",
-    "application_ci": "https://github.com/kweeyf/Scrooge-Bank-CRM/actions/runs/38608221957",
+    "historical_ci_run_id": "38608221957",
     "current_task_backend": "9passed/1existingwarning; integration rerun15October2026",
     "all_filter_ui": "Actual synthetic component render confirms All clears only shortcut and retains Status/search. Earlier desktop/320/390 status-filter screenshots are dated evidence."
   },
@@ -67,7 +67,7 @@
     "transcript_contracts": 8,
     "normal_build_excludes_demo_simulators": "PASS",
     "compose": "PASS",
-    "source_ci": "https://github.com/kweeyf/Scrooge-Bank-CRM/actions/runs/39012851783",
+    "historical_ci_run_id": "39012851783",
     "scope": "Fresh local transfer checks; application code matches the named source. No fresh visual/model/cloud acceptance claimed."
   },
   "future_final_head": "Use git rev-parse HEAD for this updated branch; the earlier ZIP remains its dated snapshot."

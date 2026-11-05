@@ -1,0 +1,11 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "DescribeProjectSpaRoutingForPlan",
+      "Effect": "Allow",
+      "Action": ["cloudfront:DescribeFunction"],
+      "Resource": ["arn:aws:cloudfront::426909276917:function/g4t1-crm-prod-spa-routing"]
+    }
+  ]
+}

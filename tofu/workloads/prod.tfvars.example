@@ -31,6 +31,16 @@ foundation_state = {
 # deploy.sh covers both unless you pass fewer.
 enabled_slices = ["core-audit"]
 
+# Transcribe rollout on the ten-function core/audit/import/channel baseline:
+# pass --slices core-audit,imports,channels,transcribe to deploy.sh; preserve current settings.
+# Start with intake/publication/consumers/repairs off, then follow docs/aws-transcribe/CONSOLE-RUNBOOK.md.
+# event_source_state_overrides = { audio-q = false, audio-result-q = false }
+# Add audio-start-repair=false and audio-result-repair=false to existing schedule_state_overrides.
+# transcribe_language_code  = "en-GB"
+# transcribe_max_inflight   = 2
+# transcribe_intake_enabled = false
+# enabled_job_kinds = ["AUDIT", "IMPORT"] # Add AUDIO only at the controlled activation stage.
+
 # First apply: leave both off and check https://api.<domain>/health and a signed-in call
 # through CloudFront. Then turn them on and re-apply.
 event_sources_enabled = false

@@ -53,6 +53,7 @@ env:
   AWS_REGION: ap-southeast-1
   # Blank unless a manual run overrides it; scripts/deploy.sh then reads deploy/slices.txt.
   SLICES_OVERRIDE: ${{ inputs.slices }}
+  TRANSCRIBE_ROLLOUT: ${{ vars.TRANSCRIBE_ROLLOUT || 'staged' }}
 
 jobs:
   plan:

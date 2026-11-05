@@ -41,8 +41,8 @@ variable "enabled_slices" {
   default     = []
 
   validation {
-    condition     = alltrue([for s in var.enabled_slices : contains(["core-audit", "imports", "channels", "documents-audio", "ai", "reminders-kyc-notify"], s)])
-    error_message = "Unknown slice. Valid: core-audit, imports, channels, documents-audio, ai, reminders-kyc-notify."
+    condition     = alltrue([for s in var.enabled_slices : contains(["core-audit", "imports", "channels", "transcribe", "documents-audio", "ai", "reminders-kyc-notify"], s)])
+    error_message = "Unknown slice. Valid: core-audit, imports, channels, transcribe, documents-audio, ai, reminders-kyc-notify."
   }
 }
 
@@ -60,6 +60,44 @@ variable "event_sources_enabled" {
   description = "Master switch for SQS event-source mappings of deployed functions."
   type        = bool
   default     = false
+}
+
+variable "event_source_state_overrides" {
+  description = "Queue key => enabled, preserving the global switch for other mappings. Start audio-q/audio-result-q false during deployment."
+  type        = map(bool)
+  default     = {}
+  validation {
+    condition     = alltrue([for k in keys(var.event_source_state_overrides) : contains(["ingestion", "mime-q", "audio-q", "audio-result-q", "ai-q", "reminder-q", "doc-q", "doc-result-q", "kyc-q", "notify-q", "feedback-q", "auth-q", "audit-q"], k)])
+    error_message = "Queue override keys must be manifest work queues."
+  }
+}
+
+variable "transcribe_language_code" {
+  type    = string
+  default = "en-GB"
+  validation {
+    condition     = contains(["en-GB", "en-US"], var.transcribe_language_code)
+    error_message = "Use a reviewed supported English language: en-GB or en-US."
+  }
+}
+
+variable "transcribe_intake_enabled" {
+  description = "Enable new browser AUDIO registrations only after worker acceptance."
+  type        = bool
+  default     = false
+  validation {
+    condition     = !var.transcribe_intake_enabled || (contains(var.enabled_slices, "core-audit") && (contains(var.enabled_slices, "transcribe") || contains(var.enabled_slices, "documents-audio")) && contains(var.enabled_job_kinds, "AUDIO"))
+    error_message = "Audio intake requires core-audit, both audio workers and AUDIO publication."
+  }
+}
+
+variable "transcribe_max_inflight" {
+  type    = number
+  default = 2
+  validation {
+    condition     = contains([1, 2], var.transcribe_max_inflight)
+    error_message = "Provider admission is limited to one or two outstanding jobs."
+  }
 }
 
 variable "schedules_enabled" {
@@ -85,8 +123,8 @@ variable "enabled_job_kinds" {
   default     = ["AUDIT"]
 
   validation {
-    condition     = length(var.enabled_job_kinds) > 0 && alltrue([for k in var.enabled_job_kinds : contains(["AUDIT", "IMPORT", "REMINDER", "KYC_REVIEW", "NOTIFICATION"], k)])
-    error_message = "The publisher code maps only AUDIT, IMPORT, REMINDER, KYC_REVIEW and NOTIFICATION to a queue (backend/app/lambda_handlers/publisher.py QUEUE_ENV)."
+    condition     = length(var.enabled_job_kinds) > 0 && alltrue([for k in var.enabled_job_kinds : contains(["AUDIT", "IMPORT", "AUDIO", "REMINDER", "KYC_REVIEW", "NOTIFICATION"], k)])
+    error_message = "The publisher code maps only AUDIT, IMPORT, AUDIO, REMINDER, KYC_REVIEW and NOTIFICATION to a queue (backend/app/lambda_handlers/publisher.py QUEUE_ENV)."
   }
 
   # reminder-q, kyc-q and notify-q are consumed only by the reminders-kyc-notify slice.
@@ -99,6 +137,10 @@ variable "enabled_job_kinds" {
   validation {
     condition     = !contains(var.enabled_job_kinds, "IMPORT") || contains(var.enabled_slices, "imports")
     error_message = "IMPORT needs the imports slice in enabled_slices (its processor consumes the ingestion queue)."
+  }
+  validation {
+    condition     = !contains(var.enabled_job_kinds, "AUDIO") || (contains(var.enabled_slices, "core-audit") && (contains(var.enabled_slices, "transcribe") || contains(var.enabled_slices, "documents-audio")))
+    error_message = "AUDIO requires core-audit and the transcribe alias or documents-audio slice."
   }
 }
 

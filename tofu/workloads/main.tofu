@@ -53,5 +53,5 @@ locals {
   stack = data.terraform_remote_state.foundation.outputs.stack
 
   # A function exists only while its slice is enabled; queue triggers and schedules follow it.
-  deployed = { for fn, f in module.manifest.functions : fn => f if contains(var.enabled_slices, f.slice) }
+  deployed = { for fn, f in module.manifest.functions : fn => f if anytrue([for s in var.enabled_slices : contains(module.manifest.slice_members[s], fn)]) }
 }

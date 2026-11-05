@@ -106,6 +106,19 @@ run "audio_processing_prefix_is_write_protected" {
   command = plan
 
   assert {
+    condition     = anytrue([for s in jsondecode(module.bucket["audio"].policy_json).Statement : try(s.Sid == "RequireConditionalProcessingCreate" && s.Condition.Null["s3:if-none-match"] == "true", false)])
+    error_message = "Even audio-start must use a conditional processing create."
+  }
+  assert {
+    condition     = anytrue([for s in jsondecode(module.bucket["audio"].policy_json).Statement : try(s.Sid == "DenyRuntimeProcessingDeletion" && contains(s.Action, "s3:DeleteObjectVersion") && contains(s.Condition.ArnEquals["aws:PrincipalArn"], local.role_arns["audio-start"]), false)])
+    error_message = "Runtime workers cannot delete or replace processing input versions."
+  }
+  assert {
+    condition     = !anytrue([for s in jsondecode(module.bucket["spa"].policy_json).Statement : try(s.Sid == "RequireConditionalProcessingCreate", false)])
+    error_message = "Audio policies do not change SPA behavior."
+  }
+
+  assert {
     condition = anytrue([for s in jsondecode(module.bucket["audio"].policy_json).Statement :
       try(
         s.Effect == "Deny" &&

@@ -44,13 +44,16 @@ def test_migration_accepts_exact_legacy_line_endings_but_rejects_content_changes
             runner._check(module.discover(tmp_path), applied)
 
 
-def release(tmp_path, *args, fail_migration=False, sign_in_ui="custom", pool_id=None, plan_json=None):
+def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="staged", sign_in_ui="custom", pool_id=None, plan_json=None, ecr_denied=False):
     bash = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else shutil.which("bash")
     if not bash or not Path(bash).is_file():
         pytest.skip("Bash required for isolated release orchestration check")
     for name in ("scripts", "stubs", "deploy", "tofu/workloads", "tofu/modules/manifest"):
         (tmp_path / name).mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / "scripts/deploy.sh", tmp_path / "scripts/deploy.sh")
+    for phase in ("staged", "active"):
+        name = f"transcribe-{phase}.tfvars.example"
+        shutil.copyfile(ROOT / "tofu/workloads" / name, tmp_path / "tofu/workloads" / name)
     for name in ("tofu/backend.hcl", "tofu/workloads/backend.hcl", "tofu/workloads/prod.tfvars"):
         (tmp_path / name).write_text("", encoding="utf-8")
     (tmp_path / "tofu/prod.tfvars").write_text('allowed_account_id = "123456789012"\n', encoding="utf-8")
@@ -66,16 +69,18 @@ def release(tmp_path, *args, fail_migration=False, sign_in_ui="custom", pool_id=
         case " $* " in
           *" plan "*) exit 2;;
           *" show "*) if [ -n "${PLAN_JSON_FILE:-}" ]; then cat "$PLAN_JSON_FILE"; else echo '{}'; fi;;
-          *" console "*) echo '\"{\\\"core\\\":\\\"core-audit\\\"}\"';;
+          *" console "*) echo '\"{\\\"core-audit\\\":[\\\"core\\\"],\\\"imports\\\":[\\\"processor\\\"],\\\"channels\\\":[\\\"email-adapter\\\"],\\\"transcribe\\\":[\\\"audio-start\\\",\\\"audio-result\\\"]}\"';;
           *" output -raw ecr_repository_url "*) echo '123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/synthetic';;
           *" output -raw spa_bucket "*) echo synthetic-spa;;
           *" output -raw distribution_id "*) echo synthetic-distribution;;
+          *" output -json stack "*) echo '{"project":"g4t1-crm","environment":"prod"}';;
           *" output -raw cognito_user_pool_id "*) echo ap-southeast-1_SyntheticPool;;
         esac''',
         "aws": '''echo "aws:$*" >> "$TRACE"
         case "$1 $2" in
           "sts get-caller-identity") echo 123456789012;;
-          "ecr describe-images") echo "sha256:$(printf 'a%.0s' {1..64})";;
+          "ecr describe-images") if [ "$ECR_DENIED" = 1 ]; then echo AccessDeniedException >&2; exit 1; fi; if [ "$IMAGE_ABSENT" = 1 ]; then echo ImageNotFoundException >&2; exit 1; fi; echo "sha256:$(printf 'a%.0s' {1..64})";;
+          "lambda get-function") echo "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/synthetic@sha256:$(printf 'b%.0s' {1..64})";;
           *) exit 92;;
         esac''',
         "python3": '''case "$*" in
@@ -107,7 +112,7 @@ def release(tmp_path, *args, fail_migration=False, sign_in_ui="custom", pool_id=
     if plan_json is not None:  # what the fake `tofu show -json` prints for every stack
         (tmp_path / "plan.json").write_text(plan_json, encoding="utf-8")
         extra_env["PLAN_JSON_FILE"] = str(tmp_path / "plan.json")
-    env = {**os.environ, **extra_env, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)),
+    env = {**os.environ, **extra_env, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)), "IMAGE_ABSENT": str(int(image_absent)), "TRANSCRIBE_ROLLOUT": rollout, "ECR_DENIED": str(int(ecr_denied)),
            "AURORA_CLUSTER_ARN": "must-not-use-inherited-target", "AURORA_SECRET_ARN": "wrong-target",
            "AURORA_DATABASE": "wrong_database"}
     env["VITE_COGNITO_SIGN_IN_UI"] = sign_in_ui
@@ -128,6 +133,34 @@ def test_plan_only_lists_files_without_sql_or_release(tmp_path):
     assert "inventory" in trace
     assert "migration-plan" not in trace and "migration-apply" not in trace
     assert "release-spa" not in trace and "release-images" not in trace
+    assert "tofu:tofu:apply" not in trace and "tofu:workloads:apply" not in trace
+
+
+def test_unbuilt_backend_still_previews_workloads_using_exact_live_core_digest(tmp_path):
+    done, trace = release(tmp_path, "plan", image_absent=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "lambda get-function" in trace and "tofu:workloads:plan" in trace
+    assert "Preview uses the currently deployed Core digest" in done.stdout
+    assert "migration-apply" not in trace and "release-images.sh" not in trace
+
+
+def test_ecr_permission_error_stops_instead_of_masking_as_an_unbuilt_backend(tmp_path):
+    done, trace = release(tmp_path, "plan", ecr_denied=True)
+    assert done.returncode != 0 and "AccessDeniedException" in done.stderr
+    assert "lambda get-function" not in trace and "tofu:workloads:plan" not in trace
+    assert "release-images.sh" not in trace
+
+
+@pytest.mark.parametrize("phase", ["staged", "active"])
+def test_audio_rollout_uses_reviewed_overlay_after_private_base_settings(tmp_path, phase):
+    done, trace = release(tmp_path, "plan", "--slices", "core-audit,imports,channels,transcribe", rollout=phase)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert f"-var-file=prod.tfvars -out=workloads.tfplan -var-file=transcribe-{phase}.tfvars.example" in trace
+
+
+def test_audio_rollout_cannot_omit_existing_live_slices(tmp_path):
+    done, trace = release(tmp_path, "plan", "--slices", "core-audit,transcribe")
+    assert done.returncode != 0 and "must preserve core-audit,imports,channels" in done.stderr
     assert "tofu:tofu:apply" not in trace and "tofu:workloads:apply" not in trace
 
 

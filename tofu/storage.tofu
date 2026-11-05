@@ -42,6 +42,22 @@ locals {
         Resource  = "${local.bucket_arns[k]}/processing/*"
         Condition = { StringNotEquals = { "aws:PrincipalArn" = local.role_arns["audio-start"] } }
       }] : [],
+      k == "audio" ? [{
+        Sid       = "RequireConditionalProcessingCreate"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = "s3:PutObject"
+        Resource  = "${local.bucket_arns[k]}/processing/*"
+        Condition = { Null = { "s3:if-none-match" = "true" } }
+      }] : [],
+      k == "audio" ? [{
+        Sid       = "DenyRuntimeProcessingDeletion"
+        Effect    = "Deny"
+        Principal = "*"
+        Action    = ["s3:DeleteObject", "s3:DeleteObjectVersion"]
+        Resource  = "${local.bucket_arns[k]}/processing/*"
+        Condition = { ArnEquals = { "aws:PrincipalArn" = values(local.role_arns) } }
+      }] : [],
       k == "trail-s3" ? [
         {
           Sid       = "CloudTrailAclCheck"

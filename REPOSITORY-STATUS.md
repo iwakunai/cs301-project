@@ -1,6 +1,6 @@
 # Course application delivery — 15 October 2026
 
-Latest imported application source: `49dc6fa9fcfc8439d698089d5fac8fc751fd0a5e`. Includes the theme, transcript/audio review, Agent workspace and AI reliability updates, plus existing task filters. Original history and unchanged course infrastructure starter are retained. Read [the repeatable sync guide](docs/SYNC-FROM-PERSONAL.md).
+Latest imported application source: `49dc6fa9fcfc8439d698089d5fac8fc751fd0a5e`. Includes the theme, transcript/audio review, Agent workspace and AI reliability updates, plus existing task filters. Original history and unchanged course infrastructure starter are retained. Read [the integration guide](docs/REVIEWED-INTEGRATION.md).
 
 Repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1
 
