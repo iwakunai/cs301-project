@@ -136,7 +136,7 @@ release_spa() {  # build and upload the checked-out SPA to the bucket and distri
     assessment_json="$(cd tofu && tofu output -json assessment_identity)" || die "Stage assessment resources before releasing their login configuration."
     VITE_ASSESSMENT_USER_POOL_ID="$(printf '%s' "$assessment_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("pool_id", ""))')"
     VITE_ASSESSMENT_CLIENT_ID="$(printf '%s' "$assessment_json" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("client_id", ""))')"
-    VITE_ASSESSMENT_ENABLED="$(printf '%s' "$assessment_json" | python3 -c 'import json,sys; print("1" if json.load(sys.stdin).get("active", False) else "0")')"
+    VITE_ASSESSMENT_ENABLED="$(printf '%s' "$assessment_json" | python3 -c 'import json,os,sys; identity=json.load(sys.stdin); print("1" if os.getenv("ASSESSMENT_ROLLOUT") == "active" and identity.get("active") is True else "0")')"
     [ -n "$VITE_ASSESSMENT_USER_POOL_ID" ] && [ -n "$VITE_ASSESSMENT_CLIENT_ID" ] || die "Assessment identity outputs are incomplete."
   fi
   bucket="$(cd tofu/workloads && tofu output -raw spa_bucket)"

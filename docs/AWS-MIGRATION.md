@@ -2,6 +2,8 @@
 
 Separate opt-in assessment Cognito pool/client retains mandatory MFA on the existing staff pool. Exactly two verified, explicitly mapped assessment identities receive ADMIN/AGENT roles. Manual preview/provisioning requires no CRM Root login and sends no email; no passwords enter code/CI. No schema migration or new Lambda is required. [Design, file map, phased CI/CD and exact operator steps](assessment-accounts/README.md). No AWS configuration or account mapping was applied by this implementation. Local checks and current limitations are recorded below.
 
+The first staged PR plan exposed a string/boolean coercion in assessment output metadata. The follow-up preserves typed booleans and makes the SPA enable flag require explicit active rollout and JSON true; staged Core access remains0. PR21 merged at d4268e8 during review; the correction follows that merged tree and needs fresh PR checks/plan. [Plan review and regression details](assessment-accounts/README.md#staged-plan-review-correction---6-november-2026). No AWS apply was performed for this correction.
+
 # Textract document slice - 5 November 2026 (PROPOSED, not deployed)
 
 `keane/textract-document-processing` from main941e33b implements Feature5 cloud document upload/finalization/viewing, durable Textract start/result/repair, source/owner/cycle fences and existing candidate/reconciliation/human approval. Adds migration0006 and the document-only textract selection alias; preserves Transcribe, AI, reminders/KYC, channels and imports. `deploy/slices.txt` includes textract, but intake/publication/processing defaultoff. Real AWS acceptance remains open. [Integration and staged rollout](aws-textract/README.md) · [Verification](aws-textract/VERIFICATION.md).
