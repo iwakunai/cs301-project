@@ -227,16 +227,16 @@ class TranscribeAudio:
     must enforce immutable processing keys. Output event registration must bind
     this saved job to the exact output version before collect is called.
     """
-    def __init__(self, input_bucket, output_bucket, kms_key_arn, *, language_code="en-SG", client=None, s3_client=None):
+    def __init__(self, input_bucket, output_bucket, kms_key_arn, *, language_code="en-GB", client=None, s3_client=None):
         self.input_bucket, self.output_bucket = _bucket(input_bucket), _bucket(output_bucket)
         self.kms_key = require_sg_arn(kms_key_arn, "kms", "key/")
-        if language_code not in {"en-SG", "en-US", "en-GB"}:
+        if language_code not in {"en-US", "en-GB"}:
             raise CloudConfigurationError("Choose a reviewed English transcription language.")
         self.language = language_code
         self.client = client if client is not None else make_client("transcribe")
         self.s3 = s3_client if s3_client is not None else make_client("s3")
 
-    def start(self, job_key, key, version, source_sha256, *, duration_seconds, media_format="wav"):
+    def plan_start(self, job_key, key, version, source_sha256, *, duration_seconds, media_format="wav"):
         key, version, digest = _key(key), _version(version), _digest(source_sha256)
         if type(duration_seconds) not in (float, int) or not math.isfinite(duration_seconds) or not 0 < duration_seconds <= media.MAX_AUDIO_SECONDS:
             raise media.MediaError("AUDIO_LIMIT", "Registered measured audio duration must be within ten minutes.")
@@ -244,17 +244,21 @@ class TranscribeAudio:
             raise CloudConfigurationError("Transcribe requires a registered content-addressed processing key.")
         if media_format not in {"wav", "mp3", "mp4", "flac", "ogg", "amr", "webm", "m4a"}:
             raise CloudConfigurationError("Unsupported registered Transcribe media format.")
+        token = _token("transcribe", job_key, self.input_bucket, key, version, digest,
+            self.output_bucket, self.kms_key, self.language, media_format)
+        name, output_key = "crm-" + token, "transcripts/" + token + ".json"
+        return {"TranscriptionJobName": name, "LanguageCode": self.language, "MediaFormat": media_format,
+            "Media": {"MediaFileUri": "s3://" + self.input_bucket + "/" + key}, "OutputBucketName": self.output_bucket,
+            "OutputKey": output_key, "OutputEncryptionKMSKeyId": self.kms_key, "Settings": {"ShowSpeakerLabels": False}}
+
+    def start(self, job_key, key, version, source_sha256, *, duration_seconds, media_format="wav"):
+        request = self.plan_start(job_key, key, version, source_sha256, duration_seconds=duration_seconds, media_format=media_format)
         exact = _call(self.s3, "head_object", Bucket=self.input_bucket, Key=key, VersionId=version)
         latest = _call(self.s3, "head_object", Bucket=self.input_bucket, Key=key)
         if exact.get("VersionId") != version or latest.get("VersionId") != version:
             raise media.MediaError("STALE_MEDIA_SOURCE", "Registered processing version is no longer the current immutable input.")
-        token = _token("transcribe", job_key, self.input_bucket, key, version, digest,
-            self.output_bucket, self.kms_key, self.language, media_format)
-        name, output_key = "crm-" + token, "transcripts/" + token + ".json"
-        response = _call(self.client, "start_transcription_job", TranscriptionJobName=name, LanguageCode=self.language,
-            MediaFormat=media_format, Media={"MediaFileUri": "s3://" + self.input_bucket + "/" + key},
-            OutputBucketName=self.output_bucket, OutputKey=output_key, OutputEncryptionKMSKeyId=self.kms_key,
-            Settings={"ShowSpeakerLabels": False})
+        name, output_key, digest = request["TranscriptionJobName"], request["OutputKey"], source_sha256
+        response = _call(self.client, "start_transcription_job", **request)
         started = response.get("TranscriptionJob")
         if (not isinstance(started, dict) or started.get("TranscriptionJobName") != name
                 or started.get("TranscriptionJobStatus") not in {"QUEUED", "IN_PROGRESS", "COMPLETED", "FAILED"}):
@@ -264,6 +268,35 @@ class TranscribeAudio:
         return {"jobId": name, "status": "PENDING", "sourceSha256": digest, "sourceVersion": version,
             "sourceBucket": self.input_bucket, "sourceKey": key,
             "outputBucket": self.output_bucket, "outputKey": output_key}
+
+    def describe_bound(self, request):
+        """Reconcile a precommitted request. Only explicit not-found permits identical retry."""
+        try:
+            response = self.client.get_transcription_job(TranscriptionJobName=request["TranscriptionJobName"])["TranscriptionJob"]
+        except ClientError as error:
+            code = error.response.get("Error", {}).get("Code")
+            message = error.response.get("Error", {}).get("Message", "").lower()
+            if code == "BadRequestException" and ("not found" in message or "couldn't be found" in message):
+                return "ABSENT"
+            raise CloudProviderError("PROVIDER_REQUEST_FAILED", "Provider status unavailable; saved identity retained.") from None
+        except BotoCoreError:
+            raise CloudProviderError("PROVIDER_OUTCOME_UNKNOWN", "Provider status unavailable; saved identity retained.") from None
+        if any(response.get(k) != request[k] for k in ("TranscriptionJobName", "LanguageCode", "MediaFormat", "Media")):
+            raise media.MediaError("TRANSCRIPT_BINDING_MISMATCH", "Provider job does not match the registered input.")
+        state = response.get("TranscriptionJobStatus")
+        if state not in {"QUEUED", "IN_PROGRESS", "COMPLETED", "FAILED"}:
+            raise CloudProviderError("PROVIDER_OUTCOME_UNKNOWN", "Provider returned an unrecognised state.")
+        if state == "COMPLETED":
+            from urllib.parse import urlsplit, unquote
+            uri = urlsplit(response.get("Transcript", {}).get("TranscriptFileUri", ""))
+            path = unquote(uri.path)
+            bucket, key = request["OutputBucketName"], request["OutputKey"]
+            valid = (uri.scheme == "s3" and uri.netloc == bucket and path == "/" + key) or (
+                uri.scheme == "https" and ((uri.netloc == f"s3.ap-southeast-1.amazonaws.com" and path == f"/{bucket}/{key}")
+                or (uri.netloc == f"{bucket}.s3.ap-southeast-1.amazonaws.com" and path == "/" + key)))
+            if not valid:
+                raise media.MediaError("TRANSCRIPT_BINDING_MISMATCH", "Provider output does not match the registered location.")
+        return state
 
     def status(self, job_id):
         if not isinstance(job_id, str) or not re.fullmatch(r"crm-[a-f0-9]{64}", job_id):
@@ -278,19 +311,21 @@ class TranscribeAudio:
             raise media.MediaError("TRANSCRIPTION_FAILED", "Transcription failed; inspect saved job state and retry or use manual review.")
         return {"jobId": job_id, "status": "COMPLETED"}
 
-    def collect(self, job_id, output_key, output_version, source_sha256):
+    def collect(self, job_id, output_key, output_version, source_sha256, *, duration_seconds=None):
         digest, version = _digest(source_sha256), _version(output_version)
         if not isinstance(job_id, str) or not re.fullmatch(r"crm-[a-f0-9]{64}", job_id) or output_key != "transcripts/" + job_id.removeprefix("crm-") + ".json":
             raise CloudConfigurationError("Transcript output key does not match the saved job.")
         state = self.status(job_id)
         if state["status"] != "COMPLETED":
             return state
-        response = _call(self.s3, "get_object", Bucket=self.output_bucket, Key=output_key, VersionId=version)
+        response = _call(self.s3, "get_object", Bucket=self.output_bucket, Key=output_key, VersionId=version,
+                         ExpectedBucketOwner=self.kms_key.split(":")[4])
         body = response["Body"]
         try:
             size = response.get("ContentLength")
             if (type(size) is not int or not 0 < size <= 1_000_000
-                    or response.get("VersionId") != version):
+                    or response.get("VersionId") != version
+                    or response.get("ServerSideEncryption") != "aws:kms" or response.get("SSEKMSKeyId") != self.kms_key):
                 raise media.MediaError("TRANSCRIPT_INVALID_RESULT", "Transcript version or bounded positive declared size is invalid.")
             data = bytearray()
             # Read one byte beyond the declaration to prove EOF rather than
@@ -315,6 +350,8 @@ class TranscribeAudio:
                 raise ValueError()
         except (ValueError, KeyError, TypeError, IndexError, AttributeError):
             raise media.MediaError("TRANSCRIPT_INVALID_RESULT", "Transcript JSON was invalid, empty, oversized or belonged to another job.") from None
-        return {"provider": "AWS_TRANSCRIBE", "transcribedText": text, "transcriptSegments": [],
+        from ..audio_timings import native_segments
+        segments = native_segments(value["results"], text, duration_seconds) if duration_seconds is not None else []
+        return {"provider": "AWS_TRANSCRIBE", "transcribedText": text, "transcriptSegments": segments,
             "language": self.language, "model": "AWS_TRANSCRIBE", "sourceSha256": digest,
             "notice": "AWS speech recognition requires Agent review. No verified speaker identification; SHA-256 is supplied registered lineage. Output is bound to the registered S3 version."}

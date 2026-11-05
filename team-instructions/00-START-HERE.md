@@ -1,6 +1,6 @@
 # Start here — 15 October 2026
 
-17 October update: current imported application source is `49dc6fa9fcfc8439d698089d5fac8fc751fd0a5e`. Read [how to repeat this transfer](../docs/SYNC-FROM-PERSONAL.md).
+17 October update: current imported application source is `49dc6fa9fcfc8439d698089d5fac8fc751fd0a5e`. Read [the reviewed integration procedure](../docs/REVIEWED-INTEGRATION.md).
 
 Latest task UI: Search + Status + Refresh, with All/Overdue/Due today/High priority shortcuts. All clears only the shortcut; Status and search remain selected. [Current screenshots and scope](../docs/task-filters/README.md).
 

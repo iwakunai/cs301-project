@@ -279,9 +279,9 @@ def transcribe(sdk, s3):
 
 def transcribe_params():
     token = _token("transcribe", "job1", "crm-processing", KEY, "v1", DIGEST,
-        "crm-transcripts", KMS, "en-SG", "wav")
+        "crm-transcripts", KMS, "en-GB", "wav")
     name = "crm-" + token
-    return {"TranscriptionJobName": name, "LanguageCode": "en-SG", "MediaFormat": "wav",
+    return {"TranscriptionJobName": name, "LanguageCode": "en-GB", "MediaFormat": "wav",
         "Media": {"MediaFileUri": "s3://crm-processing/" + KEY},
         "OutputBucketName": "crm-transcripts", "OutputKey": "transcripts/" + token + ".json",
         "OutputEncryptionKMSKeyId": KMS, "Settings": {"ShowSpeakerLabels": False}}
@@ -358,7 +358,7 @@ def completed(job):
 def output_object(job, **changes):
     data = json.dumps({"jobName": job, "status": "COMPLETED", "results": {
         "transcripts": [{"transcript": "I'll send the report by December 21, 2026."}]}, **changes}).encode()
-    return {"Body": StreamingBody(io.BytesIO(data), len(data)), "ContentLength": len(data), "VersionId": "out-v1"}
+    return {"Body": StreamingBody(io.BytesIO(data), len(data)), "ContentLength": len(data), "VersionId": "out-v1", "ServerSideEncryption": "aws:kms", "SSEKMSKeyId": KMS}
 
 
 def test_transcribe_reads_only_registered_output_version_and_has_no_speaker_claim():
@@ -367,7 +367,7 @@ def test_transcribe_reads_only_registered_output_version_and_has_no_speaker_clai
     key = transcribe_params()["OutputKey"]
     with Stubber(sdk) as jobs, Stubber(s3) as objects:
         jobs.add_response("get_transcription_job", completed(job), {"TranscriptionJobName": job})
-        objects.add_response("get_object", output_object(job), {"Bucket": "crm-transcripts", "Key": key, "VersionId": "out-v1"})
+        objects.add_response("get_object", output_object(job), {"Bucket": "crm-transcripts", "Key": key, "VersionId": "out-v1", "ExpectedBucketOwner": "123456789012"})
         result = transcribe(sdk, s3).collect(job, key, "out-v1", DIGEST)
         objects.assert_no_pending_responses()
     assert result["provider"] == "AWS_TRANSCRIBE" and result["sourceSha256"] == DIGEST

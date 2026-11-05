@@ -4,7 +4,7 @@ output "function_arns" {
 
 # Slice => function IDs, so a release step knows which images a slice needs.
 output "slice_functions" {
-  value = { for s in module.manifest.slices : s => sort([for fn, f in module.manifest.functions : fn if f.slice == s]) }
+  value = module.manifest.slice_members
 }
 
 output "spa_bucket" {

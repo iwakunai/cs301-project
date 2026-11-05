@@ -25,6 +25,13 @@ locals {
       length(f.buckets_read) + length(f.buckets_write) == 0 ? {} : { AWS_KMS_KEY_ARN = local.stack.kms_key_arn },
       # The publisher bridges only reviewed kinds whose consumers are deployed; the rest stay PENDING.
       fn == "publisher" ? { ENABLED_JOB_KINDS = join(",", var.enabled_job_kinds) } : {},
+      fn == "core" ? { TRANSCRIBE_INTAKE_ENABLED = var.transcribe_intake_enabled ? "1" : "0" } : {},
+      contains(["audio-start", "audio-result"], fn) ? {
+        TRANSCRIBE_LANGUAGE_CODE = var.transcribe_language_code
+        TRANSCRIBE_MAX_INFLIGHT  = tostring(var.transcribe_max_inflight)
+        # Result reconciliation validates the stored input without reading its bytes.
+        AWS_BUCKET_AUDIO = module.manifest.bucket_names["audio"]
+      } : {},
       contains(f.provider, "bedrock") && var.bedrock_model_arn != "" ? { BEDROCK_MODEL_ARN = var.bedrock_model_arn } : {},
       contains(f.provider, "textract_start") ? { TEXTRACT_SNS_TOPIC_ARN = local.stack.textract_topic_arn, TEXTRACT_PUBLISH_ROLE_ARN = local.stack.textract_role_arn } : {},
       contains(f.provider, "ses_send") ? { SES_IDENTITY_ARN = local.stack.ses_identity_arn, SES_CONFIGURATION_SET_NAME = local.stack.ses_configuration_set } : {},

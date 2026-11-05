@@ -26,12 +26,12 @@ locals {
     transcribe_start = [{
       Effect   = "Allow"
       Action   = ["transcribe:StartTranscriptionJob"]
-      Resource = ["arn:aws:transcribe:${local.region}:${local.account_id}:transcription-job/*"]
+      Resource = ["arn:aws:transcribe:${local.region}:${local.account_id}:transcription-job/crm-*"]
     }]
     transcribe_read = [{
       Effect   = "Allow"
       Action   = ["transcribe:GetTranscriptionJob"]
-      Resource = ["arn:aws:transcribe:${local.region}:${local.account_id}:transcription-job/*"]
+      Resource = ["arn:aws:transcribe:${local.region}:${local.account_id}:transcription-job/crm-*"]
     }]
     # Textract asynchronous operations have no resource-level permissions.
     textract_start = [

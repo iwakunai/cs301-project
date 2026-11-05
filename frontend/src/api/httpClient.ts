@@ -122,7 +122,7 @@ export const httpApiClient: ApiClient = {
   listInteractionSources: clientId => request(`${client(clientId)}/interaction-sources`),
   getInteractionSource: (clientId, sourceId) => request(`${client(clientId)}/interaction-sources/${id(sourceId)}`),
   createInteractionSource: (clientId, data) => request(`${client(clientId)}/interaction-sources`, 'POST', data),
-  registerAudioUpload: (clientId, fileName, fileSizeBytes, mimeType) => request(`${client(clientId)}/audio-uploads`, 'POST', { fileName, fileSizeBytes, mimeType }),
+  registerAudioUpload: (clientId, fileName, fileSizeBytes, mimeType, sha256) => request(`${client(clientId)}/audio-uploads`, 'POST', { fileName, fileSizeBytes, mimeType, sha256 }),
   queueAiJob: (clientId, sourceId, expectedVersion, expectedClientVersion) => request(`${client(clientId)}/interaction-sources/${id(sourceId)}/ai-jobs`, 'POST', { expectedVersion, expectedClientVersion }),
   retryAiSummary: (clientId, proposalId, expectedVersion, expectedClientVersion) => request(`${client(clientId)}/ai-proposals/${id(proposalId)}/summary-jobs`, 'POST', { expectedVersion, expectedClientVersion }),
   getInteractionJob: (clientId, jobId) => request(`${client(clientId)}/interaction-jobs/${id(jobId)}`),
@@ -156,13 +156,13 @@ export const httpApiClient: ApiClient = {
 };
 
 function uploadFile(registration: EvidenceUploadRegistration, file: File, progress?: (percent: number) => void): Promise<Pick<EvidenceObject, 'id' | 'uploadStatus' | 'uploadedAt'>> {
+  if (registration.uploadMode === 'S3_PRESIGNED') return uploadCloudAudio(registration, file, progress);
   return new Promise((resolve, reject) => {
     const upload = new XMLHttpRequest();
     upload.open('PUT', registration.directUploadUrl);
     upload.timeout = 120000;
     const sameOrigin = new URL(registration.directUploadUrl, location.href).origin === location.origin;
     upload.withCredentials = sameOrigin && !cognitoMode;
-    // Cloud has no S3 upload path yet, so registration fails safely before this point.
     const bearer = cognitoMode && sameOrigin ? currentAccessToken() : null;
     if (bearer) upload.setRequestHeader('Authorization', `Bearer ${bearer}`);
     if (upload.withCredentials) {
@@ -190,4 +190,48 @@ function uploadFile(registration: EvidenceUploadRegistration, file: File, progre
     };
     upload.send(file);
   });
+}
+
+async function uploadCloudAudio(registration: EvidenceUploadRegistration, file: File, progress?: (percent: number) => void): Promise<Pick<EvidenceObject, 'id' | 'uploadStatus' | 'uploadedAt'>> {
+  const completionPath = `/uploads/${encodeURIComponent(registration.evidenceId)}/complete`;
+  if (registration.completionUrl !== `/api/v1${completionPath}` || !/^https:\/\//.test(registration.directUploadUrl)) {
+    throw { status: 422, code: 'UPLOAD_REGISTRATION_INVALID', message: 'The upload registration is invalid. Keep your selected recording.' };
+  }
+  const complete = async (versionId?: string) => {
+    try { return await request<Pick<EvidenceObject, 'id' | 'uploadStatus' | 'uploadedAt'>>(completionPath, 'POST', versionId ? { versionId } : {}); }
+    catch (error: any) {
+      if (error.outcomeUnknown) throw { ...error, code: 'UPLOAD_NETWORK' };
+      throw error;
+    }
+  };
+  try { return await complete(); } catch (error: any) {
+    if (error.status !== 404 || error.code !== 'ORIGINAL_UNAVAILABLE') throw error;
+  }
+  let version: string | undefined;
+  try {
+    version = await new Promise<string | undefined>((resolve, reject) => {
+      const upload = new XMLHttpRequest();
+      upload.open('PUT', registration.directUploadUrl);
+      upload.timeout = 120000;
+      upload.withCredentials = false;
+      Object.entries(registration.requiredHeaders).forEach(([name, value]) => {
+        if (['authorization', 'cookie', 'x-csrf-token', 'content-length'].includes(name.toLowerCase())) throw new Error('Invalid upload header.');
+        upload.setRequestHeader(name, value);
+      });
+      upload.upload.onprogress = event => { if (event.lengthComputable) progress?.(Math.round(event.loaded / event.total * 100)); };
+      const uncertain = () => reject({ status: 0, code: 'UPLOAD_NETWORK', outcomeUnknown: true, message: 'The upload response was lost. Keep this registration while its acceptance is checked.' });
+      upload.onerror = uncertain; upload.ontimeout = uncertain; upload.onabort = uncertain;
+      upload.onload = () => {
+        if (upload.status >= 200 && upload.status < 300) resolve(upload.getResponseHeader('x-amz-version-id') || undefined);
+        else reject({ status: upload.status, code: 'UPLOAD_REJECTED', message: `Recording upload was rejected (${upload.status}).`, outcomeUnknown: upload.status === 412 || upload.status >= 500 });
+      };
+      upload.send(file);
+    });
+  } catch (transfer: any) {
+    try { return await complete(); } catch (reconcile: any) {
+      if (reconcile.status === 404 && reconcile.code === 'ORIGINAL_UNAVAILABLE') throw { ...transfer, code: transfer.outcomeUnknown ? 'UPLOAD_NETWORK' : transfer.code };
+      throw reconcile;
+    }
+  }
+  return complete(version);
 }

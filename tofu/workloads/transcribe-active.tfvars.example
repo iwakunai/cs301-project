@@ -1,0 +1,15 @@
+# Reviewed activation after the staged deployment and existing-feature smoke checks.
+# Retain lifecycle-repair's observed disabled state; this is not a staff-security rollout.
+event_sources_enabled = true
+schedules_enabled     = true
+enabled_job_kinds     = ["AUDIT", "IMPORT", "AUDIO"]
+event_source_state_overrides = {
+  audio-q        = true
+  audio-result-q = true
+}
+schedule_state_overrides = {
+  lifecycle-repair    = false
+  audio-start-repair  = true
+  audio-result-repair = true
+}
+transcribe_intake_enabled = true
