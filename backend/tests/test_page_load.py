@@ -161,3 +161,51 @@ def test_bulk_tasks_require_between_one_and_one_hundred_ids(world):
     assert world.get("/api/v1/follow-up-tasks").status_code == 422
     too_many = [f"c{number}" for number in range(101)]
     assert world.get("/api/v1/follow-up-tasks", params={"clientId": too_many}).status_code == 422
+
+
+def test_admin_staff_list_counts_non_deleted_clients_per_agent(world):
+    world.add_clients(3)
+    world.add_clients(1, owner="agent-2", start=3)
+    with db.tx() as conn:
+        deleted = records.load(conn, "client", "c2")
+        records.save(conn, "client", {**deleted, "status": "DELETED"}, expected=deleted["version"])
+    world.actor["role"] = "ADMIN"
+    staff = {row["id"]: row for row in world.get("/api/v1/users").json()}
+    assert staff["agent-1"]["assignedClientCount"] == 2
+    assert staff["agent-2"]["assignedClientCount"] == 1
+
+
+def test_admin_staff_list_does_not_read_clients_one_by_one(world):
+    world.actor["role"] = "ADMIN"
+    world.add_clients(1)
+    _, one = counted(world, "/api/v1/users")
+    world.add_clients(8, start=1)
+    _, nine = counted(world, "/api/v1/users")
+    assert nine == one
+
+
+AUDIT_INDEXES = {"audit_events_recent", "audit_events_actor", "audit_events_action_actor"}
+
+
+def test_local_schema_creates_the_audit_indexes(world):
+    with db.tx() as conn:
+        names = {r["name"] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='audit_events'").fetchall()}
+    assert AUDIT_INDEXES <= names
+
+
+def test_last_sign_in_lookup_uses_the_action_index(world):
+    with db.tx() as conn:
+        plan = " ".join(str(tuple(r)) for r in conn.execute(
+            "EXPLAIN QUERY PLAN SELECT actor_id, MAX(timestamp) AS last FROM audit_events "
+            "WHERE json_extract(data,'$.action')=? AND outcome='SUCCESS' AND actor_id IN (?,?) GROUP BY actor_id",
+            ("LOGIN_COMPLETE", "a", "b")).fetchall())
+    assert "audit_events_action_actor" in plan
+
+
+def test_migration_five_creates_the_same_indexes_on_the_cloud_harness(tmp_path):
+    from cloud_harness import migrate
+    import sqlite3
+    migrate(tmp_path / "m.db")
+    with sqlite3.connect(tmp_path / "m.db") as raw:
+        names = {r[0] for r in raw.execute("SELECT name FROM sqlite_master WHERE type='index' AND tbl_name='audit_events'")}
+    assert AUDIT_INDEXES <= names

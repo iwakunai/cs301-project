@@ -129,11 +129,9 @@ def users(role: str | None = None, actor=Depends(current_user)):
         permitted = {"ROOT","ADMIN"} if actor["role"]=="ROOT" else {"AGENT"}
         staff = [u for u in records.list_records(c,"user") if u["role"] in permitted and (not role or u["role"]==role)]
         if actor["role"] == "ADMIN":
-            counts = {}
-            for client in records.list_records(c, "client"):
-                if client["status"] != "DELETED":
-                    owner = client["assignedAgentId"]
-                    counts[owner] = counts.get(owner, 0) + 1
+            status = "data::jsonb->>'status'" if c.postgres else "json_extract(data,'$.status')"
+            counts = {r["owner_id"]: r["n"] for r in c.execute(
+                f"SELECT owner_id, COUNT(*) AS n FROM records WHERE kind='client' AND COALESCE({status},'')<>'DELETED' GROUP BY owner_id").fetchall()}
             staff = [{**u, "assignedClientCount": counts.get(u["id"], 0)} for u in staff]
         if runtime.is_cloud() and staff:
             seen = last_sign_ins(c, [u["id"] for u in staff])

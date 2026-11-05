@@ -88,6 +88,8 @@ def initialize():
             c.execute("SELECT pg_advisory_xact_lock(30120261017)")
         for sql in SCHEMA:
             c.execute(sql)
+        action = "(data::jsonb->>'action')" if c.postgres else "(json_extract(data,'$.action'))"
+        c.execute(f"CREATE INDEX IF NOT EXISTS audit_events_action_actor ON audit_events({action}, actor_id, timestamp)")
         migrate_auth(c)
 
 
@@ -168,6 +170,8 @@ SCHEMA = [
     """CREATE TABLE IF NOT EXISTS audit_events (
         id TEXT PRIMARY KEY, data TEXT NOT NULL, timestamp TEXT NOT NULL,
         actor_id TEXT NOT NULL, entity_id TEXT NOT NULL, outcome TEXT NOT NULL)""",
+    "CREATE INDEX IF NOT EXISTS audit_events_recent ON audit_events(timestamp DESC, id DESC)",
+    "CREATE INDEX IF NOT EXISTS audit_events_actor ON audit_events(actor_id)",
     """CREATE TABLE IF NOT EXISTS idempotency (
         id TEXT PRIMARY KEY, fingerprint TEXT NOT NULL, response TEXT NOT NULL)""",
     """CREATE TABLE IF NOT EXISTS uploads (
