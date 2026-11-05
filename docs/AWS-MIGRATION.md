@@ -1,3 +1,14 @@
+# reminders-kyc-notify cloud slice — 5 November 2026 (PROPOSED at `ce2596c` on `feat/reminders-kyc-notify`, based on `feat/imports-slice` at `719e495`)
+
+Handlers for the reminders, KYC and notification slice. **Not deployed.** [Flow, changes, pre-deploy decisions and operator steps](aws-reminders-kyc-notify/README.md).
+
+- **Workers:** `reminder-due` and `due-sweep` (daily `SWEEP` schedules; each runs one half of `features.sweep_due`), `reminder-worker` and `kyc-worker` (leased, idempotent consumers around `features.execute_job`), `notify-worker` (SES SendEmail after a saved SEND_REQUESTED delivery record; ACCEPTED / FAILED / UNKNOWN; a redelivery never resends), `feedback-worker` (SES EventBridge events: dedup, forward-only status, first DELIVERED anchors the KYC deadline once, never a client response). The other 7 non-core-audit, non-imports functions still refuse.
+- **Worker kinds:** the publisher maps `REMINDER` → `AWS_QUEUE_URL_REMINDER_Q`, `KYC_REVIEW` → `AWS_QUEUE_URL_KYC_Q`, `NOTIFICATION` → `AWS_QUEUE_URL_NOTIFY_Q`.
+- **Data:** `delivery` records gain `provider` `SES`, `purpose`, `attemptId`, `providerMessageId`, `feedbackEvents`; KYC contact attempts may carry `providerMessageId`; `dispatch_marker` `ses-feedback:<eventId>` dedups feedback. No new table or migration.
+- **Configuration:** notify-worker `SES_FROM_ADDRESS` (`<ses_from_local_part>@<domain_name>`); new workloads variables `ses_from_local_part`, `ses_sandbox_recipients` (sandbox recipient identities added to the `ses_send` policy). `enabled_job_kinds` accepts the three kinds, only with the slice.
+- **Resources:** unchanged (21 functions, 11 buckets, 29 queues, 2 APIs, 10 schedules).
+- **Open:** in-account acceptance; the decision on NOTIFICATION jobs already PENDING in Aurora; SES sandbox recipients or production access (M5); sweeps are bounded to 200 rows per daily run.
+
 # imports cloud slice — 5 November 2026 (PROPOSED at `a8e5061` on `feat/imports-slice`, based on `ab50df0`)
 
 Handlers for the second cloud slice, following the diagram's Flow C (daily pull). **Applied to AWS on 5 November 2026** (see Deployed below). [Flow, changes, operator steps and in-account acceptance checks](aws-imports/README.md).
@@ -101,7 +112,7 @@ Your laptop is a rehearsal environment. The business rules can move; the laptop'
 | `ai.py`, Ollama container | Real Qwen extraction, source minimization, schema/quote grounding, explicit proposal review | Grounding, unsupported-claim rejection and approval separation | Bedrock request/response adapter, independent model evaluation and token/cost limits; do not assume Qwen prompts behave identically |
 | `imports.py`, `source.py`, `source_export.py`, source container | Separate manifest/bytes HTTP source, digest validation and synthetic transactions | Source separation, rejection/idempotency semantics, shared export builder and `fetch_export` checks | PROPOSED (`feat/imports-slice`): Manifest/Fetch/Processor handlers, SigV4 client, B02 fixture, B03/B04 objects. Open: in-account acceptance; a checkpointed importer for exports beyond one 1,000-row batch |
 | `channel_demo.py`, channel routes | Protected synthetic EMAIL/MIME and signed mock WhatsApp intake with bounded attachments | Normalization, dedupe, current-owner and attachment registration | SES receipt flow, selected real channel transport/signature validation; local sender is a demo, not WhatsApp Business integration |
-| Mailpit, notification worker | Real captured SMTP sends and ACCEPTED/UNKNOWN separation | Saved attempts, no blind ambiguous resend, actual response distinction | SES verified identity/sandbox handling and correlated feedback worker |
+| Mailpit, notification worker | Real captured SMTP sends and ACCEPTED/UNKNOWN separation | Saved attempts, no blind ambiguous resend, actual response distinction | PROPOSED (`feat/reminders-kyc-notify`): notify-worker (SES, saved SEND_REQUESTED, no blind resend) and feedback-worker (tag correlation, forward-only, deadline anchored once), reminder/KYC sweeps and workers. Open: SES sandbox/production access, in-account acceptance |
 | `audit.py`, independent audit jobs/files | Post-operation capture/repair, SQL events and original digest receipts | Business success survives audit failure; critical-field allowlist | Independent capture event adapter, protected S3 permissions/receipts, operational logs and CloudTrail |
 
 There are **eight Compose services**, not eight deployed Lambdas. The current target is the manifest's **21 functions, 11 buckets, 29 queues, two APIs and ten schedules**. Several functions are tested locally as ordinary Python routines in a worker process. Use [the fixed resource manifest](../architecture/Fixed-Resource-Manifest.md) for the allocation; its historical statement that no application exists is superseded by this local build. Its AWS resources remain planned.
@@ -217,6 +228,8 @@ Do not remove `main.py`'s current AWS startup guard merely to make deployment st
 4. If AWS resource count or usage changes, update the architecture/manifest and cost assumptions before cloud approval. A documentation update does not reprice the budget automatically.
 
 ### Change log
+
+- **5 November 2026, reminders-kyc-notify slice handlers (PROPOSED at `ce2596c` on `feat/reminders-kyc-notify`, no AWS change):** the six slice functions are implemented (see the section at the top). `features.sweep_due` gains `reminders` / `kyc_reviews` switches (local worker unchanged); the publisher maps `REMINDER`, `KYC_REVIEW`, `NOTIFICATION`; notify-worker gets `SES_FROM_ADDRESS`; `ses_send` may list sandbox recipient identities. No endpoint, table, schedule or resource count changed. Offline tests only; see [aws-reminders-kyc-notify/README.md](aws-reminders-kyc-notify/README.md).
 
 - **5 November 2026, imports slice handlers (PROPOSED at `a8e5061` on `feat/imports-slice`, no AWS change):** `manifest`, `fetch` and `processor` are implemented following Flow C (scheduled daily pull only). On cloud, `POST /import-runs` registers a PENDING run and no longer enqueues; the publisher maps `IMPORT` to the ingestion queue; new runtime role `source` for the Manifest Lambda; new operator script `scripts/upload-source-fixture.sh`; `enabled_job_kinds` accepts `IMPORT` with the `imports` slice. No endpoint, table, schedule, permission or resource count changed. Offline tests only; see [aws-imports/README.md](aws-imports/README.md).
 

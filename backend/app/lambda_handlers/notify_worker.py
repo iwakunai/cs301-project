@@ -162,7 +162,10 @@ def _work(job, send_factory):
     with db.tx() as c:
         # Persist the outcome even if the lease moved on: the send already happened (or may have).
         delivery = features.find(c, "delivery", job["id"])
-        delivery.update(status=status, providerMessageId=outcome.get("providerMessageId"), sentAt=records.now())
+        if delivery["status"] == "SEND_REQUESTED":
+            delivery["status"] = status   # SES feedback may already have moved it forward; never move it back
+        delivery.update(providerMessageId=delivery.get("providerMessageId") or outcome.get("providerMessageId"),
+                        sentAt=records.now())
         records.save(c, "delivery", delivery, client_id=job["client_id"])
         _record_attempt(c, job, status, outcome.get("providerMessageId"))
         return _jobs.complete(c, job, {"deliveryStatus": status, "provider": "SES",

@@ -414,3 +414,18 @@ def test_feedback_handler_rejects_foreign_queues_and_malformed_events(env):
     assert feedback(json.dumps({"source": "aws.s3", "id": "x", "detail": {}})) == {"batchItemFailures": [{"itemIdentifier": "f1"}]}
     with pytest.raises(ValueError):
         feedback_worker.handler({"mode": "SWEEP"}, None)
+
+
+def test_feedback_arriving_before_the_send_outcome_is_not_overwritten(env):
+    from app.lambda_handlers import notify_worker
+    client = create_client(env)
+    job_id, _ = email_contact(env, client)
+
+    class FeedbackFirst(FakeSES):
+        def send(self, **message):
+            result = super().send(**message)
+            assert feedback(ses_event(message["attempt_id"], "Delivery", message_id=result["providerMessageId"])) == {"batchItemFailures": []}
+            return result
+    assert notify_worker.process_one(job_id, send_factory=FeedbackFirst()) == "completed"
+    assert record(env, "delivery", job_id)["status"] == "DELIVERED"
+    assert get_kyc(env, client["id"])["contactAttempts"][0]["deliveryStatus"] == "DELIVERED"
