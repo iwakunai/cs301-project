@@ -130,6 +130,19 @@ apply_stack() {  # apply_stack <dir> <name>
 
 slices_json="[\"${slices//,/\",\"}\"]"
 
+# Audio is added to the observed ten-function production baseline. A narrow overlay preserves
+# its active audit/import/channel dispatch settings without exposing or replacing private tfvars.
+workload_flags=()
+if [[ ",$slices," == *,transcribe,* ]]; then
+  for required_slice in core-audit imports channels; do
+    [[ ",$slices," == *,$required_slice,* ]] || die "transcribe rollout must preserve core-audit,imports,channels."
+  done
+  audio_phase="${TRANSCRIBE_ROLLOUT:-staged}"
+  case "$audio_phase" in staged|active) ;; *) die "TRANSCRIBE_ROLLOUT must be staged or active." ;; esac
+  workload_flags+=( -var-file="transcribe-$audio_phase.tfvars.example" )
+  echo "Transcribe rollout: $audio_phase (preserving the active core/audit/import/channel baseline)."
+fi
+
 # ---------------------------------------------------------------- foundation
 echo; echo "=== foundation"
 apply_stack tofu foundation || exit 1
@@ -229,7 +242,7 @@ fi
 
 # ---------------------------------------------------------------- workloads
 echo; echo "=== workloads"
-apply_stack tofu/workloads workloads -var "enabled_slices=$slices_json" || exit 1
+apply_stack tofu/workloads workloads "${workload_flags[@]}" -var "enabled_slices=$slices_json" || exit 1
 
 # ---------------------------------------------------------------- SPA
 if $spa && [ "$cmd" = apply ]; then

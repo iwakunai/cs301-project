@@ -44,13 +44,16 @@ def test_migration_accepts_exact_legacy_line_endings_but_rejects_content_changes
             runner._check(module.discover(tmp_path), applied)
 
 
-def release(tmp_path, *args, fail_migration=False, image_absent=False):
+def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="staged"):
     bash = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else shutil.which("bash")
     if not bash or not Path(bash).is_file():
         pytest.skip("Bash required for isolated release orchestration check")
     for name in ("scripts", "stubs", "tofu/workloads", "tofu/modules/manifest"):
         (tmp_path / name).mkdir(parents=True, exist_ok=True)
     shutil.copyfile(ROOT / "scripts/deploy.sh", tmp_path / "scripts/deploy.sh")
+    for phase in ("staged", "active"):
+        name = f"transcribe-{phase}.tfvars.example"
+        shutil.copyfile(ROOT / "tofu/workloads" / name, tmp_path / "tofu/workloads" / name)
     for name in ("tofu/backend.hcl", "tofu/workloads/backend.hcl", "tofu/workloads/prod.tfvars"):
         (tmp_path / name).write_text("", encoding="utf-8")
     (tmp_path / "tofu/prod.tfvars").write_text('allowed_account_id = "123456789012"\n', encoding="utf-8")
@@ -64,7 +67,7 @@ def release(tmp_path, *args, fail_migration=False, image_absent=False):
         case " $* " in
           *" plan "*) exit 2;;
           *" show "*) echo '{}';;
-          *" console "*) echo '\"{\\\"core-audit\\\":[\\\"core\\\"]}\"';;
+          *" console "*) echo '\"{\\\"core-audit\\\":[\\\"core\\\"],\\\"imports\\\":[\\\"processor\\\"],\\\"channels\\\":[\\\"email-adapter\\\"],\\\"transcribe\\\":[\\\"audio-start\\\",\\\"audio-result\\\"]}\"';;
           *" output -raw ecr_repository_url "*) echo '123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/synthetic';;
           *" output -raw spa_bucket "*) echo synthetic-spa;;
           *" output -raw distribution_id "*) echo synthetic-distribution;;
@@ -98,7 +101,7 @@ def release(tmp_path, *args, fail_migration=False, image_absent=False):
         path = tmp_path / "scripts" / name
         path.write_bytes(f'#!/usr/bin/env bash\necho "{name}" >> "$TRACE"\n'.encode())
         path.chmod(0o755)
-    env = {**os.environ, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)), "IMAGE_ABSENT": str(int(image_absent)),
+    env = {**os.environ, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)), "IMAGE_ABSENT": str(int(image_absent)), "TRANSCRIBE_ROLLOUT": rollout,
            "AURORA_CLUSTER_ARN": "must-not-use-inherited-target", "AURORA_SECRET_ARN": "wrong-target",
            "AURORA_DATABASE": "wrong_database"}
     # PWD is resolved by Bash on each platform; fake tools precede every real deployment tool.
@@ -123,6 +126,19 @@ def test_unbuilt_backend_still_previews_workloads_using_exact_live_core_digest(t
     assert "lambda get-function" in trace and "tofu:workloads:plan" in trace
     assert "Preview uses the currently deployed Core digest" in done.stdout
     assert "migration-apply" not in trace and "release-images.sh" not in trace
+
+
+@pytest.mark.parametrize("phase", ["staged", "active"])
+def test_audio_rollout_uses_reviewed_overlay_after_private_base_settings(tmp_path, phase):
+    done, trace = release(tmp_path, "plan", "--slices", "core-audit,imports,channels,transcribe", rollout=phase)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert f"-var-file=prod.tfvars -out=workloads.tfplan -var-file=transcribe-{phase}.tfvars.example" in trace
+
+
+def test_audio_rollout_cannot_omit_existing_live_slices(tmp_path):
+    done, trace = release(tmp_path, "plan", "--slices", "core-audit,transcribe")
+    assert done.returncode != 0 and "must preserve core-audit,imports,channels" in done.stderr
+    assert "tofu:tofu:apply" not in trace and "tofu:workloads:apply" not in trace
 
 
 def test_approved_release_migrates_before_lambda_and_spa(tmp_path):

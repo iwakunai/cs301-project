@@ -6,6 +6,8 @@ Use this after the implementation and checks in [PLAN.md](PLAN.md). Console labe
 
 ## 1. Ownership and method
 
+Release setting: leave repository Actions variable `TRANSCRIBE_ROLLOUT` unset (or `staged`) for the first deployment. `scripts/deploy.sh` selects a checked-in overlay after the private tfvars, preserving the observed active audit/import/channel dispatch while keeping audio off. It requires `core-audit,imports,channels,transcribe`. After staged verification, set repository Settings → Secrets and variables → Actions → Variables → `TRANSCRIBE_ROLLOUT` to `active`, review a new plan, and apply that activation with the SPA release. The active overlay enables AUDIO publication/intake, both audio mappings and both repair schedules; lifecycle repair stays disabled. Reverting the variable to `staged` and applying stops all audio consumers, so follow the ordered drain/rollback procedure before doing that while provider jobs remain outstanding.
+
 The repository already defines S3, KMS, IAM roles, queues, the completion rule and repair schedules through OpenTofu. Use the reviewed deployment to create/update them. The console paths below identify exact settings to inspect and, where separately authorized, edit for staged activation.
 
 Do not click Create bucket, Create queue, Create rule or Create function when the listed resource already exists or is meant to be created by the approved stack. Manual changes to managed settings must be mirrored in the desired OpenTofu variables/code, recorded and reconciled by the next reviewed plan.
