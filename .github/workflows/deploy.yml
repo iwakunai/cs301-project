@@ -25,9 +25,9 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'plan: plan only. apply: apply this ref (run it on main). rollback: redeploy infrastructure and image of an earlier commit on main. rollback-spa: rebuild and release only the SPA of an earlier commit on main.'
+        description: 'plan/apply: review or deploy infrastructure. rollback/rollback-spa: earlier main release. assessment-preview/assessment-provision: inspect or explicitly link the two pre-created grading identities; no infrastructure deployment.'
         type: choice
-        options: [plan, apply, rollback, rollback-spa]
+        options: [plan, apply, rollback, rollback-spa, assessment-preview, assessment-provision]
         default: plan
       ref:
         description: 'rollback and rollback-spa: the full 40-character SHA of an earlier commit on main'
@@ -54,6 +54,7 @@ env:
   # Blank unless a manual run overrides it; scripts/deploy.sh then reads deploy/slices.txt.
   SLICES_OVERRIDE: ${{ inputs.slices }}
   TRANSCRIBE_ROLLOUT: ${{ vars.TRANSCRIBE_ROLLOUT || 'staged' }}
+  ASSESSMENT_ROLLOUT: ${{ vars.ASSESSMENT_ROLLOUT || 'disabled' }}
 
 jobs:
   plan:
@@ -167,7 +168,7 @@ jobs:
     if: >-
       vars.AWS_PLAN_ROLE_ARN != '' &&
       ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
-      (github.event_name == 'workflow_dispatch' && inputs.mode != 'plan'))
+      (github.event_name == 'workflow_dispatch' && (inputs.mode == 'apply' || inputs.mode == 'rollback' || inputs.mode == 'rollback-spa')))
     # Applies never overlap and are never cancelled midway.
     concurrency:
       group: deploy-apply
@@ -302,3 +303,48 @@ jobs:
             sed 's/\x1b\[[0-9;]*m//g' apply.txt | tail -c 60000
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+  assessment-accounts:
+    if: github.event_name == 'workflow_dispatch' && (inputs.mode == 'assessment-preview' || inputs.mode == 'assessment-provision')
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    environment: production
+    concurrency:
+      group: deploy-apply
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - name: Require reviewed main and explicit staged resources
+        env:
+          REF: ${{ github.ref }}
+        run: |
+          test "$REF" = refs/heads/main
+          case "$ASSESSMENT_ROLLOUT" in staged|active) ;; *) echo 'Stage assessment infrastructure first.' >&2; exit 1 ;; esac
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4
+        with:
+          tofu_version: '1.13.1'
+          tofu_wrapper: false
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Read reviewed foundation configuration
+        env:
+          FOUNDATION_BACKEND: ${{ vars.FOUNDATION_BACKEND }}
+        run: |
+          printf '%s\n' "$FOUNDATION_BACKEND" > tofu/backend.hcl
+          tofu -chdir=tofu init -input=false -backend-config=backend.hcl >/dev/null
+          python -m pip install -r backend/requirements-lambda.txt
+      - name: Preview or explicitly link the two assessment accounts
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          args=()
+          if [ "$MODE" = assessment-provision ]; then args+=(--apply --confirm link-assessment-accounts); fi
+          python scripts/provision-assessment.py "${args[@]}"

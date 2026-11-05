@@ -96,11 +96,14 @@ def change_password(data: PasswordChange, request: Request, actor=Depends(sensit
             c.execute("DELETE FROM cloud_mfa_setups WHERE user_id=?", (actor["id"],))
     if failure:
         reject(failure)
-    return {"notice": "Password updated. Your CRM sessions were signed out. Sign in with your new password and authenticator."}
+    return {"notice": "Password updated. Your CRM sessions were signed out. Sign in again with your new password."}
 
 
 @router.post("/mfa/setup")
 def start_setup(request: Request, actor=Depends(sensitive_user)):
+    from .assessment import provider_for
+    if provider_for(actor) == "assessment":
+        fail(409, "ASSESSMENT_MFA_DISABLED", "Authenticator setup is not required for this assessment account.")
     setup_id, expires = uuid.uuid4().hex, int(time.time()) + 180
     try:
         with locked_session(request, actor) as c:

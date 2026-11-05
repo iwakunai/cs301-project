@@ -14,6 +14,7 @@ const when = (time: number) => new Date(time).toLocaleString();
 /** Cognito self-service, separate from local credentials and the hosted-login branding. */
 export function CloudSecurityPage() {
   const { session, signOut } = useAuth();
+  const assessment = session?.user.identityProvider === 'assessment';
   const [sessions, setSessions] = useState<SecuritySession[]>([]);
   const [loading, setLoading] = useState(true);
   const [pending, setPending] = useState(false);
@@ -124,7 +125,7 @@ export function CloudSecurityPage() {
     <section className="security-card cloud-security-verification">
       <div><h2><ShieldCheck size={20} />{completed ? 'Security change completed' : uncertain ? 'Check your account before continuing' : 'Confirm your identity'}</h2>
         {completed || uncertain ? <p>Continue through the staff sign-in page. Use your new password or authenticator if the change succeeded.</p> : <>
-          <p>{recentlyVerified ? 'Your recent sign-in allows security changes for a short time.' : 'Sign in again with your password and authenticator before making sensitive changes.'}</p>
+          <p>{recentlyVerified ? 'Your recent sign-in allows security changes for a short time.' : assessment ? 'Sign in again with your password before making sensitive changes.' : 'Sign in again with your password and authenticator before making sensitive changes.'}</p>
           {session?.authenticatedAt && <p>Last sign-in: {when(session.authenticatedAt)}. CRM sessions end after 15 idle minutes or one hour overall.</p>}
         </>}
       </div>
@@ -144,6 +145,7 @@ export function CloudSecurityPage() {
           </form><p className="cloud-security-hint">A successful password change signs out your CRM sessions.</p>
         </section>
         <section className="security-card"><h2><ShieldCheck size={20} />Authenticator</h2>
+          {assessment ? <p>This assessment account signs in with a password. Contact the project operator if you need help signing in.</p> : <>
           <p>Authenticator codes are required for staff sign-in. Keep your current authenticator until the replacement has been verified.</p>
           {setup ? <form className="security-form" onSubmit={confirmSetup}>
             <AuthenticatorSetup id="cloud-setup-key" secret={setup.secret} otpauthUri={setup.otpauthUri} />
@@ -152,7 +154,7 @@ export function CloudSecurityPage() {
             <div className="cloud-security-actions"><button className="task-button task-button-primary" disabled={!enabled || code.length !== 6 || now >= setup.expiresAt}>Verify replacement</button>
               <button type="button" className="task-button task-button-secondary" disabled={pending} onClick={() => { void action(async () => { await cloudSecurityApi.discardMfa(setup.setupId); setSetup(null); setCode(''); setNotice('Setup discarded. Your current authenticator remains active.'); }); }}>Discard setup</button></div>
           </form> : <button className="task-button task-button-secondary" disabled={!enabled} onClick={() => setConfirmAction({ title: 'Replace your authenticator?', description: 'Keep your current authenticator. It remains active until you verify the new one. Successful replacement signs out your CRM sessions.', label: 'Prepare replacement', run: () => { void action(async () => { setSetup(await cloudSecurityApi.setupMfa()); }); } })}>Replace authenticator</button>}
-          <p className="cloud-security-hint">Successful replacement signs out your CRM sessions. The setup key stays only in this page’s memory.</p>
+          <p className="cloud-security-hint">Successful replacement signs out your CRM sessions. The setup key stays only in this page’s memory.</p> </>}
         </section>
       </div>
       <section className="security-card"><div className="security-sessions-heading"><div><h2><Monitor size={20} />CRM sessions</h2>
@@ -167,8 +169,10 @@ export function CloudSecurityPage() {
       </section>
     </>}
     <section className="security-card"><h2>Account recovery</h2>
+      {assessment ? <p>Contact the project operator if you forget this assessment account's password. Email recovery is not available for these testing addresses.</p> : <>
       <p>Forgotten password: sign out and choose “Forgot your password?” on the staff sign-in page. Reset instructions go to a verified recovery contact. You still need your authenticator for the next sign-in.</p>
       <p>Lost authenticator: contact your authorised project operator for identity verification and controlled recovery. A Root CRM account also needs this operator process. This page cannot bypass MFA.</p>
+      </>}
       <p>Local-demo recovery codes do not work with this Cognito account.</p>
     </section>
     <Modal isOpen={!!confirmAction} onClose={() => setConfirmAction(null)} title={confirmAction?.title || 'Confirm security action'} description={confirmAction?.description} busy={pending} unsavedChanges={false}>

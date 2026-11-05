@@ -54,6 +54,7 @@ jobs:
           FRONTEND_URL: http://127.0.0.1:3105
         run: |
           npx playwright test tests/browser/scrooge-feedback.spec.ts tests/browser/brand-components.spec.ts
+          npx playwright test tests/browser/cloud-security.spec.ts
           npx playwright test tests/browser/interaction-flow.spec.ts --grep 'review workspace'
           npx playwright test tests/browser/cleanup-workspace.spec.ts tests/browser/client-cleanup.spec.ts tests/browser/demo-capabilities.spec.ts tests/browser/staff-copy.spec.ts
           npx playwright test tests/browser/auth-2fa.spec.ts

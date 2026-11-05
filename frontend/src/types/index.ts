@@ -13,6 +13,7 @@ export type UserRole = 'ROOT' | 'ADMIN' | 'AGENT';
 
 
 export interface AppUser {
+  identityProvider?: 'staff' | 'assessment';
 
   version?: number;
 

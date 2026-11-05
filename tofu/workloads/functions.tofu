@@ -36,6 +36,9 @@ locals {
       fn == "publisher" ? { ENABLED_JOB_KINDS = join(",", local.publisher_job_kinds) } : {},
       fn == "core" ? { TRANSCRIBE_INTAKE_ENABLED = var.transcribe_intake_enabled ? "1" : "0", TEXTRACT_INTAKE_ENABLED = var.textract_intake_enabled ? "1" : "0" } : {},
       contains(["doc-start", "doc-result"], fn) ? { TEXTRACT_MAX_INFLIGHT = tostring(var.textract_max_inflight), AWS_BUCKET_EVIDENCE = module.manifest.bucket_names["evidence"], AWS_KMS_KEY_ARN = local.stack.kms_key_arn } : {},
+      fn == "core" && try(local.assessment_identity.pool_id, "") != "" ? {
+        ASSESSMENT_ACCESS_ENABLED = local.assessment_active ? "1" : "0"
+      } : {},
       contains(["audio-start", "audio-result"], fn) ? {
         TRANSCRIBE_LANGUAGE_CODE = var.transcribe_language_code
         TRANSCRIBE_MAX_INFLIGHT  = tostring(var.transcribe_max_inflight)

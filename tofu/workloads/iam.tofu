@@ -21,7 +21,8 @@ locals {
         "cognito-idp:AdminCreateUser", "cognito-idp:AdminDisableUser", "cognito-idp:AdminEnableUser",
         "cognito-idp:AdminGetUser", "cognito-idp:AdminUserGlobalSignOut",
       ]
-      Resource = [local.stack.cognito_user_pool_arn]
+      Resource = concat([local.stack.cognito_user_pool_arn],
+      try(local.assessment_identity.pool_arn, "") != "" ? [local.assessment_identity.pool_arn] : [])
     }]
     transcribe_start = [{
       Effect   = "Allow"

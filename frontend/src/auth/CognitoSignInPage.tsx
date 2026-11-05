@@ -54,7 +54,7 @@ export function CognitoSignInPage() {
     if (!mounted.current) return;
     setCode(''); setPassword(''); setConfirmation('');
     if (value.kind === 'DONE') {
-      setSetup(null); setExpiresAt(0); acceptCustomTokens(value.tokens); setScreen('COMPLETE');
+      setSetup(null); setExpiresAt(0); acceptCustomTokens(value.tokens, value.provider); setScreen('COMPLETE');
       // Cognito identity alone is insufficient: SQL must confirm current employment,
       // exclusive role, session cutoff and authorization before opening the workspace.
       try {

@@ -21,7 +21,7 @@
     "test:demo-bundle": "node tests/demo-bundle-check.cjs",
     "test:cognito-bundle": "node tests/cognito-bundle-check.cjs --cognito",
     "test:bundle-credentials": "node tests/cognito-bundle-check.cjs",
-    "test:cloud-auth": "node tests/cloud-auth-check.cjs && node tests/custom-token-check.cjs"
+    "test:cloud-auth": "node tests/cloud-auth-check.cjs && node tests/custom-token-check.cjs && node tests/assessment-auth-check.cjs"
   },
   "dependencies": {
     "aws-amplify": "6.22.2",

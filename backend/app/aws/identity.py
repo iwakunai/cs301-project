@@ -28,6 +28,7 @@ class VerifiedIdentity:
     origin_jti: str
     jti: str
     scopes: frozenset[str] = frozenset()
+    provider: str = "staff"
 
 
 class CognitoAccessTokenValidator:
@@ -51,7 +52,14 @@ class CognitoAccessTokenValidator:
     @classmethod
     def from_env(cls):
         require_live_opt_in()
-        return cls(os.getenv("COGNITO_USER_POOL_ID", ""), os.getenv("COGNITO_CLIENT_ID", ""))
+        primary = cls(os.getenv("COGNITO_USER_POOL_ID", ""), os.getenv("COGNITO_CLIENT_ID", ""))
+        pool, client = os.getenv("ASSESSMENT_USER_POOL_ID", ""), os.getenv("ASSESSMENT_CLIENT_ID", "")
+        if not pool and not client:
+            return primary
+        secondary = cls(pool, client)
+        if secondary.issuer == primary.issuer:
+            raise CloudConfigurationError("Assessment identity must use a separate user pool.")
+        return CognitoIdentityRouter(primary, secondary)
 
     def verify(self, token):
         """Return identity, not token roles/groups or proof of current employment/MFA."""
@@ -89,3 +97,21 @@ class CognitoAccessTokenValidator:
         except (jwt.PyJWTError, ValueError, TypeError, KeyError, OSError):
             # Never include the original token/provider exception in client-visible errors.
             raise InvalidAccessToken("Invalid access token.") from None
+
+
+class CognitoIdentityRouter:
+    """Unverified issuer selects a configured verifier only; that verifier authenticates."""
+    def __init__(self, primary, assessment):
+        self.verifiers = {primary.issuer: ("staff", primary),
+                          assessment.issuer: ("assessment", assessment)}
+
+    def verify(self, token):
+        from dataclasses import replace
+        try:
+            if not isinstance(token, str) or not 1 <= len(token) <= 16384:
+                raise ValueError()
+            issuer = jwt.decode(token, options={"verify_signature": False}).get("iss")
+            provider, verifier = self.verifiers[issuer]
+        except (jwt.PyJWTError, KeyError, TypeError, ValueError):
+            raise InvalidAccessToken("Invalid access token.") from None
+        return replace(verifier.verify(token), provider=provider)

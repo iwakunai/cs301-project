@@ -85,3 +85,23 @@ class CognitoStaffAdmin:
             return bool(self.client.admin_get_user(UserPoolId=self.pool, Username=username).get("Enabled"))
         except ClientError as error:
             raise StaffIdentityError("Staff identity could not be read.", _code(error)) from None
+
+    def assessment_identity(self, email):
+        """Read an operator-created synthetic identity; never create or email it."""
+        from ..assessment import ACCOUNTS
+        if email not in ACCOUNTS:
+            raise ValueError("Unknown assessment account.")
+        try:
+            result = self.client.admin_get_user(UserPoolId=self.pool, Username=email)
+        except ClientError as error:
+            raise StaffIdentityError("Create the assessment identity in its configured pool first.", _code(error)) from None
+        attributes = _attributes(result)
+        if (attributes.get("email", "").lower() != email or attributes.get("email_verified") != "true"
+                or not result.get("Enabled")
+                or result.get("UserStatus") not in {"CONFIRMED", "FORCE_CHANGE_PASSWORD"}):
+            raise StaffIdentityError("Assessment identity settings require operator attention.", "AssessmentIdentityInvalid")
+        from uuid import UUID
+        try:
+            return str(UUID(attributes["sub"]))
+        except (KeyError, TypeError, ValueError):
+            raise StaffIdentityError("Assessment identity could not be confirmed.", "AssessmentIdentityInvalid") from None

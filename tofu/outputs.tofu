@@ -15,7 +15,7 @@ locals {
     AURORA_DATABASE    = aws_rds_cluster.this.database_name
   }
 
-  core_env = {
+  core_env = merge({
     COGNITO_USER_POOL_ID    = aws_cognito_user_pool.this.id
     COGNITO_CLIENT_ID       = aws_cognito_user_pool_client.spa.id
     AWS_PRIVATE_BUCKET      = local.bucket_names["evidence"]
@@ -23,7 +23,7 @@ locals {
     AWS_PRIVATE_KMS_KEY_ARN = aws_kms_key.buckets.arn
     STAFF_APP_ORIGIN        = "https://${local.hostnames.spa}"
     AUTH_ALLOWED_ORIGINS    = "https://${local.hostnames.spa}"
-  }
+  }, local.assessment_env)
 
   # Functions that never touch CRM SQL: the mock source's export side.
   no_database = toset(["manifest"])
@@ -65,6 +65,12 @@ output "stack" {
     cert_arn_api          = aws_acm_certificate_validation.api.certificate_arn
     cognito_user_pool_arn = aws_cognito_user_pool.this.arn
     cognito_client_id     = aws_cognito_user_pool_client.spa.id
+    assessment_identity = var.assessment_rollout == "disabled" ? {} : {
+      pool_id   = aws_cognito_user_pool.assessment[0].id
+      pool_arn  = aws_cognito_user_pool.assessment[0].arn
+      client_id = aws_cognito_user_pool_client.assessment[0].id
+      active    = var.assessment_rollout == "active"
+    }
     bucket_names          = local.bucket_names
     bucket_arns           = local.bucket_arns
     kms_key_arn           = aws_kms_key.buckets.arn

@@ -7,6 +7,7 @@ import '../../src/index.css';
 import '../../src/design-system.css';
 
 const now = Date.now();
+const assessment = new URLSearchParams(location.search).get('assessment') === '1';
 let role = 'ROOT';
 let signedInAt = now;
 let fail = false;
@@ -20,7 +21,7 @@ window.fetch = async (input, options) => {
   const path = url.replace('/api/v1/auth/', '');
   const method = options?.method || 'GET';
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
-  if (path === 'session' || path === 'activity') return json({ user: { id: 'synthetic-staff', name: 'Synthetic staff member', email: 'staff@example.test', role, status: 'ACTIVE' }, serverTime: Date.now(), authenticatedAt: signedInAt, expiresAt: now+900000, idleExpiresAt: now+900000, absoluteExpiresAt: now+3600000 });
+  if (path === 'session' || path === 'activity') return json({ user: { id: 'synthetic-staff', name: 'Synthetic staff member', email: 'staff@example.test', role, status: 'ACTIVE', ...(assessment ? {identityProvider:'assessment'} : {}) }, serverTime: Date.now(), authenticatedAt: signedInAt, expiresAt: now+900000, idleExpiresAt: now+900000, absoluteExpiresAt: now+3600000 });
   if (path === 'sessions' && method === 'GET') return fail ? json({ detail: { code: 'UNAVAILABLE', message: 'Synthetic session list failure.' } }, 503) : json({ sessions });
   if (path === 'cloud/mfa/setup' && method === 'POST') return json({ setupId: 'a'.repeat(32), secret: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567', otpauthUri: 'otpauth://totp/Scrooge%20Bank%3Asynthetic%40example.test?secret=ABCDEFGHIJKLMNOPQRSTUVWXYZ234567&issuer=Scrooge%20Bank', expiresAt: Date.now()+180000 });
   if (path === 'cloud/mfa/confirm') {

@@ -9,10 +9,11 @@ export type SignInStep =
   | { kind: 'TOTP' }
   | { kind: 'SETUP'; secret: string; otpauthUri: string }
   | { kind: 'NEW_PASSWORD' }
-  | { kind: 'DONE'; tokens: { access_token: string; refresh_token: string; expires_in: number } };
+  | { kind: 'DONE'; tokens: { access_token: string; refresh_token: string; expires_in: number }; provider?: 'staff' | 'assessment' };
 
 const temporary = new Map<string, string>();
-let configured = false;
+let configured = '';
+let provider: 'staff' | 'assessment' = 'staff';
 let generation = 0;
 let pending: SignInStep['kind'] | null = null;
 let busy = false;
@@ -28,13 +29,15 @@ export function clearCustomChallenge() {
   generation++; pending = null; writable = false; temporary.clear(); clearSavedChallenge();
 }
 
-function configure() {
-  if (configured) return;
-  const userPoolId = import.meta.env.VITE_COGNITO_USER_POOL_ID || '';
-  const userPoolClientId = import.meta.env.VITE_COGNITO_CLIENT_ID || '';
+function configure(email = '') {
+  provider = import.meta.env.VITE_ASSESSMENT_ENABLED === '1' && ['admin@crm.com', 'agent1@crm.com'].includes(email.trim().toLowerCase()) ? 'assessment' : 'staff';
+  const userPoolId = (provider === 'assessment' ? import.meta.env.VITE_ASSESSMENT_USER_POOL_ID : import.meta.env.VITE_COGNITO_USER_POOL_ID) || '';
+  const userPoolClientId = (provider === 'assessment' ? import.meta.env.VITE_ASSESSMENT_CLIENT_ID : import.meta.env.VITE_COGNITO_CLIENT_ID) || '';
   if (!/^ap-southeast-1_[A-Za-z0-9]+$/.test(userPoolId) || !/^[a-z0-9]+$/.test(userPoolClientId)) {
     throw new Error('Staff sign-in is not configured. Ask the project operator to check the Cognito build settings.');
   }
+  if (provider === 'assessment' && userPoolId === import.meta.env.VITE_COGNITO_USER_POOL_ID) throw new Error('Assessment sign-in requires its separate configured pool.');
+  if (configured === userPoolId + ':' + userPoolClientId) return;
   // No identity pool, AWS credentials, client secret, analytics or Amplify hosting.
   Amplify.configure({ Auth: { Cognito: { userPoolId, userPoolClientId } } });
   // Configure first: Amplify.configure otherwise replaces the storage adapter.
@@ -44,13 +47,13 @@ function configure() {
     async removeItem(key) { temporary.delete(key); },
     async clear() { temporary.clear(); },
   });
-  configured = true;
+  configured = userPoolId + ':' + userPoolClientId;
 }
 
 async function result(value: Awaited<ReturnType<typeof signIn>>): Promise<SignInStep> {
   const step = value.nextStep;
   if (value.isSignedIn && step.signInStep === 'DONE') {
-    if (pending !== 'TOTP' && pending !== 'SETUP') throw new Error('This account needs administrator assistance: authenticator verification was not completed.');
+    if (provider !== 'assessment' && pending !== 'TOTP' && pending !== 'SETUP') throw new Error('This account needs administrator assistance: authenticator verification was not completed.');
     const session = await fetchAuthSession();
     const access = session.tokens?.accessToken;
     // This pinned SDK writes refresh material through its documented custom-storage
@@ -58,7 +61,7 @@ async function result(value: Awaited<ReturnType<typeof signIn>>): Promise<SignIn
     const refresh = [...temporary.entries()].find(([key]) => key.endsWith('.refreshToken'))?.[1];
     if (!access || !refresh || typeof access.payload.exp !== 'number') throw new Error('Sign-in could not be completed. Start again.');
     return { kind: 'DONE', tokens: { access_token: access.toString(), refresh_token: refresh,
-      expires_in: Math.max(0, access.payload.exp - Math.floor(Date.now() / 1000)) } };
+      expires_in: Math.max(0, access.payload.exp - Math.floor(Date.now() / 1000)) }, provider };
   }
   if (step.signInStep === 'CONFIRM_SIGN_IN_WITH_TOTP_CODE') return { kind: 'TOTP' };
   if (step.signInStep === 'CONTINUE_SIGN_IN_WITH_TOTP_SETUP') return { kind: 'SETUP',
@@ -89,7 +92,7 @@ async function perform(run: () => ReturnType<typeof signIn>): Promise<SignInStep
 
 export async function startCustomSignIn(email: string, password: string) {
   if (busy) throw new Error('Wait for the current sign-in request to finish.');
-  configure(); clearCustomChallenge(); writable = true;
+  clearCustomChallenge(); configure(email); writable = true;
   return perform(() => signIn({ username: email.trim(), password, options: { authFlowType: 'USER_SRP_AUTH' } }));
 }
 
@@ -101,7 +104,8 @@ export async function answerCustomChallenge(answer: string) {
 export function customChallengePending() { return !!pending; }
 
 export async function requestCustomPasswordReset(email: string) {
-  configure(); clearCustomChallenge();
+  clearCustomChallenge(); configure(email);
+  if (provider === 'assessment') throw new Error('Contact the project operator to reset this assessment password.');
   try { await resetPassword({ username: email.trim() }); }
   catch (error) {
     if (!['UserNotFoundException', 'InvalidParameterException', 'NotAuthorizedException'].includes((error as Error).name)) throw error;

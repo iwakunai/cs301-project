@@ -1,0 +1,93 @@
+#!/usr/bin/env python3
+"""Preview/link exactly two pre-created assessment identities. Never accepts passwords."""
+import argparse
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import time
+import uuid
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "backend"))
+
+
+def provision(c, identities, *, apply=False):
+    from app import records
+    from app.assessment import ACCOUNTS
+    if set(identities) != set(ACCOUNTS) or len(set(identities.values())) != 2:
+        raise ValueError("Exactly two distinct configured assessment identities are required.")
+    users = records.list_records(c, "user")
+    result = []
+    for email, (name, role) in ACCOUNTS.items():
+        sub = str(uuid.UUID(identities[email]))
+        same_email = [u for u in users if u.get("email", "").lower() == email]
+        mapping = c.execute("SELECT user_id FROM staff_identities WHERE sub=?", (sub,)).fetchone()
+        if same_email or mapping:
+            if (len(same_email) != 1 or not mapping or mapping["user_id"] != same_email[0]["id"]
+                    or same_email[0].get("identityProvider") != "assessment"
+                    or same_email[0]["role"] != role or same_email[0]["status"] != "ACTIVE"):
+                raise ValueError("An assessment identity conflicts with an existing staff record; nothing may be overwritten.")
+            result.append({"email": email, "role": role, "action": "unchanged", "id": same_email[0]["id"]})
+            continue
+        user_id = str(uuid.uuid4())
+        if apply:
+            stamp = records.now()
+            records.save(c, "user", {"id": user_id, "email": email, "name": name, "role": role,
+                         "identityProvider": "assessment", "status": "ACTIVE", "version": 1,
+                         "lastLoginAt": "Never", "createdAt": stamp, "updatedAt": stamp, "assignedClientCount": 0})
+            c.execute("INSERT INTO staff_identities(sub,user_id,created_at) VALUES(?,?,?)", (sub, user_id, int(time.time())))
+        result.append({"email": email, "role": role, "action": "created" if apply else "would-create", "id": user_id})
+    return result
+
+
+def run(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--apply", action="store_true")
+    parser.add_argument("--confirm", default="")
+    args = parser.parse_args(argv)
+    if args.apply and args.confirm != "link-assessment-accounts":
+        parser.error("--apply requires --confirm link-assessment-accounts")
+    # Bind all settings to the initialized foundation state, never inherited SQL/pool overrides.
+    output = subprocess.run(["tofu", "-chdir=tofu", "output", "-json", "stack"], cwd=ROOT,
+                            capture_output=True, text=True, timeout=120, check=True)
+    stack = json.loads(output.stdout)
+    core = stack["backend_env"]["core"]
+    pool = core.get("ASSESSMENT_USER_POOL_ID", "")
+    if not pool or pool == core["COGNITO_USER_POOL_ID"]:
+        raise ValueError("Deploy the separate staged assessment pool before provisioning.")
+    os.environ.update({k: v for k, v in core.items() if k.startswith(("AURORA_", "COGNITO_", "ASSESSMENT_"))})
+    os.environ.update(APP_ENV="aws", AWS_ADAPTERS_ENABLED="1")
+    from app.aws.common import make_client
+    if make_client("sts").get_caller_identity()["Account"] != stack["account_id"]:
+        raise ValueError("Operator account does not match the reviewed foundation.")
+    from app.aws.cognito_admin import CognitoStaffAdmin
+    from app.assessment import ACCOUNTS
+    from app import audit, db
+    admin = CognitoStaffAdmin(pool)
+    identities = {email: admin.assessment_identity(email) for email in ACCOUNTS}
+    with db.tx() as c:
+        # Serialise rare operator runs before duplicate checks. No business feature locks change.
+        c.execute("SELECT pg_advisory_xact_lock(301202611)")
+        result = provision(c, identities, apply=args.apply)
+    if args.apply:
+        operator = {"id": "service-assessment-provisioning", "name": "Assessment provisioning operator", "role": "SERVICE"}
+        for row in result:
+            audit.capture(operator, "ASSESSMENT_PROVISION", "USER", row["id"],
+                          event_id=str(uuid.uuid5(uuid.NAMESPACE_URL, "assessment-provision:" + identities[row["email"]])))
+    print(json.dumps({"applied": args.apply, "accounts": [{k: r[k] for k in ("email", "role", "action")} for r in result]}))
+    return 0
+
+
+def main(argv=None):
+    try:
+        return run(argv)
+    except Exception:
+        # Runtime/provider exceptions may contain sensitive values; never print them.
+        print("Assessment provisioning failed. Check configuration, identity settings and role permissions; no automatic retry.", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
