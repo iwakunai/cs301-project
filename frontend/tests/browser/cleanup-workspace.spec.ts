@@ -306,6 +306,46 @@ test.describe('cleanup review workspace', () => {
     await expect(expanded).toBeFocused();
   });
 
+  test('delayed frames cannot steal a chosen task after dismissing and reopening the chooser', async ({ page }) => {
+    await page.goto(fixture + '?audio&overlap');
+    await page.evaluate(() => {
+      const request = window.requestAnimationFrame.bind(window);
+      const cancel = window.cancelAnimationFrame.bind(window);
+      const pending = new Map<number, FrameRequestCallback>();
+      let next = 0;
+      window.requestAnimationFrame = callback => { pending.set(++next, callback); return next; };
+      window.cancelAnimationFrame = id => { pending.delete(id); };
+      window.addEventListener('release-review-test-frames', () => {
+        window.requestAnimationFrame = request;
+        window.cancelAnimationFrame = cancel;
+        for (const callback of pending.values()) callback(performance.now());
+        pending.clear();
+      }, { once: true });
+    });
+    const trigger = page.getByRole('button', { name: 'Open 2 tasks for this passage', exact: true });
+    const chooser = page.getByRole('group', { name: 'Tasks for this passage', exact: true });
+    await trigger.press('Enter');
+    await expect(chooser).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(chooser).toHaveCount(0);
+    await expect(trigger).toBeFocused();
+    await trigger.press('Space');
+    const second = chooser.getByRole('button', { name: 'Review the progress update', exact: true });
+    await second.focus();
+    await expect(second).toBeFocused();
+    // Release frames only after the user's choice. Delayed initial focus must not replace it.
+    await page.evaluate(() => window.dispatchEvent(new Event('release-review-test-frames')));
+    await expect(second).toBeFocused();
+    mkdirSync('output/playwright', { recursive: true });
+    await page.screenshot({ path: 'output/playwright/review-chooser-focus.png' });
+    // Use the active element, not locator.press(), which would refocus and hide the race.
+    await page.keyboard.press('Enter');
+    await expect(chooser).toHaveCount(0);
+    const expanded = list(page).locator('.review-task-expand[aria-expanded=true]');
+    await expect(expanded).toHaveText('Review the progress update');
+    await expect(expanded).toBeFocused();
+  });
+
   test('manual review starts with an empty summary and preserves the source for comparison', async ({ page }) => {
     await page.goto(fixture + '?audio&workspace');
     await page.getByRole('button', { name: 'Write summary', exact: true }).click();

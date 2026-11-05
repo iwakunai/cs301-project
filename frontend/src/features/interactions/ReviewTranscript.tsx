@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Pause, Play, Plus, RotateCcw, RotateCw } from 'lucide-react';
 import type { InteractionSource } from '../../types';
 import { clock, transcriptDocument, transcriptGaps, type TranscriptAnchor } from './transcriptModel';
@@ -80,7 +80,7 @@ export function ReviewTranscript({source, annotations, focus, onFocus, selection
     measureCurrent();
   },[active?.id,follow,playing,selection,editing]);
   useEffect(()=>{if(editing){setFollow(false);player.current?.pause();}},[editing]);
-  useEffect(()=>{if(passageTasks.length)window.requestAnimationFrame(()=>transcript.current?.parentElement?.querySelector<HTMLButtonElement>('.review-passage-menu button')?.focus({preventScroll:true}));},[passageTasks]);
+  useLayoutEffect(()=>{if(passageTasks.length)transcript.current?.parentElement?.querySelector<HTMLButtonElement>('.review-passage-menu button')?.focus({preventScroll:true});},[passageTasks]);
   function openPassage(items:ReviewAnnotation[],target:HTMLElement) {
     if(window.getSelection()?.toString().trim())return;
     passageTrigger.current=target;
