@@ -288,3 +288,10 @@ def test_result_queue_rejects_forged_events_and_never_reads_event_urls(audio, mo
 def test_bad_native_timings_never_invent_alignment(results):
     from app.audio_timings import native_segments
     assert native_segments(results, "hello", 2) == []
+
+
+@pytest.mark.parametrize("alternatives", ["bad", [None], ["bad"], {"bad": "value"}, [], [{"content": None}]])
+def test_malformed_word_alternatives_omit_timings(alternatives):
+    from app.audio_timings import native_segments
+    results = {"items": [{"type": "pronunciation", "start_time": "0", "end_time": "1", "alternatives": alternatives}]}
+    assert native_segments(results, "hello", 2) == []

@@ -36,7 +36,7 @@ Use the existing one-Core, responsibility-worker architecture. Implement new aud
 | tofu/storage.tofu | Enforce conditional creation and no runtime deletion on B06 processing/ | Existing non-audio bucket statements preserved |
 | tofu/providers.tofu | Add crm- job-name prefix to the existing transcribe-completion rule | Existing target/retries/DLQ, SES rule and Textract route preserved |
 | scripts/deploy.sh | slice_functions recognizes the alias and returns its two IDs exactly | Approval/account/migration order, domain/SES guard, current release mechanics |
-| .github/workflows/deploy.yml | Clarify slice input and preserve-current-slices guidance | No push-triggered apply, no weaker environment/OIDC approval |
+| .github/workflows/deploy.yml | Clarify slice input and preserve-current-slices guidance | Original baseline had no push apply; current reviewed main auto-applies (see IMPLEMENTATION.md); preserve its review/OIDC/destruction guards |
 | tofu/workloads/prod.tfvars.example | Document opt-in audio settings and preserving existing settings | No real deployment settings or credentials committed |
 | docs/AWS-MIGRATION.md, docs/OPENTOFU.md, docs/aws-transcribe/* | Current implementation/release/acceptance evidence when code lands | Label proposed, merged, applied and actually tested separately |
 

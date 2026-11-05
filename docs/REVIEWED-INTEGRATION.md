@@ -1,6 +1,6 @@
 # Reviewed application branch integration
 
-Use the course repository and preserve its original commit history. Branch integration does not deploy AWS resources or update running containers.
+Use the course repository and preserve its original commit history. Local task-branch integration and opening a pull request do not deploy AWS resources. Merging a reviewed change into main can automatically deploy through the current workflow; keep the team deployment hold until CD and the fresh plan are approved.
 
 1. Check origin is https://github.com/cs301-itsa/project-2026-27T1-g4-t1.git. Inspect the working tree and any unfinished merge. Preserve unfinished work; use a separate checkout when necessary.
 2. Fetch origin and identify the exact reviewed source and target commits. Start a task branch from the intended target. Never reset, automatically stash or force push.

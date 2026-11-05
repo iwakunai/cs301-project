@@ -19,6 +19,19 @@ The gates below remain the acceptance contract. Local tests are separate from AW
 
 These are planning/documentation and visible-page checks, not deployment/provider/workflow acceptance.
 
+## Current implementation commands
+
+The proposed file names in the original matrix below are historical contracts. Implemented coverage is consolidated in these actual commands, run from backend/:
+
+```sh
+python -m pytest tests -q
+python -m pytest tests/test_transcribe_slice.py tests/test_deploy_release.py -q
+# Explicit isolated loopback PostgreSQL DSN required; never target Aurora:
+python -m pytest tests/test_transcribe_postgres.py -q
+```
+
+From frontend/: `npm run build`, `npm run test:uploads`, `npm run test:transcribe-uploads`, `npm run test:review`, `npm run test:cloud-auth`, `npm run test:calendar`, `npm run test:bundle-credentials`. From the repository root: `scripts/release-images.sh --build-only`, then `python scripts/verify-transcribe-image.py localhost/crm-lambda:<full-commit-SHA>`; this builds locally and never publishes. Foundation/workloads `tofu test` uses mocks. See IMPLEMENTATION.md for actual receipts and remaining live gates.
+
 ## 1. Focused implementation tests
 
 | Proposed test file | Required behavior evidence |

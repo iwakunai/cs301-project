@@ -12,8 +12,12 @@ def native_segments(results, text, duration):
         for item in items:
             if not isinstance(item, dict):
                 return []
-            alternatives = item.get("alternatives", []) if isinstance(item, dict) else []
-            content = alternatives[0].get("content") if alternatives else None
+            alternatives = item.get("alternatives")
+            if not isinstance(alternatives, list) or not alternatives or not isinstance(alternatives[0], dict):
+                return []
+            content = alternatives[0].get("content")
+            if not isinstance(content, str) or not content.strip():
+                return []
             if item.get("type") == "punctuation" and candidates and isinstance(content, str):
                 candidates[-1]["transcript"] += content
             elif item.get("type") == "pronunciation":
