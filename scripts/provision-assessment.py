@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Preview/link exactly two pre-created assessment identities. Never accepts passwords."""
 import argparse
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -9,8 +10,37 @@ import sys
 import time
 import uuid
 
+from botocore.exceptions import ClientError
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "backend"))
+
+
+class ProvisioningFailure(RuntimeError):
+    """Fixed operator stage and allowlisted code; never raw provider/configuration text."""
+
+    def __init__(self, stage, error):
+        codes = {"AccessDenied", "AccessDeniedException", "NotAuthorizedException", "UserNotFoundException",
+                 "ResourceNotFoundException", "AssessmentIdentityInvalid", "ExpiredToken", "ExpiredTokenException",
+                 "InvalidClientTokenId", "UnrecognizedClientException", "ThrottlingException", "TooManyRequestsException",
+                 "DatabaseErrorException", "DatabaseUnavailableException", "DatabaseResumingException",
+                 "SecretsErrorException", "BadRequestException", "UnsupportedResultException"}
+        code = error.response.get("Error", {}).get("Code") if isinstance(error, ClientError) else getattr(error, "code", None)
+        kind = type(error).__name__
+        self.stage = stage
+        self.code = (code if isinstance(code, str) and code in codes else kind if kind in {
+            "CloudConfigurationError", "CalledProcessError", "TimeoutExpired", "JSONDecodeError", "KeyError",
+            "ValueError", "TypeError", "FileNotFoundError", "ModuleNotFoundError", "NoCredentialsError",
+            "PartialCredentialsError", "EndpointConnectionError", "ReadTimeoutError", "ConnectTimeoutError",
+            "StaffIdentityError", "DataAPIError", "DuplicateKey", "CommitOutcomeUnknown"} else "UnexpectedError")
+
+
+@contextmanager
+def stage(name):
+    try:
+        yield
+    except Exception as error:
+        raise ProvisioningFailure(name, error) from None
 
 
 def provision(c, identities, *, apply=False):
@@ -50,27 +80,34 @@ def run(argv=None):
     if args.apply and args.confirm != "link-assessment-accounts":
         parser.error("--apply requires --confirm link-assessment-accounts")
     # Bind all settings to the initialized foundation state, never inherited SQL/pool overrides.
-    output = subprocess.run(["tofu", "-chdir=tofu", "output", "-json", "stack"], cwd=ROOT,
-                            capture_output=True, text=True, timeout=120, check=True)
-    stack = json.loads(output.stdout)
-    core = stack["backend_env"]["core"]
-    pool = core.get("ASSESSMENT_USER_POOL_ID", "")
-    if not pool or pool == core["COGNITO_USER_POOL_ID"]:
-        raise ValueError("Deploy the separate staged assessment pool before provisioning.")
-    os.environ.update({k: v for k, v in core.items() if k.startswith(("AURORA_", "COGNITO_", "ASSESSMENT_"))})
-    os.environ.update(APP_ENV="aws", AWS_ADAPTERS_ENABLED="1")
-    from app.aws.common import make_client
-    if make_client("sts").get_caller_identity()["Account"] != stack["account_id"]:
-        raise ValueError("Operator account does not match the reviewed foundation.")
+    with stage("foundation-output"):
+        output = subprocess.run(["tofu", "-chdir=tofu", "output", "-json", "stack"], cwd=ROOT,
+                                capture_output=True, text=True, timeout=120, check=True)
+        stack = json.loads(output.stdout)
+        core = stack["backend_env"]["core"]
+        pool = core.get("ASSESSMENT_USER_POOL_ID", "")
+        if not pool or pool == core["COGNITO_USER_POOL_ID"]:
+            raise ValueError("Deploy the separate staged assessment pool before provisioning.")
+        os.environ.update({k: v for k, v in core.items() if k.startswith(("AURORA_", "COGNITO_", "ASSESSMENT_"))})
+        os.environ.update(APP_ENV="aws", AWS_ADAPTERS_ENABLED="1")
+    with stage("aws-account"):
+        from app.aws.common import make_client
+        if make_client("sts").get_caller_identity()["Account"] != stack["account_id"]:
+            raise ValueError("Operator account does not match the reviewed foundation.")
     from app.aws.cognito_admin import CognitoStaffAdmin
     from app.assessment import ACCOUNTS
     from app import audit, db
-    admin = CognitoStaffAdmin(pool)
-    identities = {email: admin.assessment_identity(email) for email in ACCOUNTS}
-    with db.tx() as c:
-        # Serialise rare operator runs before duplicate checks. No business feature locks change.
-        c.execute("SELECT pg_advisory_xact_lock(301202611)")
-        result = provision(c, identities, apply=args.apply)
+    with stage("cognito-client"):
+        admin = CognitoStaffAdmin(pool)
+    identities = {}
+    for email in ACCOUNTS:
+        with stage("cognito-admin" if email == "admin@crm.com" else "cognito-agent"):
+            identities[email] = admin.assessment_identity(email)
+    with stage("database-link"):
+        with db.tx() as c:
+            # Serialise rare operator runs before duplicate checks. No business feature locks change.
+            c.execute("SELECT pg_advisory_xact_lock(301202611)")
+            result = provision(c, identities, apply=args.apply)
     if args.apply:
         operator = {"id": "service-assessment-provisioning", "name": "Assessment provisioning operator", "role": "SERVICE"}
         for row in result:
@@ -83,6 +120,10 @@ def run(argv=None):
 def main(argv=None):
     try:
         return run(argv)
+    except ProvisioningFailure as error:
+        print(f"Assessment provisioning failed at {error.stage} ({error.code}). "
+              "No automatic retry; reconcile any provision outcome before retrying.", file=sys.stderr)
+        return 1
     except Exception:
         # Runtime/provider exceptions may contain sensitive values; never print them.
         print("Assessment provisioning failed. Check configuration, identity settings and role permissions; no automatic retry.", file=sys.stderr)

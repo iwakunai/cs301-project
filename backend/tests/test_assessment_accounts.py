@@ -148,3 +148,91 @@ def test_operator_identity_lookup_accepts_confirmed_and_first_password_accounts_
     assert admin.assessment_identity("admin@crm.com") == sub
     with pytest.raises(ValueError):
         admin.assessment_identity("unapproved@example.test")
+
+
+@pytest.mark.parametrize("apply", [False, True])
+@pytest.mark.parametrize("account_matches", [False, True])
+def test_operator_entrypoint_uses_real_client_factory_and_bound_foundation(cloud, monkeypatch, capsys, apply, account_matches):
+    """Run the script with offline SDK/SQL doubles instead of bypassing its preflight."""
+    import boto3
+    import json
+    from types import SimpleNamespace
+    from cloud_harness import ACCOUNT
+    from test_cloud_runtime import cloud_env
+    config = {**cloud_env(), "ASSESSMENT_USER_POOL_ID": "ap-southeast-1_Assessment",
+              "ASSESSMENT_CLIENT_ID": "assessmentclient", "ASSESSMENT_ACCESS_ENABLED": "0"}
+    stack = {"account_id": ACCOUNT, "backend_env": {"core": config}}
+    monkeypatch.setattr(operator.subprocess, "run", lambda *a, **k: SimpleNamespace(stdout=json.dumps(stack)))
+    subs = identities()
+    calls = []
+    class STS:
+        def get_caller_identity(self):
+            return {"Account": ACCOUNT if account_matches else "000000000000"}
+    class Cognito:
+        def admin_get_user(self, **kwargs):
+            assert kwargs["UserPoolId"] == config["ASSESSMENT_USER_POOL_ID"]
+            email = kwargs["Username"]
+            return {"Enabled": True, "UserStatus": "FORCE_CHANGE_PASSWORD", "UserAttributes": [
+                {"Name": "email", "Value": email}, {"Name": "email_verified", "Value": "true"},
+                {"Name": "sub", "Value": subs[email]}]}
+    def client(service, **kwargs):
+        calls.append(service)
+        assert kwargs["region_name"] == "ap-southeast-1"
+        assert kwargs["config"].retries["total_max_attempts"] == 1
+        return {"sts": STS(), "cognito-idp": Cognito()}[service]
+    monkeypatch.setattr(boto3, "client", client)
+    execute = cloud.rds.execute_statement
+    def sql(**kwargs):
+        if kwargs["sql"] == "SELECT pg_advisory_xact_lock(301202611)":
+            # SQLite lacks PostgreSQL locks; this checks only the operator call path.
+            return {"records": []}
+        return execute(**kwargs)
+    monkeypatch.setattr(cloud.rds, "execute_statement", sql)
+    before = cloud.sql("SELECT COUNT(*) AS n FROM staff_identities")[0]["n"]
+    args = ["--apply", "--confirm", "link-assessment-accounts"] if apply else []
+    if not account_matches:
+        assert operator.main(args) == 1
+        captured = capsys.readouterr()
+        assert "aws-account (ValueError)" in captured.err
+        assert not captured.out
+        assert calls == ["sts"]
+        assert cloud.sql("SELECT COUNT(*) AS n FROM staff_identities")[0]["n"] == before
+        return
+    assert operator.run(args) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["applied"] is apply
+    assert [(r["email"], r["role"], r["action"]) for r in result["accounts"]] == [
+        ("admin@crm.com", "ADMIN", "created" if apply else "would-create"),
+        ("agent1@crm.com", "AGENT", "created" if apply else "would-create")]
+    assert calls == ["sts", "cognito-idp"]
+    assert cloud.sql("SELECT COUNT(*) AS n FROM staff_identities")[0]["n"] == before + (2 if apply else 0)
+
+
+@pytest.mark.parametrize("provider_code,expected", [
+    ("AccessDeniedException", "AccessDeniedException"),
+    ("UserNotFoundException", "UserNotFoundException"),
+    ("InvalidClientTokenId", "InvalidClientTokenId"),
+    ("private-marker-code", "UnexpectedError"),
+])
+def test_operator_failure_reports_only_stage_and_allowlisted_code(monkeypatch, capsys, provider_code, expected):
+    from botocore.exceptions import ClientError
+    def fail(argv):
+        with operator.stage("aws-account"):
+            raise ClientError({"Error": {"Code": provider_code, "Message": "private-marker-message"},
+                               "ResponseMetadata": {"RequestId": "private-marker-request"}}, "GetCallerIdentity")
+    monkeypatch.setattr(operator, "run", fail)
+    assert operator.main([]) == 1
+    captured = capsys.readouterr()
+    assert f"aws-account ({expected})" in captured.err
+    assert "private-marker" not in captured.err + captured.out
+    assert "Traceback" not in captured.err
+
+
+def test_cognito_failure_preserves_safe_code_without_provider_message(monkeypatch, capsys):
+    from app.aws.cognito_admin import StaffIdentityError
+    def fail(argv):
+        with operator.stage("cognito-agent"):
+            raise StaffIdentityError("private-marker-message", "AssessmentIdentityInvalid")
+    monkeypatch.setattr(operator, "run", fail)
+    assert operator.main([]) == 1
+    assert "cognito-agent (AssessmentIdentityInvalid)" in capsys.readouterr().err
