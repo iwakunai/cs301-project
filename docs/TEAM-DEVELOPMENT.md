@@ -29,9 +29,10 @@ Give your coding assistant AGENTS.md, README.md, docs/AWS-MIGRATION.md, docs/TES
 1. Inspect the working tree and fetch remote status safely. Fast-forward only a clean compatible branch; never discard another person's changes.
 2. Create a task branch from the agreed application baseline. Implement the requested change while preserving authorization, source lineage, human approval and durable job semantics.
 3. Update affected documentation, tests and AWS-MIGRATION.md in the same change. Mark proposed behavior with its exact source commit and describe unverified findings.
-4. Run relevant checks and inspect rendered screens for UI changes. Review the diff and tracked-file safety scan, then stage only intended files and commit with the actual author's configured identity.
-5. Push the requested task branch. Do not create a pull request, merge, enable auto-merge, push main or force-push unless the user explicitly requests the applicable action. Another teammate reviews a later integration.
-6. Teammates fetch and update their own clean checkouts after reviewed integration. A branch push does not change main, another checkout or its running Docker containers.
+4. If the change adds handlers for a cloud slice (a slice in `tofu/modules/manifest/main.tofu` whose functions are stubs on `main`), add that slice to `deploy/slices.txt` in the same change, before opening the pull request. The PR plan then shows the slice's functions being added and merging deploys them; without it the handlers merge but never run, and a later edit to the list is a separate deploy. Keep every slice already listed (a slice left out is planned for removal) and keep new job kinds out of `enabled_job_kinds` until the slice's runbook says to add them.
+5. Run relevant checks and inspect rendered screens for UI changes. Review the diff and tracked-file safety scan, then stage only intended files and commit with the actual author's configured identity.
+6. Push the requested task branch. Do not create a pull request, merge, enable auto-merge, push main or force-push unless the user explicitly requests the applicable action. Another teammate reviews a later integration.
+7. Teammates fetch and update their own clean checkouts after reviewed integration. A branch push does not change main, another checkout or its running Docker containers.
 
 For the history import, preserve original commit ancestry with a normal merge. Squashing, rebasing or rewriting authors/dates would undermine the promised original commit evidence. A branch named for two people does not create joint authorship; original Git metadata and per-commit diffs are the recorded evidence.
 

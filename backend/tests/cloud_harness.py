@@ -17,6 +17,9 @@ MIGRATIONS = Path(__file__).resolve().parents[1] / "migrations"
 _PG_ONLY = [
     (re.compile(r"CAST\(([A-Za-z_][A-Za-z0-9_.]*) AS jsonb\)"), r"\1"),   # jsonb cast -> JSON text
     (re.compile(r"\s+FOR UPDATE( OF \w+)?( SKIP LOCKED)?"), ""),             # SQLite serializes writers
+    # KYC due sweep: jsonb array expansion -> json_each; SQLite's ->> returns JSON true as 1.
+    (re.compile(r"jsonb_array_elements\(([^()]+)\) AS (\w+) WHERE \2->>'(\w+)'='true'"),
+     r"json_each(\1) AS \2 WHERE \2.value->>'\3'=1"),
 ]
 
 

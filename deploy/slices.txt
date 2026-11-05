@@ -4,4 +4,4 @@
 # Check the real set before editing: aws lambda list-functions --query "Functions[?starts_with(FunctionName,'g4t1-crm-prod')].FunctionName"
 # (each function's slice is in tofu/modules/manifest/main.tofu). An unattended apply refuses a plan that removes
 # resources, so a wrong list stops the run instead of deleting (scripts/deploy.sh --allow-destroy).
-core-audit,imports,channels,transcribe
+core-audit,imports,channels,transcribe,reminders-kyc-notify

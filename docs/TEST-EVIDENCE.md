@@ -1,3 +1,7 @@
+# reminders-kyc-notify cloud slice (offline only) - 5 November 2026
+
+`feat/reminders-kyc-notify`, based on `feat/imports-slice` at `719e495`. Backend suite (`backend/.venv`, Python 3.12, `--ignore=tests/live`): **837 passed, 45 skipped, 0 failed**, including 33 new tests in `tests/test_reminders_kyc_notify_slice.py` and the updated `tests/test_lambda_entry.py`. **Not run:** workloads `tofu test` (OpenTofu not installed in this session; two new runs added), the Lambda image under the Runtime Interface Emulator, `tests/live`, frontend checks (no frontend change). **No AWS, SES, EventBridge, Scheduler, IAM, SQS or Aurora acceptance**: SES and SQS are fakes and the Data API is the SQLite-backed fake. [Details and limits](aws-reminders-kyc-notify/README.md).
+
 # Custom cloud sign-in — 5 November 2026
 
 Proposed local branch `keane/custom-sign-in-and-mfa` reuses the original login/MFA design with the actual Cognito SRP SDK. [Verification, screenshots and remaining live gates](custom-sign-in/VERIFICATION.md); exact final counts/hashes in custom-sign-in/Verification.json. Existing local/cloud security browser checks, backend identity/security/release checks and backend-disabled mocked OpenTofu checks passed. Synthetic provider responses do not prove deployed authentication. No AWS operation, demo reset or Docker restart.
