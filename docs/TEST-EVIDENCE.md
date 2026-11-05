@@ -1,5 +1,7 @@
 # Transcribe activation / exact S3 CSP hosts - 5 November 2026
 
+Latest22:16 Singapore check found the global S3 aliases absent again on fresh public responses; the successful canary below was observed before that later policy drift. A passing canary does not establish durable current configuration.
+
 Follow-up incorporates main ccd27eb (PR #16 AI), retains both sides of the appended workloads-test merge, and adds no backend/frontend runtime change. Workloads format/validate and all59 mocked runs passed, including exact regional/global audio/evidence connect-src origins, no wildcard, unchanged self/blob media policy and AUDIO activation/staging preserving AI and other configured publisher kinds. Targeted release/Transcribe backend checks: 48 passed. Live Apply #39 enabled the six audio settings (0 added / 6 changed / 0 destroyed); after the operator corrected the exact-host CSP and public propagation was verified, the real Agent synthetic WAV canary registered202, PUT 200 and finalized200, then delivered a transcript (segment 0.0-14.8s). Original blob playback advanced without media error, duration 15.321451s. One source remains Awaiting review and Approved timeline 0. Frontend TypeScript/Vite production build and Transcribe upload contracts passed after refreshing local dependencies from the existing lockfile (no dependency source change). Matching IaC is proposed; other-format/role/recovery/load acceptance remains open. [Live receipt and limits](aws-transcribe/ACTIVATION-2026-11-05.md).
 
 # ai cloud slice (offline only) - 5 November 2026

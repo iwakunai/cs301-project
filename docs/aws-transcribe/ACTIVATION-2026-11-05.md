@@ -1,5 +1,9 @@
 # Audio intake activation - 5 November 2026
 
+## Latest public-policy check - 22:16 Singapore
+
+The earlier canary succeeded while both global bucket aliases were present. A final fresh public check of / and /index.html at CloudFront SIN2-P11 no longer contained either alias. The source of this later policy drift was not verified; do not claim the console correction remains durable or that every fresh page can upload. Review/merge this matching IaC correction and inspect its subsequent deployment before repeating the canary. The saved original/transcript from the successful test remains unapproved.
+
 ## Confirmed failure
 
 Course PR #13 merged at c198fa9. The activation below used main 4181bce, including the reminders/notification slice. The follow-up branch also incorporates main ccd27eb (AI slice PR #16); that later source merge is separate from the activation receipt.
@@ -38,7 +42,7 @@ For an explicitly authorized immediate correction, CloudFront -> Policies -> Res
 https://g4t1-crm-prod-evidence-426909276917.s3.amazonaws.com https://g4t1-crm-prod-audio-426909276917.s3.amazonaws.com
 ```
 
-Preserve every other directive/header and the existing regional/Cognito origins; save only that policy. This is a managed-setting change: record the actual outcome and reconcile with the matching source PR. Wait until a public response contains both added origins, then reload the application document to receive its new policy. Use the existing upload recovery flow; do not force a second accepted original. A reviewed infrastructure apply is the alternative to this console edit. Because main subsequently gained AI, inspect the fresh complete plan rather than assuming another main apply changes only this header. At approximately 22:08-22:09 Asia/Singapore, the operator confirmed saving that exact policy. Public responses contained both added hosts, and the application was reloaded to receive the new document policy. This manual change is live; the matching IaC change still requires teammate review/merge to preserve it during later deployments.
+Preserve every other directive/header and the existing regional/Cognito origins; save only that policy. This is a managed-setting change: record the actual outcome and reconcile with the matching source PR. Wait until a public response contains both added origins, then reload the application document to receive its new policy. Use the existing upload recovery flow; do not force a second accepted original. A reviewed infrastructure apply is the alternative to this console edit. Because main subsequently gained AI, inspect the fresh complete plan rather than assuming another main apply changes only this header. At approximately 22:08-22:09 Asia/Singapore, the operator confirmed saving that exact policy. Public responses contained both added hosts, and the application was reloaded to receive the new document policy. This manual change was verified at canary time; the later22:16 public check above found the aliases absent again. Matching IaC review/merge and deployment reconciliation are required.
 
 ## Verification status
 

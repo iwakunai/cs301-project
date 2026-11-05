@@ -1,5 +1,7 @@
 # Transcribe production activation and CSP follow-up - 5 November 2026
 
+Latest22:16 Singapore public check: / and /index.html no longer included the two global S3 aliases. The earlier synthetic transcript/playback success remains valid, but fresh-page upload is not durably fixed; the actor/cause of this later drift is unverified. Reconcile this PR in the next reviewed infrastructure deployment.
+
 Apply #39 on main 4181bce completed 0 added / 6 changed / 0 destroyed: audio intake/publication, both queue consumers and both repair schedules are enabled; migrations pending:none and the existing image was reused. The real Agent canary now registers202, but its global S3 hostname is blocked by the regional-only connect-src policy. The proposed exact-bucket CSP aliases and AUDIO-only publisher override incorporate main ccd27eb without changing handlers or other configured publisher kinds. [Receipt, precise console correction, checks and remaining live acceptance](aws-transcribe/ACTIVATION-2026-11-05.md). The operator saved the exact-host CSP correction; public headers and the reloaded Agent canary verified S3 upload/finalization 200, delivered transcript, native segment 0.0-14.8s and15.3-second original playback. One source remains Awaiting review; no approval was submitted. The matching IaC source still needs review/merge before a later deploy can preserve the console setting. Earlier dated deployment statements below retain their historical scope.
 
 # ai cloud slice — 5 November 2026 (PROPOSED on `feat/ai-slice`, based on `main` at `4181bce`)
