@@ -14,7 +14,8 @@ BACKEND = Path(__file__).resolve().parents[1]
 EVENTS = BACKEND / "tests" / "events"
 DAY1 = {"core", "publisher", "capture", "audit_writer", "auth_worker"}
 IMPORTS = {"manifest", "fetch", "processor"}
-IMPLEMENTED = DAY1 | IMPORTS
+CHANNELS = {"email_adapter", "wa_adapter"}
+IMPLEMENTED = DAY1 | IMPORTS | CHANNELS
 FUNCTIONS = DAY1 | {"manifest", "fetch", "processor", "email_adapter", "wa_adapter", "audio_start", "audio_result",
                     "doc_start", "doc_result", "ai_worker", "reminder_due", "reminder_worker", "due_sweep", "kyc_worker",
                     "notify_worker", "feedback_worker"}
@@ -111,8 +112,24 @@ def test_lambda_image_imports_without_local_heavy_dependencies(tmp_path):
     database = {"AURORA_CLUSTER_ARN", "AURORA_SECRET_ARN", "AURORA_DATABASE"}
     # The Manifest Lambda gets no Aurora settings (foundation backend_env no_database), so it loads on its own.
     for modules, env in (("core, app.lambda_handlers.publisher, app.lambda_handlers.audit_writer, "
-                          "app.lambda_handlers.fetch, app.lambda_handlers.processor", cloud_env()),
+                          "app.lambda_handlers.fetch, app.lambda_handlers.processor, app.lambda_handlers.email_adapter, "
+                          "app.lambda_handlers.wa_adapter, app.features", cloud_env()),
                          ("manifest", {k: v for k, v in cloud_env().items() if k not in database})):
         result = subprocess.run([sys.executable, "-c", script.replace("{modules}", modules)], env={**keep, **env},
                                 cwd=BACKEND, capture_output=True, text=True)
         assert result.returncode == 0 and result.stdout.strip() == "ok", result.stderr[-2000:]
+
+
+def test_channel_adapters_reject_foreign_envelopes(cloud, monkeypatch):
+    from app.lambda_handlers import email_adapter, wa_adapter
+    monkeypatch.setenv("AWS_QUEUE_URL_MIME_Q", "https://sqs.ap-southeast-1.amazonaws.com/123456789012/crm-prod-mime-q")
+    monkeypatch.setenv("AWS_BUCKET_MIME", "crm-prod-mime")
+    for payload in ({"mode": "SWEEP"}, event("apigw-health.json")):
+        with pytest.raises(ValueError):
+            email_adapter.handler(payload, None)
+    foreign = {"Records": [{"messageId": "m1", "eventSource": "aws:sqs", "body": "{}",
+                            "eventSourceARN": "arn:aws:sqs:ap-southeast-1:123456789012:other-q"}]}
+    assert email_adapter.handler(foreign, None) == {"batchItemFailures": [{"itemIdentifier": "m1"}]}
+    for payload in ({"mode": "SWEEP"}, {"Records": []}):
+        with pytest.raises(ValueError):
+            wa_adapter.handler(payload, None)

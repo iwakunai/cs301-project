@@ -33,13 +33,14 @@ def ensure_document_review_open(conn, client_id):
         fail(409,"REVIEW_CLOSED","Reopen the evidence review before submitting another document, including channel attachments.")
 
 
-def register_upload(conn,actor,client_id,data,kind):
+def register_upload(conn,actor,client_id,data,kind,evidence_id=None):
+    """evidence_id: a server-derived canonical UUID (cloud channel attachments, so a retry reuses its S3 key)."""
     if kind=="DOCUMENT":ensure_document_review_open(conn,client_id)
     mime=data["mimeType"].lower()
     if mime not in (DOCUMENT_TYPES if kind=="DOCUMENT" else AUDIO_TYPES):fail(422,"UNSUPPORTED_FORMAT","Use a supported PDF/image or audio format.")
     size=data["fileSizeBytes"]
     if not 0<size<=20*1024*1024:fail(422,"SIZE_LIMIT","Uploads are limited to 20 MiB.")
-    id,token=str(uuid.uuid4()),secrets.token_urlsafe(32)
+    id,token=evidence_id or str(uuid.uuid4()),secrets.token_urlsafe(32)
     job=jobs.enqueue(conn,kind,client_id,{"evidenceId":id,"actorId":actor["id"],"ownerId":actor["id"]})
     conn.execute("UPDATE jobs SET status='WAITING_UPLOAD' WHERE id=?",(job["jobId"],))
     conn.execute("INSERT INTO uploads(id,client_id,actor_id,kind,token_hash,expires_at,expected_size,mime,job_id) VALUES(?,?,?,?,?,?,?,?,?)",(id,client_id,actor["id"],kind,hashlib.sha256(token.encode()).hexdigest(),int(time.time())+300,size,mime,job["jobId"]))
