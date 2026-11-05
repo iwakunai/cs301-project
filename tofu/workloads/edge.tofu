@@ -11,7 +11,12 @@
 locals {
   spa_bucket_domain = "${module.manifest.bucket_names["spa"]}.s3.${local.region}.amazonaws.com"
   cognito_domain    = "https://${var.project}-${var.environment}-${var.allowed_account_id}.auth.${local.region}.amazoncognito.com"
-  upload_origins    = [for b in ["evidence", "audio"] : "https://${module.manifest.bucket_names[b]}.s3.${local.region}.amazonaws.com"]
+  # Presigned SDK URLs can use either virtual-hosted endpoint. Keep both exact
+  # bucket hosts: the browser must reach the signed host without rewriting it.
+  upload_origins = flatten([for b in ["evidence", "audio"] : [
+    "https://${module.manifest.bucket_names[b]}.s3.${local.region}.amazonaws.com",
+    "https://${module.manifest.bucket_names[b]}.s3.amazonaws.com",
+  ]])
 
   # Mirrors frontend/nginx.conf, with exact origins for signed S3 transfers and Cognito.
   csp = join("; ", [

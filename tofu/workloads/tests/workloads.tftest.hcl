@@ -681,6 +681,24 @@ run "csp_names_exact_origins" {
   command = plan
 
   assert {
+    condition = toset(split(" ", one([for directive in split("; ", local.csp) : directive if startswith(directive, "connect-src ")]))) == toset([
+      "connect-src", "'self'",
+      "https://g4t1-crm-prod-123456789012.auth.ap-southeast-1.amazoncognito.com",
+      "https://cognito-idp.ap-southeast-1.amazonaws.com",
+      "https://g4t1-crm-prod-evidence-123456789012.s3.ap-southeast-1.amazonaws.com",
+      "https://g4t1-crm-prod-evidence-123456789012.s3.amazonaws.com",
+      "https://g4t1-crm-prod-audio-123456789012.s3.ap-southeast-1.amazonaws.com",
+      "https://g4t1-crm-prod-audio-123456789012.s3.amazonaws.com",
+    ])
+    error_message = "Signed transfers must reach both exact regional/global audio and evidence hosts, without permitting other buckets or origins."
+  }
+
+  assert {
+    condition     = contains(split("; ", local.csp), "media-src 'self' blob:")
+    error_message = "Original playback remains a bounded authenticated fetch into a local blob; direct third-party media is not enabled."
+  }
+
+  assert {
     condition     = strcontains(one(one(aws_cloudfront_response_headers_policy.spa.security_headers_config).content_security_policy).content_security_policy, "https://cognito-idp.ap-southeast-1.amazonaws.com")
     error_message = "Custom staff sign-in can reach only the configured Singapore Cognito API endpoint."
   }
@@ -1032,13 +1050,13 @@ run "audio_intake_requires_publication_and_workers" {
 run "audio_activation_retains_other_publisher_kinds" {
   command = plan
   variables {
-    enabled_slices                 = ["core-audit", "imports", "channels", "transcribe", "reminders-kyc-notify"]
-    enabled_job_kinds              = ["AUDIT", "IMPORT", "REMINDER", "KYC_REVIEW", "NOTIFICATION"]
+    enabled_slices                 = ["core-audit", "imports", "channels", "transcribe", "reminders-kyc-notify", "ai"]
+    enabled_job_kinds              = ["AUDIT", "IMPORT", "REMINDER", "KYC_REVIEW", "NOTIFICATION", "AI"]
     transcribe_publication_enabled = true
     transcribe_intake_enabled      = true
   }
   assert {
-    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT,REMINDER,KYC_REVIEW,NOTIFICATION,AUDIO"
+    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT,REMINDER,KYC_REVIEW,NOTIFICATION,AI,AUDIO"
     error_message = "Audio activation must retain every non-audio publisher kind and append AUDIO."
   }
   assert {
@@ -1050,12 +1068,12 @@ run "audio_activation_retains_other_publisher_kinds" {
 run "audio_staging_removes_only_audio_publication" {
   command = plan
   variables {
-    enabled_slices                 = ["core-audit", "imports", "channels", "transcribe", "reminders-kyc-notify"]
-    enabled_job_kinds              = ["AUDIT", "AUDIO", "IMPORT", "REMINDER", "KYC_REVIEW", "NOTIFICATION"]
+    enabled_slices                 = ["core-audit", "imports", "channels", "transcribe", "reminders-kyc-notify", "ai"]
+    enabled_job_kinds              = ["AUDIT", "AUDIO", "IMPORT", "REMINDER", "KYC_REVIEW", "NOTIFICATION", "AI"]
     transcribe_publication_enabled = false
   }
   assert {
-    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT,REMINDER,KYC_REVIEW,NOTIFICATION"
+    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT,REMINDER,KYC_REVIEW,NOTIFICATION,AI"
     error_message = "Staging must suppress AUDIO without suppressing other publishers."
   }
 }
