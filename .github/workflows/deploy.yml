@@ -85,6 +85,18 @@ jobs:
         with:
           tofu_version: '1.13.1'
           tofu_wrapper: false
+      # Provider downloads from the OpenTofu registry are the slow, flaky part of every `tofu init`. Cache them by
+      # lock file and architecture; init still checks each cached provider against the lock file hashes.
+      - name: Point OpenTofu at a provider cache
+        run: |
+          mkdir -p "$HOME/.tofu-plugin-cache"
+          echo "TF_PLUGIN_CACHE_DIR=$HOME/.tofu-plugin-cache" >> "$GITHUB_ENV"
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.tofu-plugin-cache
+          key: tofu-providers-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tofu/.terraform.lock.hcl', 'tofu/workloads/.terraform.lock.hcl', 'tofu/modules/*/.terraform.lock.hcl') }}
+          restore-keys: |
+            tofu-providers-${{ runner.os }}-${{ runner.arch }}-
       # Read-only role: state and resource reads, ECR reads. It cannot change anything.
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
@@ -226,6 +238,18 @@ jobs:
         with:
           tofu_version: '1.13.1'
           tofu_wrapper: false
+      # Provider downloads from the OpenTofu registry are the slow, flaky part of every `tofu init`. Cache them by
+      # lock file and architecture; init still checks each cached provider against the lock file hashes.
+      - name: Point OpenTofu at a provider cache
+        run: |
+          mkdir -p "$HOME/.tofu-plugin-cache"
+          echo "TF_PLUGIN_CACHE_DIR=$HOME/.tofu-plugin-cache" >> "$GITHUB_ENV"
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25 # v5.1.0
+        with:
+          path: ~/.tofu-plugin-cache
+          key: tofu-providers-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tofu/.terraform.lock.hcl', 'tofu/workloads/.terraform.lock.hcl', 'tofu/modules/*/.terraform.lock.hcl') }}
+          restore-keys: |
+            tofu-providers-${{ runner.os }}-${{ runner.arch }}-
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
         if: steps.spa.outputs.release == 'true'
         with:
