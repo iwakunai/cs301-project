@@ -44,7 +44,7 @@ def test_migration_accepts_exact_legacy_line_endings_but_rejects_content_changes
             runner._check(module.discover(tmp_path), applied)
 
 
-def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="staged", plan_json=None):
+def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="staged", plan_json=None, ecr_denied=False):
     bash = "C:/Program Files/Git/bin/bash.exe" if os.name == "nt" else shutil.which("bash")
     if not bash or not Path(bash).is_file():
         pytest.skip("Bash required for isolated release orchestration check")
@@ -78,7 +78,7 @@ def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="
         "aws": '''echo "aws:$*" >> "$TRACE"
         case "$1 $2" in
           "sts get-caller-identity") echo 123456789012;;
-          "ecr describe-images") if [ "$IMAGE_ABSENT" = 1 ]; then exit 1; fi; echo "sha256:$(printf 'a%.0s' {1..64})";;
+          "ecr describe-images") if [ "$ECR_DENIED" = 1 ]; then echo AccessDeniedException >&2; exit 1; fi; if [ "$IMAGE_ABSENT" = 1 ]; then echo ImageNotFoundException >&2; exit 1; fi; echo "sha256:$(printf 'a%.0s' {1..64})";;
           "lambda get-function") echo "123456789012.dkr.ecr.ap-southeast-1.amazonaws.com/synthetic@sha256:$(printf 'b%.0s' {1..64})";;
           *) exit 92;;
         esac''',
@@ -107,7 +107,7 @@ def release(tmp_path, *args, fail_migration=False, image_absent=False, rollout="
     if plan_json is not None:  # what the fake `tofu show -json` prints for every stack
         (tmp_path / "plan.json").write_text(plan_json, encoding="utf-8")
         extra_env["PLAN_JSON_FILE"] = str(tmp_path / "plan.json")
-    env = {**os.environ, **extra_env, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)), "IMAGE_ABSENT": str(int(image_absent)), "TRANSCRIBE_ROLLOUT": rollout,
+    env = {**os.environ, **extra_env, "REAL_PYTHON": sys.executable, "FAIL_MIGRATION": str(int(fail_migration)), "IMAGE_ABSENT": str(int(image_absent)), "TRANSCRIBE_ROLLOUT": rollout, "ECR_DENIED": str(int(ecr_denied)),
            "AURORA_CLUSTER_ARN": "must-not-use-inherited-target", "AURORA_SECRET_ARN": "wrong-target",
            "AURORA_DATABASE": "wrong_database"}
     # PWD is resolved by Bash on each platform; fake tools precede every real deployment tool.
@@ -132,6 +132,13 @@ def test_unbuilt_backend_still_previews_workloads_using_exact_live_core_digest(t
     assert "lambda get-function" in trace and "tofu:workloads:plan" in trace
     assert "Preview uses the currently deployed Core digest" in done.stdout
     assert "migration-apply" not in trace and "release-images.sh" not in trace
+
+
+def test_ecr_permission_error_stops_instead_of_masking_as_an_unbuilt_backend(tmp_path):
+    done, trace = release(tmp_path, "plan", ecr_denied=True)
+    assert done.returncode != 0 and "AccessDeniedException" in done.stderr
+    assert "lambda get-function" not in trace and "tofu:workloads:plan" not in trace
+    assert "release-images.sh" not in trace
 
 
 @pytest.mark.parametrize("phase", ["staged", "active"])
@@ -255,4 +262,3 @@ def test_allow_destroy_is_only_for_apply(tmp_path):
     for args in (("plan", "--allow-destroy"), ("spa", "--allow-destroy")):
         done, trace = release(tmp_path, *args)
         assert done.returncode != 0 and trace == ""
-
