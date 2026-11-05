@@ -907,6 +907,63 @@ run "imports_slice_handlers_get_what_they_read" {
   }
 }
 
+# --- reminders-kyc-notify slice: what backend/app/lambda_handlers/{reminder_due,reminder_worker,due_sweep,kyc_worker,notify_worker,feedback_worker}.py read ---
+
+run "reminder_kyc_notify_jobs_need_their_slice" {
+  command = plan
+
+  variables {
+    enabled_slices    = ["core-audit", "imports"]
+    enabled_job_kinds = ["AUDIT", "IMPORT", "NOTIFICATION"]
+  }
+
+  expect_failures = [var.enabled_job_kinds]
+}
+
+run "reminders_kyc_notify_handlers_get_what_they_read" {
+  command = plan
+
+  variables {
+    enabled_slices         = ["core-audit", "imports", "reminders-kyc-notify"]
+    enabled_job_kinds      = ["AUDIT", "IMPORT", "REMINDER", "KYC_REVIEW", "NOTIFICATION"]
+    ses_sandbox_recipients = ["tester@example.com"]
+  }
+
+  assert {
+    condition     = module.function["publisher"].environment_variables.ENABLED_JOB_KINDS == "AUDIT,IMPORT,REMINDER,KYC_REVIEW,NOTIFICATION"
+    error_message = "The publisher sends the slice's three job kinds."
+  }
+
+  assert {
+    condition = alltrue([for k in ["AWS_QUEUE_URL_REMINDER_Q", "AWS_QUEUE_URL_KYC_Q", "AWS_QUEUE_URL_NOTIFY_Q"] :
+      contains(keys(module.function["publisher"].environment_variables), k)
+    ])
+    error_message = "The publisher gets the three queue URLs its QUEUE_ENV maps the kinds to."
+  }
+
+  assert {
+    condition = alltrue([
+      contains(keys(module.function["reminder-worker"].environment_variables), "AWS_QUEUE_URL_REMINDER_Q"),
+      contains(keys(module.function["kyc-worker"].environment_variables), "AWS_QUEUE_URL_KYC_Q"),
+      contains(keys(module.function["notify-worker"].environment_variables), "AWS_QUEUE_URL_NOTIFY_Q"),
+      contains(keys(module.function["feedback-worker"].environment_variables), "AWS_QUEUE_URL_FEEDBACK_Q"),
+    ])
+    error_message = "Each consumer gets the URL of the queue whose ARN it checks."
+  }
+
+  assert {
+    condition = alltrue([for k in ["SES_FROM_ADDRESS", "SES_CONFIGURATION_SET_NAME"] :
+      contains(keys(module.function["notify-worker"].environment_variables), k)
+    ])
+    error_message = "notify-worker gets the sender address and the feedback configuration set."
+  }
+
+  assert {
+    condition     = jsondecode(aws_scheduler_schedule.this["reminder-due"].target[0].input) == { mode = "SWEEP" } && jsondecode(aws_scheduler_schedule.this["kyc-due"].target[0].input) == { mode = "SWEEP" }
+    error_message = "Both daily sweeps send exactly the payload reminder_due.py and due_sweep.py accept."
+  }
+}
+
 run "transcribe_alias_preserves_live_slices_without_document_workers" {
   command = plan
   variables {

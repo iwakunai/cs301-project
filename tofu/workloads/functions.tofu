@@ -34,7 +34,7 @@ locals {
       } : {},
       contains(f.provider, "bedrock") && var.bedrock_model_arn != "" ? { BEDROCK_MODEL_ARN = var.bedrock_model_arn } : {},
       contains(f.provider, "textract_start") ? { TEXTRACT_SNS_TOPIC_ARN = local.stack.textract_topic_arn, TEXTRACT_PUBLISH_ROLE_ARN = local.stack.textract_role_arn } : {},
-      contains(f.provider, "ses_send") ? { SES_IDENTITY_ARN = local.stack.ses_identity_arn, SES_CONFIGURATION_SET_NAME = local.stack.ses_configuration_set } : {},
+      contains(f.provider, "ses_send") ? { SES_IDENTITY_ARN = local.stack.ses_identity_arn, SES_CONFIGURATION_SET_NAME = local.stack.ses_configuration_set, SES_FROM_ADDRESS = "${var.ses_from_local_part}@${var.domain_name}" } : {},
       contains(f.provider, "channel_signing_secret") ? { CHANNEL_SIGNING_SECRET_NAME = local.channel_signing_secret_name } : {},
     )
   }

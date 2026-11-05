@@ -123,8 +123,14 @@ variable "enabled_job_kinds" {
   default     = ["AUDIT"]
 
   validation {
-    condition     = length(var.enabled_job_kinds) > 0 && alltrue([for k in var.enabled_job_kinds : contains(["AUDIT", "IMPORT", "AUDIO"], k)])
-    error_message = "The publisher code maps AUDIT, IMPORT and AUDIO to reviewed consumers."
+    condition     = length(var.enabled_job_kinds) > 0 && alltrue([for k in var.enabled_job_kinds : contains(["AUDIT", "IMPORT", "AUDIO", "REMINDER", "KYC_REVIEW", "NOTIFICATION"], k)])
+    error_message = "The publisher code maps only AUDIT, IMPORT, AUDIO, REMINDER, KYC_REVIEW and NOTIFICATION to a queue (backend/app/lambda_handlers/publisher.py QUEUE_ENV)."
+  }
+
+  # reminder-q, kyc-q and notify-q are consumed only by the reminders-kyc-notify slice.
+  validation {
+    condition     = length(setintersection(toset(var.enabled_job_kinds), toset(["REMINDER", "KYC_REVIEW", "NOTIFICATION"]))) == 0 || contains(var.enabled_slices, "reminders-kyc-notify")
+    error_message = "REMINDER, KYC_REVIEW and NOTIFICATION need the reminders-kyc-notify slice in enabled_slices."
   }
 
   # IMPORT goes to the ingestion queue, which only the imports slice's processor consumes.
@@ -202,4 +208,26 @@ variable "api_burst_limit" {
   description = "Burst requests for the CRM API stage. Provisional until the load test."
   type        = number
   default     = 300
+}
+
+variable "ses_from_local_part" {
+  description = "Local part of the notify-worker sender address; the domain is var.domain_name, the SES domain identity."
+  type        = string
+  default     = "no-reply"
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9._-]{0,63}$", var.ses_from_local_part))
+    error_message = "Use a plain lowercase local part such as no-reply."
+  }
+}
+
+variable "ses_sandbox_recipients" {
+  description = "Verified recipient email identities notify-worker may send to while the account's SES sandbox is on. Empty once SES production access is granted (docs/OPENTOFU.md, M5)."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for r in var.ses_sandbox_recipients : can(regex("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$", r))])
+    error_message = "Each sandbox recipient must be an email address."
+  }
 }

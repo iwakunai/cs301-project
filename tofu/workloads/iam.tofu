@@ -55,10 +55,11 @@ locals {
     ses_send = [{
       Effect = "Allow"
       Action = ["ses:SendEmail"]
-      Resource = [
+      # While SES is in sandbox, SendEmail is also authorized against each recipient's verified identity.
+      Resource = concat([
         local.stack.ses_identity_arn,
         "arn:aws:ses:${local.region}:${local.account_id}:configuration-set/${local.stack.ses_configuration_set}",
-      ]
+      ], [for r in var.ses_sandbox_recipients : "arn:aws:ses:${local.region}:${local.account_id}:identity/${r}"])
     }]
     channel_signing_secret = [{
       Effect   = "Allow"
