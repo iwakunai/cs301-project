@@ -16,7 +16,8 @@
 #       whose own approval gate has already run. With --yes, a plan that destroys or replaces any resource is
 #       refused before that stack is applied unless --allow-destroy is also given, so an unattended run cannot
 #       remove resources by surprise (a typed confirmation shows the plan and is not blocked). tofu destroy is
-#       never wired in. A plan always lists what it would destroy or replace.
+#       never wired in. A plan always lists what it would destroy or replace; replacing an API Gateway
+#       deployment, which happens whenever a route changes, is routine and neither counted nor blocked.
 #
 #   scripts/deploy.sh spa [--var-file prod.tfvars]
 #       Build the checked-out commit's SPA and release it to the workloads stack's bucket, nothing else: no
@@ -155,7 +156,7 @@ confirm() {  # confirm <what>
 
 # plan_stack <dir> <name> [extra tofu args]; sets PLAN_RC: 0 = no changes, 2 = changes.
 plan_stack() {
-  local dir="$1" name="$2" plan_json destroys; shift 2
+  local dir="$1" name="$2" plan_json all_removals routine destroys; shift 2
   (cd "$dir" && tofu init -input=false -backend-config=backend.hcl >/dev/null)
   set +e
   (cd "$dir" && tofu plan -input=false -detailed-exitcode -var-file="$varfile" -out="$name.tfplan" "$@")
@@ -181,12 +182,25 @@ if gone: sys.exit("refusing: a rollback must not delete or replace: " + ", ".joi
       || { rm -f "$dir/$name.tfplan"; die "$name plan was refused: see the reason above."; }
     # List everything the plan destroys or replaces. An unattended apply (--yes) must opt in to that, because
     # nobody has read this plan: a slice missing from deploy/slices.txt, for example, shows up here.
-    destroys="$(printf '%s' "$plan_json" | python3 -I -c '
+    # An API Gateway deployment is a snapshot of the routes, replaced create-before-destroy whenever a route
+    # changes (tofu/workloads/apis.tofu), so replacing one is routine: it is shown but not counted or blocked.
+    # Deleting one outright still counts.
+    all_removals="$(printf '%s' "$plan_json" | python3 -I -c '
 import json, sys
+ROUTINE = ("aws_api_gateway_deployment",)
 for c in json.load(sys.stdin).get("resource_changes", []):
     a = c["change"]["actions"]
     if "delete" in a:
-        print(("replace " if "create" in a else "destroy ") + c["address"])')"
+        if "create" in a and c["type"] in ROUTINE:
+            print("routine " + c["address"])
+        else:
+            print(("replace " if "create" in a else "destroy ") + c["address"])')"
+    routine="$(printf '%s\n' "$all_removals" | sed -n 's/^routine //p')"
+    destroys="$(printf '%s\n' "$all_removals" | grep -v '^routine ' | grep -v '^$' || true)"
+    if [ -n "$routine" ]; then
+      echo; echo "=== $name plan replaces, by design (not counted):"
+      printf '%s\n' "$routine" | sed 's/^/  /'
+    fi
     if [ -n "$destroys" ]; then
       local count; count="$(printf '%s\n' "$destroys" | wc -l | tr -d ' ')"
       echo; echo "=== $name plan removes $count resource(s) (destroy or replace):"
