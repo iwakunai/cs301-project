@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One command for the release path: checks, foundation, migrations, image build, workloads, optional SPA.
 # Operator-run with the deploy role, or by .github/workflows/deploy.yml: plan on every pull request (the merge
-# gate), apply automatically on merge to main, and a manual rollback.
+# gate), apply automatically on merge to main (releasing the SPA when frontend/ changed), and manual rollbacks.
 #
 #   scripts/deploy.sh check
 #       Offline only: fmt, validate and test for both stacks and every module. No AWS calls.
@@ -14,6 +14,11 @@
 #       workloads plan -> confirm -> apply the saved plan -> (--spa) release the SPA.
 #       A stack with no changes is skipped. --yes skips the typed confirmation and is only for a pipeline
 #       whose own approval gate has already run. destroy is never wired in.
+#
+#   scripts/deploy.sh spa [--var-file prod.tfvars]
+#       Build the checked-out commit's SPA and release it to the workloads stack's bucket, nothing else: no
+#       infrastructure, migration or image change. Needs VITE_COGNITO_DOMAIN and VITE_COGNITO_CLIENT_ID. Run it
+#       from an earlier commit to roll the SPA back (the workflow's rollback-spa mode).
 #
 #   scripts/deploy.sh apply --rollback [--slices ...] [--yes]
 #       Redeploy the code and infrastructure of the checked-out (earlier) commit. The database is NOT rolled
@@ -34,7 +39,7 @@ usage() { sed -n '2,/^set -euo/p' "$0" | sed '$d' | sed 's/^# \{0,1\}//'; exit "
 die() { echo "deploy: $*" >&2; exit 1; }
 
 cmd="${1:-}"; [ -n "$cmd" ] || usage; shift || true
-case "$cmd" in check|plan|apply) ;; -h|--help) usage 0 ;; *) usage ;; esac
+case "$cmd" in check|plan|apply|spa) ;; -h|--help) usage 0 ;; *) usage ;; esac
 
 slices=""; varfile="prod.tfvars"; spa=false; yes=false; rollback=false
 while [ $# -gt 0 ]; do
@@ -47,15 +52,19 @@ while [ $# -gt 0 ]; do
     *) usage ;;
   esac
 done
-if [ -n "$slices" ]; then slices_src="--slices"; else
+if [ "$cmd" = spa ]; then
+  [ -z "$slices" ] && ! $rollback && ! $spa || die "'spa' takes only --var-file."
+elif [ -n "$slices" ]; then slices_src="--slices"; else
   slices_src="deploy/slices.txt"
   [ -f "$slices_src" ] || die "no --slices given and $slices_src is missing."
   slices="$(sed 's/#.*//; s/[[:space:]]//g' "$slices_src" | grep -v '^$' | paste -sd, -)" || true
 fi
-[[ "$slices" =~ ^[a-z-]+(,[a-z-]+)*$ ]] || die "slices must be a comma-separated list of slice names (from $slices_src)."
+if [ "$cmd" != spa ]; then
+  [[ "$slices" =~ ^[a-z-]+(,[a-z-]+)*$ ]] || die "slices must be a comma-separated list of slice names (from $slices_src)."
+  echo "Slices: $slices (from $slices_src)"
+fi
 ! $rollback || [ "$cmd" = apply ] || die "--rollback only applies to 'apply'."
-! $rollback || ! $spa || die "--rollback does not release the SPA."
-echo "Slices: $slices (from $slices_src)"
+! $rollback || ! $spa || die "--rollback does not release the SPA (use the 'spa' command from the earlier commit)."
 [[ "$varfile" =~ ^[A-Za-z0-9._-]+$ ]] || die "--var-file must be a file name inside each stack directory."
 command -v tofu >/dev/null || die "tofu is not installed."
 
@@ -103,6 +112,21 @@ expected="$(sed -n 's/^[[:space:]]*allowed_account_id[[:space:]]*=[[:space:]]*"\
 actual="$(aws sts get-caller-identity --query Account --output text)" || die "no usable AWS credentials."
 [ "$actual" = "$expected" ] || die "credentials are for account $actual but tofu/$varfile allows $expected."
 echo "Account $actual confirmed."
+
+release_spa() {  # build and upload the checked-out SPA to the bucket and distribution of the workloads stack
+  local bucket distribution
+  bucket="$(cd tofu/workloads && tofu output -raw spa_bucket)"
+  distribution="$(cd tofu/workloads && tofu output -raw distribution_id)"
+  scripts/release-spa.sh "$bucket" "$distribution"
+}
+
+if [ "$cmd" = spa ]; then
+  echo; echo "=== SPA only (no infrastructure, migration or image change)"
+  (cd tofu/workloads && tofu init -input=false -backend-config=backend.hcl >/dev/null)
+  release_spa
+  echo; echo "deploy spa finished."
+  exit 0
+fi
 
 run_checks
 
@@ -261,9 +285,7 @@ apply_stack tofu/workloads workloads -var "enabled_slices=$slices_json" || exit 
 # ---------------------------------------------------------------- SPA
 if $spa && [ "$cmd" = apply ]; then
   echo; echo "=== SPA"
-  bucket="$(cd tofu/workloads && tofu output -raw spa_bucket)"
-  distribution="$(cd tofu/workloads && tofu output -raw distribution_id)"
-  scripts/release-spa.sh "$bucket" "$distribution"
+  release_spa
 fi
 
 echo; echo "deploy $cmd finished (${slices})."

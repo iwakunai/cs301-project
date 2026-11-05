@@ -2,8 +2,9 @@ name: Deploy
 # Plan on every pull request into main: the `plan-gate` check is the merge gate (add it as a required status
 # check in the Main ruleset). Merging to main applies automatically, with no approval wait: the reviewed pull
 # request and its passing plan are the approval. The slices are the list in deploy/slices.txt, so choosing them
-# is part of the reviewed change. Manual runs can plan, re-apply main (optionally releasing the SPA) or roll
-# back to an earlier commit on main. Needs the one-time AWS and GitHub setup in docs/OPENTOFU.md
+# is part of the reviewed change. A merge that changes frontend/ also releases the SPA, last. Manual runs can
+# plan, re-apply main (optionally releasing the SPA), roll infrastructure back to an earlier commit on main
+# (rollback) or roll only the SPA back (rollback-spa). Needs the one-time AWS and GitHub setup in docs/OPENTOFU.md
 # ("Automated deploy"). Plan is skipped, and plan-gate fails, until AWS_PLAN_ROLE_ARN is configured.
 on:
   pull_request:
@@ -13,6 +14,7 @@ on:
     paths:
       - 'tofu/**'
       - 'backend/**'
+      - 'frontend/**'
       - 'deploy/**'
       - 'scripts/deploy.sh'
       - 'scripts/migrate.py'
@@ -22,12 +24,12 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: 'plan: plan only. apply: apply this ref (run it on main). rollback: redeploy an earlier commit on main.'
+        description: 'plan: plan only. apply: apply this ref (run it on main). rollback: redeploy infrastructure and image of an earlier commit on main. rollback-spa: rebuild and release only the SPA of an earlier commit on main.'
         type: choice
-        options: [plan, apply, rollback]
+        options: [plan, apply, rollback, rollback-spa]
         default: plan
       ref:
-        description: 'rollback only: the full 40-character SHA of an earlier commit on main'
+        description: 'rollback and rollback-spa: the full 40-character SHA of an earlier commit on main'
         required: false
         default: ''
       slices:
@@ -141,7 +143,8 @@ jobs:
     # gate and review came first. The job plans again from the commit it deploys and applies that fresh plan,
     # so a change that landed in AWS since the pull request plan shows up in this job's log and summary. The
     # Main ruleset's strict status check policy makes a pull request current with main before it can merge.
-    # The `production` environment is limited to main. A push never releases the SPA; that stays manual.
+    # The `production` environment is limited to main. The SPA is released last, only when frontend/ changed
+    # (or a manual run asks), so it never gets ahead of the API.
     # Skipped, like plan, until AWS_PLAN_ROLE_ARN marks the one-time setup as done.
     if: >-
       vars.AWS_PLAN_ROLE_ARN != '' &&
@@ -161,33 +164,64 @@ jobs:
       # A rollback checks out the target commit; full history lets the next step prove it is on main.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
-          ref: ${{ inputs.mode == 'rollback' && inputs.ref || '' }}
+          ref: ${{ startsWith(inputs.mode, 'rollback') && inputs.ref || '' }}
           fetch-depth: 0
       # The workflow runs from main, but a rollback executes the target commit's scripts with the deploy role,
-      # so the target must be a full SHA that was merged to main and that already has --rollback support.
+      # so the target must be a full SHA that was merged to main and that already supports this mode.
       - name: Check the rollback target
-        if: inputs.mode == 'rollback'
+        if: startsWith(inputs.mode, 'rollback')
         env:
           TARGET: ${{ inputs.ref }}
+          MODE: ${{ inputs.mode }}
         run: |
           [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::ref must be a full 40-character commit SHA."; exit 1; }
           [ "$(git rev-parse HEAD)" = "$TARGET" ] || { echo "::error::checked out $(git rev-parse HEAD), not $TARGET."; exit 1; }
           git merge-base --is-ancestor "$TARGET" origin/main || { echo "::error::$TARGET is not on main."; exit 1; }
-          grep -q -- '--rollback' scripts/deploy.sh || { echo "::error::$TARGET predates rollback support in scripts/deploy.sh."; exit 1; }
-          echo "Rolling back to $TARGET: $(git log -1 --format=%s "$TARGET")"
+          if [ "$MODE" = rollback-spa ]; then marker='scripts/deploy.sh spa'; else marker='--rollback'; fi
+          grep -qF -- "$marker" scripts/deploy.sh || { echo "::error::$TARGET predates $MODE support in scripts/deploy.sh."; exit 1; }
+          echo "$MODE to $TARGET: $(git log -1 --format=%s "$TARGET")"
+      # Decide once whether this run releases the SPA. A push releases it only when frontend/ (or the release
+      # script) changed since the previous main, and only if the Cognito variables are set: a merge must not
+      # fail after infrastructure applied just because the SPA is not configured yet.
+      - name: Decide whether to release the SPA
+        id: spa
+        env:
+          MODE: ${{ inputs.mode }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          SPA_INPUT: ${{ inputs.spa }}
+          HAVE_VARS: ${{ vars.VITE_COGNITO_DOMAIN != '' && vars.VITE_COGNITO_CLIENT_ID != '' }}
+        run: |
+          release=false
+          case "$EVENT:$MODE" in
+            push:*)
+              if [ "$BEFORE" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null \
+                 || [ -n "$(git diff --name-only "$BEFORE" "$SHA" -- frontend scripts/release-spa.sh)" ]; then
+                if [ "$HAVE_VARS" = true ]; then
+                  release=true
+                else
+                  echo "::notice::frontend/ changed but VITE_COGNITO_DOMAIN and VITE_COGNITO_CLIENT_ID are not both set in the production environment, so the SPA was not released."
+                fi
+              fi ;;
+            workflow_dispatch:apply) if [ "$SPA_INPUT" = true ]; then release=true; fi ;;
+            workflow_dispatch:rollback-spa) release=true ;;
+          esac
+          echo "Release the SPA: $release"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
         with:
           python-version: '3.12'
-      # Only database migrations need boto3, and a rollback skips them.
+      # Only database migrations need boto3, and the rollback modes skip them.
       - name: Install pinned migration dependencies
-        if: inputs.mode != 'rollback'
+        if: ${{ !startsWith(inputs.mode, 'rollback') }}
         run: python -m pip install -r backend/requirements-aws.txt
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
           tofu_version: '1.13.1'
           tofu_wrapper: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        if: inputs.mode == 'apply' && inputs.spa
+        if: steps.spa.outputs.release == 'true'
         with:
           node-version: '22'
       # Deploy role: trust limited to this repository and the production environment (main only).
@@ -209,15 +243,20 @@ jobs:
       - name: Apply
         env:
           MODE: ${{ inputs.mode }}
-          SPA: ${{ inputs.spa }}
+          RELEASE_SPA: ${{ steps.spa.outputs.release }}
           VITE_COGNITO_DOMAIN: ${{ vars.VITE_COGNITO_DOMAIN }}
           VITE_COGNITO_CLIENT_ID: ${{ vars.VITE_COGNITO_CLIENT_ID }}
         run: |
-          # --yes: the merged pull request (or the manual run's author) is the approval.
-          args=(--yes)
-          if [ -n "$SLICES_OVERRIDE" ]; then args+=(--slices "$SLICES_OVERRIDE"); fi
-          if [ "$MODE" = rollback ]; then args+=(--rollback); elif [ "$MODE" = apply ] && [ "$SPA" = true ]; then args+=(--spa); fi
-          scripts/deploy.sh apply "${args[@]}" 2>&1 | tee apply.txt
+          if [ "$MODE" = rollback-spa ]; then
+            # Only the SPA of the checked-out earlier commit: no infrastructure, migration or image change.
+            scripts/deploy.sh spa 2>&1 | tee apply.txt
+          else
+            # --yes: the merged pull request (or the manual run's author) is the approval.
+            args=(--yes)
+            if [ -n "$SLICES_OVERRIDE" ]; then args+=(--slices "$SLICES_OVERRIDE"); fi
+            if [ "$MODE" = rollback ]; then args+=(--rollback); elif [ "$RELEASE_SPA" = true ]; then args+=(--spa); fi
+            scripts/deploy.sh apply "${args[@]}" 2>&1 | tee apply.txt
+          fi
         shell: bash
       - name: Show the apply on the run summary
         if: always()

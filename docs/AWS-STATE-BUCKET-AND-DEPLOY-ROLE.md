@@ -880,7 +880,7 @@ for env in plan production; do
   gh secret   set WORKLOADS_TFVARS   --env "$env" < tofu/workloads/prod.tfvars
 done
 gh variable set AWS_DEPLOY_ROLE_ARN --env production --body "arn:aws:iam::${ACCOUNT}:role/g4t1-crm-gha-deploy"
-# For a manual apply with the SPA option only:
+# For the SPA release (automatic on a frontend merge; also a manual apply with spa, or rollback-spa):
 #   gh variable set VITE_COGNITO_DOMAIN    --env production --body https://<prefix>.auth.ap-southeast-1.amazoncognito.com
 #   gh variable set VITE_COGNITO_CLIENT_ID --env production --body <client id>
 gh variable set AWS_PLAN_ROLE_ARN --body "arn:aws:iam::${ACCOUNT}:role/g4t1-crm-gha-plan"   # repository variable, last
