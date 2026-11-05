@@ -306,6 +306,28 @@ run "only_audit_capture_is_invocable" {
   }
 }
 
+run "channel_adapters_reach_only_their_prefixes" {
+  command = plan
+
+  assert {
+    condition = toset(flatten([for s in jsondecode(aws_iam_role_policy.this["email-adapter"].policy).Statement : s.Resource if contains(s.Action, "s3:PutObject")])) == toset([
+      "arn:aws:s3:::g4t1-crm-prod-evidence-123456789012/originals/*",
+      "arn:aws:s3:::g4t1-crm-prod-audio-123456789012/audio/*",
+    ])
+    error_message = "email-adapter writes attachments only to B08 originals/ and B06 audio/ (never processing/ or B05)."
+  }
+
+  assert {
+    condition     = contains(flatten([for s in jsondecode(aws_iam_role_policy.this["email-adapter"].policy).Statement : s.Resource if contains(s.Action, "s3:GetObjectVersion")]), "arn:aws:s3:::g4t1-crm-prod-mime-123456789012/raw/*")
+    error_message = "email-adapter reads received MIME from B05 raw/."
+  }
+
+  assert {
+    condition     = !anytrue([for s in jsondecode(aws_iam_role_policy.this["wa-adapter"].policy).Statement : anytrue([for a in s.Action : startswith(a, "s3:")])])
+    error_message = "wa-adapter has no bucket access (media is refused in this slice)."
+  }
+}
+
 run "each_queue_has_exactly_one_consumer_role" {
   command = plan
 

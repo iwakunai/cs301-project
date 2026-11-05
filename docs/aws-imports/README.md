@@ -60,7 +60,7 @@ Not proven offline: SigV4 acceptance by the real API Gateway authorizer, IAM, S3
 
 Do these after the core-audit triggers are on (AWS-STATUS-AND-NEXT-STEPS.md §2.4: `event_sources_enabled` and `schedules_enabled` true), one at a time. Deploy with `scripts/deploy.sh` from a clean checkout of the reviewed commit.
 
-How `scripts/deploy.sh` treats slices: `--slices` sets `enabled_slices` for the workloads plan (the value in `prod.tfvars` is overridden) and builds and records the image for every function in those slices. The default is `core-audit` alone. **Once imports is deployed, every later `plan`/`apply` must pass `--slices core-audit,imports`**, or the plan removes the three imports functions and their API, queue trigger and schedule.
+How `scripts/deploy.sh` treats slices: `--slices` sets `enabled_slices` for the workloads plan (the value in `prod.tfvars` is overridden) and builds and records the image for every function in those slices. The default is the list in `deploy/slices.txt`, now `core-audit,imports` (it was `core-audit` alone). Passing fewer slices, for example `--slices core-audit`, makes the plan remove the three imports functions and their API, queue trigger and schedule.
 
 1. `AWS_PROFILE=<profile> scripts/upload-source-fixture.sh`: writes `backend/fixtures/demo-source.json` (2 synthetic transactions, 2 balances for `ACC-DEMO-0204/0205`) to B02. Those accounts exist only after `--demo-data` has loaded the demo clients and accounts.
 2. In `tofu/workloads/prod.tfvars`: keep `enabled_job_kinds = ["AUDIT"]` (or leave it unset) and add `"import-fetch" = false` to `schedule_state_overrides`, next to any `lifecycle-repair` entry, so the daily pull stays off.

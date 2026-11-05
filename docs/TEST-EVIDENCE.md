@@ -1,6 +1,9 @@
 # reminders-kyc-notify cloud slice (offline only) - 5 November 2026
 
 `feat/reminders-kyc-notify`, based on `feat/imports-slice` at `719e495`. Backend suite (`backend/.venv`, Python 3.12, `--ignore=tests/live`): **837 passed, 45 skipped, 0 failed**, including 33 new tests in `tests/test_reminders_kyc_notify_slice.py` and the updated `tests/test_lambda_entry.py`. **Not run:** workloads `tofu test` (OpenTofu not installed in this session; two new runs added), the Lambda image under the Runtime Interface Emulator, `tests/live`, frontend checks (no frontend change). **No AWS, SES, EventBridge, Scheduler, IAM, SQS or Aurora acceptance**: SES and SQS are fakes and the Data API is the SQLite-backed fake. [Details and limits](aws-reminders-kyc-notify/README.md).
+# channels cloud slice (offline only) - 5 November 2026
+
+`feat/channels-slice` at `71098ce`, based on `feat/imports-slice` at `719e495` (baseline: 804 passed, 51 skipped). Backend isolated suite: **848 passed, 51 skipped** (`backend/.venv`, Python 3.12.14), including 37 new tests in `tests/test_channels_slice.py` and the updated `tests/test_lambda_entry.py`. Foundation `tofu test`: 42 passed (3 new in `tests/email_inbound.tftest.hcl`); modules s3-bucket 8, sqs-work-queue 3, lambda-function 4. Frontend `tsc`, `lint`, `build`, `test:uploads` (8) passed. `scripts/deploy.sh check` (run by the team): all offline checks passed; workloads `tofu test` 43 passed. **Not run:** the rendered evidence tab, the Runtime Interface Emulator check, both operator scripts. Nothing was run against AWS. [Details and limits](aws-channels/README.md#offline-evidence-5-november-2026-feat-channels-slice-at-71098ce).
 
 # imports cloud slice (offline only) - 5 November 2026
 
@@ -168,3 +171,14 @@ One test-tool warning was emitted: FastAPI/Starlette warns that its current http
 # Staff authentication evidence - 17 October 2026
 
 [Actual local checks, selected rendered screens and limitations](auth-2fa/IMPLEMENTATION.md). Verification uses temporary SQLite, fresh UUID PostgreSQL schemas and an opt-in real API browser test against isolated ports8107/3106. No shared demo reset, live Cognito/provider/deployment, representative load, regulatory or phishing-resistance acceptance is claimed. Historical receipts above retain their original scope.
+# Cloud account Security page — 4 November 2026 (PROPOSED)
+
+See [the scoped verification record](cloud-security/VERIFICATION.md): isolated cloud/local regression checks, synthetic browser render/interaction evidence, mocked Cognito operations and nine mocked identity tests. This work does not establish live credential/MFA/SQL-lock acceptance and was not pushed or deployed. [Implementation and release order](cloud-security/README.md).
+
+# Final cloud Security check — 4 November 2026 (PROPOSED)
+
+Final backend regression: **803 passed, 51 skipped, one existing Mangum/event-loop warning**. Default and Cognito frontend builds, credential/demo-bundle guards, cloud auth module checks, eight upload/eight transcript-review/eight calendar contracts, OpenTofu validation and nine mocked identity tests passed. Actual standalone synthetic desktop/320/390px interaction checks are recorded in [cloud-security/VERIFICATION.md](cloud-security/VERIFICATION.md). This is not live credential/MFA/Aurora acceptance; nothing was pushed or deployed.
+
+# Security release ordering — 5 November 2026 (PROPOSED)
+
+Course branch `keane/security-release` adds approved migrations before images/workloads/SPA and an offline migration inventory for plan review. Final combined release/migration/adapter/security checks: **44 passed**; the shell uses fake deployment tools, never real AWS. Cross-platform checksum handling accepts exact LF/CRLF variants while rejecting content changes. See [verification scope](cloud-security/VERIFICATION.md#release-automation--5-november-2026). Current GitHub OIDC/grants/reviewer configuration and live rollout remain unverified; no PR, main merge or deployment is performed by this branch preparation.

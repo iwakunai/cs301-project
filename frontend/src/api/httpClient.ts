@@ -88,6 +88,14 @@ export const authApi = {
   logout: () => request<void>('/auth/logout', 'POST'),
 };
 
+export interface CloudMfaSetup { setupId: string; secret: string; otpauthUri: string; expiresAt: number }
+export const cloudSecurityApi = {
+  changePassword: (currentPassword: string, newPassword: string) => request<{ notice: string }>('/auth/cloud/change-password', 'POST', { currentPassword, newPassword }),
+  setupMfa: () => request<CloudMfaSetup>('/auth/cloud/mfa/setup', 'POST'),
+  confirmMfa: (setupId: string, code: string) => request<{ notice: string }>('/auth/cloud/mfa/confirm', 'POST', { setupId, code }),
+  discardMfa: (setupId: string) => request<void>(`/auth/cloud/mfa/setup/${id(setupId)}`, 'DELETE'),
+};
+
 export const httpApiClient: ApiClient = {
   listOperationsJobs: () => request('/operations/jobs'),
   listReminders: clientId => request(`${client(clientId)}/reminders`),
@@ -130,6 +138,7 @@ export const httpApiClient: ApiClient = {
   uploadFile: (registration, file, progress) => uploadFile(registration, file, progress),
   getDocumentJob: (clientId, jobId) => request(`${client(clientId)}/document-jobs/${id(jobId)}`),
   getOnboardingReview: clientId => request(`${client(clientId)}/onboarding`),
+  classifyEvidence: (clientId, evidenceId, documentType, expectedVersion) => request(`${client(clientId)}/evidence/${id(evidenceId)}/document-type`, 'PUT', { documentType, expectedVersion }),
   setDeclarations: (clientId, notes, expectedVersion, structured) => request(`${client(clientId)}/onboarding/declarations`, 'PUT', { notes, expectedVersion, ...structured }),
   reopenOnboarding: (clientId, reason, expectedVersion) => request(`${client(clientId)}/onboarding/reopen`, 'POST', { reason, expectedVersion }),
   decideOnboarding: (clientId, decision, notes, candidateOverrides, expectedVersion, expectedClientVersion, candidateDecisions) => request(`${client(clientId)}/onboarding/decision`, 'PUT', { decision, notes, candidateOverrides, expectedVersion, expectedClientVersion, candidateDecisions }),

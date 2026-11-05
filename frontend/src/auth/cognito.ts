@@ -12,6 +12,7 @@ const domain = (import.meta.env.VITE_COGNITO_DOMAIN || '').replace(/\/$/, '');
 const clientId = import.meta.env.VITE_COGNITO_CLIENT_ID || '';
 const PKCE_KEY = 'crm.cognito.pkce';
 const REFRESH_KEY = 'crm.cognito.refresh';
+const REAUTH_KEY = 'crm.cognito.reauthenticate';
 const redirectUri = () => `${location.origin}/auth/callback`;
 const logoutUri = () => `${location.origin}/`;
 
@@ -19,6 +20,7 @@ let accessToken: string | null = null;
 let accessExpiresAt = 0;
 let refreshTimer: number | undefined;
 let refreshing: Promise<boolean> | null = null;
+let tokenGeneration = 0;
 
 const base64url = (bytes: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(bytes)))
   .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -36,6 +38,7 @@ function store(tokens: TokenResponse) {
 }
 
 export function clearTokens() {
+  tokenGeneration++;
   accessToken = null; accessExpiresAt = 0;
   window.clearTimeout(refreshTimer);
   sessionStorage.removeItem(REFRESH_KEY);
@@ -55,16 +58,38 @@ async function tokenRequest(body: Record<string, string>): Promise<TokenResponse
 }
 
 export async function login(options: { prompt?: 'login'; returnHash?: string } = {}) {
+  if (options.prompt === 'login') {
+    // Classic hosted UI ignores prompt=login. End its cookie session first, then
+    // start a NEW PKCE exchange on return; /logout does not document PKCE parameters.
+    sessionStorage.setItem(REAUTH_KEY, options.returnHash || '#security');
+    const token = currentAccessToken();
+    if (token) {
+      try {
+        await fetch(`${import.meta.env.VITE_API_BASE_URL || '/api/v1'}/auth/logout`, {
+          method: 'POST', credentials: 'omit', cache: 'no-store', signal: AbortSignal.timeout(10000),
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch { /* Still revoke the refresh token and end the Cognito cookie below. */ }
+    }
+    await logout();
+    return;
+  }
   const verifier = random(48);
   const challenge = base64url(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
   const state = random(24);
   sessionStorage.setItem(PKCE_KEY, JSON.stringify({ verifier, state, returnHash: options.returnHash || '' }));
   const params = new URLSearchParams({
-    response_type: 'code', client_id: clientId, redirect_uri: redirectUri(), scope: 'openid email profile',
+    response_type: 'code', client_id: clientId, redirect_uri: redirectUri(), scope: 'openid email profile aws.cognito.signin.user.admin',
     code_challenge_method: 'S256', code_challenge: challenge, state,
     ...(options.prompt ? { prompt: options.prompt } : {}),
   });
   location.assign(`${domain}/oauth2/authorize?${params}`);
+}
+
+export function takeReauthenticationReturn(): string | null {
+  const value = sessionStorage.getItem(REAUTH_KEY);
+  sessionStorage.removeItem(REAUTH_KEY);
+  return value?.startsWith('#') ? value : null;
 }
 
 // Snapshot at load: completeCallback() clears the URL immediately, but the callback view must stay
@@ -90,8 +115,9 @@ export async function completeCallback(): Promise<string> {
 export function refresh(): Promise<boolean> {
   const token = sessionStorage.getItem(REFRESH_KEY);
   if (!token) return Promise.resolve(false);
+  const generation = tokenGeneration;
   refreshing ??= tokenRequest({ grant_type: 'refresh_token', refresh_token: token })
-    .then(tokens => { store(tokens); return true; })
+    .then(tokens => { if (generation !== tokenGeneration) return false; store(tokens); return true; })
     .catch(() => { clearTokens(); window.dispatchEvent(new Event('crm-session-expired')); return false; })
     .finally(() => { refreshing = null; });
   return refreshing;

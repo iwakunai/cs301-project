@@ -30,12 +30,12 @@ class FakeVerifier:
     def __init__(self):
         self.tokens = {}
 
-    def issue(self, sub, *, auth_time=None, origin_jti=None):
+    def issue(self, sub, *, auth_time=None, origin_jti=None, scopes=()):
         from app.aws.identity import VerifiedIdentity
         now = int(time.time())
         token = uuid.uuid4().hex
         self.tokens[token] = VerifiedIdentity(sub, "democlient", now, now + 900, auth_time if auth_time is not None else now,
-                                              origin_jti or str(uuid.uuid4()), str(uuid.uuid4()))
+                                              origin_jti or str(uuid.uuid4()), str(uuid.uuid4()), frozenset(scopes))
         return token
 
     def verify(self, token):
@@ -174,8 +174,7 @@ def test_absolute_limit_and_logout(cloud):
 @pytest.mark.parametrize("method,path", [
     ("POST", "/api/v1/auth/login/start"), ("POST", "/api/v1/auth/login"), ("GET", "/api/v1/auth/login/challenge"),
     ("POST", "/api/v1/auth/change-password"), ("POST", "/api/v1/auth/mfa/setup"), ("POST", "/api/v1/auth/recovery-codes"),
-    ("POST", "/api/v1/auth/forgot-password"), ("POST", "/api/v1/auth/reset-password"), ("GET", "/api/v1/auth/sessions"),
-    ("POST", "/api/v1/auth/sessions/revoke-others"), ("DELETE", "/api/v1/auth/sessions/abc"),
+    ("POST", "/api/v1/auth/forgot-password"), ("POST", "/api/v1/auth/reset-password"),
     ("POST", "/api/v1/auth/reauthenticate"), ("POST", "/api/v1/users/usr-agent-a/password-recovery"),
 ])
 def test_identity_provider_routes_are_not_served_on_cloud(cloud, method, path):

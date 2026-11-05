@@ -68,7 +68,7 @@ Read the foundation plan before you type `apply`. Aurora Serverless v2, WAF, Clo
 
 ### From GitHub Actions instead
 
-`.github/workflows/deploy.yml` runs the same script. A pull request runs `plan` only. A manual run with `apply: true` waits for the `production` environment's required reviewers. One-time setup: an IAM OIDC provider for `token.actions.githubusercontent.com`, a read-only plan role (trusts `environment:plan`), a deploy role (trusts `environment:production`), the two GitHub environments, the **repository** variable `AWS_PLAN_ROLE_ARN` (the plan job is skipped while it is unset), and the environment variables `AWS_DEPLOY_ROLE_ARN`, `FOUNDATION_BACKEND`, `FOUNDATION_TFVARS`, `WORKLOADS_BACKEND`, `WORKLOADS_TFVARS` (plus `VITE_COGNITO_DOMAIN` and `VITE_COGNITO_CLIENT_ID` for the SPA). The new commits must be pushed first. The workflow has not been run.
+`.github/workflows/deploy.yml` runs the same script. Every pull request into main runs `plan`, and the `plan-gate` check is meant to be a required status check. Merging to main applies automatically, and a manual run can plan, re-apply or roll back (code and infrastructure only; the database is not rolled back). A merge that changes `frontend/` also releases the SPA, and `rollback-spa` rolls only the SPA back. The deployed slices are listed in `deploy/slices.txt`. One-time setup: an IAM OIDC provider for `token.actions.githubusercontent.com`, a read-only plan role (trusts `environment:plan`), a deploy role (trusts `environment:production`), the two GitHub environments (`production` limited to `main`, no reviewers), the **repository** variable `AWS_PLAN_ROLE_ARN` (the plan job is skipped while it is unset), the environment variables `AWS_DEPLOY_ROLE_ARN`, `FOUNDATION_BACKEND`, `WORKLOADS_BACKEND`, and the environment secrets `FOUNDATION_TFVARS`, `WORKLOADS_TFVARS` (plus `VITE_COGNITO_DOMAIN` and `VITE_COGNITO_CLIENT_ID` for the SPA). The new commits must be pushed first. The workflow has not been run.
 
 ## 4. Teardown after testing
 
@@ -127,6 +127,8 @@ Without `db_skip_final_snapshot = true`, Aurora keeps a final snapshot named `<p
 ### 4.4 Empty the buckets and the ECR repository
 
 Buckets are created with `force_destroy = false`, and the ECR repository with `force_delete = false`, so `destroy` fails on anything that is not empty. This is deliberate.
+
+If inbound email is on (`inbound_email_enabled`, channels slice), first set it to `false` and apply foundation, so SES stops writing to B05 while you empty it. That apply removes the MX, the active receipt rule set and its rule, and the B05 → `mime-q` notification ([aws-channels](aws-channels/README.md#teardown-additions)). Received MIME in B05 and channel attachments in B08/B06 are emptied like any other bucket below.
 
 List the bucket names:
 

@@ -30,6 +30,8 @@ app.include_router(auth.router);app.include_router(core.router);app.include_rout
 from . import features,channel_demo
 app.include_router(features.router)
 app.include_router(channel_demo.router)
+from . import cloud_security
+app.include_router(cloud_security.router)
 
 
 @app.exception_handler(HTTPException)
@@ -116,6 +118,9 @@ async def request_boundary(request:Request,call_next):
             auth_actions={"login":"LOGIN_COMPLETE","login/start":"LOGIN_START","login/verify":"LOGIN_VERIFY","login/cancel":"LOGIN_CANCEL","login/setup":"MFA_ENROLLMENT_START","reauthenticate":"AUTH_REVERIFY","mfa/setup":"MFA_REPLACEMENT_START","mfa/confirm":"MFA_REPLACEMENT_CONFIRM","recovery-codes":"RECOVERY_CODES_REPLACE","forgot-password":"PASSWORD_RECOVERY_REQUEST","reset-password":"PASSWORD_RECOVERY_COMPLETE","change-password":"PASSWORD_CHANGE","logout":"LOGOUT","sessions":"SESSION_LIST","sessions/revoke-others":"SESSIONS_REVOKE_OTHERS"}
             route="/".join(path[4:])
             action=auth_actions.get(route,"SESSION_REVOKE" if request.method=="DELETE" and route.startswith("sessions/") else "AUTH_REQUEST")
+            cloud_actions={"cloud/change-password":"PASSWORD_CHANGE","cloud/mfa/setup":"MFA_REPLACEMENT_START","cloud/mfa/confirm":"MFA_REPLACEMENT_CONFIRM"}
+            action=cloud_actions.get(route,"MFA_REPLACEMENT_DISCARD" if route.startswith("cloud/mfa/setup/") else action)
+            entity_id=actor["id"]
         entity=getattr(request.state,"audit_entity_type",("CLIENT" if client_id else "USER" if path[3] in {"users","auth"} else "OPERATION"))
         outcome="SUCCESS" if response.status_code<400 else "DENIED" if response.status_code in {401,403} else "CONFLICT" if response.status_code==409 else "FAILED"
         try:

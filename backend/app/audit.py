@@ -33,9 +33,15 @@ def import_processing(run):
     return result
 
 
-def capture(actor, action, entity_type, entity_id, outcome="SUCCESS", client_id=None, event_id=None, source=None, processing=None, correlation_id=None):
+def capture(actor, action, entity_type, entity_id, outcome="SUCCESS", client_id=None, event_id=None, source=None, processing=None, correlation_id=None, reason=None):
     event_id = event_id or str(uuid.uuid4())
     event={"id":event_id,"timestamp":records.now(),"actorUserId":actor["id"],"actorName":actor["name"],"actorRole":actor["role"],"action":action,"entityType":entity_type,"entityId":entity_id,"outcome":outcome,"safeSummary":f"{action.replace('_',' ').title()} · {outcome.lower()}","clientReference":client_id,"ipAddress":"NOT_CAPTURED" if os.getenv("APP_ENV","local")=="aws" else "LOCAL"}
+    if reason is not None:
+        # Bounded machine code only (e.g. a channel refusal), never free text or message content.
+        if not re.fullmatch(r"[A-Z][A-Z_]{0,39}", reason):
+            raise ValueError("Audit reason must be a bounded code.")
+        event["reasonCode"]=reason
+        event["safeSummary"]=f"{action.replace('_',' ').title()} · {reason.lower()}"
     if correlation_id is not None:
         event["requestId"]=str(uuid.UUID(correlation_id))
     if source:

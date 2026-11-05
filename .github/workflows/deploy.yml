@@ -1,47 +1,69 @@
 name: Deploy
-# Plan on pull requests and on manual runs; apply only on a manual run, after a reviewer approves the
-# `production` environment. Nothing here runs on push. Needs the one-time AWS and GitHub setup in
-# docs/OPENTOFU.md ("Automated deploy"). Until that exists, the plan job fails at the credentials step.
+# Plan on every pull request into main: the `plan-gate` check is the merge gate (add it as a required status
+# check in the Main ruleset). Merging to main applies automatically, with no approval wait: the reviewed pull
+# request and its passing plan are the approval. The slices are the list in deploy/slices.txt, so choosing them
+# is part of the reviewed change. A merge that changes frontend/ also releases the SPA, last. Manual runs can
+# plan, re-apply main (optionally releasing the SPA), roll infrastructure back to an earlier commit on main
+# (rollback) or roll only the SPA back (rollback-spa). Needs the one-time AWS and GitHub setup in docs/OPENTOFU.md
+# ("Automated deploy"). Plan is skipped, and plan-gate fails, until AWS_PLAN_ROLE_ARN is configured.
 on:
   pull_request:
+    branches: [main]  # no paths filter: a required check must report on every pull request
+  push:
+    branches: [main]
     paths:
       - 'tofu/**'
       - 'backend/**'
+      - 'frontend/**'
+      - 'deploy/**'
       - 'scripts/deploy.sh'
+      - 'scripts/migrate.py'
       - 'scripts/release-images.sh'
       - 'scripts/release-spa.sh'
       - '.github/workflows/deploy.yml'
   workflow_dispatch:
     inputs:
+      mode:
+        description: 'plan: plan only. apply: apply this ref (run it on main). rollback: redeploy infrastructure and image of an earlier commit on main. rollback-spa: rebuild and release only the SPA of an earlier commit on main.'
+        type: choice
+        options: [plan, apply, rollback, rollback-spa]
+        default: plan
+      ref:
+        description: 'rollback and rollback-spa: the full 40-character SHA of an earlier commit on main'
+        required: false
+        default: ''
       slices:
-        description: 'Comma-separated slices to deploy (only core-audit has handlers today)'
-        required: true
-        default: core-audit
+        description: 'Comma-separated slices (blank uses deploy/slices.txt at the commit being deployed)'
+        required: false
+        default: ''
       spa:
-        description: 'Also build and upload the SPA after workloads'
-        type: boolean
-        default: false
-      apply:
-        description: 'Apply after approval (otherwise plan only)'
+        description: 'apply only: also build and upload the SPA after workloads'
         type: boolean
         default: false
 
 permissions:
   contents: read
 
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-
 env:
   AWS_REGION: ap-southeast-1
-  SLICES: ${{ inputs.slices || 'core-audit' }}
+  # Blank unless a manual run overrides it; scripts/deploy.sh then reads deploy/slices.txt.
+  SLICES_OVERRIDE: ${{ inputs.slices }}
 
 jobs:
   plan:
     # Skipped (not failed) until the one-time AWS and GitHub setup has set AWS_PLAN_ROLE_ARN. A job-level `if`
-    # runs before the environment is attached, so this one variable must be a repository variable.
-    if: vars.AWS_PLAN_ROLE_ARN != ''
+    # runs before the environment is attached, and cannot read secrets, so this one variable must be a
+    # repository variable. Also skipped for pull requests from forks: GitHub gives those runs no OIDC token,
+    # so the credentials step would fail. plan-gate turns either skip into a failed check.
+    if: >-
+      vars.AWS_PLAN_ROLE_ARN != '' &&
+      ((github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode == 'plan'))
+    # One plan per ref. A newer pull request update cancels the older plan.
+    concurrency:
+      group: deploy-plan-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     runs-on: ubuntu-24.04-arm  # the Lambda image is arm64, so it builds natively
     timeout-minutes: 30
     environment: plan
@@ -50,6 +72,9 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
           tofu_version: '1.13.1'
@@ -59,20 +84,24 @@ jobs:
         with:
           role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
-      # Identifiers, not secrets (see tofu/prod.tfvars.example). They live in GitHub environment variables.
+      # The backend files are identifiers and live in environment variables; the tfvars (account ID, domain,
+      # alert email; see tofu/prod.tfvars.example) are environment secrets.
       - name: Write stack settings
         env:
           FOUNDATION_BACKEND: ${{ vars.FOUNDATION_BACKEND }}
-          FOUNDATION_TFVARS: ${{ vars.FOUNDATION_TFVARS }}
+          FOUNDATION_TFVARS: ${{ secrets.FOUNDATION_TFVARS }}
           WORKLOADS_BACKEND: ${{ vars.WORKLOADS_BACKEND }}
-          WORKLOADS_TFVARS: ${{ vars.WORKLOADS_TFVARS }}
+          WORKLOADS_TFVARS: ${{ secrets.WORKLOADS_TFVARS }}
         run: |
           printf '%s\n' "$FOUNDATION_BACKEND" > tofu/backend.hcl
           printf '%s\n' "$FOUNDATION_TFVARS" > tofu/prod.tfvars
           printf '%s\n' "$WORKLOADS_BACKEND" > tofu/workloads/backend.hcl
           printf '%s\n' "$WORKLOADS_TFVARS" > tofu/workloads/prod.tfvars
       - name: Plan
-        run: scripts/deploy.sh plan --slices "$SLICES" 2>&1 | tee plan.txt
+        run: |
+          args=()
+          if [ -n "$SLICES_OVERRIDE" ]; then args+=(--slices "$SLICES_OVERRIDE"); fi
+          scripts/deploy.sh plan "${args[@]}" 2>&1 | tee plan.txt
         shell: bash
       - name: Show the plan on the run summary
         if: always()
@@ -84,12 +113,47 @@ jobs:
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
 
-  apply:
-    # Manual runs only. The `production` environment must have required reviewers: they read the plan job's
-    # summary, then approve. The apply job plans again from the same commit and applies that fresh plan, so a
-    # change that landed in AWS between the two shows up in this job's log.
-    if: github.event_name == 'workflow_dispatch' && inputs.apply
+  # The required status check. A skipped plan counts as passing for a required check, so this job fails
+  # unless the plan actually ran and succeeded.
+  plan-gate:
+    name: plan-gate
+    if: always() && github.event_name == 'pull_request'
     needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require a successful plan
+        env:
+          RESULT: ${{ needs.plan.result }}
+          CONFIGURED: ${{ vars.AWS_PLAN_ROLE_ARN != '' }}
+          FROM_FORK: ${{ github.event.pull_request.head.repo.full_name != github.repository }}
+        run: |
+          if [ "$RESULT" = success ]; then echo "The plan succeeded."; exit 0; fi
+          if [ "$CONFIGURED" != true ]; then
+            echo "::error::The plan did not run: the AWS_PLAN_ROLE_ARN repository variable is not set (docs/OPENTOFU.md)."
+          elif [ "$FROM_FORK" = true ]; then
+            echo "::error::Pull requests from forks get no AWS credentials, so they are not planned. Push the branch to this repository."
+          else
+            echo "::error::The plan job result was '$RESULT'. Open the plan job for the OpenTofu output."
+          fi
+          exit 1
+
+  apply:
+    # A merge (push) to main, or a manual apply or rollback. There is no approval wait: the pull request's plan
+    # gate and review came first. The job plans again from the commit it deploys and applies that fresh plan,
+    # so a change that landed in AWS since the pull request plan shows up in this job's log and summary. The
+    # Main ruleset's strict status check policy makes a pull request current with main before it can merge.
+    # The `production` environment is limited to main. The SPA is released last, only when frontend/ changed
+    # (or a manual run asks), so it never gets ahead of the API.
+    # Skipped, like plan, until AWS_PLAN_ROLE_ARN marks the one-time setup as done.
+    if: >-
+      vars.AWS_PLAN_ROLE_ARN != '' &&
+      ((github.event_name == 'push' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'workflow_dispatch' && inputs.mode != 'plan'))
+    # Applies never overlap and are never cancelled midway.
+    concurrency:
+      group: deploy-apply
+      cancel-in-progress: false
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 60
     environment: production
@@ -97,16 +161,70 @@ jobs:
       contents: read
       id-token: write
     steps:
+      # A rollback checks out the target commit; full history lets the next step prove it is on main.
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: ${{ startsWith(inputs.mode, 'rollback') && inputs.ref || '' }}
+          fetch-depth: 0
+      # The workflow runs from main, but a rollback executes the target commit's scripts with the deploy role,
+      # so the target must be a full SHA that was merged to main and that already supports this mode.
+      - name: Check the rollback target
+        if: startsWith(inputs.mode, 'rollback')
+        env:
+          TARGET: ${{ inputs.ref }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::ref must be a full 40-character commit SHA."; exit 1; }
+          [ "$(git rev-parse HEAD)" = "$TARGET" ] || { echo "::error::checked out $(git rev-parse HEAD), not $TARGET."; exit 1; }
+          git merge-base --is-ancestor "$TARGET" origin/main || { echo "::error::$TARGET is not on main."; exit 1; }
+          if [ "$MODE" = rollback-spa ]; then marker='scripts/deploy.sh spa'; else marker='--rollback'; fi
+          grep -qF -- "$marker" scripts/deploy.sh || { echo "::error::$TARGET predates $MODE support in scripts/deploy.sh."; exit 1; }
+          echo "$MODE to $TARGET: $(git log -1 --format=%s "$TARGET")"
+      # Decide once whether this run releases the SPA. A push releases it only when frontend/ (or the release
+      # script) changed since the previous main, and only if the Cognito variables are set: a merge must not
+      # fail after infrastructure applied just because the SPA is not configured yet.
+      - name: Decide whether to release the SPA
+        id: spa
+        env:
+          MODE: ${{ inputs.mode }}
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+          SPA_INPUT: ${{ inputs.spa }}
+          HAVE_VARS: ${{ vars.VITE_COGNITO_DOMAIN != '' && vars.VITE_COGNITO_CLIENT_ID != '' }}
+        run: |
+          release=false
+          case "$EVENT:$MODE" in
+            push:*)
+              if [ "$BEFORE" = 0000000000000000000000000000000000000000 ] || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null \
+                 || [ -n "$(git diff --name-only "$BEFORE" "$SHA" -- frontend scripts/release-spa.sh)" ]; then
+                if [ "$HAVE_VARS" = true ]; then
+                  release=true
+                else
+                  echo "::notice::frontend/ changed but VITE_COGNITO_DOMAIN and VITE_COGNITO_CLIENT_ID are not both set in the production environment, so the SPA was not released."
+                fi
+              fi ;;
+            workflow_dispatch:apply) if [ "$SPA_INPUT" = true ]; then release=true; fi ;;
+            workflow_dispatch:rollback-spa) release=true ;;
+          esac
+          echo "Release the SPA: $release"
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      # Only database migrations need boto3, and the rollback modes skip them.
+      - name: Install pinned migration dependencies
+        if: ${{ !startsWith(inputs.mode, 'rollback') }}
+        run: python -m pip install -r backend/requirements-aws.txt
       - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
           tofu_version: '1.13.1'
           tofu_wrapper: false
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        if: inputs.spa
+        if: steps.spa.outputs.release == 'true'
         with:
           node-version: '22'
-      # Deploy role: trust limited to this repository, the production environment and the deploy branch.
+      # Deploy role: trust limited to this repository and the production environment (main only).
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
           role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
@@ -114,9 +232,9 @@ jobs:
       - name: Write stack settings
         env:
           FOUNDATION_BACKEND: ${{ vars.FOUNDATION_BACKEND }}
-          FOUNDATION_TFVARS: ${{ vars.FOUNDATION_TFVARS }}
+          FOUNDATION_TFVARS: ${{ secrets.FOUNDATION_TFVARS }}
           WORKLOADS_BACKEND: ${{ vars.WORKLOADS_BACKEND }}
-          WORKLOADS_TFVARS: ${{ vars.WORKLOADS_TFVARS }}
+          WORKLOADS_TFVARS: ${{ secrets.WORKLOADS_TFVARS }}
         run: |
           printf '%s\n' "$FOUNDATION_BACKEND" > tofu/backend.hcl
           printf '%s\n' "$FOUNDATION_TFVARS" > tofu/prod.tfvars
@@ -124,11 +242,28 @@ jobs:
           printf '%s\n' "$WORKLOADS_TFVARS" > tofu/workloads/prod.tfvars
       - name: Apply
         env:
+          MODE: ${{ inputs.mode }}
+          RELEASE_SPA: ${{ steps.spa.outputs.release }}
           VITE_COGNITO_DOMAIN: ${{ vars.VITE_COGNITO_DOMAIN }}
           VITE_COGNITO_CLIENT_ID: ${{ vars.VITE_COGNITO_CLIENT_ID }}
         run: |
-          flags=()
-          if [ "${{ inputs.spa }}" = true ]; then flags+=(--spa); fi
-          # --yes: the production environment's required reviewers are the approval.
-          scripts/deploy.sh apply --slices "$SLICES" --yes "${flags[@]}"
+          if [ "$MODE" = rollback-spa ]; then
+            # Only the SPA of the checked-out earlier commit: no infrastructure, migration or image change.
+            scripts/deploy.sh spa 2>&1 | tee apply.txt
+          else
+            # --yes: the merged pull request (or the manual run's author) is the approval.
+            args=(--yes)
+            if [ -n "$SLICES_OVERRIDE" ]; then args+=(--slices "$SLICES_OVERRIDE"); fi
+            if [ "$MODE" = rollback ]; then args+=(--rollback); elif [ "$RELEASE_SPA" = true ]; then args+=(--spa); fi
+            scripts/deploy.sh apply "${args[@]}" 2>&1 | tee apply.txt
+          fi
         shell: bash
+      - name: Show the apply on the run summary
+        if: always()
+        run: |
+          {
+            echo "### OpenTofu apply (${{ github.event_name == 'push' && 'merge to main' || inputs.mode }})"
+            echo '```'
+            sed 's/\x1b\[[0-9;]*m//g' apply.txt | tail -c 60000
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

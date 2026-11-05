@@ -401,6 +401,9 @@ def reauthenticate(data: Reauthenticate, request: Request, response: Response, a
 
 @router.get("/sessions")
 def sessions(request: Request, actor=Depends(current_user)):
+    if runtime.is_cloud():
+        from . import auth_cloud
+        return auth_cloud.sessions(request, actor)
     now = int(time.time())
     with db.tx() as c:
         rows = c.execute("SELECT * FROM sessions WHERE user_id=? AND expires_at>? AND last_activity>? ORDER BY created_at DESC", (actor["id"], now, now-900)).fetchall()
@@ -409,6 +412,9 @@ def sessions(request: Request, actor=Depends(current_user)):
 
 @router.delete("/sessions/{session_id}")
 def revoke_session(session_id: str, request: Request, actor=Depends(current_user)):
+    if runtime.is_cloud():
+        from . import auth_cloud
+        return auth_cloud.revoke_session(request, actor, session_id)
     with db.tx() as c:
         with account(c, actor["email"]) as (_, _, user):
             recent(c, request, user)
@@ -418,6 +424,9 @@ def revoke_session(session_id: str, request: Request, actor=Depends(current_user
 
 @router.post("/sessions/revoke-others")
 def revoke_others(request: Request, actor=Depends(current_user)):
+    if runtime.is_cloud():
+        from . import auth_cloud
+        return auth_cloud.revoke_session(request, actor)
     with db.tx() as c:
         with account(c, actor["email"]) as (_, _, user):
             row = recent(c, request, user)

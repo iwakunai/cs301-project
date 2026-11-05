@@ -141,3 +141,20 @@ variable "create_cloudtrail" {
   type        = bool
   default     = true
 }
+
+variable "inbound_email_enabled" {
+  description = "Receive client email (channels slice, D-CH4): MX, active SES receipt rule set, B05 -> mime-q. Off by default: activating a rule set is account-wide (one per region) and the MX changes live mail flow."
+  type        = bool
+  default     = false
+}
+
+variable "inbound_email_subdomain" {
+  description = "Label under domain_name that receives client email (D-CH4: inbox -> inbox.<domain_name>). The apex stays free for a mailbox provider."
+  type        = string
+  default     = "inbox"
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$", var.inbound_email_subdomain))
+    error_message = "One DNS label: lowercase letters, digits and hyphens."
+  }
+}

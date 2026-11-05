@@ -22,7 +22,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Request
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, StrictBool
 
-from . import ai, db, jobs, records, storage, media, risk as risk_rules
+from . import ai, channels, db, jobs, records, storage, media, risk as risk_rules
 from .auth import current_user
 from .core import authorize_client, ClientCreate, ClientPatch, validated_profile
 from .errors import fail
@@ -71,6 +71,11 @@ class ChannelAttachment(Input):
     mimeType: str = Field(max_length=100)
     documentType: DocumentType = "BANK_STATEMENT"
     dataBase64: str = Field(min_length=1,max_length=1500000)
+
+
+class ClassifyInput(Input):
+    documentType: DocumentType
+    expectedVersion: int = Field(ge=1)
 
 
 class MockMessage(Input):
@@ -329,6 +334,14 @@ def onboarding_view(conn, review):
             result["structuredDeclarations"]["wealthSources"] = [
                 {key: value for key, value in source.items() if key in wealth_fields}
                 for source in declarations["wealthSources"]]
+    # Emailed documents whose sender stated no category (cloud email-adapter). They have no job in
+    # flight and satisfy no checklist item until the owning Agent classifies them.
+    result["unclassifiedEvidence"] = [
+        {"evidenceId": ev["id"], "fileName": ev.get("fileName", "attachment"), "mimeType": ev.get("mimeType"),
+         "uploadedAt": ev.get("uploadedAt"), "version": ev["version"]}
+        for ev in records.list_records(conn, "evidence", client_id=review.get("clientId"))
+        if ev.get("documentType") == channels.UNCLASSIFIED and ev.get("uploadStatus") == "UPLOADED"
+        and ev["id"] not in review.get("excludedEvidenceIds", [])]
     if "approvedFacts" in review:
         fact_fields = {"fieldKey", "value", "valueType", "currency", "incomePeriod", "candidateId", "evidenceId", "reviewedAt"}
         result["approvedFacts"] = {name: {key: value for key, value in fact.items() if key in fact_fields}
@@ -343,117 +356,68 @@ def onboarding_view(conn, review):
     return result
 
 
-def channel_source(conn, client, channel, title, text, metadata, adapter, message_id, fingerprint):
-    key = f"channel:{adapter}:{message_id}" if adapter == "SIGNED_LOCAL_MOCK" else f"channel:{adapter}:{client['id']}:{message_id}"
-    existing = conn.execute("SELECT fingerprint,response FROM idempotency WHERE id=?", (key,)).fetchone()
-    if existing:
-        if existing["fingerprint"] != fingerprint:
-            fail(409, "MESSAGE_REPLAY_CONFLICT", "Message identity already exists with different bytes.")
-        return records.load(conn,"source",json.loads(existing["response"])["id"])
-    source = {"id": ident("SRC"), "clientId": client["id"], "channel": channel,
-              "title": title[:200], "rawContent": text, "sourceMetadata": {**metadata, "timestamp": now()},
-              "aiStatus": "NONE", "version": 1, "createdAt": now(), "intakeAdapter": adapter,
-              "ownerAtCapture": client["assignedAgentId"]}
-    source = save(conn, "source", source, client["id"])
-    conn.execute("INSERT INTO idempotency(id,fingerprint,response) VALUES(?,?,?)", (key, fingerprint, json.dumps(source)))
-    return source
-
-
-def attach_channel_bytes(conn,client,source,attachments):
-    if source.get("attachmentIds"):return source
-    if source.get("attachmentIds") or not attachments:return source
-    if len(attachments)>5 or sum(len(data) for _,data in attachments)>1024*1024:
-        fail(413,"CHANNEL_ATTACHMENT_LIMIT","Local channels accept up to five attachments, one MiB in total. Larger files use direct upload.")
-    owner=records.load(conn,"user",client["assignedAgentId"])
-    evidence=[storage.accept_channel_attachment(conn,owner,client["id"],metadata,data,source["id"]) for metadata,data in attachments]
-    source["attachmentIds"]=[x["id"] for x in evidence]
-    source["attachmentNotice"]="Documents use the evidence review workflow; audio is transcribed asynchronously."
-    return save(conn,"source",source,client["id"],source["version"])
-
-
 @router.post("/clients/{client_id}/email-intake", status_code=201)
 def email_intake(client_id: str, body: MimeInput, request: Request, actor: Actor):
     raw = body.mime.encode("utf-8")
-    message = BytesParser(policy=policy.default).parsebytes(raw)
-    message_id = str(message.get("Message-ID", "")).strip()
-    if not message_id or len(message_id) > 200:
-        fail(422, "MESSAGE_ID_REQUIRED", "Provide a bounded Message-ID for duplicate-safe MIME intake.")
-    part = message.get_body(preferencelist=("plain",)) if message.is_multipart() else message
-    if not part or part.get_content_type() != "text/plain":
-        fail(422, "PLAIN_TEXT_REQUIRED", "This local MIME adapter requires a plain-text body; attachments use evidence uploads.")
-    try:
-        text = part.get_content()
-    except (LookupError, UnicodeError):
-        fail(422, "INVALID_MIME", "Unable to decode this message safely.")
-    if not isinstance(text, str) or not 1 <= len(text.strip()) <= 32000:
-        fail(422, "INVALID_MIME", "Message body must contain 1–32,000 characters.")
-    attachments=[]
-    for part in message.iter_attachments():
-        document_type=str(part.get("X-Document-Type","BANK_STATEMENT"))
-        metadata={"fileName":part.get_filename() or "attachment","mimeType":part.get_content_type(),"documentType":document_type}
-        if document_type not in DOCUMENT_CATEGORIES:
-            fail(422,"UNSUPPORTED_DOCUMENT","Set a supported X-Document-Type for this attachment.")
-        attachments.append((metadata,part.get_payload(decode=True) or b""))
+    mail = channels.parse_mail(raw, categories=DOCUMENT_CATEGORIES, default_type="BANK_STATEMENT")
+    message = mail["message"]
     with db.tx() as conn:
         client = authorize_client(conn, actor, client_id, write=True)
-        result = channel_source(conn, client, "EMAIL", str(message.get("Subject", "Email")), text,
-                                {"sender": str(message.get("From", ""))[:300], "recipient": str(message.get("To", ""))[:300],
-                                 "externalMessageId": message_id}, "LOCAL_MIME_ADAPTER", message_id, hashlib.sha256(raw).hexdigest())
-        result=attach_channel_bytes(conn,client,result,attachments)
+        result = channels.source(conn, client, "EMAIL", mail["subject"], mail["text"],
+                                 {"sender": str(message.get("From", ""))[:300], "recipient": str(message.get("To", ""))[:300],
+                                  "externalMessageId": mail["messageId"]}, "LOCAL_MIME_ADAPTER", mail["messageId"],
+                                 hashlib.sha256(raw).hexdigest())
+        result = channels.attach(conn, client, result, mail["attachments"])
     mark(request, "EMAIL_SOURCE_INGESTED", "INTERACTION", result["id"], client_id)
     return source_view(result)
+
+
+def signed_message(raw):
+    try:
+        return MockMessage.model_validate_json(raw)
+    except ValidationError:
+        fail(422, "INVALID_CHANNEL_PAYLOAD", "Malformed or unsupported mock-channel payload.")
+
+
+def ingest_whatsapp(conn, body, raw, adapter, *, attachments_allowed=True):
+    """Signature already verified: bind the sender, dedupe, then register any attachments."""
+    client = channels.bind_phone(conn, body.sender, body.clientId)
+    if body.attachments and not attachments_allowed:
+        fail(422, "CHANNEL_MEDIA_UNSUPPORTED", "This channel accepts text only; send documents by email or direct upload.")
+    title = "Signed WhatsApp test message" if adapter == "SIGNED_WEBHOOK" else "Signed mock WhatsApp message"
+    result = channels.source(conn, client, "WHATSAPP_MESSAGE", title, body.text,
+                             {"sender": body.sender, "externalMessageId": body.messageId}, adapter,
+                             body.messageId, hashlib.sha256(raw).hexdigest())
+    attachments = []
+    for item in body.attachments:
+        try:
+            data = base64.b64decode(item.dataBase64, validate=True)
+        except ValueError:
+            fail(422, "INVALID_ATTACHMENT", "Attachment encoding is invalid.")
+        attachments.append((item.model_dump(exclude={"dataBase64"}), data))
+    return channels.attach(conn, client, result, attachments)
 
 
 @router.post("/channels/mock-whatsapp", status_code=201)
 async def mock_whatsapp(request: Request):
     secret = os.getenv("LOCAL_CHANNEL_SECRET", "")
-    if len(secret) < 32:
-        fail(503, "CHANNEL_NOT_CONFIGURED", "Configure a local-only channel signing secret of at least 32 characters.")
+    channels.require_secret(secret)
     stamp = request.headers.get("X-Channel-Timestamp", "")
-    try:
-        stale = abs(time.time() - int(stamp)) > 300
-    except ValueError:
-        stale = True
-    if stale:
-        fail(401, "STALE_CHANNEL_SIGNATURE", "Channel signature timestamp is missing or stale.")
+    channels.check_timestamp(stamp)
     raw = bytearray()
     async for part in request.stream():
         raw.extend(part)
-        if len(raw) > 2 * 1024 * 1024:
+        if len(raw) > channels.MAX_SIGNED_BODY:
             fail(413, "CHANNEL_TOO_LARGE", "Channel payload exceeds its bound.")
-    signature = request.headers.get("X-Channel-Signature", "")
-    expected = hmac.new(secret.encode(), stamp.encode() + b"." + bytes(raw), hashlib.sha256).hexdigest()
-    if not hmac.compare_digest(signature, expected):
-        fail(401, "INVALID_CHANNEL_SIGNATURE", "Invalid signed mock-channel payload.")
-    try:
-        body = MockMessage.model_validate_json(raw)
-    except ValidationError:
-        fail(422, "INVALID_CHANNEL_PAYLOAD", "Malformed or unsupported mock-channel payload.")
+    channels.check_signature(secret, stamp, raw, request.headers.get("X-Channel-Signature", ""))
+    body = signed_message(raw)
     request.state.actor = {"id": "SYSTEM:MOCK_CHANNEL", "name": "Signed mock-channel adapter", "role": "SYSTEM"}
     records.actor_id.set("SYSTEM:MOCK_CHANNEL")
     context = records.request_context.get()
     if context is not None:
         context["actor"] = request.state.actor
     with db.tx() as conn:
-        normalized_sender = re.sub(r"[ -]", "", body.sender)
-        # Prototype alias mapping uses the UNIQUE approved phone projection.
-        # Provider signatures authenticate a message, not its claimed clientId.
-        binding = conn.execute("SELECT id FROM client_identities WHERE phone=?", (normalized_sender,)).fetchone()
-        if not binding or binding["id"] != body.clientId:
-            fail(403, "CHANNEL_IDENTITY_MISMATCH", "Sender is not bound to the claimed client.")
-        client = records.load(conn, "client", binding["id"])
-        owner = records.load(conn, "user", client["assignedAgentId"])
-        if client["status"] == "DELETED" or owner["status"] != "ACTIVE" or owner["role"] != "AGENT":
-            fail(409, "CHANNEL_CLIENT_UNAVAILABLE", "Client has no current active Agent.")
-        result = channel_source(conn, client, "WHATSAPP_MESSAGE", "Signed mock WhatsApp message", body.text,
-                                {"sender": body.sender, "externalMessageId": body.messageId}, "SIGNED_LOCAL_MOCK",
-                                body.messageId, hashlib.sha256(raw).hexdigest())
-        attachments=[]
-        for item in body.attachments:
-            try:data=base64.b64decode(item.dataBase64,validate=True)
-            except ValueError:fail(422,"INVALID_ATTACHMENT","Attachment encoding is invalid.")
-            attachments.append((item.model_dump(exclude={"dataBase64"}),data))
-        result=attach_channel_bytes(conn,client,result,attachments)
+        result = ingest_whatsapp(conn, body, raw, "SIGNED_LOCAL_MOCK")
     mark(request, "CHANNEL_SOURCE_INGESTED", "INTERACTION", result["id"], body.clientId)
     return source_view(result)
 
@@ -765,6 +729,16 @@ def evidence_upload(client_id: str, body: EvidenceInput, request: Request, actor
         result = storage.register_upload(conn, actor, client_id, body.model_dump(), "DOCUMENT")
     mark(request, "EVIDENCE_UPLOAD_REGISTERED", "EVIDENCE", result["evidenceId"], client_id)
     return result
+
+
+@router.put("/clients/{client_id}/evidence/{evidence_id}/document-type")
+def classify_evidence(client_id: str, evidence_id: str, body: ClassifyInput, request: Request, actor: Actor):
+    """Owning Agent sets the category of an emailed UNCLASSIFIED document, releasing its one job."""
+    with db.tx() as conn:
+        authorize_client(conn, actor, client_id, write=True)
+        evidence = channels.classify(conn, client_id, evidence_id, body.documentType, body.expectedVersion)
+    mark(request, "EVIDENCE_CLASSIFIED", "EVIDENCE", evidence_id, client_id)
+    return {"evidenceId": evidence["id"], "documentType": evidence["documentType"], "version": evidence["version"]}
 
 
 @router.get("/clients/{client_id}/document-jobs/{job_id}")

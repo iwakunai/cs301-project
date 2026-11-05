@@ -207,3 +207,43 @@ class S3PrivateObjects:
                 raise ObjectIntegrityError("Existing object does not meet requested retention.")
         return {"key": self._params(registration_id)["Key"], "versionId": version,
                 "sha256": digest, "size": len(data), "mimeType": mime_type}
+
+
+class RawMailObjects:
+    """B05 reader for messages SES wrote under a fixed prefix (diagram F4.1).
+
+    SES chooses the key, so this is not a registration-UUID store: it reads one exact version,
+    owned by this account, bounded in size. Bucket default SSE-KMS encrypts the object
+    (the receipt rule leaves KmsKeyArn unset); reading needs only kms:Decrypt.
+    """
+
+    def __init__(self, bucket, prefix, kms_key_arn, *, client=None):
+        store = S3PrivateObjects(bucket, prefix, kms_key_arn, client=client if client is not None else object())
+        self.bucket, self.prefix, self.account_id = store.bucket, store.prefix, store.account_id
+        self.client = client if client is not None else make_client("s3")
+
+    def read(self, key, version_id, *, max_bytes):
+        if (not isinstance(key, str) or not key.startswith(self.prefix) or len(key) <= len(self.prefix)
+                or len(key) > 1024 or any(ord(c) < 32 for c in key) or ".." in key):
+            raise ObjectIntegrityError("Message key is outside the receipt prefix.")
+        if not isinstance(version_id, str) or not 1 <= len(version_id) <= 1024 or version_id == "null" or any(ord(c) < 32 for c in version_id):
+            raise ObjectIntegrityError("An exact message version is required.")
+        result = self.client.get_object(Bucket=self.bucket, Key=key, VersionId=version_id, ExpectedBucketOwner=self.account_id)
+        body = result["Body"]
+        try:
+            size = result.get("ContentLength")
+            if type(size) is not int or not 0 < size <= max_bytes:
+                raise ObjectIntegrityError("Message size is outside its bound.")
+            if result.get("VersionId") not in (None, version_id):
+                raise ObjectIntegrityError("S3 returned a different message version.")
+            data = bytearray()
+            while len(data) <= size:
+                part = body.read(min(65536, size + 1 - len(data)))
+                if not part:
+                    break
+                data.extend(part)
+            if len(data) != size:
+                raise ObjectIntegrityError("Message bytes differ from their stated size.")
+            return bytes(data)
+        finally:
+            body.close()

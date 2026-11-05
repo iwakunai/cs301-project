@@ -26,7 +26,8 @@ def require_live_opt_in():
 
 def make_client(service, *, read_timeout=20):
     require_live_opt_in()
-    if service not in {"rds-data", "s3", "sqs", "sesv2", "cognito-idp", "bedrock-runtime", "textract", "transcribe", "lambda"}:
+    if service not in {"rds-data", "s3", "sqs", "sesv2", "cognito-idp", "bedrock-runtime", "textract", "transcribe", "lambda",
+                       "secretsmanager"}:
         raise CloudConfigurationError("AWS service is outside the reviewed adapter set.")
     if not 1 <= read_timeout <= 180:
         raise CloudConfigurationError("AWS read timeout must be bounded between 1 and 180 seconds.")
