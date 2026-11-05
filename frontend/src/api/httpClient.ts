@@ -88,6 +88,14 @@ export const authApi = {
   logout: () => request<void>('/auth/logout', 'POST'),
 };
 
+export interface CloudMfaSetup { setupId: string; secret: string; otpauthUri: string; expiresAt: number }
+export const cloudSecurityApi = {
+  changePassword: (currentPassword: string, newPassword: string) => request<{ notice: string }>('/auth/cloud/change-password', 'POST', { currentPassword, newPassword }),
+  setupMfa: () => request<CloudMfaSetup>('/auth/cloud/mfa/setup', 'POST'),
+  confirmMfa: (setupId: string, code: string) => request<{ notice: string }>('/auth/cloud/mfa/confirm', 'POST', { setupId, code }),
+  discardMfa: (setupId: string) => request<void>(`/auth/cloud/mfa/setup/${id(setupId)}`, 'DELETE'),
+};
+
 export const httpApiClient: ApiClient = {
   listOperationsJobs: () => request('/operations/jobs'),
   listReminders: clientId => request(`${client(clientId)}/reminders`),

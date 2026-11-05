@@ -42,8 +42,16 @@ def test_identity_contains_no_authorization_from_token_groups(keys):
     identity = validator(keys).verify(token(keys))
     assert identity.subject == SUBJECT and identity.client_id == CLIENT
     assert set(asdict(identity)) == {"subject", "client_id", "issued_at", "expires_at",
-                                     "auth_time", "origin_jti", "jti"}
+                                     "auth_time", "origin_jti", "jti", "scopes"}
     assert identity.origin_jti == ORIGIN and identity.jti == JTI
+
+
+def test_self_service_scopes_come_from_verified_claims(keys):
+    identity = validator(keys).verify(token(keys, scope="openid aws.cognito.signin.user.admin"))
+    assert identity.scopes == frozenset({"openid", "aws.cognito.signin.user.admin"})
+    for scope in (None, ["aws.cognito.signin.user.admin"], "x" * 4097):
+        with pytest.raises(InvalidAccessToken):
+            validator(keys).verify(token(keys, scope=scope))
 
 
 @pytest.mark.parametrize("changes", [

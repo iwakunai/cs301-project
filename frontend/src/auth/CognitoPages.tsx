@@ -1,12 +1,13 @@
 // Cognito-mode (VITE_AUTH_MODE=cognito) sign-in, callback and security views.
-// Password, TOTP enrolment and recovery all happen in Cognito managed login: no local form,
-// fixture hint or authenticator secret is rendered (and the local LoginPage is tree-shaken out).
+// Sign-in/recovery use managed login. Signed-in self-service lives in CloudSecurityPage;
+// the local LoginPage and local credential store remain excluded from cloud builds.
 import { useEffect, useRef, useState } from 'react';
-import { ArrowRight, KeyRound, LockKeyhole, ShieldCheck } from 'lucide-react';
+import { ArrowRight, LockKeyhole, ShieldCheck } from 'lucide-react';
 import { AssetAttribution, BrandSignature, Mascot } from '../brand/Brand';
 import { authApi } from '../api/httpClient';
 import { useAuth } from './AuthContext';
-import { completeCallback, finishCallback, login } from './cognito';
+import { completeCallback, finishCallback, login, takeReauthenticationReturn } from './cognito';
+import { CloudSecurityPage } from './CloudSecurityPage';
 
 function Shell({ children }: { children: React.ReactNode }) {
   return <div className="login-shell">
@@ -27,11 +28,15 @@ function Shell({ children }: { children: React.ReactNode }) {
 export function CognitoLoginPage() {
   const { isSessionExpired } = useAuth();
   const [pending, setPending] = useState(false);
+  useEffect(() => {
+    const returnHash = takeReauthenticationReturn();
+    if (returnHash) { setPending(true); void login({ returnHash }); }
+  }, []);
   return <Shell>
     <p className="eyebrow">WELCOME BACK</p>
     <h2>Sign in to the CRM</h2>
     <p className="login-description">{isSessionExpired ? 'Your session ended. Sign in again to continue.' : 'You will continue to the staff sign-in page for your password and authenticator code.'}</p>
-    <button disabled={pending} onClick={() => { setPending(true); void login({ returnHash: window.location.hash }); }}>
+    <button disabled={pending} onClick={() => { setPending(true); void login({ ...(isSessionExpired ? { prompt: 'login' as const } : {}), returnHash: window.location.hash }); }}>
       {pending ? 'Opening sign-in…' : 'Sign in with Scrooge staff account'}<ArrowRight size={18} />
     </button>
   </Shell>;
@@ -56,20 +61,11 @@ export function CognitoCallback() {
   return <Shell>
     <p className="eyebrow">SIGNING IN</p>
     {error ? <><p role="alert" className="login-error">{error}</p>
-      <button onClick={() => { void login(); }}>Start sign-in again<ArrowRight size={18} /></button></>
+      <button onClick={() => { void login({ prompt: 'login' }); }}>Start sign-in again<ArrowRight size={18} /></button></>
       : <p role="status" className="login-description">Completing your sign-in…</p>}
   </Shell>;
 }
 
 export function CognitoSecurityPage() {
-  const { session } = useAuth();
-  return <div className="security-page">
-    <header className="security-heading"><ShieldCheck size={28} /><div><p className="eyebrow">YOUR STAFF ACCOUNT</p><h1>Sign-in & security</h1>
-      <p>Your password and authenticator are managed by the staff sign-in service.</p></div></header>
-    <section className="security-card"><h2><KeyRound size={20} />Password and authenticator</h2>
-      <p>To change your password, sign out and choose “Forgot your password?” on the staff sign-in page. Your authenticator code is still required. Contact an administrator to replace a lost authenticator.</p>
-      {session?.authenticatedAt && <p>Signed in at {new Date(session.authenticatedAt).toLocaleString()}. Sessions end after 15 minutes without interaction or one hour after sign-in.</p>}
-      <button className="task-button task-button-secondary" onClick={() => { void login({ prompt: 'login', returnHash: '#security' }); }}>Sign in again now</button>
-    </section>
-  </div>;
+  return <CloudSecurityPage />;
 }

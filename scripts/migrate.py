@@ -5,7 +5,7 @@ Default is a read-only plan. `--apply` is required to change the database.
 
 * One transaction per file, serialized by the same advisory lock as local initialize().
 * Statements are separated by a line that is exactly `-- statement`, never by splitting on ';'.
-* A file already recorded with a different SHA-256 stops the run: migrations are append-only.
+* SQL is hashed with LF endings; the exact legacy CRLF hash is also accepted. Other changes stop the run.
 
 Uses the rds-data client directly, because app.aws.data_api.Transaction rejects DDL by design.
 Needs AWS_ADAPTERS_ENABLED=1, AURORA_CLUSTER_ARN, AURORA_SECRET_ARN and AURORA_DATABASE. Any of the three
@@ -75,8 +75,9 @@ def discover(directory=MIGRATIONS):
         match = NAME.match(path.name)
         if not match:
             raise MigrationError(f"Unexpected migration file name: {path.name}")
-        data = path.read_bytes()
+        data = path.read_bytes().replace(b"\r\n", b"\n")
         files.append({"version": match.group(1), "name": path.name, "sha256": hashlib.sha256(data).hexdigest(),
+                      "legacy_crlf_sha256": hashlib.sha256(data.replace(b"\n", b"\r\n")).hexdigest(),
                       "statements": statements(data.decode("utf-8"))})
     versions = [f["version"] for f in files]
     if len(set(versions)) != len(versions):
@@ -109,7 +110,7 @@ class Runner:
         for version, digest in applied.items():
             if version not in known:
                 raise MigrationError(f"Database has migration {version} that is missing from this checkout.")
-            if known[version]["sha256"] != digest:
+            if digest not in {known[version]["sha256"], known[version]["legacy_crlf_sha256"]}:
                 raise MigrationError(f"Applied migration {known[version]['name']} was modified; add a new file instead.")
         return [f for f in files if f["version"] not in applied]
 
@@ -148,8 +149,15 @@ class Runner:
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--apply", action="store_true", help="apply pending migrations (default: plan only)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--apply", action="store_true", help="apply pending migrations (default: plan only)")
+    mode.add_argument("--list", action="store_true", help="list checkout migrations and hashes without contacting AWS")
     args = parser.parse_args(argv)
+    files = discover()
+    if args.list:
+        for file in files:
+            print(f"available: {file['name']} sha256={file['sha256']}")
+        return 0
     sys.path.insert(0, str(ROOT / "backend"))
     from app.aws.common import make_client, require_sg_arn
     from app.aws.common import CloudConfigurationError
@@ -166,7 +174,6 @@ def main(argv=None):
         raise MigrationError("AWS calls are disabled. This script changes a real database, so opt in explicitly: "
                              "AWS_ADAPTERS_ENABLED=1 python scripts/migrate.py [--apply]")
     runner = Runner(make_client("rds-data", read_timeout=60), cluster, secret, database)
-    files = discover()
     pending = runner.plan(files)
     print("pending:", ", ".join(f["name"] for f in pending) or "none")
     if args.apply and pending:

@@ -52,6 +52,11 @@ run "app_client_is_pkce_public_client" {
   command = plan
 
   assert {
+    condition     = contains(aws_cognito_user_pool_client.spa.allowed_oauth_scopes, "aws.cognito.signin.user.admin")
+    error_message = "Own-account password and TOTP operations require the self-service scope."
+  }
+
+  assert {
     condition     = aws_cognito_user_pool_client.spa.generate_secret == false
     error_message = "The browser client cannot hold a secret."
   }

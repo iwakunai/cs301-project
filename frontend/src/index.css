@@ -303,6 +303,14 @@ button:disabled { cursor:not-allowed; }
 .auth-check { display:flex; align-items:center; gap:10px; line-height:1.6; }
 .login-form-card .auth-check input { width:20px; height:20px; flex-shrink:0; }
 .security-page { max-width:1150px; margin:0 auto; color:#172033; }
+.cloud-security-verification { display:flex; align-items:flex-start; justify-content:space-between; gap:20px; }
+.cloud-security-verification>div { min-width:0; }
+.cloud-security-verification>button { flex-shrink:0; }
+.cloud-security-actions { display:flex; flex-wrap:wrap; gap:10px; }
+.cloud-security-page .cloud-security-hint { margin-top:18px; }
+.cloud-security-page .security-card { min-width:0; }
+.cloud-security-page .security-card p { overflow-wrap:anywhere; }
+@media (max-width:760px) { .cloud-security-verification { flex-direction:column; } .cloud-security-page .task-button { min-height:44px; white-space:normal; } .cloud-security-page .security-form { max-width:100%; } }
 .security-heading { display:flex; gap:14px; align-items:flex-start; margin-bottom:24px; }
 .security-heading>svg { color:#1d4ed8; margin-top:4px; flex-shrink:0; }
 .security-heading h1 { font-size:28px; line-height:1.3; font-weight:650; margin:0 0 8px; letter-spacing:-.5px; }

@@ -39,6 +39,7 @@ jobs:
         run: |
           npm run test:uploads
           npm run test:review
+          npm run test:cloud-auth
       - name: Install Chromium for isolated frontend feedback checks
         working-directory: frontend
         run: npx playwright install --with-deps chromium
@@ -52,6 +53,7 @@ jobs:
           npx playwright test tests/browser/interaction-flow.spec.ts --grep 'review workspace'
           npx playwright test tests/browser/cleanup-workspace.spec.ts tests/browser/client-cleanup.spec.ts tests/browser/demo-capabilities.spec.ts tests/browser/staff-copy.spec.ts
           npx playwright test tests/browser/auth-2fa.spec.ts
+          npx playwright test tests/browser/cloud-security.spec.ts
       - name: Compose configuration
         run: docker compose config --quiet
   opentofu:
