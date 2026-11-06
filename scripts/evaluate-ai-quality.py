@@ -23,6 +23,15 @@ def cases():
             for family in families for index, prefix in enumerate(variants)]
 
 
+def task_row(tasks, expected):
+    """What the draft suggested against the agent-authored expected tasks. A record, not a pass or fail."""
+    found = [{key: task.get(key) for key in ("sourceQuote", "suggestedDueDate", "sourceCategory", "extractionMethod")} for task in tasks]
+    quotes = [task["sourceQuote"] for task in found]
+    return {"tasks": found,
+            "taskIndicators": {"missing": [item for item in expected if not any(item in quote for quote in quotes)],
+                               "unexpected": [quote for quote in quotes if not any(item in quote for item in expected)]}}
+
+
 class UsageRecorder:
     """Wraps the Converse client to keep the token counts Bedrock reports for each call."""
     def __init__(self, client):
@@ -66,7 +75,7 @@ def main():
         ai.preflight(case["source"])
         for trial in range(args.repeat if live else 1):
             row = {"id": case["id"], "family":case["family"], "split":args.split, "trial":trial+1,
-                   "inputSha256":hashlib.sha256(case["source"].encode()).hexdigest(), "expected": {key:case[key] for key in ("required","forbidden")},
+                   "inputSha256":hashlib.sha256(case["source"].encode()).hexdigest(), "expected": {key:case[key] for key in ("required","forbidden","expectedTasks")},
                    "humanReview": "PENDING"}
             if live:
                 started = time.monotonic()
@@ -82,7 +91,8 @@ def main():
                     row.update(seconds=round(time.monotonic()-started,3), summaryStatus=result.get("summaryStatus"),
                                summary=summary, diagnostics=result.get("aiDiagnostics"),
                                lexicalIndicators={"requiredGroupsPresent": all(any(term.lower() in summary.lower() for term in group) for group in case["required"]),
-                                                  "forbiddenPhrasesAbsent":not any(term.lower() in summary.lower() for term in case["forbidden"])})
+                                                  "forbiddenPhrasesAbsent":not any(term.lower() in summary.lower() for term in case["forbidden"])},
+                               **task_row(result.get("proposedUndatedTasks", []), case["expectedTasks"]))
                 except ai.AIError as exc:
                     row.update(errorCode=exc.code, seconds=round(time.monotonic()-started,3))
             report["rows"].append(row)
