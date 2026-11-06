@@ -49,6 +49,16 @@ async def validation_error(request,exc):
 
 @app.exception_handler(sqlite3.IntegrityError)
 async def duplicate_error(request,exc):
+    field = getattr(exc, "identity_field", None)
+    if field not in {"email", "phone"}:
+        constraint = getattr(getattr(exc, "diag", None), "constraint_name", None)
+        field = {"client_identities_email_key": "email", "client_identities_phone_key": "phone"}.get(constraint)
+        if isinstance(exc, sqlite3.IntegrityError):
+            field = {"UNIQUE constraint failed: client_identities.email": "email",
+                     "UNIQUE constraint failed: client_identities.phone": "phone"}.get(str(exc))
+    if field in {"email", "phone"}:
+        return JSONResponse({"detail":{"code":f"DUPLICATE_{field.upper()}",
+            "message":f"A retained client already uses this {field}.","fields":[field]}},status_code=409)
     return JSONResponse({"detail":{"code":"DUPLICATE_IDENTITY","message":"A retained record already uses this identity."}},status_code=409)
 
 try:

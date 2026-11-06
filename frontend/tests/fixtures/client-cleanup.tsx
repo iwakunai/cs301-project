@@ -20,7 +20,7 @@ const client: ClientProfile = {
 };
 const accounts: BankAccount[] = [0, 1].map(index => ({
   id: `internal-account-${index}`, clientId: client.id, version: 8, accountNumber: `DEMO-SGD-020${index + 5}`,
-  accountType: 'CHECKING', currency: 'SGD', status: 'ACTIVE', balanceDecimal: '0.00', balanceFormatted: '0.00 SGD',
+  accountType: 'CHECKING', currency: 'SGD', status: mode.has('closed-accounts') ? 'CLOSED' : 'ACTIVE', balanceDecimal: '0.00', balanceFormatted: '0.00 SGD',
   openingDate: '2026-10-08', initialDepositDecimal: '0.00', branch: 'Synthetic branch',
   snapshotTimestamp: '2026-10-16T00:00:00Z', isStaleSnapshot: false,
 }));
@@ -29,6 +29,7 @@ const transactions: Transaction[] = [0, 1].map(index => ({
   amountDecimal: '12.34', currency: 'SGD', amountFormatted: '12.34 SGD', description: index ? 'Later value date' : 'Same date deposit',
   bookingDate: '2026-10-08', valueDate: index ? '2026-10-09' : '2026-10-08',
 }));
+let failAccountCheck = mode.has('accounts-error');
 
 function Fixture() {
   const [tab, setTab] = useState(mode.get('tab') || 'overview');
@@ -36,8 +37,15 @@ function Fixture() {
   const [deleted, setDeleted] = useState(false);
   const api = {
     getClient: async () => client,
-    listClients: async () => ({ items: [client], total: 1, page: 1, pageSize: 20, hasMore: false }),
-    listAccounts: async () => accounts,
+    listClients: async (query?: { search?: string }) => {
+      if (mode.has('search-error') && query?.search) throw { status: 500, code: 'INTERNAL_ERROR', message: 'Synthetic directory request failed.' };
+      return { items: !query?.search || `${client.firstName} ${client.lastName}`.toLowerCase().includes(query.search.toLowerCase()) ? [client] : [],
+        total: !query?.search || `${client.firstName} ${client.lastName}`.toLowerCase().includes(query.search.toLowerCase()) ? 1 : 0, page: 1, pageSize: 20, hasMore: false };
+    },
+    listAccounts: async () => {
+      if (failAccountCheck) { failAccountCheck = false; throw new Error('Synthetic account lookup failure.'); }
+      return accounts;
+    },
     listTransactions: async (accountId: string) => {
       setLastCommand(`history:${accountId}`);
       return { items: transactions, total: 2, page: 1, pageSize: 20, hasMore: false };

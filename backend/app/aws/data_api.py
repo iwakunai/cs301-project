@@ -63,6 +63,11 @@ def _safe_sdk_error(message, error, error_type=DataAPIError):
         error_type = DuplicateKey
     result = error_type(message, code=code, http_status=status)
     result.sqlstate_class = sqlstate_class
+    if sqlstate_class == "UNIQUE_VIOLATION":
+        constraint = re.search(r'duplicate key value violates unique constraint "([^"]+)"', provider_message)
+        # Keep only an allowlisted field, never the provider's key value/detail.
+        result.identity_field = {"client_identities_email_key": "email", "client_identities_phone_key": "phone"}.get(
+            constraint.group(1) if constraint else None)
     return result
 
 
