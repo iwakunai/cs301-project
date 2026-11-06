@@ -1,6 +1,6 @@
 # Applying the OpenTofu stacks to AWS, and tearing them down
 
-Operator runbook. It condenses `docs/OPENTOFU.md` (the source of truth for what each stack defines) and adds the teardown commands and the per-module answer. **Sections 1 to 3 (apply, with `core-audit`) and the migration and Root steps in 7.5 and 7.6 have been run against the real account (reported 4 November 2026; see `docs/AWS-STATUS-AND-NEXT-STEPS.md`). The teardown (section 4), the rebuild (section 7 as a whole) and the GitHub Actions path have not been run.** `AGENTS.md` requires an explicit request before any cloud deployment, so do not apply or destroy on an assistant's initiative.
+Operator runbook. It condenses `docs/OPENTOFU.md` (the source of truth for what each stack defines) and adds the teardown commands and the per-module answer. **Sections 1 to 3 (apply, with `core-audit`) and the migration and Root steps in 7.5 and 7.6 have been run against the real account (reported 4 November 2026; see `docs/AWS-STATUS-AND-NEXT-STEPS.md`). The GitHub Actions path has since been run for plans and applies (see [AWS status](AWS-STATUS-AND-NEXT-STEPS.md)). The teardown (section 4) and the rebuild (section 7 as a whole) are not recorded as run.** `AGENTS.md` requires an explicit request before any cloud deployment, so do not apply or destroy on an assistant's initiative.
 
 Branch and commit this was written against: `infra/opentofu-aws-2026-10-29`, after `047af1c`.
 

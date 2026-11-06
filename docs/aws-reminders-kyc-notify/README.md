@@ -1,5 +1,8 @@
 # reminders-kyc-notify cloud slice — 5 November 2026
 
+> **Status update, 6 November 2026 (checked at `main` `8128117`):** merged through PR #9 at `4181bce`, and the slice is in `deploy/slices.txt`; job-kind activation is not recorded. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+
+
 **PROPOSED on `feat/reminders-kyc-notify` (handlers at `ce2596c`), based on `feat/imports-slice` at `719e495`. Not deployed, not reviewed, not merged.** Offline tests only (see [Offline evidence](#offline-evidence-5-november-2026)).
 
 The slice gives working handlers to the six functions the manifest assigns to follow-up reminders (F2), the periodic KYC lifecycle (F6) and client email. It adds no AWS resources: the functions, `reminder-q`, `kyc-q`, `notify-q`, `feedback-q` and their DLQs, the `reminder-due` and `kyc-due` schedules, the SES configuration set and the `ses-feedback` EventBridge rule already exist in the manifest and in OpenTofu. The business rules were already in `features.py` (used by the local worker); the handlers wrap them with the same lease/idempotency pattern as the imports Processor.

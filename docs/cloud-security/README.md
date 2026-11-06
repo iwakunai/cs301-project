@@ -1,5 +1,8 @@
 # Cloud Sign-in & security implementation
 
+> **Status update, 6 November 2026 (checked at `main` `8128117`):** merged through PR #4 at `1f7ad6b`. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+
+
 Security implementation: 4 November 2026; release automation: 5 November 2026. PROPOSED on course branch `keane/security-release`, based on main `ab50df000ce04b52d9795240c38b5b4bcc66c386`. Deployment has not been performed. This change concerns the signed-in Security page; hosted-login branding belongs to the separate teammate task.
 
 ## Cause and resulting behaviour

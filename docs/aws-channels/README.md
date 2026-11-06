@@ -1,5 +1,8 @@
 # channels cloud slice (diagram F4.1) — 5 November 2026
 
+> **Status update, 6 November 2026 (checked at `main` `8128117`):** merged through PR #6 at `f42603e`, and `channels` is in `deploy/slices.txt`. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+
+
 **PROPOSED on `feat/channels-slice` at `71098ce` (code); nothing planned, applied or run against AWS.** Branched from `feat/imports-slice` at `719e495`. Decisions: [DECISIONS.md](DECISIONS.md) (D-CH1 to D-CH5). Points for the documents-audio teammates: [DOCUMENTS-AUDIO-HANDOFF.md](DOCUMENTS-AUDIO-HANDOFF.md).
 
 The slice turns inbound client email and signed WhatsApp test messages into interaction sources on AWS, with the same normalization, dedupe, sender binding and current-owner checks the local adapters apply. It adds no resources: `email-adapter`, `wa-adapter`, `mime-q` and its DLQ, B05, the `channel_signing` secret container and the webhook route already exist in the manifest and in OpenTofu. It gives them handlers, adds the inbound-email wiring (behind a foundation switch, off by default) and changes two function roles.

@@ -1,11 +1,11 @@
-# Course application delivery — 15 October 2026
+# Repository status - 6 November 2026
 
-Latest imported application source: `49dc6fa9fcfc8439d698089d5fac8fc751fd0a5e`. Includes the theme, transcript/audio review, Agent workspace and AI reliability updates, plus existing task filters. Original history and unchanged course infrastructure starter are retained. Read [the integration guide](docs/REVIEWED-INTEGRATION.md).
+Checked at `main` `8128117`.
 
 Repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1
 
-Application branch: `main` (the default branch). It preserves the original course history, application contributor history and existing `tofu/` starter. Do changes on task branches; no pull request is created unless the user explicitly requests one. Clone using docs/TEAM-DEVELOPMENT.md before attempting to run the application.
+Application branch: `main` (the default branch). It preserves the original course history and application contributor history. Do changes on task branches; no pull request is created unless the user explicitly requests one. Clone using docs/TEAM-DEVELOPMENT.md before attempting to run the application.
 
-The application is local-first and uses synthetic data. Real AWS service adapter code and offline contract tests are included, but current FastAPI/database/auth/storage/workers still use their local integrations. Lambda packaging, application wiring, infrastructure, permissions and live AWS acceptance remain migration tasks. No deployment, demo reset or teardown is performed by preparing this branch.
+The application runs locally through Docker Compose with synthetic data, and all 21 cloud function handlers are also on `main`. OpenTofu in `tofu/` is the infrastructure owner. **Merging a change to the deploy paths in `.github/workflows/deploy.yml` applies it to AWS automatically;** a documentation-only change does not trigger that. Deployment does not establish acceptance: several slices are selected but their activation is not recorded, and load, failover and cost acceptance remain open.
 
-Read docs/TEAM-DEVELOPMENT.md for setup and development guidance; docs/AWS-ADAPTERS.md and docs/AWS-MIGRATION.md describe current adapter capabilities and remaining work. Dated historical receipts retain their original scope and are not fresh acceptance of this integrated branch.
+Current deployment status: docs/AWS-STATUS-AND-NEXT-STEPS.md. Migration plan: docs/AWS-MIGRATION.md. Setup and development: docs/TEAM-DEVELOPMENT.md. Integration: docs/REVIEWED-INTEGRATION.md. Dated historical receipts retain their original scope and are not fresh acceptance of the current branch.

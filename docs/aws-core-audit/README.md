@@ -1,5 +1,8 @@
 # core-audit cloud slice: code delivered (PROPOSED)
 
+> **Status update, 6 November 2026 (checked at `main` `8128117`):** merged through PR #3 at `ab50df0` and deployed. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+
+
 Branch `aws/day1-core-audit`, based on `origin/infra/opentofu-aws-2026-10-29` @ `096951e` (which descends from `main` @ `8955fad`, tree-identical to `keane-and-srikar` @ `724f4b2`). Written 3 November 2026.
 
 **Status (updated 4 November 2026): applied to AWS; acceptance checks not complete.** The foundation and workloads stacks are applied with `enabled_slices = ["core-audit"]` and triggers and schedules off, the Aurora migrations are applied, the SPA is released, and the Root administrator exists, has TOTP and signs in (all reported by the team; see [AWS-STATUS-AND-NEXT-STEPS.md](../AWS-STATUS-AND-NEXT-STEPS.md)). Root's `LOGIN_COMPLETE` and `GET_USERS` events are in `audit_events`. The 12 in-account acceptance checks at the end have not been run and recorded. Everything in the evidence section below was checked offline on 3 November.

@@ -1,4 +1,6 @@
-**Custom cloud sign-in — proposed, 5 November 2026.** The existing local sign-in design now has a Cognito SRP/MFA connection, with hosted OAuth as a rollback. Published on `keane/custom-sign-in-and-mfa` and integrated with main `72832fc`; no PR merge or AWS changes. The latest main contains an automatic merge-to-main deploy pipeline once configured. Read [implementation, rollout and previews](docs/custom-sign-in/README.md).
+**Current status — 6 November 2026.** This repository runs locally through Docker Compose and also has a cloud deployment: see [AWS status](docs/AWS-STATUS-AND-NEXT-STEPS.md). **Merging a change to a deploy path into `main` applies it to AWS automatically** ([how](docs/OPENTOFU.md)). All data remains synthetic. The local instructions below are unaffected.
+
+**Custom cloud sign-in — 5 November 2026, merged through PR #12 at `db682a9`.** The existing local sign-in design now has a Cognito SRP/MFA connection, with hosted OAuth as a rollback. Read [implementation, rollout and previews](docs/custom-sign-in/README.md).
 
 Staff authentication update: [split sign-in, authenticator setup, recovery and session controls](docs/auth-2fa/IMPLEMENTATION.md). Enter email/password, then the six-digit code. New staff enroll their own authenticator; all roles can open Sign-in & security. Local sessions end after15 idle minutes or1 hour overall. Existing published demo accounts remain local fixtures.
 
@@ -10,17 +12,17 @@ The [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WO
 
 # Scrooge Global Bank CRM — local integration build
 
-> Course repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. The runnable application and original contributor history are on the default branch `main`. Read [team setup instructions](docs/TEAM-DEVELOPMENT.md). Existing OpenTofu starter files are preserved; this branch creates no AWS resources.
+> Course repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. The runnable application and original contributor history are on the default branch `main`. Read [team setup instructions](docs/TEAM-DEVELOPMENT.md). OpenTofu definitions for the AWS allocation are in `tofu/`; running the application locally creates no AWS resources.
 
 **Task filters — 15 October 2026.** Search, five status choices and unfinished-work shortcuts replace the completed/dismissed checkbox. [Walkthrough, scoped tests and screenshots](docs/task-filters/README.md).
 
 **Dated follow-ups — 15 October 2026.** Clear dated actions omitted by model extraction receive a bounded source check, with visible editable date recommendations and human approval preserved. Read [the correction, screenshots and remaining limits](docs/f4-dated-followups/README.md). Existing saved proposals are not silently rewritten.
 
-**AWS adapter preparation — 14 October 2026.** Real Data API, Cognito token, private S3, Bedrock/Textract/Transcribe and SQS/SES/audit-dispatch adapters now have offline contract tests. Read [what is built and how to integrate it](docs/AWS-ADAPTERS.md). The local app remains the default; adapters are not yet wired into its runtime and no AWS deployment is performed. The Docker image includes the SDK libraries but still needs separate Lambda runtime packaging.
+**AWS adapter preparation — 14 October 2026.** Real Data API, Cognito token, private S3, Bedrock/Textract/Transcribe and SQS/SES/audit-dispatch adapters now have offline contract tests. Read [what is built and how to integrate it](docs/AWS-ADAPTERS.md). The local app remains the default and does not use them. Since then, the cloud runtime (`APP_ENV=aws`, `backend/app/lambda_handlers`) has been built on these adapters.
 
 **Current demo build — 8 October 2026.** Start with [the 15-minute presentation plan](docs/PROJECT-DEMO-PLAN-15-MINUTES.md), [input/KYC test matrix](docs/INPUTS-AND-KYC-TEST-MATRIX.md), [demo pack](Scrooge-CRM-Demo-Pack/INDEX.html) and [maintained AWS migration plan](docs/AWS-MIGRATION.md). Compose selects four clean demo clients and eight local services, with real Tesseract OCR, Whisper transcription and Ollama model proposals. The published staff credentials remain local fixtures. The optional client chat simulator requires the [demo build and server capability](docs/uiux-cleanup/IMPLEMENTATION.md#optional-local-demo-tools); it is not a live Meta connection.
 
-This is the first application implementation using the supplied TypeScript frontend and the selected Python modular backend. It is **local-only and synthetic-data-only**. No AWS resources have been created. Read [the migration plan](docs/AWS-MIGRATION.md) before assuming a container can be uploaded unchanged to Lambda.
+This is the first application implementation using the supplied TypeScript frontend and the selected Python modular backend. The Compose build described here runs locally and all data is **synthetic only**. The cloud deployment uses separate Lambda entry points, not this Compose stack; read [the migration plan](docs/AWS-MIGRATION.md) for how they relate.
 
 ## Staff frontend
 
@@ -104,7 +106,7 @@ Use Agent B to test cross-owner denial. Root manages Administrators; Administrat
 | mailpit | Captures local test emails; no real email delivery |
 | ollama | Local Qwen model server; downloaded model persists in a separate volume |
 
-SQL is the local queue adapter; it does **not** emulate SQS. Private mounted files are the local object adapter; they do **not** prove S3 IAM, KMS, Object Lock or versioning. The existing AWS architecture remains the migration target: 21 Lambda deployments, 11 buckets, 29 queues, 2 APIs and 10 schedules for one environment. This local build does not yet define all those resources.
+SQL is the local queue adapter; it does **not** emulate SQS. Private mounted files are the local object adapter; they do **not** prove S3 IAM, KMS, Object Lock or versioning. The AWS allocation is 21 Lambda deployments, 11 buckets, 29 queues, 2 APIs and 10 schedules for one environment, defined in `tofu/`. The local Compose build does not use those resources.
 
 ## Persistence, tests and stopping
 
