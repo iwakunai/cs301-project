@@ -63,7 +63,7 @@ Timing: the SDK makes no retries, so the worst case is 2 × (75 s read + 3 s con
 | `app/runtime.py` | The `ai` role refuses to start without `BEDROCK_MODEL_ARN`. |
 | `app/features.py` | On cloud: `execute_job` never saves the deterministic fixture for AI; `request_ai` refuses multi-chunk input with 422 `AI_INPUT_LIMIT` (the adapter's text, `ai.CLOUD_INPUT_LIMIT`) and replies "AI draft queued"; summary retry is refused with 422 `AI_SUMMARY_RETRY_UNAVAILABLE`. Local behaviour is unchanged. |
 | `app/lambda_handlers/publisher.py` | `QUEUE_ENV`: `AI` → `AWS_QUEUE_URL_AI_Q`. |
-| `scripts/evaluate-ai-quality.py` | Opt-in `--live-bedrock MODEL_ARN` mode for Phase 2 (latency and token usage per record). Never run by CI. |
+| `scripts/evaluate-ai-quality.py` | Opt-in `--live-bedrock MODEL_ARN` mode for Phase 2 (latency, token usage and proposed tasks against the expected ones, per record). Never run by CI. |
 | OpenTofu | `enabled_job_kinds` accepts `AI`, only with the `ai` slice; the `ai` slice needs `bedrock_model_arn`; `ai-worker` has `max_queue_concurrency = 2`. No resource is added or removed by these rules. |
 | `deploy/slices.txt` | Appends `ai`. Merging deploys `ai-worker` (see Operator steps). |
 
