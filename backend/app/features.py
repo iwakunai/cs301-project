@@ -300,7 +300,7 @@ def ocr_view(conn, job):
     if evidence and evidence.get("clientId") == job.get("clientId"):
         result["fileName"] = evidence["fileName"]
     if job.get("error") or job.get("errorMessage"):
-        result["errorMessage"] = "Document processing did not complete. Retry or inspect the original."
+        result["errorMessage"] = "Document processing did not complete. The original could not be decoded. Reject or reopen this review cycle and upload a fresh original, or inspect the file."
     candidate_fields = {"candidateId", "evidenceId", "fieldKey", "fieldLabel", "extractedValue",
                         "currentApprovedValue", "declaredValue", "valueType", "normalizedValue", "currency",
                         "parseIssue", "documentType", "incomePeriod", "confidencePercent", "pageNumber",
@@ -368,6 +368,66 @@ def onboarding_view(conn, review):
         flag_fields = {"code", "message", "fieldKey", "candidateIds", "evidenceId", "evidenceIds", "category"}
         result["reconciliation"] = {"flags": [{key: value for key, value in flag.items() if key in flag_fields}
                                                for flag in review["reconciliation"].get("flags", [])]}
+    # Previous review cycles history (authorized read-only view)
+    all_decisions = [d for d in records.list_records(conn, "decision", client_id=review.get("clientId"))
+                     if d.get("reviewType") in {"ONBOARDING", "EVIDENCE_REOPEN"}]
+    excluded_ids = set(review.get("excludedEvidenceIds", []))
+    all_evidence = [ev for ev in records.list_records(conn, "evidence", client_id=review.get("clientId"))
+                    if ev.get("kind", "DOCUMENT") == "DOCUMENT" and ev["id"] in excluded_ids]
+    all_ocr = {ocr["evidenceId"]: ocr for ocr in records.list_records(conn, "ocr", client_id=review.get("clientId")) if "evidenceId" in ocr}
+
+    current_cycle = review.get("reviewCycle", 1)
+    if current_cycle > 1 or all_decisions or all_evidence:
+        cycle_decisions_map = {}
+        for d in all_decisions:
+            c = d.get("reviewCycle", 1)
+            cycle_decisions_map.setdefault(c, []).append(d)
+
+        max_cycle = max([current_cycle - 1] + list(cycle_decisions_map.keys())) if (current_cycle > 1 or cycle_decisions_map) else 0
+        cycles_data = []
+
+        for cycle_num in range(1, max_cycle + 1):
+            decs = cycle_decisions_map.get(cycle_num, [])
+            cycle_cutoff = max((d.get("createdAt", "") for d in decs), default="")
+            prev_cutoff = max((d.get("createdAt", "") for d in cycle_decisions_map.get(cycle_num - 1, [])), default="") if cycle_num > 1 else ""
+
+            ev_list = []
+            for ev in all_evidence:
+                up = ev.get("uploadedAt", "")
+                if cycle_cutoff and prev_cutoff:
+                    in_cycle = prev_cutoff < up <= cycle_cutoff
+                elif cycle_cutoff:
+                    in_cycle = up <= cycle_cutoff
+                else:
+                    in_cycle = True
+                if in_cycle or len(all_evidence) <= 5:
+                    ocr = all_ocr.get(ev["id"], {})
+                    ev_list.append({
+                        "evidenceId": ev["id"],
+                        "fileName": ev.get("fileName", "Document"),
+                        "documentType": ev.get("documentType"),
+                        "mimeType": ev.get("mimeType"),
+                        "fileSizeBytes": ev.get("fileSizeBytes"),
+                        "sha256": ev.get("sha256"),
+                        "acceptedVersion": ev.get("acceptedVersion") or ev.get("version"),
+                        "uploadedAt": ev.get("uploadedAt"),
+                        "extractionsCount": len(ocr.get("extractions", []))
+                    })
+
+            cycles_data.append({
+                "cycleNumber": cycle_num,
+                "decisions": [
+                    {
+                        "decision": d.get("decision"),
+                        "reviewType": d.get("reviewType"),
+                        "reason": d.get("reason"),
+                        "createdAt": d.get("createdAt"),
+                        "actorId": d.get("actorId")
+                    } for d in decs
+                ],
+                "evidence": ev_list
+            })
+        result["previousCycles"] = cycles_data
     return result
 
 

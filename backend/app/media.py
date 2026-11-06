@@ -31,6 +31,7 @@ FIELD_LABELS = {"first name": "firstName", "given name": "firstName", "given nam
                 "employer": "employer", "job title": "jobTitle", "employment status": "employmentStatus", "employment": "employmentStatus",
                 "employment date": "employmentDate", "annual income": "incomeAmount", "gross income": "incomeAmount",
                 "monthly gross income": "incomeAmount", "basic salary": "monthlyBaseSalary", "net pay": "monthlyNetPay",
+                "fixed allowance": "allowanceAmount", "allowance": "allowanceAmount", "monthly fixed allowance": "allowanceAmount", "monthly allowance": "allowanceAmount",
                 "portfolio value": "portfolioValue", "investment value": "portfolioValue", "institution": "institution",
                 "statement date": "statementDate", "sale price": "propertySaleAmount", "sale amount": "propertySaleAmount",
                 "net proceeds": "propertyProceedsAmount", "transaction date": "transactionDate", "completion date": "transactionDate",
@@ -131,7 +132,7 @@ def mapped_candidates(result, client, evidence):
     for page in result["pages"]:
         currencies = set(re.findall(r"\b(?:SGD|USD|EUR|GBP|AUD)\b", page.get("text", "")))
         page_currency = next(iter(currencies)) if len(currencies) == 1 else None
-        source_lines = page.get("formLines", []) + page["lines"]
+        source_lines = page.get("formLines", []) + page.get("tableLines", []) + page["lines"]
         for index, line in enumerate(source_lines):
             matches = list(LABEL_PATTERN.finditer(line["text"]))
             matches = [match for match in matches if line["text"][match.end():].lstrip().startswith(":")
@@ -221,12 +222,81 @@ def mapped_candidates(result, client, evidence):
                         "pageNumber": page["pageNumber"], "boundingBox": line["boundingBox"], "sourceQuote": line["text"],
                         "isMismatch": False, "isLowConfidence": True, "disposition": "PENDING_REVIEW",
                         "sourceSha256": evidence["sha256"], "sourceVersion": evidence["acceptedVersion"], "fixtureOnly": False})
+        if evidence.get("documentType") == "PAYSLIP":
+            for line in page.get("tableLines", []) + page["lines"]:
+                text = line["text"].strip()
+                if not any(c["fieldKey"] == "monthlyBaseSalary" and c["pageNumber"] == page["pageNumber"] for c in candidates):
+                    match = re.search(r"\b(?:basic salary|monthly basic salary)\s+(?:(SGD|USD|EUR|GBP|AUD)\s*)?([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)", text, re.I)
+                    if match:
+                        val = match[2]
+                        curr = match[1] or page_currency
+                        kind, canonical, currency, issue = reconciliation.typed_value("monthlyBaseSalary", val, curr)
+                        current = client.get("monthlyBaseSalary", client.get("approvedOnboardingFacts", {}).get("monthlyBaseSalary", {}).get("value", ""))
+                        candidates.append({
+                            "fieldKey": "monthlyBaseSalary", "fieldLabel": "Basic salary", "extractedValue": val,
+                            "currentApprovedValue": current, "confidencePercent": line["confidencePercent"],
+                            "valueType": kind, "normalizedValue": canonical, "currency": currency, "parseIssue": issue,
+                            "documentType": evidence.get("documentType"), "incomePeriod": None,
+                            "pageNumber": page["pageNumber"], "boundingBox": line["boundingBox"],
+                            "sourceBlockIds": line.get("sourceBlockIds", [line["blockId"]] if line.get("blockId") else []),
+                            "boundingBoxLabel": "OCR source-line pixels: " + str(line["boundingBox"]), "sourceQuote": line["text"],
+                            "isMismatch": bool(current) and reconciliation.comparable("monthlyBaseSalary", val, currency) != reconciliation.comparable("monthlyBaseSalary", current, currency),
+                            "isLowConfidence": line["confidencePercent"] < 85 or bool(issue), "disposition": "PENDING_REVIEW",
+                            "sourceSha256": evidence["sha256"], "sourceVersion": evidence["acceptedVersion"], "fixtureOnly": False
+                        })
+                if not any(c["fieldKey"] == "allowanceAmount" and c["pageNumber"] == page["pageNumber"] for c in candidates):
+                    match = re.search(r"\b(?:fixed allowance|allowance|monthly fixed allowance|monthly allowance)\s+(?:(SGD|USD|EUR|GBP|AUD)\s*)?([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)", text, re.I)
+                    if match:
+                        val = match[2]
+                        curr = match[1] or page_currency
+                        kind, canonical, currency, issue = reconciliation.typed_value("allowanceAmount", val, curr)
+                        current = client.get("allowanceAmount", client.get("approvedOnboardingFacts", {}).get("allowanceAmount", {}).get("value", ""))
+                        candidates.append({
+                            "fieldKey": "allowanceAmount", "fieldLabel": "Fixed allowance", "extractedValue": val,
+                            "currentApprovedValue": current, "confidencePercent": line["confidencePercent"],
+                            "valueType": kind, "normalizedValue": canonical, "currency": currency, "parseIssue": issue,
+                            "documentType": evidence.get("documentType"), "incomePeriod": None,
+                            "pageNumber": page["pageNumber"], "boundingBox": line["boundingBox"],
+                            "sourceBlockIds": line.get("sourceBlockIds", [line["blockId"]] if line.get("blockId") else []),
+                            "boundingBoxLabel": "OCR source-line pixels: " + str(line["boundingBox"]), "sourceQuote": line["text"],
+                            "isMismatch": bool(current) and reconciliation.comparable("allowanceAmount", val, currency) != reconciliation.comparable("allowanceAmount", current, currency),
+                            "isLowConfidence": line["confidencePercent"] < 85 or bool(issue), "disposition": "PENDING_REVIEW",
+                            "sourceSha256": evidence["sha256"], "sourceVersion": evidence["acceptedVersion"], "fixtureOnly": False
+                        })
+                if not any(c["fieldKey"] == "incomeAmount" and c.get("incomePeriod") == "MONTHLY" and c["pageNumber"] == page["pageNumber"] for c in candidates):
+                    match = re.search(r"\b(?:total gross|gross salary|total earnings|total)\s+(?:(SGD|USD|EUR|GBP|AUD)\s*)?([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)", text, re.I)
+                    if match and not re.search(r"\bnet\b", text, re.I):
+                        val = match[2]
+                        curr = match[1] or page_currency
+                        kind, canonical, currency, issue = reconciliation.typed_value("incomeAmount", val, curr)
+                        current = client.get("incomeAmount", client.get("approvedOnboardingFacts", {}).get("incomeAmount", {}).get("value", ""))
+                        candidates.append({
+                            "fieldKey": "incomeAmount", "fieldLabel": "Monthly gross income", "extractedValue": val,
+                            "currentApprovedValue": current, "confidencePercent": line["confidencePercent"],
+                            "valueType": kind, "normalizedValue": canonical, "currency": currency, "parseIssue": issue,
+                            "documentType": evidence.get("documentType"), "incomePeriod": "MONTHLY",
+                            "pageNumber": page["pageNumber"], "boundingBox": line["boundingBox"],
+                            "sourceBlockIds": line.get("sourceBlockIds", [line["blockId"]] if line.get("blockId") else []),
+                            "boundingBoxLabel": "OCR source-line pixels: " + str(line["boundingBox"]), "sourceQuote": line["text"],
+                            "isMismatch": bool(current) and reconciliation.comparable("incomeAmount", val, currency) != reconciliation.comparable("incomeAmount", current, currency),
+                            "isLowConfidence": line["confidencePercent"] < 85 or bool(issue), "disposition": "PENDING_REVIEW",
+                            "sourceSha256": evidence["sha256"], "sourceVersion": evidence["acceptedVersion"], "fixtureOnly": False
+                        })
     # A Textract form pair and its LINE blocks describe the same printed value.
     # Prefer the form's explicit relationship; retain genuinely repeated fields.
     form_keys = {(c["fieldKey"], " ".join(c["extractedValue"].split()).casefold(), c["pageNumber"])
                  for c in candidates if len(c.get("sourceBlockIds", [])) > 1}
     candidates = [c for c in candidates if len(c.get("sourceBlockIds", [])) > 1 or
                   (c["fieldKey"], " ".join(c["extractedValue"].split()).casefold(), c["pageNumber"]) not in form_keys]
+    unique = []
+    seen = set()
+    for c in candidates:
+        key = (c["fieldKey"], " ".join(c["extractedValue"].split()).casefold(), c["pageNumber"])
+        if key in seen:
+            continue
+        seen.add(key)
+        unique.append(c)
+    candidates = unique
     # Duplicate labelled values are ambiguous. Require explicit staff disposition.
     for candidate in candidates:
         candidate.setdefault("boundingBoxLabel", "OCR source-line pixels: " + str(candidate["boundingBox"]))

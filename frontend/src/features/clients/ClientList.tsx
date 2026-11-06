@@ -47,7 +47,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
     phone: '+65',
     address: '',
     city: 'Singapore',
-    state: 'Central Region',
+    state: 'Singapore',
     country: 'Singapore',
     postalCode: ''
   });
@@ -399,7 +399,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <label className="block text-sm font-semibold text-neutral-700 mb-1">City</label>
               <input aria-label="City"
@@ -407,6 +407,17 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
                 required
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
+                className="w-full text-sm border border-neutral-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-neutral-900 focus:outline-hidden"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-semibold text-neutral-700 mb-1">State / Region</label>
+              <input aria-label="State / Region"
+                type="text"
+                required
+                value={form.state}
+                onChange={(e) => setForm({ ...form, state: e.target.value })}
+                placeholder="Singapore"
                 className="w-full text-sm border border-neutral-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-neutral-900 focus:outline-hidden"
               />
             </div>

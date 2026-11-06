@@ -148,3 +148,66 @@ def test_inference_releases_sql_and_rechecks_owner_before_commit(tmp_path, monke
     with db.tx() as conn:
         assert not any(ocr["evidenceId"]==evidence["id"] for ocr in records.list_records(conn,"ocr",client["id"]))
         assert conn.execute("SELECT result FROM execution_results WHERE id=?",(job["id"],)).fetchone() is None
+
+
+def test_payslip_table_mapping_extracts_all_monetary_components():
+    text = """SYNTHETIC DEMO
+Monthly payslip
+First name: Amelia
+Last name: Tan
+Address: 24 Demo Crescent
+City: Singapore
+State: Singapore
+Postal code: 018888
+Country: Singapore
+Employee: DEMO-EMP-0204
+Pay period: September 2026
+Payment date: 2026-09-30
+Employment: Full-time
+Currency: SGD
+Item Earnings (SGD) Deduction (SGD)
+Basic salary 6,000.00
+Fixed allowance 500.00
+Synthetic employee contribution 900.00
+Total 6,500.00 900.00
+Net pay SGD 5,600.00
+Source of funds: Employment salary
+"""
+    page = {
+        "pageNumber": 1,
+        "width": 794,
+        "height": 1123,
+        "text": text,
+        "lines": [{"text": line, "confidencePercent": 98.0, "boundingBox": {"left": 10, "top": 10, "width": 100, "height": 20}} for line in text.strip().split("\n")],
+        "tableLines": [
+            {"text": "Item Earnings (SGD) Deduction (SGD)", "confidencePercent": 98.0, "boundingBox": {"left": 10, "top": 10, "width": 100, "height": 20}},
+            {"text": "Basic salary 6,000.00", "confidencePercent": 98.0, "boundingBox": {"left": 10, "top": 30, "width": 100, "height": 20}},
+            {"text": "Fixed allowance 500.00", "confidencePercent": 98.0, "boundingBox": {"left": 10, "top": 50, "width": 100, "height": 20}},
+            {"text": "Synthetic employee contribution 900.00", "confidencePercent": 98.0, "boundingBox": {"left": 10, "top": 70, "width": 100, "height": 20}},
+            {"text": "Total 6,500.00 900.00", "confidencePercent": 98.0, "boundingBox": {"left": 10, "top": 90, "width": 100, "height": 20}},
+        ]
+    }
+    evidence = {"documentType": "PAYSLIP", "sha256": "0" * 64, "acceptedVersion": 1}
+    client = {"firstName": "Amelia", "lastName": "Tan", "version": 1}
+    candidates = media.mapped_candidates({"pages": [page]}, client, evidence)
+
+    by_field = {c["fieldKey"]: c for c in candidates}
+    assert "monthlyBaseSalary" in by_field
+    assert by_field["monthlyBaseSalary"]["extractedValue"] == "6,000.00"
+    assert by_field["monthlyBaseSalary"]["currency"] == "SGD"
+
+    assert "allowanceAmount" in by_field
+    assert by_field["allowanceAmount"]["extractedValue"] == "500.00"
+    assert by_field["allowanceAmount"]["currency"] == "SGD"
+
+    assert "incomeAmount" in by_field
+    assert by_field["incomeAmount"]["extractedValue"] == "6,500.00"
+    assert by_field["incomeAmount"]["currency"] == "SGD"
+    assert by_field["incomeAmount"]["incomePeriod"] == "MONTHLY"
+
+    assert "monthlyNetPay" in by_field
+    assert "5,600" in by_field["monthlyNetPay"]["extractedValue"]
+
+    # Grounded extraction: never infer annual gross salary
+    assert not any(c.get("incomePeriod") == "ANNUAL" for c in candidates)
+

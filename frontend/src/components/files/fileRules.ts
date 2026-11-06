@@ -32,7 +32,14 @@ export type SelectedFile = {
 export function selectionError(file: File, mode: 'audio' | 'documents' | 'mixed', maxBytes = DIRECT_FILE_LIMIT) {
   if (!file.size) return 'This file is empty. Choose a file containing the original document or recording.';
   if (file.name.length > 200) return 'The filename is longer than 200 characters. Shorten the filename before selecting it.';
-  if (file.size > maxBytes) return `This file is ${fileSize(file.size)}. The limit here is ${fileSize(maxBytes)}.`;
+  if (file.size > maxBytes) {
+    const formattedActual = fileSize(file.size);
+    const formattedLimit = fileSize(maxBytes);
+    if (formattedActual === formattedLimit) {
+      return `This file is ${formattedActual} (${file.size.toLocaleString()} bytes), which exceeds the limit of ${formattedLimit} (${maxBytes.toLocaleString()} bytes).`;
+    }
+    return `This file is ${formattedActual}, which exceeds the limit of ${formattedLimit}.`;
+  }
   const allowed = mode === 'audio' ? AUDIO_MIMES : mode === 'documents' ? DOCUMENT_MIMES : [...AUDIO_MIMES, ...DOCUMENT_MIMES];
   if (!allowed.includes(fileMime(file))) return mode === 'audio' ? 'Choose MP3, M4A, WAV, FLAC, WebM or Ogg audio.' : mode === 'documents' ? 'Choose PDF, TIFF, JPEG or PNG. Word documents are not supported.' : 'Choose a supported PDF/image or audio file. Other attachments are not supported.';
   return '';

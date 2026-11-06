@@ -557,6 +557,28 @@ export interface OnboardingReview {
 
   reconciliation?: { flags: Array<{ code: string; message: string; candidateIds?: string[]; fieldKey?: string }> };
 
+  previousCycles?: Array<{
+    cycleNumber: number;
+    decisions: Array<{
+      decision: string;
+      reviewType: string;
+      reason?: string;
+      createdAt: string;
+      actorId?: string;
+    }>;
+    evidence: Array<{
+      evidenceId: string;
+      fileName: string;
+      documentType?: EvidenceDocumentType;
+      mimeType?: string;
+      fileSizeBytes?: number;
+      sha256?: string;
+      acceptedVersion?: number;
+      uploadedAt?: string;
+      extractionsCount?: number;
+    }>;
+  }>;
+
 }
 
 

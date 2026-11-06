@@ -6,7 +6,7 @@ from decimal import Decimal
 
 PROFILE_FIELDS = {"firstName", "lastName", "dateOfBirth", "address", "city", "state", "postalCode", "country"}
 DATE_FIELDS = {"dateOfBirth", "expiryDate", "issueDate", "statementDate", "transactionDate", "employmentDate"}
-MONEY_FIELDS = {"incomeAmount", "monthlyBaseSalary", "monthlyNetPay", "portfolioValue", "propertySaleAmount", "propertyProceedsAmount", "inheritanceAmount", "companyRevenue", "companyProfit"}
+MONEY_FIELDS = {"incomeAmount", "monthlyBaseSalary", "monthlyNetPay", "allowanceAmount", "portfolioValue", "propertySaleAmount", "propertyProceedsAmount", "inheritanceAmount", "companyRevenue", "companyProfit"}
 FACT_FIELDS = DATE_FIELDS | MONEY_FIELDS | {"fullName", "nationality", "documentNumber", "employer", "jobTitle", "employmentStatus", "companyName", "ownerName", "ownershipPercent", "institution", "propertyDetails", "inheritanceSource", "sourceOfWealth", "sourceOfFunds"}
 CANDIDATE_FIELDS = PROFILE_FIELDS | FACT_FIELDS
 SOURCE_TYPES = {

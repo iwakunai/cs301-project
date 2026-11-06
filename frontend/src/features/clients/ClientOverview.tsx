@@ -36,6 +36,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
     email: client.email,
     address: client.address,
     city: client.city,
+    state: client.state || 'Singapore',
     postalCode: client.postalCode
   });
   const [isSaving, setIsSaving] = useState<boolean>(false);
@@ -97,6 +98,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
           email: form.email,
           address: form.address,
           city: form.city,
+          state: form.state,
           postalCode: form.postalCode
         },
         client.version
@@ -194,7 +196,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
                 <>
                   <button
                     type="button"
-                    onClick={() => { setForm({ firstName: client.firstName, lastName: client.lastName, phone: client.phone, email: client.email, address: client.address, city: client.city, postalCode: client.postalCode }); setIsEditing(true); setErrorMessage(null); }}
+                    onClick={() => { setForm({ firstName: client.firstName, lastName: client.lastName, phone: client.phone, email: client.email, address: client.address, city: client.city, state: client.state || 'Singapore', postalCode: client.postalCode }); setIsEditing(true); setErrorMessage(null); }}
                     className="px-3 py-1.5 border border-neutral-300 rounded-lg text-sm font-medium text-neutral-700 hover:bg-neutral-50 flex items-center gap-1.5 transition-colors"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
@@ -342,27 +344,43 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
             </div>
 
             <div>
-              <span className="text-sm font-semibold text-neutral-500 block">City, Country &amp; Postal Code</span>
+              <span className="text-sm font-semibold text-neutral-500 block">City, State / Region, Country &amp; Postal Code</span>
               {isEditing ? (
-                <div className="grid grid-cols-2 gap-2 mt-1">
-                  <input
-                    aria-label="City"
-                    type="text"
-                    value={form.city}
-                    onChange={(e) => setForm({ ...form, city: e.target.value })}
-                    className="text-sm border border-neutral-300 rounded px-2 py-1"
-                  />
-                  <input
-                    aria-label="Postal code"
-                    type="text"
-                    value={form.postalCode}
-                    onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
-                    className="text-sm border border-neutral-300 rounded px-2 py-1 font-sans"
-                  />
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-1">
+                  <div>
+                    <label className="block text-xs text-neutral-500 mb-0.5">City</label>
+                    <input
+                      aria-label="City"
+                      type="text"
+                      value={form.city}
+                      onChange={(e) => setForm({ ...form, city: e.target.value })}
+                      className="w-full text-sm border border-neutral-300 rounded px-2 py-1"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-neutral-500 mb-0.5">State / Region</label>
+                    <input
+                      aria-label="State / Region"
+                      type="text"
+                      value={form.state}
+                      onChange={(e) => setForm({ ...form, state: e.target.value })}
+                      className="w-full text-sm border border-neutral-300 rounded px-2 py-1"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs text-neutral-500 mb-0.5">Postal Code</label>
+                    <input
+                      aria-label="Postal code"
+                      type="text"
+                      value={form.postalCode}
+                      onChange={(e) => setForm({ ...form, postalCode: e.target.value })}
+                      className="w-full text-sm border border-neutral-300 rounded px-2 py-1 font-sans"
+                    />
+                  </div>
                 </div>
               ) : (
                 <span className="text-neutral-800 font-sans text-sm">
-                  {client.city}, {client.country} {client.postalCode}
+                  {client.city}{client.state ? `, ${client.state}` : ''}, {client.country} {client.postalCode}
                 </span>
               )}
             </div>

@@ -328,11 +328,62 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
         </div>
         {closed && <p className="review-help mt-4">This cycle is closed. Open a new review cycle below to register additional evidence.</p>}
         {!!review.activeOcrJobs.length && <div className="mt-5 pt-5 border-t border-neutral-200">
-          <h4 className="text-sm font-semibold mb-3">Document processing</h4>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h4 className="text-sm font-semibold">Document processing</h4>
+            <span className="text-xs text-neutral-500">Max 2 concurrent provider jobs · Additional files queue automatically</span>
+          </div>
           <div className="space-y-3">{review.activeOcrJobs.map(job => <div key={job.jobId} className="review-job">
-            <div className="flex flex-wrap items-center justify-between gap-2"><div className="min-w-0"><span className="text-sm font-medium">{job.fileName || 'Document extraction'}</span></div><StatusBadge status={job.status} variant={job.status === 'FAILED' ? 'danger' : job.status === 'COMPLETED' ? 'success' : 'warning'} /></div>
-            {['PENDING', 'RUNNING'].includes(job.status) && <><progress className="review-progress mt-3" value={job.progressPercent} max={100} aria-label="Document extraction progress" /><LoadingState label="Awaiting document extraction…" compact background /></>}
-            {job.errorMessage && <p className="text-sm text-rose-700 mt-2">{job.errorMessage}</p>}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="min-w-0">
+                <span className="text-sm font-medium">{job.fileName || 'Document extraction'}</span>
+                {job.createdAt && (
+                  <span className="block text-xs text-neutral-500 mt-0.5">
+                    {job.status === 'COMPLETED' && job.completedAt
+                      ? `Completed at ${new Date(job.completedAt).toLocaleTimeString()}`
+                      : `Queued at ${new Date(job.createdAt).toLocaleTimeString()}`}
+                  </span>
+                )}
+              </div>
+              <StatusBadge
+                status={job.status === 'PENDING' ? 'QUEUED' : job.status}
+                variant={job.status === 'FAILED' ? 'danger' : job.status === 'COMPLETED' ? 'success' : job.status === 'RUNNING' ? 'info' : 'warning'}
+              />
+            </div>
+            {job.status === 'PENDING' && (
+              <div className="mt-3 space-y-1">
+                <progress className="review-progress" value={0} max={100} aria-label="Document extraction progress" />
+                <LoadingState label="Queued — waiting for worker capacity (cap of 2 concurrent Textract jobs)…" compact background />
+              </div>
+            )}
+            {job.status === 'RUNNING' && (
+              <div className="mt-3 space-y-1">
+                <progress className="review-progress" value={job.progressPercent || 40} max={100} aria-label="Document extraction progress" />
+                <LoadingState label="Awaiting document extraction (running with provider)…" compact background />
+              </div>
+            )}
+            {job.status === 'FAILED' ? (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-lg text-sm text-rose-800 mt-2 space-y-1">
+                <p className="font-medium">Document processing failed</p>
+                <p>{job.errorMessage || 'The original could not be decoded or processed.'}</p>
+                <p className="text-xs text-rose-600">
+                  In-place reprocessing of corrupted or unsupported files is not supported. To recover, reject this cycle or request additional evidence below, then upload a fresh original in a new cycle.
+                </p>
+                <div className="pt-1 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const el = document.querySelector('.review-final-decision') || document.querySelector('.review-panel:last-of-type');
+                      if (el) el.scrollIntoView({ behavior: 'smooth' });
+                    }}
+                    className="text-xs font-semibold underline text-rose-700 hover:text-rose-900 cursor-pointer"
+                  >
+                    Go to review decision &darr;
+                  </button>
+                </div>
+              </div>
+            ) : job.errorMessage ? (
+              <p className="text-sm text-rose-700 mt-2">{job.errorMessage}</p>
+            ) : null}
             {job.notice && <p className="review-help mt-2">{job.notice}</p>}
             <div className="flex flex-wrap items-center justify-between gap-2 mt-3"><span className="review-help">{job.extractions.length} extracted candidates</span><button className="review-text-button" onClick={() => handleInspectOriginal(job.evidenceId)} disabled={isLoadingPreview}><ExternalLink className="w-3.5 h-3.5" />Inspect exact original</button></div>
             {job.rawText && <details className="review-disclosure mt-3"><summary>Recognized text</summary><pre className="review-raw-text">{job.rawText}</pre><p className="review-help mt-2">Recognized text is evidence for review, not an approved client profile.</p></details>}
@@ -347,30 +398,144 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
       {allExtractions.length === 0 ? <EmptyState title="No extracted candidates yet" description={processingCount ? 'Documents are processing. Keep reviewing originals; saved candidates will appear when extraction finishes.' : 'Upload supporting documents to begin. Unsupported layouts may produce recognized text without mapped fields.'} /> :
         <div className="space-y-4">{review.activeOcrJobs.filter(job => job.extractions.length > 0).map((job, documentIndex) => <div key={job.jobId} className="review-document-group">
           <div className="review-document-heading"><div><h4 className="text-sm font-semibold">{job.fileName || `Candidates from document ${documentIndex + 1}`}</h4></div><button className="review-button" onClick={() => handleInspectOriginal(job.evidenceId)} disabled={isLoadingPreview}><Eye className="w-4 h-4" />Inspect original</button></div>
-          {job.extractions.map((ext, index) => {
-            const candidateId = ext.candidateId;
-            const draft = candidateId ? candidateDecisions[candidateId] : undefined;
-            const updateDraft = (patch: Partial<NonNullable<typeof draft>>) => { if (!candidateId) return; setCandidateDecisions(previous => ({ ...previous, [candidateId]: { candidateId, disposition: 'APPROVED', reason: '', ...previous[candidateId], ...patch } })); };
-            return <article key={candidateId || index} className="review-candidate">
-              <div className="review-candidate-main">
-                <div className="flex flex-wrap justify-between items-start gap-3"><div><h4>{ext.fieldLabel}</h4><p className="review-help">Page {ext.pageNumber} · {ext.boundingBoxLabel}</p></div><div className="flex flex-wrap items-center gap-2"><StatusBadge status={ext.disposition} variant={ext.disposition === 'APPROVED' ? 'success' : ext.disposition === 'REJECTED' ? 'danger' : ext.disposition === 'PENDING_REVIEW' ? 'warning' : 'info'} /><span className="review-confidence">{Math.round(ext.confidencePercent)}% confidence</span></div></div>
-                <div className="review-value-comparison">
-                  <div><span>Extracted candidate</span><p>{ext.extractedValue || 'No value extracted'}</p>{ext.valueType && <small>{ext.valueType} · {ext.normalizedValue || 'Needs correction'} {ext.currency || ''} {ext.incomePeriod || ''}</small>}</div>
-                  <div><span>Current approved profile</span><p>{ext.currentApprovedValue || 'No approved value'}</p></div>
-                </div>
-                {ext.disposition === 'OVERRIDDEN' && ext.overrideValue && <p className="review-help mt-3"><strong>Saved corrected value:</strong> {ext.overrideValue}</p>}
-                {(ext.isLowConfidence || ext.isMismatch || ext.parseIssue) ? <div className="review-findings">{ext.isLowConfidence && <span><AlertTriangle className="w-3.5 h-3.5" />Low confidence</span>}{ext.isMismatch && <span><AlertTriangle className="w-3.5 h-3.5" />Profile mismatch</span>}{ext.parseIssue && <p>{ext.parseIssue}</p>}</div> : <p className="review-help mt-3">No confidence or profile mismatch flag. Human review is still required.</p>}
-                {ext.sourceQuote && <blockquote className="review-source-quote">“{ext.sourceQuote}”</blockquote>}
-              </div>
-              <div className="review-candidate-decision">
-                <label className="review-label">Your decision<select aria-label={`Disposition for ${ext.fieldLabel}, document ${documentIndex + 1}, field ${index + 1}`} disabled={!candidateId || closed} value={draft?.disposition || ''} onChange={event => { if (event.target.value) updateDraft({ disposition: event.target.value as 'APPROVED' | 'REJECTED' | 'OVERRIDDEN' }); else if (candidateId) setCandidateDecisions(previous => { const next = { ...previous }; delete next[candidateId]; return next; }); }}><option value="">{ext.disposition === 'PENDING_REVIEW' ? 'Choose a decision' : `Saved: ${ext.disposition.toLowerCase()}`}</option><option value="APPROVED">Approve extracted value</option><option value="REJECTED">Reject candidate</option><option value="OVERRIDDEN">Use a corrected value</option></select></label>
-                {draft?.disposition === 'OVERRIDDEN' && <label className="review-label">Corrected value<input aria-label={`Corrected value for ${ext.fieldLabel}, document ${documentIndex + 1}, field ${index + 1}`} value={draft.value || ''} onChange={event => updateDraft({ value: event.target.value })} maxLength={400} placeholder="Enter the reviewed value" /></label>}
-                {draft && <label className="review-label">Decision reason<textarea aria-label={`Decision reason for ${ext.fieldLabel}, document ${documentIndex + 1}, field ${index + 1}`} rows={2} value={draft.reason} onChange={event => updateDraft({ reason: event.target.value })} minLength={5} maxLength={1000} placeholder="Explain your decision (at least 5 characters)." /></label>}
-                {!candidateId && <p className="text-xs text-rose-700">This extracted value cannot be reviewed. Upload and process the original again.</p>}
-                <p className="review-help">{draft ? 'Unsaved draft · included in your final review decision.' : closed ? 'Saved decision in this closed cycle.' : 'Selecting a choice does not save or approve it.'}</p>
-              </div>
-            </article>;
-          })}
+          {(() => {
+            const attentionList: typeof job.extractions = [];
+            const completedList: typeof job.extractions = [];
+            for (const ext of job.extractions) {
+              const candidateId = ext.candidateId;
+              const draft = candidateId ? candidateDecisions[candidateId] : undefined;
+              const isDecided = Boolean(draft?.disposition || (ext.disposition && ext.disposition !== 'PENDING_REVIEW'));
+              const hasFinding = Boolean(ext.isLowConfidence || ext.isMismatch || ext.parseIssue);
+              if (isDecided && !hasFinding) {
+                completedList.push(ext);
+              } else {
+                attentionList.push(ext);
+              }
+            }
+
+            const renderCard = (ext: typeof job.extractions[0], index: number) => {
+              const candidateId = ext.candidateId;
+              const draft = candidateId ? candidateDecisions[candidateId] : undefined;
+              const updateDraft = (patch: Partial<NonNullable<typeof draft>>) => {
+                if (!candidateId) return;
+                setCandidateDecisions(previous => ({
+                  ...previous,
+                  [candidateId]: { candidateId, disposition: 'APPROVED', reason: '', ...previous[candidateId], ...patch }
+                }));
+              };
+              const fieldIdentifier = candidateId ? `${ext.fieldLabel} ${candidateId}` : `${ext.fieldLabel}, document ${documentIndex + 1}, field ${index + 1}`;
+              const isRawBox = Boolean(ext.boundingBoxLabel && (ext.boundingBoxLabel.includes('{') || ext.boundingBoxLabel.includes('pixels:')));
+              const displaySource = isRawBox ? `Page ${ext.pageNumber}` : `Page ${ext.pageNumber}${ext.boundingBoxLabel ? ` · ${ext.boundingBoxLabel}` : ''}`;
+
+              return (
+                <article key={candidateId || index} className="review-candidate">
+                  <div className="review-candidate-main">
+                    <div className="flex flex-wrap justify-between items-start gap-3">
+                      <div>
+                        <h4>{ext.fieldLabel}</h4>
+                        <p className="review-help">{displaySource}</p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge status={ext.disposition} variant={ext.disposition === 'APPROVED' ? 'success' : ext.disposition === 'REJECTED' ? 'danger' : ext.disposition === 'PENDING_REVIEW' ? 'warning' : 'info'} />
+                        <span className="review-confidence">{Math.round(ext.confidencePercent)}% confidence</span>
+                      </div>
+                    </div>
+                    <div className="review-value-comparison">
+                      <div>
+                        <span>Extracted candidate</span>
+                        <p>{ext.extractedValue || 'No value extracted'}</p>
+                        {ext.valueType && <small>{ext.valueType} · {ext.normalizedValue || 'Needs correction'} {ext.currency || ''} {ext.incomePeriod || ''}</small>}
+                      </div>
+                      <div>
+                        <span>Current approved profile</span>
+                        <p>{ext.currentApprovedValue || 'No approved value'}</p>
+                      </div>
+                    </div>
+                    {ext.disposition === 'OVERRIDDEN' && ext.overrideValue && (
+                      <p className="review-help mt-3"><strong>Saved corrected value:</strong> {ext.overrideValue}</p>
+                    )}
+                    {(ext.isLowConfidence || ext.isMismatch || ext.parseIssue) ? (
+                      <div className="review-findings">
+                        {ext.isLowConfidence && <span><AlertTriangle className="w-3.5 h-3.5" />Low confidence</span>}
+                        {ext.isMismatch && <span><AlertTriangle className="w-3.5 h-3.5" />Profile mismatch</span>}
+                        {ext.parseIssue && <p>{ext.parseIssue}</p>}
+                      </div>
+                    ) : (
+                      <p className="review-help mt-3">No confidence or profile mismatch flag. Human review is still required.</p>
+                    )}
+                    {ext.sourceQuote && <blockquote className="review-source-quote">“{ext.sourceQuote}”</blockquote>}
+                    {isRawBox && ext.boundingBoxLabel && (
+                      <details className="mt-2 text-xs text-neutral-500">
+                        <summary className="cursor-pointer font-medium hover:text-neutral-700 select-none">Source geometry &amp; coordinates</summary>
+                        <pre className="mt-1 p-1.5 bg-neutral-50 rounded border border-neutral-200 overflow-x-auto text-[11px] font-mono whitespace-pre-wrap">{ext.boundingBoxLabel}</pre>
+                      </details>
+                    )}
+                  </div>
+                  <div className="review-candidate-decision">
+                    <label className="review-label">Your decision
+                      <select
+                        aria-label={`Disposition for ${fieldIdentifier}`}
+                        disabled={!candidateId || closed}
+                        value={draft?.disposition || ''}
+                        onChange={event => {
+                          if (event.target.value) updateDraft({ disposition: event.target.value as 'APPROVED' | 'REJECTED' | 'OVERRIDDEN' });
+                          else if (candidateId) setCandidateDecisions(previous => { const next = { ...previous }; delete next[candidateId]; return next; });
+                        }}
+                      >
+                        <option value="">{ext.disposition === 'PENDING_REVIEW' ? 'Choose a decision' : `Saved: ${ext.disposition.toLowerCase()}`}</option>
+                        <option value="APPROVED">Approve extracted value</option>
+                        <option value="REJECTED">Reject candidate</option>
+                        <option value="OVERRIDDEN">Use a corrected value</option>
+                      </select>
+                    </label>
+                    {draft?.disposition === 'OVERRIDDEN' && (
+                      <label className="review-label">Corrected value
+                        <input
+                          aria-label={`Corrected value for ${fieldIdentifier}`}
+                          value={draft.value || ''}
+                          onChange={event => updateDraft({ value: event.target.value })}
+                          maxLength={400}
+                          placeholder="Enter the reviewed value"
+                        />
+                      </label>
+                    )}
+                    {draft && (
+                      <label className="review-label">Decision reason
+                        <textarea
+                          aria-label={`Decision reason for ${fieldIdentifier}`}
+                          rows={2}
+                          value={draft.reason}
+                          onChange={event => updateDraft({ reason: event.target.value })}
+                          minLength={5}
+                          maxLength={1000}
+                          placeholder="Explain your decision (at least 5 characters)."
+                        />
+                      </label>
+                    )}
+                    {!candidateId && <p className="text-xs text-rose-700">This extracted value cannot be reviewed. Upload and process the original again.</p>}
+                    <p className="review-help">{draft ? 'Unsaved draft · included in your final review decision.' : closed ? 'Saved decision in this closed cycle.' : 'Selecting a choice does not save or approve it.'}</p>
+                  </div>
+                </article>
+              );
+            };
+
+            return (
+              <>
+                {attentionList.map((ext, idx) => renderCard(ext, idx))}
+                {completedList.length > 0 && (
+                  <details className="review-disclosure mt-3 bg-neutral-50/70 rounded-lg border border-neutral-200 p-3" open={attentionList.length === 0}>
+                    <summary className="cursor-pointer font-medium text-sm text-neutral-700 hover:text-neutral-900 select-none flex items-center justify-between">
+                      <span>Completed candidate decisions ({completedList.length})</span>
+                      <span className="text-xs text-neutral-500 font-normal">Click to toggle list</span>
+                    </summary>
+                    <div className="space-y-4 mt-3">
+                      {completedList.map((ext, idx) => renderCard(ext, attentionList.length + idx))}
+                    </div>
+                  </details>
+                )}
+              </>
+            );
+          })()}
         </div>)}</div>}
     </section>
 
@@ -391,6 +556,85 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
         <button disabled={isSubmittingDecision} onClick={() => handleRecordFinalDecision('APPROVED')} className="review-button review-button-primary">{isSubmittingDecision ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}Approve evidence review</button>
       </div>
     </section>}
+
+    {!!review.previousCycles?.length && (
+      <section className="review-panel mt-6">
+        <SectionHeader
+          title="Previous Review Cycles (History)"
+          description="Authorized read-only archive of prior cycle evidence originals, cryptographic lineage, and recorded review decisions."
+        />
+        <div className="space-y-4">
+          {review.previousCycles.map(cycle => (
+            <details key={cycle.cycleNumber} className="review-disclosure bg-neutral-50/70 border border-neutral-200 rounded-lg p-4">
+              <summary className="cursor-pointer font-semibold text-neutral-800 flex flex-wrap items-center justify-between gap-2 select-none">
+                <span>Cycle {cycle.cycleNumber} History</span>
+                <span className="text-xs font-normal text-neutral-500">
+                  {cycle.decisions.length} {cycle.decisions.length === 1 ? 'decision' : 'decisions'} · {cycle.evidence.length} {cycle.evidence.length === 1 ? 'original' : 'originals'}
+                </span>
+              </summary>
+              <div className="mt-4 space-y-4">
+                {cycle.decisions.length > 0 && (
+                  <div>
+                    <h5 className="text-xs font-semibold uppercase text-neutral-500 mb-2">Cycle Decisions</h5>
+                    <div className="space-y-2">
+                      {cycle.decisions.map((dec, idx) => (
+                        <div key={idx} className="p-3 bg-white rounded border border-neutral-200 text-sm">
+                          <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                            <span className="font-semibold text-neutral-800">{dec.reviewType === 'EVIDENCE_REOPEN' ? 'Reopened' : dec.decision}</span>
+                            <span className="text-xs text-neutral-500">{dec.createdAt ? new Date(dec.createdAt).toLocaleString() : 'Recorded'}</span>
+                          </div>
+                          {dec.reason && <p className="text-neutral-600 mt-1">{dec.reason}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {cycle.evidence.length > 0 && (
+                  <div>
+                    <h5 className="text-xs font-semibold uppercase text-neutral-500 mb-2">Historical Originals &amp; Lineage</h5>
+                    <div className="space-y-2">
+                      {cycle.evidence.map(ev => (
+                        <div key={ev.evidenceId} className="p-3 bg-white rounded border border-neutral-200 text-sm flex flex-wrap items-center justify-between gap-3">
+                          <div className="min-w-0">
+                            <div className="font-medium text-neutral-900">{ev.fileName}</div>
+                            <div className="text-xs text-neutral-500 mt-0.5 space-x-2">
+                              <span>Type: {ev.documentType ? ev.documentType.replaceAll('_', ' ').toLowerCase() : 'document'}</span>
+                              <span>·</span>
+                              <span>Version: {ev.acceptedVersion || 1}</span>
+                              {ev.extractionsCount !== undefined && ev.extractionsCount > 0 && (
+                                <>
+                                  <span>·</span>
+                                  <span>{ev.extractionsCount} extractions</span>
+                                </>
+                              )}
+                              {ev.sha256 && (
+                                <>
+                                  <span>·</span>
+                                  <span className="font-mono" title={ev.sha256}>SHA: {ev.sha256.slice(0, 12)}…</span>
+                                </>
+                              )}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            className="review-button text-xs"
+                            onClick={() => handleInspectOriginal(ev.evidenceId)}
+                            disabled={isLoadingPreview}
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            Inspect original
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </details>
+          ))}
+        </div>
+      </section>
+    )}
 
     <DocumentUploader key={clientId} clientId={clientId} clientName={clientName} open={isUploadModalOpen} onClose={() => setIsUploadModalOpen(false)} onRequestOpen={() => setIsUploadModalOpen(true)} closed={closed} suggestedCategory={uploadDocType} onSaved={(saved, failed) => { if (!saved) { setSuccessNotice(null); void fetchReview(); return; } setSuccessNotice(`${saved} original${saved === 1 ? '' : 's'} saved${failed ? `; ${failed} need attention` : ''}. Extraction remains queued for human review.`); void fetchReview(); }} />
 

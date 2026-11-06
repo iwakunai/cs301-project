@@ -39,8 +39,16 @@ export function DocumentUploader({ clientId, clientName, open, onClose, onReques
       }
       if (mounted.current) {
         onSaved(saved, pending.length - saved);
-        if (!failed && saved === pending.length) { setFiles([]); onClose(); }
-        else setError(`${saved} ${saved === 1 ? 'original' : 'originals'} saved. ${pending.length - saved} still need attention. Successful originals will not be uploaded again.`);
+        const alreadySaved = files.filter(file => file.status === 'saved').length;
+        const totalSaved = alreadySaved + saved;
+        const stillPending = files.length - totalSaved;
+        if (!failed && totalSaved === files.length) { setFiles([]); onClose(); }
+        else {
+          const attemptText = alreadySaved > 0
+            ? `${saved} newly saved this attempt (${totalSaved} of ${files.length} saved in batch).`
+            : `${saved} ${saved === 1 ? 'original' : 'originals'} saved (${totalSaved} of ${files.length} in batch).`;
+          setError(`${attemptText} ${stillPending} still ${stillPending === 1 ? 'needs' : 'need'} attention. Successful originals will not be uploaded again.`);
+        }
       }
     } finally { if (mounted.current) setBusy(false); }
   }

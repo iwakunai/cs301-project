@@ -42,6 +42,11 @@ function Fixture() {
       return { items: !query?.search || `${client.firstName} ${client.lastName}`.toLowerCase().includes(query.search.toLowerCase()) ? [client] : [],
         total: !query?.search || `${client.firstName} ${client.lastName}`.toLowerCase().includes(query.search.toLowerCase()) ? 1 : 0, page: 1, pageSize: 20, hasMore: false };
     },
+    updateClient: async (id: string, updates: Partial<ClientProfile>, version: number) => {
+      Object.assign(client, updates, { version: version + 1 });
+      setLastCommand(`update:${id}:${version}`);
+      return { ...client };
+    },
     listAccounts: async () => {
       if (failAccountCheck) { failAccountCheck = false; throw new Error('Synthetic account lookup failure.'); }
       return accounts;
