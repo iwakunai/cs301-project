@@ -2,9 +2,9 @@
 
 ## Current status, 6 November 2026
 
-Checked at `main` `53750d6` (PR #26) from merge history, `deploy/slices.txt`, the code and GitHub Actions job results (job names and conclusions only, not logs). **No AWS call or public-site check was made for this section.** Everything else on this page keeps its original date.
+Slices and merges checked at `main` `2228558` (PR #27) from merge history, `deploy/slices.txt` and the code. Activation state comes from the user's live checks below, which the author of this page did not run or observe: this session has no AWS or public-site access. Everything else on this page keeps its original date.
 
-**Slices.** All 21 function handlers are on `main`, and `deploy/slices.txt` selects all of them: `core-audit,imports,channels,transcribe,reminders-kyc-notify,ai,textract`. Successful apply jobs ran on the merges of PR #19 (which added `textract`), #20, #22, #23, #24 and #25; the apply on the PR #21 merge was cancelled. Deploy job results on this page stop at PR #25. PR #26 (`53750d6`, [KYC contact and response corrections](KYC-CONTACT-RESPONSE-FIXES.md)) changes application behaviour but no slice, migration, Lambda handler or `tofu/` file. A selected function is not necessarily taking work:
+**Slices.** All 21 function handlers are on `main`, and `deploy/slices.txt` selects all of them: `core-audit,imports,channels,transcribe,reminders-kyc-notify,ai,textract`. Successful apply jobs ran on the merges of PR #19 (which added `textract`), #20, #22, #23, #24 and #25; the apply on the PR #21 merge was cancelled. Deploy job results on this page stop at PR #25, apart from the user's report below on PR #27. PR #26 (`53750d6`, [KYC contact and response corrections](KYC-CONTACT-RESPONSE-FIXES.md)) and PR #27 (`2228558`, [search](CLIENT-SEARCH-FIX.md) and [client management](CLIENT-MANAGEMENT-FIXES.md)) change application behaviour but no slice, migration, Lambda handler or `tofu/` file. A selected function is not necessarily taking work:
 
 | Slice | Merged | Last recorded activation state | Source of that state |
 |---|---|---|---|
@@ -12,11 +12,23 @@ Checked at `main` `53750d6` (PR #26) from merge history, `deploy/slices.txt`, th
 | `imports` | PR #5, `b9988ac` | Daily pull on | Team report, 5 Nov ([rollout record](aws-imports/README.md#rollout-record-5-november-2026)) |
 | `channels` | PR #6, `f42603e` | Functions selected. The 5 Nov interrupted apply deleted some channel resources, and their manual recovery is not recorded. Inbound mail state not recorded | [AWS-MIGRATION change log](AWS-MIGRATION.md#change-log) |
 | `transcribe` | PR #13, `c198fa9` | Audio settings active since Apply #39, but a later public check found the global S3 CSP aliases missing again. `tofu/workloads/edge.tofu` on `main` now defines them; the current live header was not re-checked | [Activation record](aws-transcribe/ACTIVATION-2026-11-05.md) |
-| `reminders-kyc-notify` | PR #9, `4181bce` | Functions selected. Job-kind activation not recorded. SES sandbox last recorded as on | [Slice README](aws-reminders-kyc-notify/README.md) |
-| `ai` | PR #16, `ccd27eb` | Function selected. `AI` job-kind activation and the Phase 2 quality run not recorded | [Slice README](aws-ai/README.md) |
-| `textract` | PR #19, `952f5a8` | Function selected. Intake, publication and processing default to off; activation not recorded | [Slice README](aws-textract/README.md) |
+| `reminders-kyc-notify` | PR #9, `4181bce` | `REMINDER`, `KYC_REVIEW` and `NOTIFICATION` live in the publisher. Reminder and email checks not recorded. A teammate reports KYC review works, not checked. SES sandbox last recorded as on, with one recipient | Live checks below, [slice README](aws-reminders-kyc-notify/README.md) |
+| `ai` | PR #16, `ccd27eb` | `AI` live in the publisher and the `ai-q` mapping on, but **drafts fail**: the model needs an AWS Marketplace subscription, which the project rules forbid. No replacement is decided. Phase 2 quality run not recorded | Live checks below, [slice README](aws-ai/README.md) |
+| `textract` | PR #19, `952f5a8` | `TEXTRACT_INTAKE_ENABLED=1` and `DOCUMENT` live in the publisher. End-to-end upload not recorded, and one DLQ reading needs checking (below) | Live checks below, [slice README](aws-textract/README.md) |
 
 Migrations `0001` to `0006` are on `main`, and the pipeline runs pending migrations before images.
+
+**Live checks, 6 November (run by the user and pasted or reported).**
+
+- **Deploy for job kinds:** workloads 0 added, 6 changed, 0 destroyed. Any foundation step and the job conclusions were not seen.
+- **Settings read from Lambda:** all eight job kinds in the publisher, `TEXTRACT_INTAKE_ENABLED=1`, the AI model ARN matching the allowlist and the `ai-q` mapping enabled with batch size 1.
+- **AI drafts fail.** A draft on a synthetic note ended "Needs attention". The same first request with the user's role returned `AccessDeniedException` about an AWS Marketplace subscription. The worker's own error was not read. The project rules forbid Marketplace subscriptions, so Claude Sonnet 5 is dropped. Write summary is the working path until a model is chosen.
+- **PR #27:** the user reports the deploy succeeded; the run ID and commit were not recorded.
+- **Search:** the user reports it works after that deploy; which searches were tried is not recorded. The Core log filter for `Data API failure` and `Request failed` printed nothing for the 15 minutes before it ran. The cause came from an existing Aurora log entry ([record](CLIENT-SEARCH-FIX.md)).
+- **DLQs:** all 13 were at 0 after the job-kind deploy. A later reading shows 12 at 0 and appears to show **1 in `dlq-doc-q`**. Carriage returns garbled that output, so this needs a clean re-read. If it is real, a document job failed, and its cause is unknown.
+- **Not recorded:** duplicate phone and email messages, the delete dialog, the PR #26 retests, document and audio uploads, a reminder and an email.
+
+**Not deployed:** AI source recovery, the document intake message, and review issues 6, 10, 12 and 13 are on `fix/live-crm-blockers-2026-11-06`, unmerged.
 
 **Assessment accounts.** Merged through PRs #21 to #24. The staged apply and the two pool users are operator-reported. Manual Deploy runs followed on `8128117` (UTC):
 
@@ -182,7 +194,7 @@ The manifest has six slices, and all 21 handlers are on `main` (`documents-audio
 | **imports** (merged PR #5) | `manifest`, `fetch`, `processor` (implemented) | `ingestion` (processor) | `import-fetch` (daily 02:00) | The `source` HTTP API (IAM only, backed by `manifest`) appears with this slice; `fetch` needs `source_api_invoke`; B02, B03, B04. |
 | **channels** (merged PR #6) | `email-adapter`, `wa-adapter` (implemented) | `mime-q` (email-adapter) | none | Foundation `inbound_email_enabled` (MX `inbox.<domain>`, active SES receipt rule set, B05 → `mime-q`); signing key in `channel_signing` (M10, value set by hand); public webhook `/api/v1/channels/whatsapp`. Order and checks: [aws-channels/README.md](aws-channels/README.md). |
 | **documents-audio** (merged PRs #13 and #19) | `doc-start`, `doc-result`, `audio-start`, `audio-result` (implemented) | `doc-q`, `doc-result-q`, `audio-q`, `audio-result-q` | `doc-start-repair`, `doc-result-repair`, `audio-start-repair`, `audio-result-repair` (15 min) | Textract and Transcribe; service quotas (M7); B06, B07, B08; Textract SNS topic already exists. Exact-version S3 reads, result pagination, saved provider jobs that outlive an invocation. |
-| **ai** (merged PR #16; [README](aws-ai/README.md)) | `ai-worker` (implemented) | `ai-q` (ai-worker, at most 2 at once) | none | Bedrock model access in `ap-southeast-1` (M6, an open gate); the chosen model in `APPROVED_BEDROCK_MODELS` (code) and `bedrock_model_arn` (both environments; the slice now requires it). `AI` is turned on in the transcribe overlays only after the Phase 2 quality run. Output stays a human-reviewed proposal. |
+| **ai** (merged PR #16; [README](aws-ai/README.md)) | `ai-worker` (implemented) | `ai-q` (ai-worker, at most 2 at once) | none | A model that needs no AWS Marketplace subscription (not decided; M6 is open again); that model in `APPROVED_BEDROCK_MODELS` (code) and `bedrock_model_arn` (both environments; the slice requires it). `AI` is on through `WORKLOADS_TFVARS`, and by the user's decision the Phase 2 quality run no longer gates it, though live quality is not accepted until it passes. Output stays a human-reviewed proposal. |
 | **reminders-kyc-notify** (merged PR #9; [README](aws-reminders-kyc-notify/README.md)) | `reminder-due`, `reminder-worker`, `due-sweep`, `kyc-worker`, `notify-worker`, `feedback-worker` (implemented) | `reminder-q`, `kyc-q`, `notify-q`, `feedback-q` | `reminder-due`, `kyc-due` (daily 00:00) | SES production access, because the sandbox is on (M5); `notify-worker` needs `ses_send`; SES feedback arrives through the configuration-set event destination. |
 
 The process each slice followed, kept for any later slice change:

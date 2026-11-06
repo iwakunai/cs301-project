@@ -101,12 +101,12 @@ All functions draw from one account-wide concurrency pool. A new account can sta
 
 ```sh
 scripts/deploy.sh check                      # offline: fmt, validate, test for both stacks and every module
-scripts/deploy.sh plan  --slices core-audit   # checks the AWS account, plans foundation and workloads
-scripts/deploy.sh apply --slices core-audit   # plan, type 'apply', apply; builds the image if backend/ changed
+scripts/deploy.sh plan                        # checks the AWS account, plans foundation and workloads
+scripts/deploy.sh apply                       # plan, type 'apply', apply; builds the image if backend/ changed
 scripts/deploy.sh apply --spa                 # also releases the SPA (needs VITE_COGNITO_DOMAIN / VITE_COGNITO_CLIENT_ID)
 ```
 
-It expects the git-ignored files `tofu/backend.hcl`, `tofu/prod.tfvars`, `tofu/workloads/backend.hcl` and `tofu/workloads/prod.tfvars`, refuses uncommitted tracked changes, and refuses credentials for any account other than `allowed_account_id`. It applies the saved plan it showed you, not a fresh one. A stack with no changes is skipped.
+Both commands use `deploy/slices.txt` by default, as the pipeline does. `--slices a,b` replaces that list for one run, so it must name every deployed slice: one left out is planned for removal. It expects the git-ignored files `tofu/backend.hcl`, `tofu/prod.tfvars`, `tofu/workloads/backend.hcl` and `tofu/workloads/prod.tfvars`, refuses uncommitted tracked changes, and refuses credentials for any account other than `allowed_account_id`. It applies the saved plan it showed you, not a fresh one. A stack with no changes is skipped.
 
 **Image change detection.** All functions share one image, and a new digest rolls every deployed function. The script tags the pushed image `backend-<hash of backend/>` and reuses it while `backend/` is unchanged, so a docs-only commit rolls nothing. ECR is the record, so it works from any machine or pipeline run. Default slices are the list in `deploy/slices.txt`: `core-audit`, `imports`, `channels`, `transcribe`, `reminders-kyc-notify`, `ai` and `textract`. All 21 functions have handlers. Keep the list equal to what is deployed: a slice left out is planned for removal.
 

@@ -1,11 +1,11 @@
 # ai cloud slice — 5 November 2026
 
-> **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #16 at `ccd27eb`, and the slice is in `deploy/slices.txt`; `AI` job-kind activation and the Phase 2 quality run are not recorded. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #16 at `ccd27eb`, and the slice is in `deploy/slices.txt`; `AI` is on and the `ai-q` mapping is enabled, as read from Lambda on 6 November. The Phase 2 quality run is not recorded. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
 >
 > **Correction, 6 November 2026:** a live draft on a synthetic note later failed. The same first request with the user's role returned `AccessDeniedException` about an AWS Marketplace subscription, so "M6: done" below no longer holds. The project rules forbid Marketplace subscriptions, so Claude Sonnet 5 is dropped as the choice, and no replacement model is decided. Until one is, AI jobs are expected to fail visibly and Write summary is the working path.
 
 
-**PROPOSED on `feat/ai-slice`, branched from `main` at `4181bce`. Not deployed, not reviewed, not merged.** Offline tests only (see [Offline evidence](#offline-evidence-5-november-2026)). The plan this follows is the team-reviewed AI slice migration plan (Phases 0–3); this page is its runbook.
+Written when this slice was proposed on `feat/ai-slice`, branched from `main` at `4181bce`. Its evidence here is offline tests only (see [Offline evidence](#offline-evidence-5-november-2026)). The plan this follows is the team-reviewed AI slice migration plan (Phases 0–3); this page is its runbook.
 
 The slice gives the `ai-worker` function a working handler: it drafts one interaction proposal per `AI` job with Amazon Bedrock Converse, in place of the local Ollama subprocess. It adds no AWS resource: `ai-worker`, `ai-q` and its DLQ, the Bedrock grant on one model ARN and `BEDROCK_MODEL_ARN` already exist in the manifest and in OpenTofu. The adapter (`BedrockProposals`: masking, grounding, source-based fallback, quote restoration) already existed; the worker wraps it with the shared `_jobs` lease pattern used by the reminders-kyc-notify workers.
 
@@ -84,7 +84,9 @@ Recorded 5 November 2026 from the operator's read-only CLI output:
 5. **`bedrock_model_arn`** set in `WORKLOADS_TFVARS` in both the `plan` and `production` environments. The new validation fails the PR's plan without it. The transcribe overlays do not set it, so the variable's value is used.
 6. **Deployment hold** (`docs/REVIEWED-INTEGRATION.md`, transcribe docs) is lifted.
 
-## Operator steps (proposed; nothing here has been run)
+## Operator steps
+
+Steps 1 and 5 are done, in the 5 and 6 November deploys. Steps 2 to 4 and 6 are not recorded, and they wait for a replacement model.
 
 1. **Deploy `ai-worker` (the Phase 1 merge).** Read the PR plan. Expect: `ai-worker`, its role, its policy (Bedrock on the one model ARN only) and log group, and the `ai-q` mapping (`enabled = true` because the overlay sets `event_sources_enabled = true`; max concurrency 2) to be added; existing functions to roll to the new image at apply (the PR preview shows them unchanged, because it uses the live Core digest); **0 to destroy**; and no foundation change other than the known budget drift. Nothing reaches Bedrock: `AI` is not in the overlay's `enabled_job_kinds`.
 2. **Smoke test.** Invoke `ai-worker` directly with a synthetic SQS event for a job on a seeded manual note: `eventSource` `aws:sqs`, `eventSourceARN` = `ai-q`'s ARN (checked), body `{"schemaVersion":1,"kind":"AI","jobId":"<id>"}`. Expect `{"batchItemFailures":[]}`, a DRAFT proposal and `AI_COMPLETED` in the audit log.
@@ -137,9 +139,9 @@ A `PENDING` row with a `PUBLISHED` outbox row is normal for up to about 72 minut
 
 ## Open points
 
-- **Model and allowlist:** Claude Sonnet 5 only. Changing the model later takes a code PR (allowlist and, if needed, its `_MODEL_REQUEST` settings) and the tfvars change. The Sonnet 5 request settings come from Anthropic's model documentation; the M6 test call confirmed Bedrock accepts the thinking setting, and Phase 2 exercises the full two-call request.
+- **Model and allowlist:** the code still allows only Claude Sonnet 5, which is dropped (see the correction at the top). Changing the model takes a code PR (allowlist and, if needed, its `_MODEL_REQUEST` settings) and the tfvars change. The Sonnet 5 request settings come from Anthropic's model documentation; the M6 test call confirmed Bedrock accepts the thinking setting, and Phase 2 exercises the full two-call request.
 - **Cost.** At Anthropic's list price for Claude Sonnet 5 ($2 per million input tokens, $10 per million output; confirm the Bedrock Singapore price on the AWS pricing page), a typical draft is about $0.016 (≈3,000 input and 1,000 output tokens over two calls) and the worst case about $0.055 (12,000-character note, both output caps reached). The Phase 2 run over 120 records is about $2–7. Bounds: drafts only on an Agent's request, one per source at a time, at most 2 at once, at most 2 calls each with capped output, no SDK retries, one retry for throttling. There is **no spending cap**: the project budget is USD 400 for weeks 5–12 with no credits (`IMPLEMENTATION-PLAN.md`, `MIGRATION-REVIEW.md` M11), and the foundation's USD 400 monthly budget is an alert only (`OPENTOFU.md`). A Bedrock-filtered budget alert, or a Budgets action that attaches a deny on `bedrock:InvokeModel`, would be a separate reviewed change.
 - **Deferred after v1:** multi-chunk orchestration and a Bedrock summary retry.
 - **Audio:** drafts from audio transcripts wait on the transcribe `active` rollout; until then cloud AI works from manual notes and channel text.
-- **Overlay ownership:** the transcribe overlays control `enabled_job_kinds` and mapping states for every slice. Merging them with the secret's maps is a later cleanup for the transcribe owner.
+- **Overlay ownership:** the transcribe overlays no longer set `enabled_job_kinds`, but they still replace the event source and schedule override maps whole, for every slice. Merging them with the variable's maps is a later cleanup for the transcribe owner.
 - **Measurements to fill in:** Phase 2 latency, tokens and cost per request; the Bedrock Singapore price.
