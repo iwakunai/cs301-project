@@ -82,6 +82,7 @@ export const Alert: React.FC<{
       </div>
       {onDismiss && (
         <button
+          type="button"
           onClick={onDismiss}
           className="text-neutral-500 hover:text-neutral-800 p-1 rounded transition-colors"
           aria-label="Dismiss message"
