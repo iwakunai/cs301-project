@@ -274,8 +274,10 @@ def clients(search: str="",status: str|None=None,riskBand: str|None=None,page: i
         for key,value in (("status",status),("riskBand",riskBand)):
             if value:where+=f" AND {field(key)}=?";args.append(value)
         if search:
-            term="%"+search.lower().replace("\\","\\\\").replace("%","\\%").replace("_","\\_")+"%"
-            where+=" AND ("+" OR ".join(f"LOWER({field(k)}) LIKE ? ESCAPE '\\'" for k in ("id","firstName","lastName","email"))+")"
+            # Data API stops binding later parameters after the SQL literal '\'.
+            # Use a plain escape character and keep all user text in parameters.
+            term="%"+search.lower().replace("!","!!").replace("%","!%").replace("_","!_")+"%"
+            where+=" AND ("+" OR ".join(f"LOWER({field(k)}) LIKE ? ESCAPE '!'" for k in ("id","firstName","lastName","email"))+")"
             args.extend([term]*4)
         if riskBand:
             # ponytail: evaluate scoped matching profiles before paging; a persisted
