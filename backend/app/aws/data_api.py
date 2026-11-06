@@ -27,6 +27,7 @@ class DataAPIError(RuntimeError):
     """Invalid adapter contract/result, without SQL or parameter values in text."""
 
     sqlstate_class = None
+    sqlstate = None  # five-character PostgreSQL code, when the provider message ended with one
 
     def __init__(self, message, *, code=None, http_status=None):
         super().__init__(message)
@@ -42,6 +43,9 @@ class DuplicateKey(DataAPIError):
 
 
 _UNIQUE_VIOLATION = "duplicate key value violates unique constraint"
+# Assumed Data API format: "ERROR: ...; SQLState: 42601". Anchored to the end so text
+# quoted from a row earlier in the message cannot be read as the code.
+_SQLSTATE = re.compile(r"(?:^|[;\s])SQLState:\s*([0-9A-Z]{5})\s*$")
 
 
 def _safe_sdk_error(message, error, error_type=DataAPIError):
@@ -63,6 +67,8 @@ def _safe_sdk_error(message, error, error_type=DataAPIError):
         error_type = DuplicateKey
     result = error_type(message, code=code, http_status=status)
     result.sqlstate_class = sqlstate_class
+    sqlstate = _SQLSTATE.search(provider_message) if isinstance(provider_message, str) else None
+    result.sqlstate = sqlstate.group(1) if sqlstate else None
     return result
 
 

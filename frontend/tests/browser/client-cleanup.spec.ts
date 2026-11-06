@@ -67,6 +67,22 @@ test('deletion success returns to directory; deleted client and Admin have no de
   await expect(page.getByRole('button', { name: 'Edit profile', exact: true })).toHaveCount(0);
 });
 
+test('a failed search clears earlier rows and does not report a match count', async ({ page }) => {
+  await open(page, '?list&search-error');
+  await expect(page.getByText('1 matching relationship', { exact: false })).toBeVisible();
+  await page.getByLabel('Search clients by ID, name or email').fill('Lim');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('The operation could not complete.');
+  await expect(page.getByText('Search for “Lim” could not complete. No results are shown.')).toBeVisible();
+  await expect(page.getByText('Lim, Daniel', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/\d+ matching/)).toHaveCount(0);
+  mkdirSync('output/playwright/client-cleanup', { recursive: true });
+  await page.screenshot({ path: 'output/playwright/client-cleanup/search-failed.png', fullPage: true });
+  await page.getByRole('button', { name: 'Reset search and filters' }).click();
+  await expect(page.getByText('Lim, Daniel', { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
 test('accounts conceal storage reference while correct account selects history', async ({ page }) => {
   await open(page, '?tab=accounts');
   await expect(page.getByText('DEMO-SGD-0206', { exact: true })).toBeVisible();

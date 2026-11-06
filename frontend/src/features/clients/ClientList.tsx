@@ -71,7 +71,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
       setClients(res.items);
       setTotal(res.total);
     } catch (err: any) {
-      if (sequence === requestSequence.current) { setErrorMessage(err.message || 'Failed to load client directory.'); setRequestError(err); }
+      if (sequence === requestSequence.current) { setClients([]); setTotal(0); setErrorMessage(err.message || 'Failed to load client directory.'); setRequestError(err); }
     } finally {
       if (sequence === requestSequence.current) setIsLoading(false);
     }
@@ -188,7 +188,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
         </div>
       </div>
 
-      <SectionHeader title="Client relationships" description={isLoading ? 'Retrieving current records…' : `${total} matching ${total === 1 ? 'relationship' : 'relationships'}${appliedSearch ? ` for “${appliedSearch}”` : ''}. ${role === 'ADMIN' ? 'Identity and assignment access only.' : 'Your current staff assignment determines access.'}`} />
+      <SectionHeader title="Client relationships" description={isLoading ? 'Retrieving current records…' : errorMessage ? `${appliedSearch ? `Search for “${appliedSearch}”` : 'This list'} could not complete. No results are shown.` : `${total} matching ${total === 1 ? 'relationship' : 'relationships'}${appliedSearch ? ` for “${appliedSearch}”` : ''}. ${role === 'ADMIN' ? 'Identity and assignment access only.' : 'Your current staff assignment determines access.'}`} />
 
       {/* Client Records Table */}
       <DataTable

@@ -264,6 +264,17 @@ def password_recovery(id: str,actor=Depends(recent_user)):
             return staff_recovery.request(c,target,state=state)
 
 
+SEARCH_FIELDS = ("id", "firstName", "lastName", "email")
+
+
+def search_filter(field, search):
+    """Literal, case-insensitive substring match. '!' is the LIKE escape, not a backslash:
+    the search returned a database error on the Data API with ESCAPE '\\' (cause inferred)."""
+    term = "%" + search.lower().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+    clause = " OR ".join(f"LOWER({field(key)}) LIKE ? ESCAPE '!'" for key in SEARCH_FIELDS)
+    return f"({clause})", [term] * len(SEARCH_FIELDS)
+
+
 @router.get("/clients")
 def clients(search: str="",status: str|None=None,riskBand: str|None=None,page: int=Query(1,ge=1),pageSize: int=Query(20,ge=1,le=100),actor=Depends(current_user)):
     if actor["role"]=="ROOT": fail(403,"FORBIDDEN_ROLE","Root has no client portfolio.")
@@ -274,9 +285,8 @@ def clients(search: str="",status: str|None=None,riskBand: str|None=None,page: i
         for key,value in (("status",status),("riskBand",riskBand)):
             if value:where+=f" AND {field(key)}=?";args.append(value)
         if search:
-            term="%"+search.lower().replace("\\","\\\\").replace("%","\\%").replace("_","\\_")+"%"
-            where+=" AND ("+" OR ".join(f"LOWER({field(k)}) LIKE ? ESCAPE '\\'" for k in ("id","firstName","lastName","email"))+")"
-            args.extend([term]*4)
+            clause,terms=search_filter(field,search)
+            where+=" AND "+clause;args.extend(terms)
         if riskBand:
             # ponytail: evaluate scoped matching profiles before paging; a persisted
             # risk projection/index replaces this scan if directory load demands it.

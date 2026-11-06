@@ -76,6 +76,23 @@ def test_jsonb_filter_limit_offset():
     assert [r["id"] for r in rows] == [rid("a")]
 
 
+def test_client_search_filter_with_literal_wildcards():
+    from app import core, db, records
+    email = "a%b_c!d\\e@x.test"
+    with db.tx() as c:
+        records.save(c, "note", {"id": rid("search"), "firstName": "Ada", "lastName": "Lim", "email": email})
+
+    def found(term):
+        clause, args = core.search_filter(lambda key: f"data::jsonb->>'{key}'", term)
+        with db.tx() as c:
+            return [r["id"] for r in c.execute(f"SELECT id FROM records WHERE kind='note' AND id LIKE ? AND {clause}",
+                                               (RUN + "%", *args)).fetchall()]
+    for term in ("ADA", "%b", "_c", "!d", "\\e"):
+        assert found(term) == [rid("search")], term
+    for term in ("a_b", "a%c", "!!", "\\\\"):
+        assert found(term) == [], term
+
+
 def test_unique_violation_maps_to_duplicate_key_and_rolls_back():
     from app import db
     from app.aws.data_api import DuplicateKey

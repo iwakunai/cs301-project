@@ -36,7 +36,10 @@ function Fixture() {
   const [deleted, setDeleted] = useState(false);
   const api = {
     getClient: async () => client,
-    listClients: async () => ({ items: [client], total: 1, page: 1, pageSize: 20, hasMore: false }),
+    listClients: async (query?: { search?: string }) => {
+      if (mode.has('search-error') && query?.search) throw Object.assign(new Error('The operation could not complete.'), { status: 500, code: 'INTERNAL_ERROR' });
+      return { items: [client], total: 1, page: 1, pageSize: 20, hasMore: false };
+    },
     listAccounts: async () => accounts,
     listTransactions: async (accountId: string) => {
       setLastCommand(`history:${accountId}`);
