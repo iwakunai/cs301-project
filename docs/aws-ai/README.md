@@ -1,6 +1,8 @@
 # ai cloud slice — 5 November 2026
 
 > **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #16 at `ccd27eb`, and the slice is in `deploy/slices.txt`; `AI` job-kind activation and the Phase 2 quality run are not recorded. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+>
+> **Correction, 6 November 2026:** a live draft on a synthetic note later failed. The same first request with the user's role returned `AccessDeniedException` about an AWS Marketplace subscription, so "M6: done" below no longer holds. The project rules forbid Marketplace subscriptions, so Claude Sonnet 5 is dropped as the choice, and no replacement model is decided. Until one is, AI jobs are expected to fail visibly and Write summary is the working path.
 
 
 **PROPOSED on `feat/ai-slice`, branched from `main` at `4181bce`. Not deployed, not reviewed, not merged.** Offline tests only (see [Offline evidence](#offline-evidence-5-november-2026)). The plan this follows is the team-reviewed AI slice migration plan (Phases 0–3); this page is its runbook.
@@ -39,6 +41,7 @@ Summary retry (`POST .../ai-proposals/{id}/summary-jobs`) is refused on cloud wi
 | Owner changed, source or client changed, source no longer `AI_REQUESTED` | `STALE_JOB_OWNER`, `VERSION_CONFLICT`, `STALE_JOB_STATE` | 1 |
 | Two deliveries died without recording anything (timeout, out-of-memory, crash) | `AI_TIMEOUT: The worker stopped before finishing; request a new draft.` | failed by the 3rd delivery without calling Bedrock |
 | Anything else | `AI processing failed; retry or review the source manually.` | 3 |
+| Agent takes over a stale source (see [Stuck sources](#stuck-sources)) | `AI_TIMEOUT: The worker stopped before finishing; request a new draft.` | set by Core, no Bedrock call |
 
 Messages are fixed text: never source text and never the provider's own message. A retried failure goes back to `PENDING` and SQS redelivers it after the 1440 s visibility timeout, so a transient Bedrock error delays the draft by about 24 minutes. That is accepted for v1.
 
@@ -87,14 +90,23 @@ Recorded 5 November 2026 from the operator's read-only CLI output:
 2. **Smoke test.** Invoke `ai-worker` directly with a synthetic SQS event for a job on a seeded manual note: `eventSource` `aws:sqs`, `eventSourceARN` = `ai-q`'s ARN (checked), body `{"schemaVersion":1,"kind":"AI","jobId":"<id>"}`. Expect `{"batchItemFailures":[]}`, a DRAFT proposal and `AI_COMPLETED` in the audit log.
 3. **Quality gate (Phase 2).** `AWS_ADAPTERS_ENABLED=1 python scripts/evaluate-ai-quality.py --live-bedrock <model ARN> --split development --output ...`, then `--split holdout`: 120 synthetic records. Compare with the Qwen baseline in `docs/ai-quality/RESULTS.json`; record latency, tokens and cost per request below. Step 5 waits on an acceptable result.
 4. **Pre-check.** Count the AI jobs waiting since go-live: `SELECT count(*), min(created_at) FROM jobs WHERE kind='AI' AND status='PENDING';` (select on `jobs`, not `outbox`). They are sent as soon as `AI` is enabled; one whose owner, source or client has moved since fails at once with its code (`STALE_JOB_OWNER`, `VERSION_CONFLICT`, `STALE_JOB_STATE`) without calling Bedrock, and frees its source if the source is still the queued version. Default: let them run (concurrency 2 bounds the burst; one Bedrock request each). Only if the count is large or old, mark them FAILED instead, in one transaction, with the `on_terminal` guard (source version equal to the payload's `sourceVersion`, `aiStatus` still `AI_REQUESTED`, not a summary job). Record the count and the choice here.
-5. **Turn on `AI`** in a small reviewed PR: append `"AI"` to `enabled_job_kinds` in **both** `tofu/workloads/transcribe-staged.tfvars.example` and `transcribe-active.tfvars.example` (check `TRANSCRIBE_ROLLOUT`; default `staged`), after the reminders-kyc-notify overlay PRs. The plan should change only the publisher's `ENABLED_JOB_KINDS`. Editing `WORKLOADS_TFVARS` instead does nothing while `transcribe` is selected.
+5. **Turn on `AI`:** the operator adds `"AI"` to `enabled_job_kinds` in `WORKLOADS_TFVARS`, in both the `plan` and `production` environments. The overlays no longer set this list (`tofu/workloads/functions.tofu:7-13`). It takes effect on the next manual Deploy run or the next merge that touches a deploy path. The plan should change only the publisher's `ENABLED_JOB_KINDS`.
 6. **In-account checks** (record here and in `docs/TEST-EVIDENCE.md`): Agent A gets a draft from a manual note, Agent B is refused; approval stays a separate step; a stale source fails with its code; a malformed answer costs one call; a refusal fails on the first attempt with its code; throttling is retried once; a duplicate creates no second draft; a DLQ replay is handled; a delivery killed mid-call ends `FAILED` by the third receive and the Agent can request again; `jobs.error` shows the code; multi-chunk and summary-retry requests get 422; no source text in logs or audit; the `AI_COMPLETED` audit object reaches B10.
 
 ### Waiting requests (accepted)
 
-Core accepts AI requests on cloud today, and the UI does not hide the button. Until step 5 merges, those jobs wait `PENDING`, the source stays `AI_REQUESTED`, and an Agent who tries again gets 409 `SOURCE_STATE_CONFLICT`. The team accepted this because the release is close; step 5 sends them.
+Core accepts AI requests on cloud today, and the UI does not hide the button. Until step 5 takes effect, those jobs wait `PENDING`, the source stays `AI_REQUESTED`, and an Agent who tries again within 90 minutes gets 409 `SOURCE_STATE_CONFLICT`. The team accepted this because the release is close; step 5 sends them. After 90 minutes the Agent can take the source over, as in the next section.
 
 ### Stuck sources
+
+**Agents can now recover these themselves, with no SQL (PROPOSED on `fix/live-crm-blockers-2026-11-06`).** `GET .../interaction-sources` and `GET .../interaction-sources/{id}` add `aiStale: true` to a source waiting on AI when its newest non-summary AI job meets one of these:
+
+- The job is `FAILED`: stale at once.
+- The job is unfinished and has no unexpired lease: stale 90 minutes after `outbox.published_at`, or after `jobs.created_at` if it was never published. The retry window of about 72 minutes starts at publication, so a backlogged job is not flagged early.
+
+A job `RUNNING` under an unexpired lease is never stale. The source card then offers **Request again** and **Write summary**, using the existing `POST .../ai-jobs` and `POST .../manual-decision`. In one transaction, with the usual owner and version checks, Core marks an unfinished old job `FAILED` with the `AI_TIMEOUT` text below and keeps its row. A job that had already failed keeps its error. Core records `AI_FAILED` once after commit if it changed the job. A source that is not stale still gets 409. A late result from the old job saves nothing: `still_claimed` refuses it and a redelivery is acknowledged as a duplicate. Both actions also clear `aiError`. Nothing recovers a source automatically.
+
+The rest of this section is for an operator who needs to look or act directly.
 
 A source stays `AI_REQUESTED` (every retry gets 409) if its job never reaches a terminal state: the third delivery's own transaction failed, or every delivery failed before a claim (for example a startup error), so the messages went to the DLQ with the job still `PENDING`. It also stays so if the source itself was saved again after the request (for example by a channel or transcription update) and the job then failed: the failure leaves a newer source version alone, as the local worker does. Find them:
 
@@ -119,7 +131,7 @@ A `PENDING` row with a `PUBLISHED` outbox row is normal for up to about 72 minut
 
 ### Rollback
 
-- Remove `AI` from the overlay(s) in a PR: new sends stop, pending jobs stay in the outbox. New requests then wait `PENDING` again (above); for a long rollback, mark them FAILED as in step 4 so Agents can ask again.
+- Remove `AI` from `enabled_job_kinds` in `WORKLOADS_TFVARS`, then run a Deploy: new sends stop, pending jobs stay in the outbox. New requests then wait `PENDING` again (above). During a long rollback an Agent can recover each source after 90 minutes.
 - To stop consumption at once, also add `ai-q = false` to the overlay's `event_source_state_overrides`. That map is replaced whole, so keep the audio entries.
 - Removing `ai` from `deploy/slices.txt` destroys `ai-worker`; the merge's destroy guard refuses it, so it needs a manual Deploy run from `main` with `allow_destroy` after reading the plan.
 

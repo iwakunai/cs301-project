@@ -30,6 +30,10 @@ import {
   Search,
   ShieldCheck
 } from 'lucide-react';
+// A stale source no longer expects a result, so it needs the Agent rather than more waiting.
+const aiWaiting = (source: InteractionSource) => ['AI_REQUESTED', 'GENERATING'].includes(source.aiStatus) && !source.aiStale;
+const isProcessing = (source: InteractionSource) => aiWaiting(source) || ['PENDING', 'RUNNING'].includes(source.transcriptionStatus || '');
+const needsAttention = (source: InteractionSource) => source.aiStatus === 'FAILED' || !!source.aiStale || source.transcriptionStatus === 'FAILED';
 interface InteractionsTabProps {
   clientId: string;
   onClientChanged?: () => void;
@@ -101,7 +105,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
     fetchData();
   }, [clientId]);
   useEffect(() => {
-    if (!sources.some(source => ['AI_REQUESTED','GENERATING'].includes(source.aiStatus) || ['PENDING','RUNNING'].includes(source.transcriptionStatus || ''))) return;
+    if (!sources.some(isProcessing)) return;
     let checks = 0;
     const timer = window.setInterval(async () => {
       if (++checks > 150) { window.clearInterval(timer); setErrorMessage('Processing continues on the server. Refresh later to check the result.'); return; }
@@ -109,7 +113,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
       catch (error: any) { window.clearInterval(timer); setErrorMessage(error.message || 'Source status could not be retrieved.'); }
     }, 2000);
     return () => window.clearInterval(timer);
-  }, [clientId, sources.map(source => `${source.id}:${source.aiStatus}:${source.transcriptionStatus}`).join(',')]);
+  }, [clientId, sources.map(source => `${source.id}:${source.aiStatus}:${source.transcriptionStatus}:${!!source.aiStale}`).join(',')]);
   // Poll durable server job state
   useEffect(() => {
     if (!pollingJobId) return;
@@ -164,13 +168,13 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
     }
   };
   const readyCount = sources.filter(source => source.aiStatus === 'PROPOSAL_READY' || source.aiStatus === 'NONE' && (!!source.rawContent || source.transcriptionStatus === 'COMPLETED')).length;
-  const processingCount = sources.filter(source => ['AI_REQUESTED', 'GENERATING'].includes(source.aiStatus) || ['PENDING', 'RUNNING'].includes(source.transcriptionStatus || '')).length;
-  const failedCount = sources.filter(source => source.aiStatus === 'FAILED' || source.transcriptionStatus === 'FAILED').length;
+  const processingCount = sources.filter(isProcessing).length;
+  const failedCount = sources.filter(needsAttention).length;
   const visibleSources = sources.filter(source => {
     const matchesFilter = sourceFilter === 'all' ||
       (sourceFilter === 'ready' && (source.aiStatus === 'PROPOSAL_READY' || source.aiStatus === 'NONE' && (!!source.rawContent || source.transcriptionStatus === 'COMPLETED'))) ||
-      (sourceFilter === 'processing' && (['AI_REQUESTED', 'GENERATING'].includes(source.aiStatus) || ['PENDING', 'RUNNING'].includes(source.transcriptionStatus || ''))) ||
-      (sourceFilter === 'failed' && (source.aiStatus === 'FAILED' || source.transcriptionStatus === 'FAILED'));
+      (sourceFilter === 'processing' && isProcessing(source)) ||
+      (sourceFilter === 'failed' && needsAttention(source));
     return matchesFilter && `${source.title} ${source.channel} ${source.transcribedText || source.rawContent}`.toLowerCase().includes(sourceSearch.toLowerCase());
   });
   const displayDate = (value: string) => new Intl.DateTimeFormat('en-SG', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Singapore' }).format(new Date(value));
@@ -242,14 +246,16 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
         {isLoading && !sources.length ? <div className="space-y-3" role="status" aria-label="Loading interaction sources"><Skeleton className="h-36 w-full" /><Skeleton className="h-36 w-full" /></div> : errorMessage && !sources.length ? <EmptyState title="Sources could not be loaded" description="Check the error above and refresh to retrieve the saved records." action={<button className="task-button task-button-secondary" onClick={fetchData}><RefreshCw size={16} />Try again</button>} /> : !visibleSources.length ? <EmptyState icon={<MessageSquare size={24} />} title={sources.length ? 'No sources match this view' : 'Start with a client conversation'} description={sources.length ? 'Try a different filter or clear your search.' : 'Capture a note or upload a meeting recording, then review its summary.'} action={sources.length ? <button className="task-button task-button-secondary" onClick={() => { setSourceFilter('all'); setSourceSearch(''); }}>Clear filters</button> : <button className="task-button task-button-primary" onClick={() => setCaptureMethod('note')}><Plus size={16} />Write first note</button>} /> : <div className="interaction-source-list">{visibleSources.map(src => {
           const hasReadyProposal = src.aiStatus === 'PROPOSAL_READY';
           const isApproved = src.aiStatus === 'APPROVED';
-          const processing = ['AI_REQUESTED','GENERATING'].includes(src.aiStatus) || ['PENDING','RUNNING'].includes(src.transcriptionStatus || '');
+          const processing = isProcessing(src);
+          const stale = !!src.aiStale;
           return <article key={src.id} id={`source-${src.id}`} tabIndex={-1} className={`interaction-source-card ${highlightedSource === src.id ? 'ring-2 ring-emerald-700' : ''} ${hasReadyProposal ? 'interaction-source-ready' : ''}`}>
             <header className="interaction-source-header">
               <div className="interaction-channel-icon" aria-hidden="true">{src.channel === 'PHONE_AUDIO' ? <Headphones size={19} /> : src.channel === 'EMAIL' ? <Mail size={19} /> : src.channel === 'WHATSAPP_MESSAGE' ? <MessageSquare size={19} /> : <FileText size={19} />}</div>
               <div className="min-w-0 flex-1"><h3>{src.title}</h3><p>{({IN_PERSON:'Meeting',PHONE_AUDIO:'Recording',EMAIL:'Email',WHATSAPP_MESSAGE:'Message',INTERNAL_NOTE:'Note'} as const)[src.channel]} · {displayDate(src.sourceMetadata.timestamp)}</p></div>
-              <div className="interaction-source-status"><StatusBadge status={isApproved ? 'Approved' : hasReadyProposal ? 'Ready to review' : src.aiStatus === 'FAILED' ? 'Needs attention' : processing ? 'Processing' : src.aiStatus === 'REJECTED' ? 'Rejected' : 'Awaiting review'} variant={isApproved ? 'success' : src.aiStatus === 'FAILED' ? 'danger' : hasReadyProposal ? 'warning' : processing ? 'info' : 'neutral'} /></div>
+              <div className="interaction-source-status"><StatusBadge status={isApproved ? 'Approved' : hasReadyProposal ? 'Ready to review' : src.aiStatus === 'FAILED' || stale ? 'Needs attention' : processing ? 'Processing' : src.aiStatus === 'REJECTED' ? 'Rejected' : 'Awaiting review'} variant={isApproved ? 'success' : src.aiStatus === 'FAILED' || stale ? 'danger' : hasReadyProposal ? 'warning' : processing ? 'info' : 'neutral'} /></div>
             </header>
             <div className="interaction-source-preview"><span>{src.transcribedText ? 'Transcript excerpt' : 'Source excerpt'}</span><p>{(src.transcribedText || src.rawContent).slice(0, 420)}{(src.transcribedText || src.rawContent).length > 420 ? '…' : ''}</p></div>
+            {stale && <Alert type="error" title="Processing did not finish">No draft was saved for this source. Request again or write a summary.</Alert>}
             {(src.aiError || src.transcriptionError) && <Alert type="error" title="Processing did not complete">{src.aiError || src.transcriptionError} Retry, write a summary, or upload replacement audio.</Alert>}
             <details className="interaction-source-details"><summary>Read full source <ChevronRight size={15} aria-hidden="true" /></summary>
               <div className="interaction-original-content">{src.transcribedText || src.rawContent || 'Text is not available yet. Check transcription status before reviewing.'}</div>
@@ -259,10 +265,10 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
               {hasReadyProposal && !isApproved && <button type="button" className="task-button task-button-secondary" onClick={() => handleTriggerAiJob(src)}>Prepare new draft</button>}
               {!!src.attachmentIds?.length && <div className="capture-context"><p>{src.attachmentNotice || 'Attached originals have separate processing and review outcomes.'}</p><button type="button" className="task-button task-button-quiet" onClick={() => { window.location.hash = `#client/${clientId}/evidence`; }}>Review linked documents</button></div>}
             </details>
-            <footer className="interaction-source-actions"><span>{isApproved ? 'Reviewed and approved' : hasReadyProposal ? 'Draft available · your review is required' : processing ? 'Saved processing job · awaiting result' : 'Captured source · not approved'}</span><div>
+            <footer className="interaction-source-actions"><span>{isApproved ? 'Reviewed and approved' : hasReadyProposal ? 'Draft available · your review is required' : stale ? 'Processing did not finish · not approved' : processing ? 'Saved processing job · awaiting result' : 'Captured source · not approved'}</span><div>
               {src.sourceMetadata.audioFileName && <button type="button" className="task-button task-button-secondary" onClick={()=>setPreviewSource(src)}>Review transcript</button>}
-              {!isApproved && <button className="task-button task-button-secondary" onClick={() => { setManualSource(src); setManualSummary(''); setErrorMessage(null); }}>Write summary</button>}
-              {['NONE','REJECTED','FAILED'].includes(src.aiStatus) && <button onClick={() => handleTriggerAiJob(src)} className="task-button task-button-secondary"><Sparkles size={15} />{src.aiStatus === 'FAILED' ? 'Retry draft processing' : 'Prepare a draft'}</button>}
+              {!isApproved && !aiWaiting(src) && <button className="task-button task-button-secondary" onClick={() => { setManualSource(src); setManualSummary(''); setErrorMessage(null); }}>Write summary</button>}
+              {(stale || ['NONE','REJECTED','FAILED'].includes(src.aiStatus)) && <button onClick={() => handleTriggerAiJob(src)} className="task-button task-button-secondary"><Sparkles size={15} />{stale ? 'Request again' : src.aiStatus === 'FAILED' ? 'Retry draft processing' : 'Prepare a draft'}</button>}
               {hasReadyProposal && <button onClick={() => handleOpenProposal(src)} className="task-button task-button-primary"><Sparkles size={15} />Review draft</button>}
               {isApproved && <button onClick={() => setWorkspaceView('timeline')} className="task-button task-button-quiet"><Check size={15} />View approved timeline</button>}
             </div></footer>

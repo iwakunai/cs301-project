@@ -446,3 +446,192 @@ def test_lambda_entry_refuses_to_start_without_a_model(env, monkeypatch):
     with pytest.raises(runtime.UnsafeRuntime, match="BEDROCK_MODEL_ARN"):
         importlib.import_module("app.lambda_handlers.ai_worker")
     sys.modules.pop("app.lambda_handlers.ai_worker", None)
+
+
+# ---------- stuck sources: stale rule and recovery by an explicit Agent action ----------
+
+STOPPED = "AI_TIMEOUT: The worker stopped before finishing; request a new draft."
+
+
+def minutes_ago(minutes):
+    from datetime import datetime, timedelta, timezone
+    return (datetime.now(timezone.utc) - timedelta(minutes=minutes)).isoformat()
+
+
+def aged(cloud, job_id, *, created, published=None):
+    cloud.sql("UPDATE jobs SET created_at=? WHERE id=?", (minutes_ago(created), job_id))
+    if published is not None:
+        cloud.sql("UPDATE outbox SET status='PUBLISHED',published_at=? WHERE job_id=?", (minutes_ago(published), job_id))
+
+
+def listed(cloud, client, source, who="agentA"):
+    rows = cloud.http.get(f"/api/v1/clients/{client['id']}/interaction-sources", headers=cloud.headers(who)).json()
+    return next(row for row in rows if row["id"] == source["id"])
+
+
+def fetched(cloud, client, source):
+    return cloud.http.get(f"/api/v1/clients/{client['id']}/interaction-sources/{source['id']}", headers=cloud.headers("agentA")).json()
+
+
+def manual(cloud, client, source, who="agentA", decision="APPROVE"):
+    return cloud.http.post(f"/api/v1/clients/{client['id']}/interaction-sources/{source['id']}/manual-decision",
+                           headers=cloud.headers(who),
+                           json={"decision": decision, "manualSummary": "Written by the Agent.",
+                                 "expectedVersion": source["version"], "expectedClientVersion": client["version"]})
+
+
+def ai_jobs(cloud, client):
+    return cloud.sql("SELECT id FROM jobs WHERE kind='AI' AND client_id=?", (client["id"],))
+
+
+def failed_audits(cloud, job_id):
+    return [e for e in (json.loads(r["data"]) for r in cloud.sql("SELECT data FROM audit_events"))
+            if e["action"] == "AI_FAILED" and e["entityId"] == job_id]
+
+
+@pytest.mark.parametrize("created,published,stale", [
+    (89, 89, False), (91, 91, True),      # either side of 90 minutes from publication
+    (300, 1, False),                      # backlogged: old job, only just published
+    (89, None, False), (91, None, True),  # never published: counted from creation
+])
+def test_stale_rule_counts_from_publication(env, created, published, stale):
+    client, source, job_id = queued(env)
+    aged(env, job_id, created=created, published=published)
+    assert listed(env, client, source).get("aiStale", False) is stale
+    assert fetched(env, client, source).get("aiStale", False) is stale
+
+
+def test_a_live_lease_is_never_stale_and_an_expired_one_is(env):
+    from app.lambda_handlers import _jobs, ai_worker
+    client, source, job_id = queued(env)
+    assert _jobs.claim(job_id, "AI", ai_worker.LEASE_SECONDS)
+    aged(env, job_id, created=300, published=300)
+    assert "aiStale" not in listed(env, client, source)
+    env.sql("UPDATE jobs SET lease_until=? WHERE id=?", (int(time.time()) - 1, job_id))
+    assert listed(env, client, source)["aiStale"] is True
+
+
+def test_a_failed_job_on_a_newer_source_version_is_stale_at_once(env):
+    from app import db, records
+    client, source, job_id = queued(env)
+    with db.tx() as c:
+        current = records.load(c, "source", source["id"])
+        current["title"] = "Edited"
+        records.save(c, "source", current)
+    assert process(job_id) == "failed"
+    error = job(env, job_id)["error"]
+    assert error.startswith("VERSION_CONFLICT: ")
+    current = listed(env, client, source)
+    assert current["aiStale"] is True and current["aiStatus"] == "AI_REQUESTED"
+    assert len(failed_audits(env, job_id)) == 1
+    assert request_ai(env, client, current).status_code == 202
+    # The job had already failed: its error stays and no second event is recorded.
+    assert job(env, job_id)["error"] == error and len(failed_audits(env, job_id)) == 1
+
+
+def test_only_sources_waiting_on_ai_are_ever_stale(env, monkeypatch):
+    from app import features
+    client = create_client(env)
+    source = make_source(env, client)
+    monkeypatch.setattr(features, "_latest_ai_jobs", lambda *a: pytest.fail("a list with no waiting source must not query jobs"))
+    assert "aiStale" not in listed(env, client, source)
+
+
+def test_a_summary_job_does_not_decide_staleness(env):
+    from app import db, jobs
+    client, source, job_id = queued(env)
+    aged(env, job_id, created=91, published=91)
+    with db.tx() as c:
+        jobs.enqueue(c, "AI", client["id"], {"sourceId": source["id"], "summaryProposalId": "PROP-1"})
+    assert listed(env, client, source)["aiStale"] is True
+    response = request_ai(env, client, listed(env, client, source))
+    assert response.status_code == 202 and job(env, job_id)["status"] == "FAILED"
+
+
+@pytest.mark.parametrize("act", [request_ai, manual])
+def test_a_source_that_is_not_stale_still_gets_409(env, act):
+    client, source, job_id = queued(env)
+    current = record(env, "source", source["id"])
+    response = act(env, client, current)
+    assert response.status_code == 409 and response.json()["detail"]["code"] == "SOURCE_STATE_CONFLICT"
+    assert job(env, job_id)["status"] == "PENDING" and len(ai_jobs(env, client)) == 1
+
+
+def test_request_again_fails_the_old_job_keeps_its_row_and_gets_one_new_job(env):
+    client, source, job_id = queued(env)
+    aged(env, job_id, created=91, published=91)
+    current = listed(env, client, source)
+    response = request_ai(env, client, current)
+    assert response.status_code == 202
+    saved = job(env, job_id)
+    assert saved["status"] == "FAILED" and saved["error"] == STOPPED and saved["lease_until"] is None
+    assert len(ai_jobs(env, client)) == 2
+    assert len(failed_audits(env, job_id)) == 1
+    # A double-click repeats the same version; the fresh request is not stale either.
+    assert request_ai(env, client, current).status_code == 409
+    fresh = listed(env, client, source)
+    assert "aiStale" not in fresh and request_ai(env, client, fresh).status_code == 409
+    assert len(ai_jobs(env, client)) == 2 and len(failed_audits(env, job_id)) == 1
+    # A redelivery of the old job is a duplicate, and the new job produces the only draft.
+    assert process(job_id) == "duplicate" and env.bedrock.calls == 0 and not proposals(env, client["id"])
+    answers(env, GOOD)
+    assert process(response.json()["jobId"]) == "completed"
+    assert len(proposals(env, client["id"])) == 1
+    assert record(env, "source", source["id"])["aiStatus"] == "PROPOSAL_READY"
+
+
+def test_a_late_result_from_the_old_job_cannot_save_a_draft(env, monkeypatch):
+    from app.lambda_handlers import _jobs, ai_worker
+    client, source, job_id = queued(env)
+
+    class Recovered:
+        """The Agent recovers the source while this delivery is still waiting on the model."""
+        def propose(self, src, profile):
+            env.sql("UPDATE jobs SET lease_until=? WHERE id=?", (int(time.time()) - 1, job_id))
+            aged(env, job_id, created=91, published=91)
+            assert request_ai(env, client, listed(env, client, source)).status_code == 202
+            return {"provider": "BEDROCK_CONVERSE"}
+    monkeypatch.setattr(ai_worker, "make_provider", Recovered)
+    with pytest.raises(_jobs.ClaimHeld):
+        process(job_id)
+    assert not proposals(env, client["id"]) and job(env, job_id)["error"] == STOPPED
+    assert record(env, "source", source["id"])["aiStatus"] == "AI_REQUESTED"
+    assert process(job_id) == "duplicate"
+
+
+@pytest.mark.parametrize("decision,status", [("APPROVE", "APPROVED"), ("REJECT", "REJECTED")])
+def test_write_summary_takes_over_a_stale_source(env, decision, status):
+    client, source, job_id = queued(env)
+    aged(env, job_id, created=91)
+    response = manual(env, client, listed(env, client, source), decision=decision)
+    assert response.status_code == 200, response.text
+    assert job(env, job_id)["status"] == "FAILED" and job(env, job_id)["error"] == STOPPED
+    assert record(env, "source", source["id"])["aiStatus"] == status
+    assert len(failed_audits(env, job_id)) == 1 and len(ai_jobs(env, client)) == 1
+    assert process(job_id) == "duplicate" and not proposals(env, client["id"])
+
+
+@pytest.mark.parametrize("act", [request_ai, manual])
+def test_recovery_keeps_the_owner_and_version_guards(env, act):
+    client, source, job_id = queued(env)
+    aged(env, job_id, created=91, published=91)
+    current = listed(env, client, source)
+    assert act(env, client, current, who="agentB").status_code in {403, 404}
+    assert act(env, {**client, "version": client["version"] + 5}, current).status_code == 409
+    assert act(env, client, {**current, "version": current["version"] + 5}).status_code == 409
+    # Refused requests roll back: the old job is untouched and still recoverable.
+    assert job(env, job_id)["status"] == "PENDING" and listed(env, client, source)["aiStale"] is True
+    assert not failed_audits(env, job_id)
+
+
+@pytest.mark.parametrize("act,status", [(request_ai, "AI_REQUESTED"), (manual, "APPROVED")])
+def test_a_new_action_clears_the_old_failure_message(env, act, status):
+    client, source, job_id = queued(env)
+    answers(env, converse("not json"))
+    assert process(job_id) == "failed"
+    current = record(env, "source", source["id"])
+    assert current["aiError"] and listed(env, client, source)["aiError"]
+    assert act(env, client, current).status_code in {200, 202}
+    current = record(env, "source", source["id"])
+    assert current["aiStatus"] == status and "aiError" not in current
+    assert "aiError" not in listed(env, client, source)
