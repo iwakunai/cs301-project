@@ -1,6 +1,6 @@
 # ai cloud slice — 5 November 2026
 
-> **Status update, 6 November 2026 (checked at `main` `8128117`):** merged through PR #16 at `ccd27eb`, and the slice is in `deploy/slices.txt`; `AI` job-kind activation and the Phase 2 quality run are not recorded. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #16 at `ccd27eb`, and the slice is in `deploy/slices.txt`; `AI` job-kind activation and the Phase 2 quality run are not recorded. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
 
 
 **PROPOSED on `feat/ai-slice`, branched from `main` at `4181bce`. Not deployed, not reviewed, not merged.** Offline tests only (see [Offline evidence](#offline-evidence-5-november-2026)). The plan this follows is the team-reviewed AI slice migration plan (Phases 0–3); this page is its runbook.

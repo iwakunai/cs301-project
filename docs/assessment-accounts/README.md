@@ -1,6 +1,6 @@
 # Assessment accounts - implementation and operator handoff
 
-> **Status update, 6 November 2026 (checked at `main` `8128117`):** merged through PRs #21 to #24, ending at `bb7841f`. Manual Deploy runs followed on `8128117`, but this page does not yet record whether relink, provisioning or activation completed. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PRs #21 to #24, ending at `bb7841f`. Manual Deploy runs followed on `8128117`, but this page does not yet record whether relink, provisioning or activation completed. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
 
 
 PROPOSED on feat/assessment-accounts-2026-11-05, initially based on main 941e33b and integrated with main b2d901e (performance, Textract and CI tfvars-variable changes). Source changes are not a deployment receipt. Final commit is identified by the feature branch/PR history. The account operator reported creating admin@crm.com and agent1@crm.com in the existing g4t1-crm-prod pool with verified emails and FORCE_CHANGE_PASSWORD status. No passwords or raw screenshots are retained here. Those existing identities remain untouched. The user explicitly selected a separate assessment pool on 6 November Singapore time to preserve mandatory MFA for ordinary staff.

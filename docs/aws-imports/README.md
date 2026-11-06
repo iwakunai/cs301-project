@@ -1,6 +1,6 @@
 # imports cloud slice (Flow C) — 5 November 2026
 
-> **Status update, 6 November 2026 (checked at `main` `8128117`):** merged through PR #5 at `b9988ac`. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #5 at `b9988ac`. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
 
 
 **Deployed to AWS on 5 November 2026 from `feat/imports-slice` at `8f5a68c` (not yet reviewed or merged into `main`).** The code was first committed at `a8e5061`; `backend/` is unchanged since `b9bdac6` (tree `29ddd6e2245894c40e7f89ef00e34f32bc6b018c`). The imports slice is live with its daily pull on; see [Rollout record](#rollout-record-5-november-2026) for what was observed and what is still unrecorded.

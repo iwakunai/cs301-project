@@ -1,6 +1,6 @@
 # Transcribe implementation and release evidence
 
-> **Status update, 6 November 2026 (checked at `main` `8128117`):** merged through PR #13 at `c198fa9`, then activated in Apply #39 ([record](ACTIVATION-2026-11-05.md)). The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #13 at `c198fa9`, then activated in Apply #39 ([record](ACTIVATION-2026-11-05.md)). The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
 
 
 5 November 2026, Asia/Singapore. Branch `feat/transcribe-aws-2026-11-05`, based on course main `f42603eff66d6e90abfd79039975f6627d9cba13`. PROPOSED for integration and deployment. AWS changes: none at this code-preparation stage.

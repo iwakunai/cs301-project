@@ -1,5 +1,7 @@
 # KYC contact and response corrections
 
+> **Status update, 6 November 2026:** merged through PR #26 at `53750d6`. The text below keeps its original date and scope. Current deployment status: [AWS status](AWS-STATUS-AND-NEXT-STEPS.md).
+
 PROPOSED locally on `keane/kyc-contact-response-fixes`, based on team main `812811791102a47e4fd159688e157a5d2481468c` (6 November 2026). No push, merge, deployment or live application-data change in this correction session.
 
 ## Problem and resulting behaviour

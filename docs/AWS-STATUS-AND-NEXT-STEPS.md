@@ -2,9 +2,9 @@
 
 ## Current status, 6 November 2026
 
-Checked at `main` `8128117` (PR #25) from merge history, `deploy/slices.txt`, the code and GitHub Actions job results (job names and conclusions only, not logs). **No AWS call or public-site check was made for this section.** Everything else on this page keeps its original date.
+Checked at `main` `53750d6` (PR #26) from merge history, `deploy/slices.txt`, the code and GitHub Actions job results (job names and conclusions only, not logs). **No AWS call or public-site check was made for this section.** Everything else on this page keeps its original date.
 
-**Slices.** All 21 function handlers are on `main`, and `deploy/slices.txt` selects all of them: `core-audit,imports,channels,transcribe,reminders-kyc-notify,ai,textract`. Successful apply jobs ran on the merges of PR #19 (which added `textract`), #20, #22, #23, #24 and #25; the apply on the PR #21 merge was cancelled. A selected function is not necessarily taking work:
+**Slices.** All 21 function handlers are on `main`, and `deploy/slices.txt` selects all of them: `core-audit,imports,channels,transcribe,reminders-kyc-notify,ai,textract`. Successful apply jobs ran on the merges of PR #19 (which added `textract`), #20, #22, #23, #24 and #25; the apply on the PR #21 merge was cancelled. Deploy job results on this page stop at PR #25. PR #26 (`53750d6`, [KYC contact and response corrections](KYC-CONTACT-RESPONSE-FIXES.md)) changes application behaviour but no slice, migration, Lambda handler or `tofu/` file. A selected function is not necessarily taking work:
 
 | Slice | Merged | Last recorded activation state | Source of that state |
 |---|---|---|---|

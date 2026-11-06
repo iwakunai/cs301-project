@@ -1,6 +1,6 @@
 # reminders-kyc-notify cloud slice — 5 November 2026
 
-> **Status update, 6 November 2026 (checked at `main` `8128117`):** merged through PR #9 at `4181bce`, and the slice is in `deploy/slices.txt`; job-kind activation is not recorded. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #9 at `4181bce`, and the slice is in `deploy/slices.txt`; job-kind activation is not recorded. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
 
 
 **PROPOSED on `feat/reminders-kyc-notify` (handlers at `ce2596c`), based on `feat/imports-slice` at `719e495`. Not deployed, not reviewed, not merged.** Offline tests only (see [Offline evidence](#offline-evidence-5-november-2026)).

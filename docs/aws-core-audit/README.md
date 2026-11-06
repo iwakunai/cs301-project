@@ -1,6 +1,6 @@
 # core-audit cloud slice: code delivered (PROPOSED)
 
-> **Status update, 6 November 2026 (checked at `main` `8128117`):** merged through PR #3 at `ab50df0` and deployed. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #3 at `ab50df0` and deployed. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
 
 
 Branch `aws/day1-core-audit`, based on `origin/infra/opentofu-aws-2026-10-29` @ `096951e` (which descends from `main` @ `8955fad`, tree-identical to `keane-and-srikar` @ `724f4b2`). Written 3 November 2026.
