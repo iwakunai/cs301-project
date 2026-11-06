@@ -1,0 +1,80 @@
+{
+  "transactions": [
+    {
+      "id": "TXN-DEMO-0385",
+      "accountId": "5e689a95-460f-4412-b038-a69fde6512a0",
+      "clientId": "ec0a4f46-1cf7-4a64-8733-6c6befd3056d",
+      "type": "CREDIT",
+      "amountDecimal": "30197.76",
+      "currency": "SGD",
+      "amountFormatted": "+30197.76 SGD",
+      "description": "Synthetic demo client deposit",
+      "bookingDate": "2026-10-28",
+      "valueDate": "2026-10-28",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0385",
+      "snapshotTimestamp": "2026-10-28T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0386",
+      "accountId": "e9a7901f-a424-45fa-bdd9-e85a126853be",
+      "clientId": "98fe7bd7-ca30-4cab-81b9-e41eca329f80",
+      "type": "TAX",
+      "amountDecimal": "1211.24",
+      "currency": "SGD",
+      "amountFormatted": "-1211.24 SGD",
+      "description": "Synthetic demo withholding tax",
+      "bookingDate": "2026-10-28",
+      "valueDate": "2026-10-28",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0386",
+      "snapshotTimestamp": "2026-10-28T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0387",
+      "accountId": "0fcc3711-cbad-4136-9fea-5ee3b3a0f3d2",
+      "clientId": "02ffd00c-4b15-4048-bfbe-da73967cff43",
+      "type": "DEBIT",
+      "amountDecimal": "5671.29",
+      "currency": "SGD",
+      "amountFormatted": "-5671.29 SGD",
+      "description": "Synthetic demo supplier payment",
+      "bookingDate": "2026-10-28",
+      "valueDate": "2026-10-28",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0387",
+      "snapshotTimestamp": "2026-10-28T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0388",
+      "accountId": "cf34f16f-c27d-4fd1-b31b-2a00a532dab9",
+      "clientId": "f3b47103-9264-4ac8-8d25-089d04fb62ef",
+      "type": "DIVIDEND",
+      "amountDecimal": "3898.63",
+      "currency": "SGD",
+      "amountFormatted": "+3898.63 SGD",
+      "description": "Synthetic demo dividend distribution",
+      "bookingDate": "2026-10-28",
+      "valueDate": "2026-10-28",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0388",
+      "snapshotTimestamp": "2026-10-28T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0389",
+      "accountId": "5e689a95-460f-4412-b038-a69fde6512a0",
+      "clientId": "ec0a4f46-1cf7-4a64-8733-6c6befd3056d",
+      "type": "DIVIDEND",
+      "amountDecimal": "5704.53",
+      "currency": "SGD",
+      "amountFormatted": "+5704.53 SGD",
+      "description": "Synthetic demo dividend distribution",
+      "bookingDate": "2026-10-28",
+      "valueDate": "2026-10-28",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0389",
+      "snapshotTimestamp": "2026-10-28T00:00:00Z"
+    }
+  ],
+  "balances": []
+}

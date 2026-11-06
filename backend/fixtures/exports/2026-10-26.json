@@ -1,0 +1,65 @@
+{
+  "transactions": [
+    {
+      "id": "TXN-DEMO-0376",
+      "accountId": "e9a7901f-a424-45fa-bdd9-e85a126853be",
+      "clientId": "98fe7bd7-ca30-4cab-81b9-e41eca329f80",
+      "type": "FEE",
+      "amountDecimal": "110.53",
+      "currency": "SGD",
+      "amountFormatted": "-110.53 SGD",
+      "description": "Synthetic demo account maintenance fee",
+      "bookingDate": "2026-10-26",
+      "valueDate": "2026-10-26",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0376",
+      "snapshotTimestamp": "2026-10-26T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0377",
+      "accountId": "e9a7901f-a424-45fa-bdd9-e85a126853be",
+      "clientId": "98fe7bd7-ca30-4cab-81b9-e41eca329f80",
+      "type": "DEBIT",
+      "amountDecimal": "1660.99",
+      "currency": "SGD",
+      "amountFormatted": "-1660.99 SGD",
+      "description": "Synthetic demo tax payment",
+      "bookingDate": "2026-10-26",
+      "valueDate": "2026-10-26",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0377",
+      "snapshotTimestamp": "2026-10-26T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0378",
+      "accountId": "cf34f16f-c27d-4fd1-b31b-2a00a532dab9",
+      "clientId": "f3b47103-9264-4ac8-8d25-089d04fb62ef",
+      "type": "FEE",
+      "amountDecimal": "50.10",
+      "currency": "SGD",
+      "amountFormatted": "-50.10 SGD",
+      "description": "Synthetic demo account maintenance fee",
+      "bookingDate": "2026-10-26",
+      "valueDate": "2026-10-26",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0378",
+      "snapshotTimestamp": "2026-10-26T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0379",
+      "accountId": "0fcc3711-cbad-4136-9fea-5ee3b3a0f3d2",
+      "clientId": "02ffd00c-4b15-4048-bfbe-da73967cff43",
+      "type": "FEE",
+      "amountDecimal": "36.38",
+      "currency": "SGD",
+      "amountFormatted": "-36.38 SGD",
+      "description": "Synthetic demo wire transfer fee",
+      "bookingDate": "2026-10-26",
+      "valueDate": "2026-10-26",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0379",
+      "snapshotTimestamp": "2026-10-26T00:00:00Z"
+    }
+  ],
+  "balances": []
+}

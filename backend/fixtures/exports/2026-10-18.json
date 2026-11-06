@@ -1,0 +1,20 @@
+{
+  "transactions": [
+    {
+      "id": "TXN-DEMO-0339",
+      "accountId": "e9a7901f-a424-45fa-bdd9-e85a126853be",
+      "clientId": "98fe7bd7-ca30-4cab-81b9-e41eca329f80",
+      "type": "FEE",
+      "amountDecimal": "96.31",
+      "currency": "SGD",
+      "amountFormatted": "-96.31 SGD",
+      "description": "Synthetic demo wire transfer fee",
+      "bookingDate": "2026-10-18",
+      "valueDate": "2026-10-18",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0339",
+      "snapshotTimestamp": "2026-10-18T00:00:00Z"
+    }
+  ],
+  "balances": []
+}

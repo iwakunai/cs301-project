@@ -1,0 +1,35 @@
+{
+  "transactions": [
+    {
+      "id": "TXN-DEMO-0453",
+      "accountId": "0fcc3711-cbad-4136-9fea-5ee3b3a0f3d2",
+      "clientId": "02ffd00c-4b15-4048-bfbe-da73967cff43",
+      "type": "FEE",
+      "amountDecimal": "68.34",
+      "currency": "SGD",
+      "amountFormatted": "-68.34 SGD",
+      "description": "Synthetic demo wire transfer fee",
+      "bookingDate": "2026-11-15",
+      "valueDate": "2026-11-15",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0453",
+      "snapshotTimestamp": "2026-11-15T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0358",
+      "accountId": "ACC-DEMO-0205",
+      "clientId": "CL-2026-0205",
+      "type": "CREDIT",
+      "amountDecimal": "14908.25",
+      "currency": "SGD",
+      "amountFormatted": "+14908.25 SGD",
+      "description": "Synthetic demo salary and savings transfer",
+      "bookingDate": "2026-10-22",
+      "valueDate": "2026-10-22",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0358",
+      "snapshotTimestamp": "2026-10-22T00:00:00Z"
+    }
+  ],
+  "balances": []
+}
