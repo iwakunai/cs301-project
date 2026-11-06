@@ -3,6 +3,7 @@ import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
 import { ClientProfile } from '../../types';
 import { StatusBadge, Alert, Modal, SectionHeader } from '../../components/UI';
+import { singaporeDay } from '../../components/singaporeDate';
 import {
   UserCheck,
   Trash2,
@@ -49,6 +50,14 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
 
   // Soft Deletion Modal
   const [isDeleteOpen, setIsDeleteOpen] = useState<boolean>(false);
+  const [openAccounts, setOpenAccounts] = useState<number | null>(null);
+  const [accountCheckFailed, setAccountCheckFailed] = useState(false);
+  // The server still refuses deletion with open accounts; this only explains it before the attempt.
+  const openDeleteDialog = async () => {
+    setErrorMessage(null); setIsDeleteOpen(true); setOpenAccounts(null); setAccountCheckFailed(false);
+    try { setOpenAccounts((await api.listAccounts(client.id)).filter(account => account.status !== 'CLOSED').length); }
+    catch { setAccountCheckFailed(true); }
+  };
   const [deleteReason, setDeleteReason] = useState<string>('');
   const [isSubmittingDelete, setIsSubmittingDelete] = useState<boolean>(false);
 
@@ -153,7 +162,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
               }}>
                 <summary className="task-button task-button-secondary cursor-pointer">Client actions</summary>
                 <div className="absolute right-0 z-20 mt-2 min-w-44 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg">
-                  <button type="button" onClick={() => { setErrorMessage(null); setIsDeleteOpen(true); }} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">
+                  <button type="button" onClick={openDeleteDialog} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">
                     <Trash2 size={16} />Delete client
                   </button>
                 </div>
@@ -354,7 +363,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
             <div>
               <span className="text-sm font-semibold text-neutral-500 block">Relationship created</span>
               <span className="font-sans text-sm text-neutral-500">
-                {client.createdAt ? client.createdAt.slice(0, 10) : 'Not recorded'}
+                {client.createdAt ? singaporeDay(client.createdAt) : 'Not recorded'}
               </span>
             </div>
           </div>
@@ -418,7 +427,9 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
         <div className="space-y-4">
           {errorMessage && <Alert type="error" title="Client record not deleted">{errorMessage}</Alert>}
           <Alert type="warning" title="Close accounts first">
+            {!!openAccounts && <strong className="block">This client has {openAccounts} open {openAccounts === 1 ? 'account' : 'accounts'}, so it cannot be deleted yet.</strong>}
             Close all accounts before deleting this client. Account closure requires a current zero balance and no pending transactions.
+            {accountCheckFailed && <span className="block mt-1">Open accounts could not be checked here. Deletion is still refused while any account is open.</span>}
           </Alert>
 
           <div>
@@ -442,7 +453,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
               Cancel
             </button>
             <button
-              disabled={isSubmittingDelete || deleteReason.trim().length < 5}
+              disabled={isSubmittingDelete || deleteReason.trim().length < 5 || !!openAccounts || (openAccounts === null && !accountCheckFailed)}
               onClick={handleSoftDelete}
               className="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs disabled:opacity-50"
             >

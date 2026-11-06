@@ -40,7 +40,10 @@ function Fixture() {
       if (mode.has('search-error') && query?.search) throw Object.assign(new Error('The operation could not complete.'), { status: 500, code: 'INTERNAL_ERROR' });
       return { items: [client], total: 1, page: 1, pageSize: 20, hasMore: false };
     },
-    listAccounts: async () => accounts,
+    listAccounts: async () => {
+      if (mode.has('accounts-unavailable')) throw new Error('Synthetic account read failure.');
+      return mode.has('accounts-closed') ? accounts.map(account => ({ ...account, status: 'CLOSED' })) : accounts;
+    },
     listTransactions: async (accountId: string) => {
       setLastCommand(`history:${accountId}`);
       return { items: transactions, total: 2, page: 1, pageSize: 20, hasMore: false };

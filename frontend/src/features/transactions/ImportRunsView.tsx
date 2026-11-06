@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
+import { singaporeDay } from '../../components/singaporeDate';
 import { cognitoMode } from '../../auth/cognito';
 import { ImportRunSummary } from '../../types';
 import { DataTable, StatusBadge, Modal, Alert, PageHeader, SectionHeader, SegmentedControl, Skeleton } from '../../components/UI';
@@ -15,7 +16,7 @@ export const ImportRunsView: React.FC = () => {
   const api = useApi();
   const { role, currentUser } = useAuth();
 
-  const [importDate, setImportDate] = useState(new Date().toISOString().slice(0, 10));
+  const [importDate, setImportDate] = useState(() => singaporeDay());
   const [startingImport, setStartingImport] = useState(false);
   const [runs, setRuns] = useState<ImportRunSummary[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);

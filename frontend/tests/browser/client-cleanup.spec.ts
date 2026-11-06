@@ -40,7 +40,7 @@ test('profile omits developer metadata and destructive action remains keyboard a
 });
 
 test('deletion sends existing client/version and preserves reason on failure', async ({ page }) => {
-  await open(page, '?delete-error');
+  await open(page, '?delete-error&accounts-closed');
   await page.locator('summary').filter({ hasText: 'Client actions' }).click();
   await page.getByRole('button', { name: 'Delete client', exact: true }).click();
   const dialog = page.getByRole('dialog');
@@ -51,8 +51,26 @@ test('deletion sends existing client/version and preserves reason on failure', a
   await expect(page.getByLabel('Last fixture command')).toHaveText('delete:CL-FIXTURE-0205:27:Client requested closure');
 });
 
-test('deletion success returns to directory; deleted client and Admin have no delete action', async ({ page }) => {
+test('open accounts disable deletion before the attempt; a failed check leaves the server to decide', async ({ page }) => {
   await open(page);
+  await page.locator('summary').filter({ hasText: 'Client actions' }).click();
+  await page.getByRole('button', { name: 'Delete client', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('This client has 2 open accounts, so it cannot be deleted yet.');
+  await dialog.getByLabel('Reason for deletion').fill('Client requested closure');
+  await expect(dialog.getByRole('button', { name: 'Delete client', exact: true })).toBeDisabled();
+  await page.keyboard.press('Escape');
+  await open(page, '?accounts-unavailable&delete-error');
+  await page.locator('summary').filter({ hasText: 'Client actions' }).click();
+  await page.getByRole('button', { name: 'Delete client', exact: true }).click();
+  await expect(dialog).toContainText('Open accounts could not be checked here.');
+  await dialog.getByLabel('Reason for deletion').fill('Client requested closure');
+  await dialog.getByRole('button', { name: 'Delete client', exact: true }).click();
+  await expect(dialog).toContainText('Close all client accounts before deleting this client.');
+});
+
+test('deletion success returns to directory; deleted client and Admin have no delete action', async ({ page }) => {
+  await open(page, '?accounts-closed');
   await page.locator('summary').filter({ hasText: 'Client actions' }).click();
   await page.getByRole('button', { name: 'Delete client', exact: true }).click();
   const dialog = page.getByRole('dialog');

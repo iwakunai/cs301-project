@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApi } from '../../api';
+import { singaporeDayPlus } from '../../components/singaporeDate';
 import { FollowUpTask, TaskStatus } from '../../types';
 import { StatusBadge, Modal, Alert, PageHeader, SectionHeader, EmptyState, Skeleton } from '../../components/UI';
 import './workspace.css';
@@ -43,7 +44,7 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
     title: '',
     description: '',
     priority: 'MEDIUM' as 'LOW' | 'MEDIUM' | 'HIGH',
-    dueDate: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+    dueDate: singaporeDayPlus(7),
     inAppReminderEnabled: true
   });
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -114,7 +115,7 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
         title: '',
         description: '',
         priority: 'MEDIUM',
-        dueDate: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+        dueDate: singaporeDayPlus(7),
         inAppReminderEnabled: true
       });
       fetchTasks();
@@ -158,7 +159,7 @@ export const FollowUpTasksTab: React.FC<FollowUpTasksTabProps> = ({ clientId }) 
     <div className="interaction-task-workspace space-y-5">
       <PageHeader eyebrow="Relationship workspace" title="Follow-up tasks" description="Turn client commitments into clear next steps, with dates and staff reminders." actions={<button onClick={() => {
           setEditingTask(null); setErrorMessage(null);
-          setForm({title:'',description:'',priority:'MEDIUM',dueDate:new Date(Date.now()+7*86400000).toISOString().split('T')[0],inAppReminderEnabled:true});
+          setForm({title:'',description:'',priority:'MEDIUM',dueDate:singaporeDayPlus(7),inAppReminderEnabled:true});
           setIsCreateOpen(true);
         }} className="task-button task-button-primary"><Plus size={17} />Create task</button>} />
 

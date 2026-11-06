@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { confirmWorkspaceLeave } from './components/draftGuard';
+import { confirmWorkspaceLeave, hashChangeMessage } from './components/draftGuard';
 import { clearDocumentHandoff, isDocumentHandoffTarget } from './components/files/fileHandoff';
 import { AuthProvider, useAuth } from './auth/AuthContext';
 import { MotionProvider, BrandSignature, AssetAttribution, MotionToggle } from './brand/Brand';
@@ -64,7 +64,7 @@ const AppContent: React.FC = () => {
 
   useEffect(() => {
     const handleHashChange = () => {
-      if (session && !forcedLeave.current && window.location.hash !== acceptedHash.current && !confirmWorkspaceLeave(isDocumentHandoffTarget(window.location.hash) ? 'Move the selected document to Documents? Other unsaved drafts in this workspace will be discarded.' : undefined)) {
+      if (session && !forcedLeave.current && window.location.hash !== acceptedHash.current && !confirmWorkspaceLeave(isDocumentHandoffTarget(window.location.hash) ? 'Move the selected document to Documents? Other unsaved drafts in this workspace will be discarded.' : hashChangeMessage(acceptedHash.current, window.location.hash))) {
         clearDocumentHandoff();
         window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}${acceptedHash.current}`);
         return;

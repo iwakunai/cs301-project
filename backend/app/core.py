@@ -9,7 +9,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel, ConfigDict, Field
-from . import auth_security, db, jobs, records, runtime
+from . import auth_security, db, jobs, records, risk, runtime
 from .auth import current_user, recent_user, password_hash, LOCAL_PASSWORD, LOCAL_TOTP, account as auth_account, revoke as revoke_auth
 from .errors import fail
 
@@ -98,7 +98,7 @@ class ReasonVersion(Strict):
 
 def validated_profile(data):
     candidate = ClientCreate.model_validate(data)
-    today, born = date.today(), candidate.dateOfBirth
+    today, born = risk.project_today(), candidate.dateOfBirth
     age = today.year-born.year-((today.month,today.day)<(born.month,born.day))
     if not 18 <= age <= 100:
         fail(422, "INVALID_AGE", "Client must be between 18 and 100 years old.")
@@ -352,6 +352,14 @@ def client(id: str,actor=Depends(current_user)):
     with db.tx() as c:return client_view(c, authorize_client(c,actor,id), actor)
 
 
+def require_free_identity(c,profile,own_id=None):
+    """A field-specific refusal that names no other client. The UNIQUE constraint still decides a race."""
+    used=c.execute("SELECT id FROM client_identities WHERE email=?",(profile["email"],)).fetchone()
+    if used and used["id"]!=own_id:fail(409,"DUPLICATE_EMAIL","A retained client already uses this email.")
+    used=c.execute("SELECT id FROM client_identities WHERE phone=?",(profile["phone"],)).fetchone()
+    if used and used["id"]!=own_id:fail(409,"DUPLICATE_PHONE","A retained client already uses this mobile number.")
+
+
 @router.post("/clients",status_code=201)
 def create_client(data: ClientCreate,idempotency_key: str|None=Header(None),actor=Depends(current_user)):
     if actor["role"]!="AGENT":fail(403,"FORBIDDEN_ROLE","Only Agents create clients.")
@@ -363,8 +371,7 @@ def create_client(data: ClientCreate,idempotency_key: str|None=Header(None),acto
             if existing["fingerprint"]!=fingerprint:fail(409,"IDEMPOTENCY_CONFLICT","This key was used for different input.")
             response=json.loads(existing["response"]);authorize_client(c,actor,response["id"],write=True)
             return client_view(c, response, actor)
-        if c.execute("SELECT id FROM client_identities WHERE email=?", (fields["email"],)).fetchone():
-            fail(409,"DUPLICATE_EMAIL","A retained client already uses this email.")
+        require_free_identity(c,fields)
         result={**fields,"id":str(uuid.uuid4()),"version":1,"assignedAgentId":actor["id"],"assignedAgentName":actor["name"],"status":"INACTIVE","verificationStatus":"UNVERIFIED","riskBand":"MEDIUM","createdAt":records.now(),"updatedAt":records.now()}
         records.save(c,"client",result)
         jobs.enqueue(c,"NOTIFICATION",result["id"],{"purpose":"CLIENT_CREATED","version":result["version"],"actorId":actor["id"]})
@@ -383,6 +390,7 @@ def update_client(id: str,data: ClientPatch,actor=Depends(current_user)):
             return client_view(c, result, actor)
         profile={k:v for k,v in result.items() if k in ClientCreate.model_fields};profile.update(changes)
         result.update(validated_profile(profile));result["updatedAt"]=records.now()
+        require_free_identity(c,result,own_id=id)
         records.save(c,"client",result,expected=data.expectedVersion)
         jobs.enqueue(c,"NOTIFICATION",id,{"purpose":"CLIENT_UPDATED","version":result["version"],"actorId":actor["id"]})
         return client_view(c, result, actor)
@@ -423,7 +431,7 @@ def create_account(id: str,data: AccountCreate,actor=Depends(current_user)):
     with db.tx() as c:
         cl=authorize_client(c,actor,id,write=True,money=True)
         if cl["verificationStatus"]!="VERIFIED":fail(422,"VERIFY_FIRST","Manually verify this client before creating an account.")
-        result={**data.model_dump(),"id":str(uuid.uuid4()),"clientId":id,"version":1,"accountNumber":"SYN-"+secrets_number(),"status":"ACTIVE","balanceDecimal":"0.00","balanceFormatted":f"0.00 {data.currency}","openingDate":date.today().isoformat(),"snapshotTimestamp":records.now(),"isStaleSnapshot":True}
+        result={**data.model_dump(),"id":str(uuid.uuid4()),"clientId":id,"version":1,"accountNumber":"SYN-"+secrets_number(),"status":"ACTIVE","balanceDecimal":"0.00","balanceFormatted":f"0.00 {data.currency}","openingDate":risk.project_today().isoformat(),"snapshotTimestamp":records.now(),"isStaleSnapshot":True}
         records.save(c,"account",result)
         jobs.enqueue(c,"NOTIFICATION",id,{"purpose":"ACCOUNT_CREATED","version":cl["version"],"actorId":actor["id"]})
     return result
