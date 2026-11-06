@@ -639,9 +639,10 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
       {/* Complete Review Modal */}
       <Modal
         isOpen={isCompleteOpen}
-        onClose={() => setIsCompleteOpen(false)}
+        onClose={() => { setErrorMessage(null); setIsCompleteOpen(false); }}
         title="Complete Periodic KYC Review"
         description="Records formal completion and registers next scheduled cycle date."
+        unsavedChanges={false}
       >
         <div className="space-y-4">
           {modalError}
@@ -664,8 +665,9 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button data-dialog-cancel
-              onClick={() => setIsCompleteOpen(false)}
+            <button
+              type="button"
+              onClick={() => { setErrorMessage(null); setIsCompleteOpen(false); }}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >
               Cancel
