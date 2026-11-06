@@ -164,14 +164,30 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
     }
   };
 
+  const closeContact = () => {
+    setIsContactOpen(false);
+    setContactChannel('EMAIL');
+    setContactTarget(approvedEmail);
+    setContactEvidence('');
+    setErrorMessage(null);
+  };
+
+  const closeResponse = () => {
+    setIsResponseOpen(false);
+    setResponseAttemptId('');
+    setResponseNotes('');
+    setErrorMessage(null);
+  };
+
   const handleRecordContact = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!workspace || isSubmittingContact) return;
     setIsSubmittingContact(true);
     setErrorMessage(null);
     try {
-      const updated = await api.recordContactAttempt(clientId, contactChannel, contactTarget, workspace?.reviewVersion || 1, contactEvidence);
+      const updated = await api.recordContactAttempt(clientId, contactChannel, contactTarget, workspace.reviewVersion, contactEvidence);
       setWorkspace(updated);
-      setIsContactOpen(false);
+      closeContact();
       setSuccessNotice('Contact attempt recorded. Delivery status is tracked separately.');
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to record contact attempt.');
@@ -180,15 +196,19 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
     }
   };
 
-  const handleRecordResponse = async () => {
-    if (!workspace) return;
+  const handleRecordResponse = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!workspace || isSubmittingResponse) return;
+    if (!workspace.contactAttempts.some(attempt => attempt.id === responseAttemptId)) {
+      setErrorMessage('Choose the recorded contact the client responded to. Record a contact attempt first if none exists.');
+      return;
+    }
     setIsSubmittingResponse(true);
     setErrorMessage(null);
     try {
       const updated = await api.recordClientResponse(clientId, responseNotes, workspace.reviewVersion, responseAttemptId);
       setWorkspace(updated);
-      setIsResponseOpen(false);
-      setResponseNotes('');
+      closeResponse();
       setSuccessNotice('Client response evidence recorded.');
     } catch (err: any) {
       setErrorMessage(err.message || 'Failed to record client response.');
@@ -268,6 +288,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
   const completed = workspace.reviewStatus === 'COMPLETED';
   const reviewedFactorCount = riskFields.filter(([key]) => typeof factorValues[key] === 'boolean').length;
   const responseRecorded = workspace.contactAttempts.some(attempt => attempt.clientResponded);
+  const responseContactSelected = workspace.contactAttempts.some(attempt => attempt.id === responseAttemptId);
   const modalOpen = isConfirmRiskOpen || isContactOpen || isResponseOpen || isHoldOpen || isResolveHoldOpen || isCompleteOpen;
   const modalError = errorMessage ? <Alert type="error" title="KYC review needs attention" onDismiss={() => setErrorMessage(null)}>{errorMessage}</Alert> : null;
   const factorPoints: Record<RiskInputKey, number> = { pepIndicator: 3, highRiskGeography: 2, complexOwnership: 2, multipleWealthSources: 1, materialUnresolvedDiscrepancy: 2, missingImportantEvidence: 1 };
@@ -341,7 +362,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
           {workspace.contactAttempts.map(attempt => <tr key={attempt.id}>
             <td className="py-3 px-4 text-sm"><p className="font-medium">{attempt.attemptedAt.slice(0,10)}</p><p className="review-help">{attempt.initiatedByStaffName}</p></td>
             <td className="py-3 px-4 text-sm"><p className="font-medium">{attempt.channel.replaceAll('_', ' ')}</p><p className="review-help break-all">{attempt.targetAddressOrNumber}</p></td>
-            <td className="py-3 px-4 text-sm"><StatusBadge status={attempt.deliveryStatus} variant={attempt.deliveryStatus === 'DELIVERED' ? 'success' : attempt.deliveryStatus === 'ACCEPTED' ? 'info' : ['FAILED', 'BOUNCED'].includes(attempt.deliveryStatus) ? 'danger' : 'neutral'} /><p className="review-help mt-1">{attempt.deliveryFeedbackNote}</p></td>
+            <td className="py-3 px-4 text-sm"><StatusBadge status={attempt.deliveryStatus} variant={attempt.deliveryStatus === 'DELIVERED' ? 'success' : attempt.deliveryStatus === 'ACCEPTED' ? 'info' : ['FAILED', 'BOUNCED'].includes(attempt.deliveryStatus) ? 'danger' : 'neutral'} /><p className="review-help mt-1">{attempt.deliveryFeedbackNote}</p>{attempt.contactEvidence && attempt.contactEvidence !== attempt.deliveryFeedbackNote && <p className="review-help mt-2 whitespace-pre-wrap break-words"><strong>Staff contact notes: </strong>{attempt.contactEvidence}</p>}</td>
             <td className="py-3 px-4 text-sm">{attempt.qualifiesDeadlineAnchor ? <><p className="font-medium text-emerald-800">{attempt.deadlineAnchorDate}</p><p className="review-help">Qualifying contact</p></> : <p className="review-help">Did not anchor deadline</p>}</td>
             <td className="py-3 px-4 text-sm">{attempt.clientResponded ? <><span className="inline-flex items-center gap-1 text-emerald-700 font-medium"><CheckCircle2 className="w-4 h-4" />Response recorded</span><p className="review-help mt-1">{attempt.clientResponseEvidence}</p></> : <p className="review-help">Awaiting actual response</p>}</td>
           </tr>)}
@@ -423,7 +444,8 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
       {/* Record Contact Attempt Modal */}
       <Modal
         isOpen={isContactOpen}
-        onClose={() => setIsContactOpen(false)}
+        onClose={closeContact}
+        busy={isSubmittingContact}
         title="Record Customer Contact Attempt"
         description="Record the contact method and evidence. A qualifying contact attempt starts the response deadline."
       >
@@ -457,11 +479,13 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
             />
           </div>
 
-          {contactChannel !== 'EMAIL' && <label className="block text-sm font-medium">Contact evidence<textarea required minLength={5} rows={3} value={contactEvidence} onChange={event => setContactEvidence(event.target.value)} className="w-full border border-neutral-300 rounded-lg p-3 mt-1" placeholder="Describe the actual call, visit or delivery evidence." /></label>}
-          <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
+          {contactChannel !== 'EMAIL' && <label className="block text-sm font-medium">Contact evidence<textarea required minLength={5} maxLength={4000} rows={3} value={contactEvidence} onChange={event => setContactEvidence(event.target.value)} className="w-full border border-neutral-300 rounded-lg p-3 mt-1" placeholder="Describe the actual call, visit or delivery evidence." /></label>}
+          <p className="review-help">{contactChannel === 'EMAIL' ? 'Queues an email to the approved address. Delivery and a client response are tracked separately.' : 'Records staff activity only. This does not place a call or send a letter.'}</p>
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-neutral-100">
             <button data-dialog-cancel
               type="button"
-              onClick={() => setIsContactOpen(false)}
+              onClick={closeContact}
+              disabled={isSubmittingContact}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >
               Cancel
@@ -472,7 +496,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
               className="px-4 py-2 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs disabled:opacity-50"
             >
               {isSubmittingContact && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-              Dispatch &amp; Record Attempt
+              {contactChannel === 'EMAIL' ? 'Send email request' : 'Record attempt'}
             </button>
           </div>
         </form>
@@ -481,13 +505,15 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
       {/* Record Client Response Modal */}
       <Modal
         isOpen={isResponseOpen}
-        onClose={() => setIsResponseOpen(false)}
+        onClose={closeResponse}
+        busy={isSubmittingResponse}
         title="Record Actual Client Response Evidence"
         description="Records evidence received from client. SES delivery alone does not qualify."
       >
-        <div className="space-y-4">
+        <form onSubmit={handleRecordResponse} className="space-y-4">
           {modalError}
-          <label className="block text-sm font-medium">Related contact attempt<select aria-label="Related contact attempt" required value={responseAttemptId} onChange={event => setResponseAttemptId(event.target.value)} className="w-full border border-neutral-300 rounded-lg p-3 mt-1"><option value="">Choose the contact the client responded to</option>{workspace?.contactAttempts.map(attempt => <option key={attempt.id} value={attempt.id}>{attempt.channel} · {attempt.attemptedAt.slice(0,16).replace('T',' ')} · {attempt.id}</option>)}</select></label>
+          <label className="block text-sm font-medium">Related contact attempt (required)<select aria-label="Related contact attempt" aria-describedby="response-contact-help" required disabled={workspace.contactAttempts.length === 0 || isSubmittingResponse} value={responseAttemptId} onChange={event => setResponseAttemptId(event.target.value)} className="w-full border border-neutral-300 rounded-lg p-3 mt-1"><option value="">Choose the contact the client responded to</option>{workspace.contactAttempts.map(attempt => <option key={attempt.id} value={attempt.id}>{attempt.channel} · {attempt.attemptedAt.slice(0,16).replace('T',' ')} · {attempt.id}</option>)}</select></label>
+          <p id="response-contact-help" className="review-help">{workspace.contactAttempts.length === 0 ? 'Record a contact attempt first, then link the client response here.' : 'Choose the specific contact this response relates to. Delivery alone is not a client response.'}</p>
           <div>
             <label className="block text-sm font-semibold text-neutral-700 mb-1">
               Response Evidence Notes (Mandatory)
@@ -495,6 +521,8 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
             <textarea aria-label="Response Evidence Notes (Mandatory)"
               rows={3}
               required
+              minLength={5}
+              maxLength={8000}
               value={responseNotes}
               onChange={(e) => setResponseNotes(e.target.value)}
               placeholder="e.g. Client confirmed receipt of KYC inquiry and submitted signed declaration via WhatsApp."
@@ -502,23 +530,25 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
             />
           </div>
 
-          <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
+          <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-neutral-100">
             <button data-dialog-cancel
-              onClick={() => setIsResponseOpen(false)}
+              type="button"
+              onClick={closeResponse}
+              disabled={isSubmittingResponse}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >
               Cancel
             </button>
             <button
-              disabled={isSubmittingResponse || responseNotes.trim().length < 5}
-              onClick={handleRecordResponse}
+              type="submit"
+              disabled={isSubmittingResponse || responseNotes.trim().length < 5 || !responseContactSelected}
               className="px-4 py-2 text-sm font-semibold text-white bg-emerald-700 hover:bg-emerald-800 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs disabled:opacity-50"
             >
               {isSubmittingResponse && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               Save Response Evidence
             </button>
           </div>
-        </div>
+        </form>
       </Modal>
 
       {/* Set Hold Modal */}

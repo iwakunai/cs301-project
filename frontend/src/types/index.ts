@@ -640,6 +640,7 @@ export interface KycContactAttempt {
   sesMessageId?: string;
 
   deliveryFeedbackNote?: string;
+  contactEvidence?: string;
 
   qualifiesDeadlineAnchor: boolean;
 

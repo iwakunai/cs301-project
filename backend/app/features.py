@@ -1178,6 +1178,8 @@ def contact(client_id: str, body: ContactInput, request: Request, actor: Actor):
                    "attemptedAt": now(), "initiatedByStaffName": actor["name"],
                    "targetAddressOrNumber": body.target, "deliveryStatus": "REQUESTED",
                    "qualifiesDeadlineAnchor": False, "clientResponded": False}
+        if body.channel != "EMAIL" and body.contactEvidence:
+            attempt["contactEvidence"] = body.contactEvidence
         if body.channel in {"PHONE", "IN_PERSON"} and len(body.contactEvidence) >= 5:
             attempt.update({"deliveryStatus": "DELIVERED", "deliveryFeedbackNote": body.contactEvidence,
                             "humanContactEvidence": True})
