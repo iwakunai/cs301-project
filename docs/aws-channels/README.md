@@ -1,5 +1,8 @@
 # channels cloud slice (diagram F4.1) — 5 November 2026
 
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #6 at `f42603e`, and `channels` is in `deploy/slices.txt`. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+
+
 **PROPOSED on `feat/channels-slice` at `71098ce` (code); nothing planned, applied or run against AWS.** Branched from `feat/imports-slice` at `719e495`. Decisions: [DECISIONS.md](DECISIONS.md) (D-CH1 to D-CH5). Points for the documents-audio teammates: [DOCUMENTS-AUDIO-HANDOFF.md](DOCUMENTS-AUDIO-HANDOFF.md).
 
 The slice turns inbound client email and signed WhatsApp test messages into interaction sources on AWS, with the same normalization, dedupe, sender binding and current-owner checks the local adapters apply. It adds no resources: `email-adapter`, `wa-adapter`, `mime-q` and its DLQ, B05, the `channel_signing` secret container and the webhook route already exist in the manifest and in OpenTofu. It gives them handlers, adds the inbound-email wiring (behind a foundation switch, off by default) and changes two function roles.
@@ -53,15 +56,17 @@ Operator script ─HTTPS─> API Gateway POST /api/v1/channels/whatsapp (auth NO
 
 Not proven offline: SES receipt into the KMS-encrypted bucket with this key policy, that SES adds `X-SES-Spam-Verdict`, `X-SES-Virus-Verdict` and `Authentication-Results: amazonses.com; …` at the top of every stored message in the format parsed here, the S3 event shape and URL-encoded keys on `mime-q`, API Gateway raw-body fidelity for the HMAC, IAM, Aurora locking.
 
-## Operator steps (not executed)
+## Operator steps
 
-Prerequisites: core-audit triggers on and the imports slice deployed. Deploy with `scripts/deploy.sh` from a clean checkout of the reviewed commit. Once channels is deployed, **every later `plan`/`apply` must pass `--slices core-audit,imports,channels`**, or the plan removes the channel functions.
+The pipeline has since replaced the `--slices` commands below: `deploy/slices.txt` already lists `channels`, and a merge or manual Deploy run reads it. No in-account result is recorded for these steps. Inbound email (step 4) is still to do, by setting `inbound_email_enabled = true` in `FOUNDATION_TFVARS`.
 
-1. **Workloads first, mail still off.** `AWS_PROFILE=<profile> scripts/deploy.sh plan --slices core-audit,imports,channels`, then `apply` with the same flag. Expect: additions for the two functions with roles, policies and log groups, the `mime-q` event source mapping, the `/channels/whatsapp` method, integration and Lambda permission, the `channel_signing` secret container; in-place image updates for the other functions (`backend/` changed). Foundation: no changes. `event_sources_enabled` is already true, so the `mime-q` trigger is live, but nothing writes to `mime-q` yet. The webhook answers 503 until step 2. Anything replaced or destroyed is a reason to stop.
+Prerequisites: core-audit triggers on and the imports slice deployed. Deploy with `scripts/deploy.sh` from a clean checkout of the reviewed commit. Once channels is deployed, **every later `plan`/`apply` must include it**, or the plan removes the channel functions. `deploy/slices.txt` now does this by default.
+
+1. **Workloads first, mail still off.** `AWS_PROFILE=<profile> scripts/deploy.sh plan`, then `apply`. Expect: additions for the two functions with roles, policies and log groups, the `mime-q` event source mapping, the `/channels/whatsapp` method, integration and Lambda permission, the `channel_signing` secret container; in-place image updates for the other functions (`backend/` changed). Foundation: no changes. `event_sources_enabled` is already true, so the `mime-q` trigger is live, but nothing writes to `mime-q` yet. The webhook answers 503 until step 2. Anything replaced or destroyed is a reason to stop.
 2. **Signing key (M10).** `aws secretsmanager put-secret-value --secret-id g4t1-crm-prod/channel-signing --secret-string "$(python3 -c 'import secrets; print(secrets.token_urlsafe(48))')"`. The value never enters state or the repository; share it only through an approved channel. Within 5 minutes (cache) the webhook accepts signed requests.
 3. **Demo client.** Set one Agent A demo client's approved email to an address on the verified domain (for example `amelia.demo@itsag1t7.com`) and note its phone, through the CRM.
-4. **Inbound email.** Set `inbound_email_enabled = true` in the foundation variables, then `scripts/deploy.sh plan`/`apply` (same `--slices`). Expect foundation additions only: `aws_route53_record.inbound_mx`, `aws_ses_receipt_rule_set.inbound`, `aws_ses_receipt_rule.inbox`, `aws_ses_active_receipt_rule_set.inbound`, `aws_s3_bucket_notification.mime`, `aws_sqs_queue_policy.this["mime-q"]`; in-place updates to the B05 bucket policy and the bucket key policy. If the rule fails to create with an S3 or KMS permission error, stop: that is the unproven SES/KMS path.
-5. Run the acceptance checks below. `enabled_job_kinds` stays `["AUDIT", "IMPORT"]`: DOCUMENT and AUDIO wait for documents-audio.
+4. **Inbound email.** Set `inbound_email_enabled = true` in the foundation variables, then `scripts/deploy.sh plan`/`apply`. Expect foundation additions only: `aws_route53_record.inbound_mx`, `aws_ses_receipt_rule_set.inbound`, `aws_ses_receipt_rule.inbox`, `aws_ses_active_receipt_rule_set.inbound`, `aws_s3_bucket_notification.mime`, `aws_sqs_queue_policy.this["mime-q"]`; in-place updates to the B05 bucket policy and the bucket key policy. If the rule fails to create with an S3 or KMS permission error, stop: that is the unproven SES/KMS path.
+5. Run the acceptance checks below. Job kinds no longer need holding back for this step: `enabled_job_kinds` is set in `WORKLOADS_TFVARS`.
 
 ## Acceptance checks to run in the account
 

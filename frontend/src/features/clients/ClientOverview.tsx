@@ -3,6 +3,7 @@ import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
 import { ClientProfile } from '../../types';
 import { StatusBadge, Alert, Modal, SectionHeader } from '../../components/UI';
+import { singaporeDay } from '../../components/singaporeDate';
 import {
   UserCheck,
   Trash2,
@@ -404,7 +405,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
             <div>
               <span className="text-sm font-semibold text-neutral-500 block">Relationship created</span>
               <span className="font-sans text-sm text-neutral-500">
-                {client.createdAt ? client.createdAt.slice(0, 10) : 'Not recorded'}
+                {client.createdAt ? singaporeDay(client.createdAt) : 'Not recorded'}
               </span>
             </div>
           </div>

@@ -38,3 +38,7 @@ After review, release the combined PR's Core and SPA together through the team's
 Retest owning-Agent name, partial name, exact ID/email, no matches, reset, combined filters and paging on the deployed website. Confirm 200 responses with consistent rows/counts and no matching syntax errors. Retest other-Agent exclusion and Admin/Root restrictions. The live binding test is opt-in and must use the existing separate contract database, never production/demo data.
 
 **Live resolution remains pending deployment and retest.** The assistant makes no AWS changes; the user has reserved AWS changes for manual execution. Roll back the Core code/image through the existing reviewed process if needed; there is no schema change to undo.
+
+## Live update, 6 November 2026
+
+The user reports the PR #27 deploy succeeded and search now works. The run ID and commit were not recorded. Which of the retests above were tried is not recorded. The Core log filter for `Data API failure` and `Request failed` printed nothing for the 15 minutes before it ran; the Aurora log count was not reported. The opt-in live binding test has not run.

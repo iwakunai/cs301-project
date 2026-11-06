@@ -1,5 +1,8 @@
 # AWS adapters: what is built and what comes next
 
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** the local Compose application still uses its local integrations, but the deployed cloud runtime now uses these adapters through `backend/app/lambda_handlers`. Live acceptance remains incomplete. The text below keeps its original date and scope. Current deployment status: [AWS status](AWS-STATUS-AND-NEXT-STEPS.md).
+
+
 Reviewed 14 October 2026. These are real AWS SDK service adapters with offline contract tests. **The running CRM still uses its local integrations.** There is no cloud deployment, complete Lambda runtime, production repository wiring or live AWS acceptance in this change.
 
 ## Why add these now?

@@ -6,6 +6,12 @@ export function confirmWorkspaceLeave(message = 'Leave this client workspace and
   if (states.some(state => state.busy)) { window.alert('An original is uploading or a message is being submitted. Wait for its outcome before leaving.'); return false; }
   return !states.some(state => state.dirty) || window.confirm(message);
 }
+const clientInHash = (hash: string) => /^#\/?client\/([^/]+)/.exec(hash)?.[1];
+/** Moving between sections of one client is not leaving that client's workspace. */
+export function hashChangeMessage(from: string, to: string) {
+  const client = clientInHash(from);
+  return client && client === clientInHash(to) ? 'Switch to another section of this client and discard unsaved notes, selected files or recordings?' : undefined;
+}
 export function useDraftGuard(dirty: boolean, busy = false) {
   const state = useRef({ dirty, busy }); state.current = { dirty, busy };
   useEffect(() => {

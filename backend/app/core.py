@@ -9,7 +9,7 @@ from decimal import Decimal, InvalidOperation
 from typing import Literal
 from fastapi import APIRouter, Depends, Header, Query
 from pydantic import BaseModel, ConfigDict, Field
-from . import auth_security, db, jobs, records, runtime
+from . import auth_security, db, jobs, records, risk, runtime
 from .auth import current_user, recent_user, password_hash, LOCAL_PASSWORD, LOCAL_TOTP, account as auth_account, revoke as revoke_auth
 from .errors import fail
 
@@ -98,7 +98,7 @@ class ReasonVersion(Strict):
 
 def validated_profile(data):
     candidate = ClientCreate.model_validate(data)
-    today, born = date.today(), candidate.dateOfBirth
+    today, born = risk.project_today(), candidate.dateOfBirth
     age = today.year-born.year-((today.month,today.day)<(born.month,born.day))
     if not 18 <= age <= 100:
         fail(422, "INVALID_AGE", "Client must be between 18 and 100 years old.")
@@ -415,7 +415,7 @@ def create_account(id: str,data: AccountCreate,actor=Depends(current_user)):
     with db.tx() as c:
         cl=authorize_client(c,actor,id,write=True,money=True)
         if cl["verificationStatus"]!="VERIFIED":fail(422,"VERIFY_FIRST","Manually verify this client before creating an account.")
-        result={**data.model_dump(),"id":str(uuid.uuid4()),"clientId":id,"version":1,"accountNumber":"SYN-"+secrets_number(),"status":"ACTIVE","balanceDecimal":"0.00","balanceFormatted":f"0.00 {data.currency}","openingDate":date.today().isoformat(),"snapshotTimestamp":records.now(),"isStaleSnapshot":True}
+        result={**data.model_dump(),"id":str(uuid.uuid4()),"clientId":id,"version":1,"accountNumber":"SYN-"+secrets_number(),"status":"ACTIVE","balanceDecimal":"0.00","balanceFormatted":f"0.00 {data.currency}","openingDate":risk.project_today().isoformat(),"snapshotTimestamp":records.now(),"isStaleSnapshot":True}
         records.save(c,"account",result)
         jobs.enqueue(c,"NOTIFICATION",id,{"purpose":"ACCOUNT_CREATED","version":cl["version"],"actorId":actor["id"]})
     return result

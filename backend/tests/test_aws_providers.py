@@ -124,37 +124,65 @@ def test_bedrock_rejects_tool_output_and_oversized_input_without_call():
 
 @pytest.mark.parametrize("bad", ["us.amazon.nova-lite-v1:0",
     "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-lite-v1:0",
-    "arn:aws:bedrock:ap-southeast-1:123456789012:inference-profile/global.model"])
-def test_bedrock_disallows_cross_region_profiles_and_unreviewed_models(bad):
+    "arn:aws:bedrock:ap-southeast-1:123456789012:inference-profile/global.model",
+    "arn:aws:bedrock:ap-southeast-1:123456789012:inference-profile/us.amazon.nova-pro-v1:0",
+    "arn:aws:bedrock:ap-southeast-2:123456789012:inference-profile/apac.amazon.nova-pro-v1:0"])
+def test_bedrock_disallows_non_apac_profiles_and_unreviewed_models(bad):
     with pytest.raises(CloudConfigurationError):
         BedrockProposals(bad, [bad], client=object())
     with pytest.raises(CloudConfigurationError):
         BedrockProposals(MODEL, [], client=object())
 
 
-def test_claude_sonnet_5_requests_send_no_temperature_and_disable_thinking():
-    from app.aws.providers import APPROVED_BEDROCK_MODELS, CLAUDE_SONNET_5
-    assert APPROVED_BEDROCK_MODELS == {CLAUDE_SONNET_5}
+def test_nova_profile_requests_use_temperature_zero_and_accept_fenced_json():
+    from app.aws.providers import APPROVED_BEDROCK_MODELS, NOVA_PRO_APAC
+    assert APPROVED_BEDROCK_MODELS == {NOVA_PRO_APAC}
     sdk = client("bedrock-runtime")
     quote = "Please send a recent bill with the new address."
     extraction = grouped(requests=["sentence-0"])
-    grounded = ai.assemble_output(extraction, quote, CLAUDE_SONNET_5)
+    grounded = ai.assemble_output(extraction, quote, NOVA_PRO_APAC)
     messages = ai.synthesis_messages(grounded, quote)
-    no_thinking = {"thinking": {"type": "disabled"}}
+    fenced = lambda value: "```json\n" + json.dumps(value, indent=2) + "\n```"
     with Stubber(sdk) as stub:
-        stub.add_response("converse", converse_response(json.dumps(extraction)), {
-            "modelId": CLAUDE_SONNET_5, "system": [{"text": ai.EXTRACTION_INSTRUCTIONS}],
+        stub.add_response("converse", converse_response(fenced(extraction)), {
+            "modelId": NOVA_PRO_APAC, "system": [{"text": ai.EXTRACTION_INSTRUCTIONS}],
             "messages": [{"role": "user", "content": [{"text": json.dumps(ai.extraction_input(quote))}]}],
-            "inferenceConfig": {"maxTokens": 2400}, "additionalModelRequestFields": no_thinking})
-        stub.add_response("converse", converse_response(json.dumps({"summaryStatements": [
+            "inferenceConfig": {"maxTokens": 2400, "temperature": 0}})
+        stub.add_response("converse", converse_response(fenced({"summaryStatements": [
             {"sourceFactIds": ["F1"], "text": "A recent address bill was requested."}]})), {
-            "modelId": CLAUDE_SONNET_5,
+            "modelId": NOVA_PRO_APAC,
             "system": [{"text": messages[0]["content"] + "\nOutput schema: " + json.dumps(ai.synthesis_schema(grounded, quote))}],
             "messages": [{"role": m["role"], "content": [{"text": m["content"]}]} for m in messages[1:]],
-            "inferenceConfig": {"maxTokens": 900}, "additionalModelRequestFields": no_thinking})
-        result = BedrockProposals(CLAUDE_SONNET_5, APPROVED_BEDROCK_MODELS, client=sdk).propose({"rawContent": quote}, {})
+            "inferenceConfig": {"maxTokens": 900, "temperature": 0}})
+        result = BedrockProposals(NOVA_PRO_APAC, APPROVED_BEDROCK_MODELS, client=sdk).propose({"rawContent": quote}, {})
         stub.assert_no_pending_responses()
-    assert result["summaryStatus"] == "READY" and result["model"] == CLAUDE_SONNET_5
+    assert result["summaryStatus"] == "READY" and result["model"] == NOVA_PRO_APAC
+
+
+@pytest.mark.parametrize("answer", ["```json\n{\"a\": 1}\n``` trailing", "before ```json\n{\"a\": 1}\n```", "```json\nnot json\n```", "not json"])
+def test_only_one_fence_around_the_whole_answer_is_removed(answer):
+    from app.aws.providers import _model_json
+    with pytest.raises(ValueError):
+        _model_json(answer)
+
+
+@pytest.mark.parametrize("answer", ['{"a": 1}', '```json\n{"a": 1}\n```', '```\n{"a": 1}\n```', '  ```json\n{"a": 1}```\n'])
+def test_plain_and_fenced_answers_parse(answer):
+    from app.aws.providers import _model_json
+    assert _model_json(answer) == {"a": 1}
+
+
+@pytest.mark.parametrize("text", ["4111-1111-1111-1111", "4111 1111 1111 1111", "4111111111111111", "card4111111111111111",
+                                  "4111111111111111ref", "3782 822463 10005"])
+def test_card_numbers_never_reach_the_model(text):
+    masked, mapping = ai.minimize_mapped(f"Client gave {text} on the call.", {})
+    assert "[CARD]" in masked and "1111" not in masked and "10005" not in masked
+    assert len(mapping) == len(masked)
+
+
+def test_card_masking_leaves_dates_and_short_numbers_alone():
+    text = "Due 2026-12-14 2026-12-15 and invoice 1234."
+    assert ai.minimize(text, {}) == text
 
 
 def test_bedrock_model_pattern_matches_the_tofu_validation():

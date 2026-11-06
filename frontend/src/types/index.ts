@@ -266,6 +266,8 @@ export interface InteractionSource {
 
   aiError?: string;
 
+  aiStale?: boolean;
+
   transcriptionError?: string;
 
   version: number;

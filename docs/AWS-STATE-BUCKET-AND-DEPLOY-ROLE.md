@@ -1,5 +1,8 @@
 # Creating the state bucket (M3) and a scoped deploy role (M2)
 
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** this runbook has since been used: Deploy plans and applies through its OIDC roles, and the "Nothing here has been run" notice below is out of date. Do not re-run its commands against the existing account without checking what already exists. The text below keeps its original date and scope. Current deployment status: [AWS status](AWS-STATUS-AND-NEXT-STEPS.md).
+
+
 Operator runbook for the two things that must exist in AWS before `tofu init` and `scripts/deploy.sh` can work. Neither can be created by OpenTofu: the state bucket must exist before OpenTofu has anywhere to keep state, and the role is the identity OpenTofu runs as.
 
 **Nothing here has been run.** Every command creates real AWS resources, and `AGENTS.md` requires an explicit request before any cloud deployment. The IAM policies in Part 2 were written from the resource types in `tofu/` and `tofu/workloads/` and have **not** been tested against a real apply. Expect to add a few missing actions on the first run (section 2.6). Part 2 states every known gap.

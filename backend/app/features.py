@@ -254,6 +254,85 @@ def mark(request: Request, action, entity, entity_id, client_id):
     request.state.audit_client_id = client_id
 
 
+AI_WAITING = {"AI_REQUESTED", "GENERATING"}
+AI_STALE_SECONDS = 90 * 60  # past the ai-q retry window of about 72 minutes
+AI_STOPPED = "AI_TIMEOUT: The worker stopped before finishing; request a new draft."
+
+
+def _latest_ai_jobs(conn, client_id):
+    """Newest non-summary AI job for each of the client's sources, with its publication time."""
+    rows = conn.execute("SELECT j.id AS id,j.status AS status,j.payload AS payload,j.lease_until AS lease_until,"
+                        "j.created_at AS created_at,o.published_at AS published_at "
+                        "FROM jobs j LEFT JOIN outbox o ON o.job_id=j.id WHERE j.client_id=? AND j.kind='AI' "
+                        "ORDER BY j.created_at DESC LIMIT 500", (client_id,)).fetchall()
+    latest = {}
+    for row in rows:
+        payload = json.loads(row["payload"])
+        if not payload.get("summaryProposalId"):
+            latest.setdefault(payload.get("sourceId"), dict(row))
+    return latest
+
+
+def _ai_job_stale(job, now_seconds):
+    """Whether a source waiting on this job can no longer expect a result from it.
+
+    A FAILED job means the source was saved again after the request, and the failure left that newer
+    version alone. Time counts from publication because the retry window starts there; a job never
+    published counts from creation, so an Agent has a way out while AI is off or the publisher is failing."""
+    if job["status"] == "FAILED":
+        return True
+    if job["status"] == "COMPLETED":
+        return False
+    if job["status"] == "RUNNING" and job["lease_until"] is not None and job["lease_until"] >= now_seconds:
+        return False
+    started = datetime.fromisoformat(job["published_at"] or job["created_at"]).timestamp()
+    return now_seconds - started > AI_STALE_SECONDS
+
+
+def _sources_with_stale_flag(conn, client_id, sources):
+    """Public views, adding aiStale only where it is true. No query when no source is waiting on AI."""
+    latest = _latest_ai_jobs(conn, client_id) if any(s.get("aiStatus") in AI_WAITING for s in sources) else {}
+    moment = time.time()
+    views = []
+    for source in sources:
+        view = source_view(source)
+        job = latest.get(source["id"]) if source.get("aiStatus") in AI_WAITING else None
+        if job and _ai_job_stale(job, moment):
+            view["aiStale"] = True
+        views.append(view)
+    return views
+
+
+def _release_waiting_source(conn, client_id, source, refusal):
+    """Let an explicit Agent action take over a source waiting on a stale job; 409 otherwise.
+
+    Runs inside the caller's transaction, locking the job before the caller saves the source (the
+    worker's order). Returns the job this failed, for audit after commit, or None if it had failed
+    already. A late result from that job cannot save a draft: the worker's still_claimed refuses it."""
+    job = _latest_ai_jobs(conn, client_id).get(source["id"])
+    if not job or not _ai_job_stale(job, time.time()):
+        fail(409, "SOURCE_STATE_CONFLICT", refusal)
+    if job["status"] == "FAILED":
+        return None
+    lock = " FOR UPDATE" if conn.postgres else ""
+    current = conn.execute("SELECT status,lease_until FROM jobs WHERE id=?" + lock, (job["id"],)).fetchone()
+    job.update(status=current["status"], lease_until=current["lease_until"])
+    if not _ai_job_stale(job, time.time()):
+        fail(409, "SOURCE_STATE_CONFLICT", refusal)
+    if job["status"] == "FAILED":
+        return None
+    conn.execute("UPDATE jobs SET status='FAILED',error=?,lease_until=NULL,updated_at=? WHERE id=?",
+                 (AI_STOPPED, now(), job["id"]))
+    return {"id": job["id"], "kind": "AI", "client_id": client_id}
+
+
+def _audit_released_job(actor, job):
+    """After commit, the same event a worker failure records. mark() holds the request's own action."""
+    if job:
+        from .lambda_handlers import _jobs
+        _jobs.audit(actor, job, "FAILED")
+
+
 def source_view(source):
     """Authorized staff evidence, not the internal ingestion/provider record."""
     fields = {"id", "clientId", "channel", "title", "rawContent", "transcribedText", "transcriptSegments",
@@ -501,14 +580,14 @@ async def mock_whatsapp(request: Request):
 def list_sources(client_id: str, actor: Actor):
     with db.tx() as conn:
         authorize_client(conn, actor, client_id, money=True)
-        return [source_view(source) for source in records.list_records(conn, "source", client_id=client_id)]
+        return _sources_with_stale_flag(conn, client_id, records.list_records(conn, "source", client_id=client_id))
 
 
 @router.get("/clients/{client_id}/interaction-sources/{source_id}")
 def get_source(client_id: str, source_id: str, actor: Actor):
     with db.tx() as conn:
         authorize_client(conn, actor, client_id, money=True)
-        return source_view(child(conn, "source", source_id, client_id))
+        return _sources_with_stale_flag(conn, client_id, [child(conn, "source", source_id, client_id)])[0]
 
 
 @router.post("/clients/{client_id}/interaction-sources", status_code=201)
@@ -554,8 +633,11 @@ def request_ai(client_id: str, source_id: str, body: AiRequest, request: Request
         check_version(client, body.expectedClientVersion)
         source = child(conn, "source", source_id, client_id)
         check_version(source, body.expectedVersion)
-        if source["aiStatus"] in {"AI_REQUESTED", "GENERATING", "APPROVED"}:
+        released = None
+        if source["aiStatus"] == "APPROVED":
             fail(409, "SOURCE_STATE_CONFLICT", "Source already queued or approved.")
+        if source["aiStatus"] in AI_WAITING:
+            released = _release_waiting_source(conn, client_id, source, "Source already queued or approved.")
         text = source.get("transcribedText") or source.get("rawContent")
         if not text:
             fail(422, "NO_SOURCE_TEXT", "Wait for transcription or enter a manual note.")
@@ -569,10 +651,12 @@ def request_ai(client_id: str, source_id: str, body: AiRequest, request: Request
             # (app.aws.providers.BedrockProposals.propose); refuse here rather than after enqueue.
             fail(422, "AI_INPUT_LIMIT", ai.CLOUD_INPUT_LIMIT)
         source["aiStatus"] = "AI_REQUESTED"
+        source.pop("aiError", None)
         source = save(conn, "source", source, client_id, body.expectedVersion)
         job = jobs.enqueue(conn, "AI", client_id, {"sourceId": source_id,
                            "sourceVersion": source["version"], "clientVersion": client["version"],
                            "ownerId": client["assignedAgentId"]})
+    _audit_released_job(actor, released)
     mark(request, "AI_JOB_REQUESTED", "INTERACTION", source_id, client_id)
     return {"jobId": job["jobId"], "statusUrl": f"/api/v1/clients/{client_id}/interaction-jobs/{job['jobId']}",
             "message": ("AI draft queued" if runtime.is_cloud() else "Local AI job queued")
@@ -758,14 +842,19 @@ def manual_decision(client_id: str, source_id: str, body: ManualDecision, reques
         check_version(client, body.expectedClientVersion)
         source = child(conn, "source", source_id, client_id)
         check_version(source, body.expectedVersion)
-        if source["aiStatus"] in {"AI_REQUESTED", "GENERATING", "APPROVED"}:
+        released = None
+        if source["aiStatus"] == "APPROVED":
             fail(409, "SOURCE_STATE_CONFLICT", "Source already approved or processing; decide the proposal.")
+        if source["aiStatus"] in AI_WAITING:
+            released = _release_waiting_source(conn, client_id, source, "Source already approved or processing; decide the proposal.")
         result = {}
         if body.decision == "APPROVE":
             result["approvedInteractionId"] = approve_interaction(conn, actor, client_id, source,
                                    body.manualSummary, [x.model_dump(mode="json") for x in body.tasks])
         source["aiStatus"] = "APPROVED" if body.decision == "APPROVE" else "REJECTED"
+        source.pop("aiError", None)
         save(conn, "source", source, client_id, body.expectedVersion)
+    _audit_released_job(actor, released)
     mark(request, "MANUAL_INTERACTION_DECIDED", "INTERACTION", source_id, client_id)
     return result
 

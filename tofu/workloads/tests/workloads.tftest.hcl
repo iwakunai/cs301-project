@@ -1137,14 +1137,58 @@ run "ai_slice_needs_a_model_arn" {
   expect_failures = [var.enabled_slices]
 }
 
-run "model_arn_must_be_an_in_region_foundation_model" {
+run "model_arn_refuses_a_global_profile" {
   command = plan
 
   variables {
-    bedrock_model_arn = "arn:aws:bedrock:ap-southeast-1:123456789012:inference-profile/apac.example.model-v1:0"
+    bedrock_model_arn = "arn:aws:bedrock:ap-southeast-1:123456789012:inference-profile/global.example.model-v1:0"
   }
 
   expect_failures = [var.bedrock_model_arn]
+}
+
+run "model_arn_refuses_a_foundation_model_outside_singapore" {
+  command = plan
+
+  variables {
+    bedrock_model_arn = "arn:aws:bedrock:ap-southeast-2::foundation-model/example.model-v1:0"
+  }
+
+  expect_failures = [var.bedrock_model_arn]
+}
+
+run "ai_worker_reaches_a_profile_model_only_through_that_profile" {
+  command = plan
+
+  variables {
+    enabled_slices    = ["core-audit", "ai"]
+    enabled_job_kinds = ["AUDIT", "AI"]
+    bedrock_model_arn = "arn:aws:bedrock:ap-southeast-1:123456789012:inference-profile/apac.amazon.nova-pro-v1:0"
+  }
+
+  assert {
+    condition = [for s in jsondecode(aws_iam_role_policy.this["ai-worker"].policy).Statement : s if contains(s.Action, "bedrock:InvokeModel")] == [
+      {
+        Effect   = "Allow"
+        Action   = ["bedrock:InvokeModel"]
+        Resource = ["arn:aws:bedrock:ap-southeast-1:123456789012:inference-profile/apac.amazon.nova-pro-v1:0"]
+      },
+      {
+        Effect = "Allow"
+        Action = ["bedrock:InvokeModel"]
+        Resource = [
+          "arn:aws:bedrock:ap-southeast-1::foundation-model/amazon.nova-pro-v1:0",
+          "arn:aws:bedrock:ap-southeast-2::foundation-model/amazon.nova-pro-v1:0",
+          "arn:aws:bedrock:ap-northeast-1::foundation-model/amazon.nova-pro-v1:0",
+          "arn:aws:bedrock:ap-northeast-2::foundation-model/amazon.nova-pro-v1:0",
+          "arn:aws:bedrock:ap-northeast-3::foundation-model/amazon.nova-pro-v1:0",
+          "arn:aws:bedrock:ap-south-1::foundation-model/amazon.nova-pro-v1:0",
+        ]
+        Condition = { StringEquals = { "bedrock:InferenceProfileArn" = "arn:aws:bedrock:ap-southeast-1:123456789012:inference-profile/apac.amazon.nova-pro-v1:0" } }
+      },
+    ]
+    error_message = "ai-worker may invoke the profile, and its model in the profile's regions only through it."
+  }
 }
 
 run "ai_worker_gets_its_queue_its_model_and_only_that_model" {

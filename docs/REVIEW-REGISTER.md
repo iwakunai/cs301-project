@@ -1,4 +1,6 @@
-# Textract document slice - 5 November 2026 (PROPOSED, not deployed)
+**Status note, 6 November 2026:** dated entries below keep their original scope, and PROPOSED or local-only wording may predate a later merge. Current deployment state: [AWS status](AWS-STATUS-AND-NEXT-STEPS.md).
+
+# Textract document slice - 5 November 2026 (merged through PR #19 at `952f5a8`; activation not recorded)
 
 `keane/textract-document-processing` from main941e33b implements Feature5 cloud document upload/finalization/viewing, durable Textract start/result/repair, source/owner/cycle fences and existing candidate/reconciliation/human approval. Adds migration0006 and the document-only textract selection alias; preserves Transcribe, AI, reminders/KYC, channels and imports. `deploy/slices.txt` includes textract, but intake/publication/processing defaultoff. Real AWS acceptance remains open. [Integration and staged rollout](aws-textract/README.md) · [Verification](aws-textract/VERIFICATION.md).
 
@@ -64,9 +66,9 @@ Review scope: received frontend and first local build,7October2026. Initial find
 | Audit nonrollback and recovery | Successful business commit survives capture/sink failure; retained revision repair; denied query test | Pending code/test review |
 | PII coverage | Synthetic corpus; prompt/log redaction tests; restricted originals; explicit coverage limits | Pending; no real-bank compliance claim |
 | Load and UI performance |1,000 monthly population sizing;100 concurrent/assumed100req/s; input/event→actual UI render timings | Not tested; small fixture performance not acceptance |
-| Cloud service parity | Actual Cognito/TOTP/IAM/OAC/DataAPI/S3/provider/SQS/SES/adapters | Not deployed or tested |
-| HA/backup/recovery | Two-AZ AWS failover and restoration evidence; timestamps/RTO/RPO/data verification | Not deployed or tested |
-|21/11/29 baseline allocation | IaC deployment/resource inventory matching manifest and chosen policy | Diagram baseline only; no IaC resource count pass |
+| Cloud service parity | Actual Cognito/TOTP/IAM/OAC/DataAPI/S3/provider/SQS/SES/adapters | Deployed; in-account acceptance incomplete |
+| HA/backup/recovery | Two-AZ AWS failover and restoration evidence; timestamps/RTO/RPO/data verification | Not tested |
+|21/11/29 baseline allocation | IaC deployment/resource inventory matching manifest and chosen policy | `tofu/` defines the allocation and offline tests assert the counts; live inventory not recorded |
 | Cost ceiling | New measured usage/retention, paid Calculator inputs/screenshots, USD400 total | Historical report; latest implementation not repriced |
 | Teardown | Scoped IaC ownership, guarded local reset, no-retention AWS cleanup and residual inventory | Plan only; no cloud deletion run |
 

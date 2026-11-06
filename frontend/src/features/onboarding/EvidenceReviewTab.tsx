@@ -96,6 +96,9 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
   };
 
   const [decisionNotes, setDecisionNotes] = useState<string>('');
+  const [decisionError, setDecisionError] = useState<string | null>(null);
+  const decisionNotesField = useRef<HTMLTextAreaElement>(null);
+  const decisionErrorMessage = useRef<HTMLParagraphElement>(null);
 
   const [isSubmittingDecision, setIsSubmittingDecision] = useState<boolean>(false);
 
@@ -207,9 +210,14 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
 
     const decisions = Object.values(candidateDecisions).map(({ candidateId, disposition, reason, value }) => ({ candidateId, disposition, reason, ...(disposition === 'OVERRIDDEN' ? { value } : {}) }));
 
-    if (decisions.some(item => item.reason.trim().length < 5 || (item.disposition === 'OVERRIDDEN' && !item.value?.trim()))) { setErrorMessage('Every selected candidate decision needs a reason of at least five characters and an override value when applicable.'); return; }
+    // Shown beside the decision buttons: the page-top alert is out of view from here.
+    const refuse = (message: string, focus: () => void) => { setDecisionError(message); window.setTimeout(focus); };
+    setDecisionError(null);
+    if (decisions.some(item => item.reason.trim().length < 5 || (item.disposition === 'OVERRIDDEN' && !item.value?.trim()))) { refuse('Every selected candidate decision needs a reason of at least five characters and an override value when applicable.', () => decisionErrorMessage.current?.focus()); return; }
 
-    if (decision === 'APPROVED' && review.activeOcrJobs.flatMap(job => job.extractions).some(candidate => candidate.disposition === 'PENDING_REVIEW' && (!candidate.candidateId || !candidateDecisions[candidate.candidateId]))) { setErrorMessage('Explicitly resolve every pending candidate before approving onboarding.'); return; }
+    if (decision === 'APPROVED' && review.activeOcrJobs.flatMap(job => job.extractions).some(candidate => candidate.disposition === 'PENDING_REVIEW' && (!candidate.candidateId || !candidateDecisions[candidate.candidateId]))) { refuse('Explicitly resolve every pending candidate before approving onboarding.', () => decisionErrorMessage.current?.focus()); return; }
+
+    if (decisionNotes.trim().length < 5) { refuse('Record decision notes of at least five characters before choosing an outcome.', () => decisionNotesField.current?.focus()); return; }
 
     setIsSubmittingDecision(true);
 
@@ -548,8 +556,9 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
     </section> : <section className="review-panel review-final-decision">
       <SectionHeader title="4. Complete your evidence review" description="Review your choices and record the outcome. Refresh if another staff member changes the record." />
       <div className="review-decision-context"><span><FileCheck className="w-4 h-4" />{draftCount} candidate draft choices</span><span><FileText className="w-4 h-4" />{pendingCount} saved candidates awaiting review</span></div>
-      <label className="review-label">Decision notes<textarea aria-label="Decision notes" rows={3} value={decisionNotes} onChange={event => setDecisionNotes(event.target.value)} placeholder="Document the originals inspected, discrepancies resolved and the basis for your decision." /></label>
+      <label className="review-label">Decision notes (required)<textarea ref={decisionNotesField} aria-label="Decision notes" aria-required="true" aria-invalid={!!decisionError && decisionNotes.trim().length < 5} aria-describedby={decisionError ? 'evidence-decision-error' : undefined} rows={3} value={decisionNotes} onChange={event => { setDecisionNotes(event.target.value); setDecisionError(null); }} placeholder="Document the originals inspected, discrepancies resolved and the basis for your decision." /></label>
       <p className="review-help mt-3">Approval requires explicit resolution of all pending candidates and the current evidence checks. This action does not verify or activate the client.</p>
+      {decisionError && <p ref={decisionErrorMessage} id="evidence-decision-error" role="alert" tabIndex={-1} className="mt-3 text-sm font-medium text-rose-700">{decisionError}</p>}
       <div className="evidence-decision-actions flex flex-wrap items-center justify-end gap-2 pt-4 mt-4 border-t border-neutral-200">
         <button disabled={isSubmittingDecision} onClick={() => handleRecordFinalDecision('ADDITIONAL_EVIDENCE_REQUESTED')} className="review-button">Request additional evidence</button>
         <button disabled={isSubmittingDecision} onClick={() => handleRecordFinalDecision('REJECTED')} className="review-button review-button-danger">Reject onboarding</button>

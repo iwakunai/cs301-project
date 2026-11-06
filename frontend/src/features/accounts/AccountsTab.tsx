@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
+import { singaporeDay } from '../../components/singaporeDate';
 import { AccountType, BankAccount } from '../../types';
 import { DataTable, StatusBadge, Modal, Alert, SectionHeader, Skeleton } from '../../components/UI';
 import {
@@ -192,7 +193,7 @@ export const AccountsTab: React.FC<AccountsTabProps> = ({
                   </span>
                 ) : (
                   <span className="font-sans text-sm text-neutral-500">
-                    {acc.snapshotTimestamp ? `Reconciled ${acc.snapshotTimestamp.slice(0, 10)}` : 'Snapshot not recorded'}
+                    {acc.snapshotTimestamp ? `Reconciled ${singaporeDay(acc.snapshotTimestamp)}` : 'Snapshot not recorded'}
                   </span>
                 )}
               </td>

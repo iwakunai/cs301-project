@@ -23,7 +23,7 @@ export function DocumentUploader({ clientId, clientName, open, onClose, onReques
     event.preventDefault(); if (busy || closed) return; setError('');
     if (!pending.length) { setError('Choose at least one document.'); return; }
     if (pending.some(item => !item.category)) { setError('Choose a category for each document. No original has been submitted.'); return; }
-    setBusy(true); let saved = 0; let failed = 0;
+    setBusy(true); let saved = 0; let failed = 0; let intakeOff = false;
     try {
       for (const item of pending) {
         if (!mounted.current) break;
@@ -34,6 +34,8 @@ export function DocumentUploader({ clientId, clientName, open, onClose, onReques
           update({ status: 'saved', registration, progress: 100, error: undefined }); saved++;
         } catch (failure: any) {
           update({ status: failure.uncertain ? 'uncertain' : 'failed', error: failure.message || 'Upload failed. The selected original was kept.' }); failed++;
+          // Intake off is a setting, not this file's fault: the remaining files would fail the same way.
+          if (failure.code === 'DOCUMENT_UNAVAILABLE') { intakeOff = true; break; }
           if ([401, 403].includes(failure.status) || failure.code === 'REVIEW_CLOSED') break;
         }
       }
@@ -43,6 +45,7 @@ export function DocumentUploader({ clientId, clientName, open, onClose, onReques
         const totalSaved = alreadySaved + saved;
         const stillPending = files.length - totalSaved;
         if (!failed && totalSaved === files.length) { setFiles([]); onClose(); }
+        else if (intakeOff) setError(`Document intake is off right now, so ${saved ? `only ${saved} ${saved === 1 ? 'original was' : 'originals were'} saved` : 'nothing was saved'}. Files not yet saved are kept here; try again later.`);
         else {
           const attemptText = alreadySaved > 0
             ? `${saved} newly saved this attempt (${totalSaved} of ${files.length} saved in batch).`

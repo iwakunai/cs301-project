@@ -46,7 +46,7 @@ def bedrock(model_arn):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live-local", action="store_true", help="Explicitly invoke the existing configured local model; no downloads or model overrides")
-    parser.add_argument("--live-bedrock", metavar="MODEL_ARN", help="Explicitly call this Singapore Bedrock foundation model (billed; operator only, AWS_ADAPTERS_ENABLED=1)")
+    parser.add_argument("--live-bedrock", metavar="MODEL_ARN", help="Explicitly call this Singapore Bedrock foundation model or APAC inference profile (billed; operator only, AWS_ADAPTERS_ENABLED=1)")
     parser.add_argument("--split", choices=["development", "holdout"], default="development")
     parser.add_argument("--limit", type=int, default=60)
     parser.add_argument("--repeat", type=int, choices=[1,2,3], default=1)
