@@ -139,6 +139,7 @@ export const httpApiClient: ApiClient = {
   uploadFile: (registration, file, progress) => uploadFile(registration, file, progress),
   getDocumentJob: (clientId, jobId) => request(`${client(clientId)}/document-jobs/${id(jobId)}`),
   getOnboardingReview: clientId => request(`${client(clientId)}/onboarding`),
+  getOnboardingHistory: (clientId, page = 1) => request(`${client(clientId)}/onboarding/history?page=${page}`),
   classifyEvidence: (clientId, evidenceId, documentType, expectedVersion) => request(`${client(clientId)}/evidence/${id(evidenceId)}/document-type`, 'PUT', { documentType, expectedVersion }),
   setDeclarations: (clientId, notes, expectedVersion, structured) => request(`${client(clientId)}/onboarding/declarations`, 'PUT', { notes, expectedVersion, ...structured }),
   reopenOnboarding: (clientId, reason, expectedVersion) => request(`${client(clientId)}/onboarding/reopen`, 'POST', { reason, expectedVersion }),

@@ -444,6 +444,8 @@ export interface EvidenceObject {
 
 
 export interface OcrCandidateExtraction {
+  decisionReason?: string;
+  reviewedAt?: string;
   valueType?: 'TEXT' | 'DATE' | 'MONEY' | 'PERCENT';
   incomePeriod?: 'ANNUAL' | 'MONTHLY' | 'UNKNOWN' | null;
   normalizedValue?: string | null;
@@ -486,6 +488,8 @@ export interface OcrCandidateExtraction {
 
 
 export interface DocumentOcrJob {
+  acceptedAt?: string;
+  processingStage?: 'QUEUED' | 'PREPARING' | 'CHECKING_SAVED_JOB' | 'AWAITING_RESULT' | 'COLLECTING';
   fileName?: string;
 
   jobId: string;
@@ -525,6 +529,15 @@ export interface WealthSourceDeclaration {
   ownerName?: string;
   ownershipPercent?: string;
   description?: string;
+}
+
+export interface OnboardingHistory {
+  items: Array<{ evidenceId: string; fileName: string; documentType: EvidenceDocumentType;
+    uploadedAt?: string; jobId?: string; reviewCycle?: number | null }>;
+  decisions: Array<{ reviewCycle: number; decision: string; reason: string; createdAt: string }>;
+  page: number;
+  pageSize: number;
+  hasMore: boolean;
 }
 
 export interface OnboardingReview {

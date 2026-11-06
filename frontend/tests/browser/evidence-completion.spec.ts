@@ -64,6 +64,7 @@ test('human-reviewed exact originals approve evidence before a separately confir
   await create.getByLabel(/^Mobile Number/).fill('+65' + String(stamp).slice(-8));
   await create.getByLabel(/^Residential Address/).fill('24 Demo Crescent');
   await create.getByLabel(/^Postal Code/).fill('018888');
+  await create.getByLabel('State / region').fill('Singapore');
   await create.getByRole('button', { name: 'Save & Open Client 360' }).click();
   await expect(create).toHaveCount(0);
   const clientId = new URL(page.url()).hash.split('/')[1];

@@ -11,6 +11,30 @@ async function open(page: Page, query = '', role = 'AGENT') {
   await expect(page.getByText('Lim, Daniel', { exact: true }).first()).toBeVisible();
 }
 
+for (const width of [1440, 390]) test(`client creation requires the visible State / region at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height: 900 });
+  await open(page, '?list');
+  await page.getByRole('button', { name: 'Add client', exact: true }).click();
+  const modal = page.getByRole('dialog');
+  await expect(modal.getByLabel('State / region')).toHaveValue('');
+  await modal.getByLabel(/^First Name/).fill('Jamie');
+  await modal.getByLabel(/^Last Name/).fill('Lim');
+  await modal.getByLabel(/^Date of Birth/).fill('1990-01-01');
+  await modal.getByLabel('Email address').fill('jamie@example.test');
+  await modal.getByLabel(/^Mobile Number/).fill('+6581234567');
+  await modal.getByLabel(/^Residential Address/).fill('24 Sample Street');
+  await modal.getByLabel(/^Postal Code/).fill('018888');
+  await modal.getByRole('button', { name: 'Save & Open Client 360' }).click();
+  await expect(modal).toBeVisible();
+  await expect(page.getByLabel('Last fixture command')).toHaveText('none');
+  await modal.getByLabel('State / region').fill('Singapore');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  mkdirSync('output/playwright/document-review-fixes', { recursive: true });
+  await page.screenshot({ path: `output/playwright/document-review-fixes/client-create-${width}.png`, fullPage: true });
+  await modal.getByRole('button', { name: 'Save & Open Client 360' }).click();
+  await expect(page.getByLabel('Last fixture command')).toHaveText('created-state:Singapore');
+});
+
 test('profile omits developer metadata and destructive action remains keyboard accessible', async ({ page }) => {
   await open(page);
   mkdirSync('output/playwright/client-cleanup', { recursive: true });

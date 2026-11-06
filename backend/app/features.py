@@ -378,8 +378,21 @@ def ocr_view(conn, job):
     evidence = find(conn, "evidence", job.get("evidenceId")) if job.get("evidenceId") else None
     if evidence and evidence.get("clientId") == job.get("clientId"):
         result["fileName"] = evidence["fileName"]
+        result["acceptedAt"] = evidence.get("uploadedAt")
+    if result.get("status") in {"PENDING", "RUNNING"}:
+        from . import runtime
+        stage = "QUEUED" if result["status"] == "PENDING" else "PREPARING"
+        if runtime.is_cloud():
+            binding = conn.execute("SELECT state FROM document_provider_jobs WHERE job_id=? AND client_id=?",
+                                   (job.get("jobId"), job.get("clientId"))).fetchone()
+            if binding:
+                stage = {"PREPARING": "PREPARING", "STARTING": "PREPARING",
+                         "START_UNKNOWN": "CHECKING_SAVED_JOB", "WAITING_PROVIDER": "AWAITING_RESULT",
+                         "COLLECTING": "COLLECTING"}.get(binding["state"], stage)
+        result["processingStage"] = stage
     if job.get("error") or job.get("errorMessage"):
-        result["errorMessage"] = "Document processing did not complete. Retry or inspect the original."
+        result["errorMessage"] = ("Document processing did not complete. Inspect the original. "
+                                  "If a replacement is needed, reject this review and open a new cycle before uploading it.")
     candidate_fields = {"candidateId", "evidenceId", "fieldKey", "fieldLabel", "extractedValue",
                         "currentApprovedValue", "declaredValue", "valueType", "normalizedValue", "currency",
                         "parseIssue", "documentType", "incomePeriod", "confidencePercent", "pageNumber",
@@ -398,20 +411,18 @@ def onboarding_view(conn, review):
               "status", "agentDecisionNotes"}
     result = {key: value for key, value in review.items() if key in fields}
     result["activeOcrJobs"] = [ocr_view(conn, job) for job in review.get("activeOcrJobs", [])]
-    from . import runtime
-    if runtime.is_cloud():
-        # The UI polls PENDING/RUNNING jobs. Completed OCR records do not exist yet
-        # while a provider is working, so expose safe live job receipts separately.
-        known = {job.get("evidenceId") for job in result["activeOcrJobs"]}
-        for ev in records.list_records(conn, "evidence", client_id=review.get("clientId")):
-            if (ev.get("kind") != "DOCUMENT" or ev.get("uploadStatus") != "UPLOADED"
-                    or ev.get("documentType") == channels.UNCLASSIFIED or ev["id"] in known
-                    or ev["id"] in review.get("excludedEvidenceIds", [])):
-                continue
-            job = jobs.get(conn, ev["jobId"])
-            if job["kind"] == "DOCUMENT" and job["client_id"] == review["clientId"]:
-                result["activeOcrJobs"].append(ocr_view(conn, {**jobs.public(job), "clientId": review["clientId"],
-                    "evidenceId": ev["id"], "extractions": []}))
+    # Completed OCR records do not exist while work is queued or processing.
+    # Include safe job receipts in both local and cloud runtimes.
+    known = {job.get("evidenceId") for job in result["activeOcrJobs"]}
+    for ev in records.list_records(conn, "evidence", client_id=review.get("clientId")):
+        if (ev.get("kind") != "DOCUMENT" or ev.get("uploadStatus") != "UPLOADED"
+                or ev.get("documentType") == channels.UNCLASSIFIED or ev["id"] in known
+                or ev["id"] in review.get("excludedEvidenceIds", [])):
+            continue
+        job = jobs.get(conn, ev["jobId"])
+        if job["kind"] == "DOCUMENT" and job["client_id"] == review["clientId"]:
+            result["activeOcrJobs"].append(ocr_view(conn, {**jobs.public(job), "clientId": review["clientId"],
+                "evidenceId": ev["id"], "extractions": []}))
     checklist_fields = {"type", "category", "acceptedTypes", "label", "isMandatory", "isSatisfied", "evidenceId"}
     result["evidenceChecklist"] = [{key: value for key, value in item.items() if key in checklist_fields}
                                     for item in review.get("evidenceChecklist", [])]
@@ -536,6 +547,8 @@ def create_source(client_id: str, body: SourceInput, request: Request, actor: Ac
         fail(422, "AUDIO_UPLOAD_REQUIRED", "Register and upload audio bytes instead.")
     with db.tx() as conn:
         client = authorize_client(conn, actor, client_id, write=True)
+        if len(body.rawContent.split()) < 8:
+            fail(422, "NOTE_TOO_SHORT", "Interaction notes must contain at least 8 words.")
         source = {"id": ident("SRC"), "clientId": client_id, "channel": body.channel,
                   "title": body.title, "rawContent": body.rawContent,
                   "sourceMetadata": {"timestamp": now()}, "aiStatus": "NONE", "version": 1,
@@ -957,6 +970,33 @@ def get_onboarding(client_id: str, actor: Actor):
         return onboarding_view(conn, onboarding(conn, client_id))
 
 
+@router.get("/clients/{client_id}/onboarding/history")
+def onboarding_history(client_id: str, actor: Actor, page: int = Query(1, ge=1)):
+    """Read retained originals/decisions without enrolling them in the current review."""
+    with db.tx() as conn:
+        authorize_client(conn, actor, client_id, money=True)
+        review = find(conn, "onboarding", client_id) or {}
+        excluded = set(review.get("excludedEvidenceIds", []))
+        decisions = [d for d in records.list_records(conn, "decision", client_id=client_id)
+                     if d.get("reviewType") in {"ONBOARDING", "EVIDENCE_REOPEN"}
+                     and d.get("reviewCycle", 1) < review.get("reviewCycle", 1)]
+        decisions.sort(key=lambda d: (d.get("createdAt", ""), d["id"]), reverse=True)
+        cycles = {identity: d["reviewCycle"] for d in decisions for identity in d.get("evidenceIds", [])}
+        evidence = [ev for ev in records.list_records(conn, "evidence", client_id=client_id)
+                    if ev["id"] in excluded and ev.get("kind", "DOCUMENT") == "DOCUMENT"
+                    and ev.get("uploadStatus") == "UPLOADED" and ev.get("sha256")]
+        evidence.sort(key=lambda ev: (ev.get("uploadedAt", ""), ev["id"]), reverse=True)
+        size, start = 10, (page - 1) * 10
+        return {"items": [{"evidenceId": ev["id"], "fileName": ev["fileName"],
+                           "documentType": ev["documentType"], "uploadedAt": ev.get("uploadedAt"),
+                           "jobId": ev.get("jobId"), "reviewCycle": cycles.get(ev["id"])}
+                          for ev in evidence[start:start + size]],
+                "decisions": [{key: d[key] for key in ("reviewCycle", "decision", "reason", "createdAt") if key in d}
+                              for d in decisions[start:start + size]],
+                "page": page, "pageSize": size,
+                "hasMore": max(len(evidence), len(decisions)) > start + size}
+
+
 @router.put("/clients/{client_id}/onboarding/declarations")
 def declarations(client_id: str, body: Declarations, request: Request, actor: Actor):
     from . import reconciliation
@@ -998,7 +1038,8 @@ def reopen_onboarding(client_id: str, body: Reason, request: Request, actor: Act
         excluded = sorted(set(review.get("excludedEvidenceIds", [])) | {ev["id"] for ev in records.list_records(conn, "evidence", client_id) if ev.get("kind", "DOCUMENT") == "DOCUMENT"})
         save(conn, "decision", {"id": ident("DEC"), "clientId": client_id, "reviewType": "EVIDENCE_REOPEN",
                                 "reviewVersion": body.expectedVersion, "reviewCycle": review["reviewCycle"],
-                                "decision": "REOPENED", "reason": body.reason, "actorId": actor["id"], "createdAt": now()}, client_id)
+                                "decision": "REOPENED", "reason": body.reason, "actorId": actor["id"], "createdAt": now(),
+                                "evidenceIds": sorted(set(excluded) - set(review.get("excludedEvidenceIds", [])))}, client_id)
         review.update(status="IN_PROGRESS", reviewCycle=review["reviewCycle"] + 1, excludedEvidenceIds=excluded,
                       activeOcrJobs=[], declarationStatus="MISSING", declarationNotes="", structuredDeclarations={})
         for item in review["evidenceChecklist"]:

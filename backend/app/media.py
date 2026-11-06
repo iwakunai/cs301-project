@@ -31,6 +31,7 @@ FIELD_LABELS = {"first name": "firstName", "given name": "firstName", "given nam
                 "employer": "employer", "job title": "jobTitle", "employment status": "employmentStatus", "employment": "employmentStatus",
                 "employment date": "employmentDate", "annual income": "incomeAmount", "gross income": "incomeAmount",
                 "monthly gross income": "incomeAmount", "basic salary": "monthlyBaseSalary", "net pay": "monthlyNetPay",
+                "monthly allowance": "monthlyAllowance", "monthly gross pay": "monthlyGrossPay",
                 "portfolio value": "portfolioValue", "investment value": "portfolioValue", "institution": "institution",
                 "statement date": "statementDate", "sale price": "propertySaleAmount", "sale amount": "propertySaleAmount",
                 "net proceeds": "propertyProceedsAmount", "transaction date": "transactionDate", "completion date": "transactionDate",
@@ -79,7 +80,7 @@ def ocr_page(image, number, psm="3"):
                       "confidencePercent": round(sum(max(0, float(w["conf"])) for w in words)/len(words), 1)})
     page = {"pageNumber": number, "width": image.width, "height": image.height,
             "text": "\n".join(line["text"] for line in lines), "lines": lines}
-    if psm == "3" and re.search(r"\bshareholder\b", page["text"], re.I):
+    if psm == "3" and re.search(r"\bshareholder\b|\bmonthly\s+payslip\b", page["text"], re.I):
         page["tableLines"] = ocr_page(image, number, psm="6")["lines"]
     return page
 
@@ -125,13 +126,78 @@ def document(path, mime):
             "notice": "Real local OCR; field mapping uses explicit labels only. OCR does not authenticate documents."}
 
 
+def payslip_earnings_lines(page):
+    """Map explicit monthly earnings cells; never calculate annual income."""
+    if not re.search(r"\bmonthly\b", page.get("text", ""), re.I):
+        return []
+    mapped = []
+    headers = {}
+    local_header_pattern = r"Item\s+Earnings\s*\((?:SGD|USD|EUR|GBP|AUD)\)\s+Deduction\s*\((?:SGD|USD|EUR|GBP|AUD)\)"
+    # Page segmentation can read the header more clearly than the table pass.
+    # Reuse only one explicit header on this page, with its real source box.
+    local_headers = [line for line in page.get("lines", []) if re.fullmatch(local_header_pattern, line["text"], re.I)]
+    if len(local_headers) == 1:
+        headers["local"] = (1, local_headers[0])
+    amount = r"(?:SGD|USD|EUR|GBP|AUD)?\s*[0-9][0-9,]*(?:\.[0-9]{1,2})?"
+    labels = {"basic salary": "Basic salary", "fixed allowance": "Monthly allowance",
+              "allowance": "Monthly allowance", "total": "Monthly gross pay",
+              "total gross": "Monthly gross pay", "gross pay": "Monthly gross pay"}
+    for row in page.get("tableLines", []):
+        cells = row.get("cells", [])
+        if any(type(cell.get("column")) is not int or cell["column"] < 1 for cell in cells):
+            continue
+        table = row.get("tableId", "local")
+        earnings = [c for c in cells if re.fullmatch(r"earnings\s*(?:\((?:SGD|USD|EUR|GBP|AUD)\))?", c["text"].strip(), re.I)]
+        if earnings:
+            # More than one earnings column is ambiguous (e.g. monthly/YTD).
+            headers[table] = (earnings[0]["column"], row) if len(earnings) == 1 else None
+            continue
+        header = headers.get(table)
+        label, value = None, None
+        if cells and header:
+            column, header_row = header
+            left = [c["text"].strip().lower() for c in cells
+                    if c["column"] != column and c["text"].strip().lower() in labels]
+            values = [c["text"].strip() for c in cells if c["column"] == column]
+            if len(left) == 1 and left[0] in labels and len(values) == 1 and re.fullmatch(amount, values[0], re.I):
+                label, value = labels[left[0]], values[0]
+        elif not cells:
+            # Local OCR has complete row text rather than Textract CELL links.
+            # Only the explicit Earnings-before-Deduction header permits Total.
+            if re.fullmatch(local_header_pattern, row["text"], re.I):
+                headers[table] = (1, row)
+                continue
+            if header and row["boundingBox"]["top"] <= header[1]["boundingBox"]["top"]:
+                continue
+            match = re.fullmatch(r"(Basic salary|Fixed allowance|Allowance|Total|Total gross|Gross pay)\s+(" + amount + r")(?:\s+(" + amount + r"))?", row["text"], re.I)
+            if match and (match[1].lower() != "total" or header):
+                label, value = labels[match[1].lower()], match[2]
+        if not label or not value:
+            continue
+        context = [header[1], row] if header else [row]
+        currency = set(re.findall(r"\b(?:SGD|USD|EUR|GBP|AUD)\b", " ".join(r["text"] for r in context)))
+        if len(currency) > 1:
+            continue
+        boxes = [r["boundingBox"] for r in context]
+        left, top = min(b["left"] for b in boxes), min(b["top"] for b in boxes)
+        right = max(b["left"] + b["width"] for b in boxes)
+        bottom = max(b["top"] + b["height"] for b in boxes)
+        mapped.append({**row, "text": label + ": " + (next(iter(currency)) + " " if currency and not re.search(r"[A-Z]{3}", value) else "") + value,
+                       "sourceQuote": "\n".join(r["text"] for r in context),
+                       "sourceBlockIds": [identity for r in context for identity in r.get("sourceBlockIds", [])],
+                       "boundingBox": {"left": left, "top": top, "width": right-left, "height": bottom-top},
+                       "confidencePercent": min(80, *(r["confidencePercent"] for r in context))})
+    return mapped
+
+
 def mapped_candidates(result, client, evidence):
     from . import reconciliation
     candidates = []
     for page in result["pages"]:
         currencies = set(re.findall(r"\b(?:SGD|USD|EUR|GBP|AUD)\b", page.get("text", "")))
         page_currency = next(iter(currencies)) if len(currencies) == 1 else None
-        source_lines = page.get("formLines", []) + page["lines"]
+        table_lines = payslip_earnings_lines(page) if evidence.get("documentType") == "PAYSLIP" else []
+        source_lines = page.get("formLines", []) + page["lines"] + table_lines
         for index, line in enumerate(source_lines):
             matches = list(LABEL_PATTERN.finditer(line["text"]))
             matches = [match for match in matches if line["text"][match.end():].lstrip().startswith(":")
@@ -147,7 +213,7 @@ def mapped_candidates(result, client, evidence):
                 field = FIELD_LABELS[label.lower()]
                 end = matches[position + 1].start() if position + 1 < len(matches) else len(line["text"])
                 value = line["text"][match.end():end].strip(" :|\t")
-                quote = line["text"]
+                quote = line.get("sourceQuote", line["text"])
                 confidence = line["confidencePercent"]
                 box = line["boundingBox"]
                 # A layout may put an explicit field label above its value.
@@ -174,11 +240,17 @@ def mapped_candidates(result, client, evidence):
                 if parse_issue and field not in reconciliation.DATE_FIELDS and not line["text"][match.end():].lstrip().startswith(":"):
                     continue
                 current = client.get(field, client.get("approvedOnboardingFacts", {}).get(field, {}).get("value", ""))
+                income_period = (("ANNUAL" if label.lower().startswith("annual") else "MONTHLY" if label.lower().startswith("monthly") else "UNKNOWN")
+                                 if field == "incomeAmount" else "MONTHLY" if field.startswith("monthly") else None)
+                if line in table_lines and canonical is not None and any(
+                        c["fieldKey"] == field and c["normalizedValue"] == canonical and c["currency"] == currency
+                        and c["incomePeriod"] == income_period and c["pageNumber"] == page["pageNumber"] for c in candidates):
+                    continue  # A LINE/form already mapped this same printed table value.
                 candidates.append({"fieldKey": field, "fieldLabel": label.strip(), "extractedValue": value,
                 "currentApprovedValue": current, "confidencePercent": confidence,
                 "valueType": value_type, "normalizedValue": canonical, "currency": currency, "parseIssue": parse_issue,
                 "documentType": evidence.get("documentType"),
-                "incomePeriod": ("ANNUAL" if label.lower().startswith("annual") else "MONTHLY" if label.lower().startswith("monthly") else "UNKNOWN") if field == "incomeAmount" else None,
+                "incomePeriod": income_period,
                 "pageNumber": page["pageNumber"], "boundingBox": box,
                 "sourceBlockIds": line.get("sourceBlockIds", [line["blockId"]] if line.get("blockId") else []),
                 "boundingBoxLabel": "OCR source-line pixels: " + str(box), "sourceQuote": quote,
