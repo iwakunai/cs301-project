@@ -40,7 +40,7 @@ test('profile omits developer metadata and destructive action remains keyboard a
 });
 
 test('deletion sends existing client/version and preserves reason on failure', async ({ page }) => {
-  await open(page, '?delete-error&accounts-closed');
+  await open(page, '?closed-accounts&delete-error');
   await page.locator('summary').filter({ hasText: 'Client actions' }).click();
   await page.getByRole('button', { name: 'Delete client', exact: true }).click();
   const dialog = page.getByRole('dialog');
@@ -51,26 +51,8 @@ test('deletion sends existing client/version and preserves reason on failure', a
   await expect(page.getByLabel('Last fixture command')).toHaveText('delete:CL-FIXTURE-0205:27:Client requested closure');
 });
 
-test('open accounts disable deletion before the attempt; a failed check leaves the server to decide', async ({ page }) => {
-  await open(page);
-  await page.locator('summary').filter({ hasText: 'Client actions' }).click();
-  await page.getByRole('button', { name: 'Delete client', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog).toContainText('This client has 2 open accounts, so it cannot be deleted yet.');
-  await dialog.getByLabel('Reason for deletion').fill('Client requested closure');
-  await expect(dialog.getByRole('button', { name: 'Delete client', exact: true })).toBeDisabled();
-  await page.keyboard.press('Escape');
-  await open(page, '?accounts-unavailable&delete-error');
-  await page.locator('summary').filter({ hasText: 'Client actions' }).click();
-  await page.getByRole('button', { name: 'Delete client', exact: true }).click();
-  await expect(dialog).toContainText('Open accounts could not be checked here.');
-  await dialog.getByLabel('Reason for deletion').fill('Client requested closure');
-  await dialog.getByRole('button', { name: 'Delete client', exact: true }).click();
-  await expect(dialog).toContainText('Close all client accounts before deleting this client.');
-});
-
 test('deletion success returns to directory; deleted client and Admin have no delete action', async ({ page }) => {
-  await open(page, '?accounts-closed');
+  await open(page, '?closed-accounts');
   await page.locator('summary').filter({ hasText: 'Client actions' }).click();
   await page.getByRole('button', { name: 'Delete client', exact: true }).click();
   const dialog = page.getByRole('dialog');
@@ -83,22 +65,6 @@ test('deletion success returns to directory; deleted client and Admin have no de
   await open(page, '', 'ADMIN');
   await expect(page.getByText('Client actions', { exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Edit profile', exact: true })).toHaveCount(0);
-});
-
-test('a failed search clears earlier rows and does not report a match count', async ({ page }) => {
-  await open(page, '?list&search-error');
-  await expect(page.getByText('1 matching relationship', { exact: false })).toBeVisible();
-  await page.getByLabel('Search clients by ID, name or email').fill('Lim');
-  await page.getByRole('button', { name: 'Search', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('The operation could not complete.');
-  await expect(page.getByText('Search for “Lim” could not complete. No results are shown.')).toBeVisible();
-  await expect(page.getByText('Lim, Daniel', { exact: true })).toHaveCount(0);
-  await expect(page.getByText(/\d+ matching/)).toHaveCount(0);
-  mkdirSync('output/playwright/client-cleanup', { recursive: true });
-  await page.screenshot({ path: 'output/playwright/client-cleanup/search-failed.png', fullPage: true });
-  await page.getByRole('button', { name: 'Reset search and filters' }).click();
-  await expect(page.getByText('Lim, Daniel', { exact: true }).first()).toBeVisible();
-  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('accounts conceal storage reference while correct account selects history', async ({ page }) => {
@@ -135,6 +101,65 @@ test('client directory retains client reference without a record version', async
   await page.goto('/tests/fixtures/client-cleanup.html?list');
   await expect(page.getByText('CL-FIXTURE-0205', { exact: true })).toBeVisible();
   await expect(page.getByText(/v27/)).toHaveCount(0);
+});
+
+test('failed search clears previous rows and match claims; reset restores the directory', async ({ page }) => {
+  await open(page, '?list&search-error');
+  await expect(page.getByText('1 matching relationship.', { exact: false })).toBeVisible();
+  const search = page.getByRole('searchbox', { name: 'Search clients by ID, name or email' });
+  await search.fill('Ada');
+  await search.press('Enter');
+  await expect(page.getByText('Results unavailable for the current search and filters.')).toBeVisible();
+  await expect(page.getByText('CL-FIXTURE-0205', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/matching relationships?/)).toHaveCount(0);
+  await expect(page.getByText('The client directory could not be loaded. Try again using Refresh.')).toBeVisible();
+  await page.getByRole('button', { name: 'Reset search and filters' }).click();
+  await expect(search).toHaveValue('');
+  await expect(page.getByText('CL-FIXTURE-0205', { exact: true })).toBeVisible();
+  await expect(page.getByText('Results unavailable for the current search and filters.')).toHaveCount(0);
+});
+
+test('successful search distinguishes no matches from a failed request', async ({ page }) => {
+  await open(page, '?list');
+  const search = page.getByRole('searchbox', { name: 'Search clients by ID, name or email' });
+  await search.fill('No such client');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page.getByText('No clients match these filters. Reset search and filters to see your directory.')).toBeVisible();
+  await expect(page.getByText(/0 matching relationships/)).toBeVisible();
+  await search.fill('Daniel');
+  await search.press('Enter');
+  await expect(page.getByText('CL-FIXTURE-0205', { exact: true })).toBeVisible();
+  await expect(page.getByText(/1 matching relationship for/)).toBeVisible();
+});
+
+test('account lookup failure blocks deletion and an explicit retry can recover', async ({ page }) => {
+  await open(page, '?accounts-error&closed-accounts');
+  await page.locator('summary').filter({ hasText: 'Client actions' }).click();
+  await page.getByRole('button', { name: 'Delete client', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('Account status could not be checked.');
+  await dialog.getByLabel('Reason for deletion').fill('Client requested closure');
+  await expect(dialog.getByRole('button', { name: 'Delete client', exact: true })).toBeDisabled();
+  await expect(page.getByLabel('Last fixture command')).toHaveText('none');
+  await dialog.getByRole('button', { name: 'Check accounts again' }).click();
+  await expect(dialog).toContainText('No open accounts were found.');
+  await expect(dialog.getByRole('button', { name: 'Delete client', exact: true })).toBeEnabled();
+});
+
+for (const [width, height] of [[1440, 900], [390, 844], [320, 740]]) test(`open-account deletion guard is readable at ${width}px`, async ({ page }) => {
+  await page.setViewportSize({ width, height });
+  await open(page);
+  await page.locator('summary').filter({ hasText: 'Client actions' }).click();
+  await page.getByRole('button', { name: 'Delete client', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog).toContainText('2 accounts need closure');
+  await dialog.getByLabel('Reason for deletion').fill('Client requested closure');
+  await expect(dialog.getByRole('button', { name: 'Delete client', exact: true })).toBeDisabled();
+  await expect(page.getByLabel('Last fixture command')).toHaveText('none');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  mkdirSync('output/playwright/client-management', { recursive: true });
+  await page.screenshot({ path: `output/playwright/client-management/delete-guard-${width}.png`, fullPage: true });
 });
 
 test('mock public projections preserve internal ownership after edits', async ({ page }) => {

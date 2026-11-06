@@ -264,17 +264,6 @@ def password_recovery(id: str,actor=Depends(recent_user)):
             return staff_recovery.request(c,target,state=state)
 
 
-SEARCH_FIELDS = ("id", "firstName", "lastName", "email")
-
-
-def search_filter(field, search):
-    """Literal, case-insensitive substring match. '!' is the LIKE escape, not a backslash:
-    the search returned a database error on the Data API with ESCAPE '\\' (cause inferred)."""
-    term = "%" + search.lower().replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
-    clause = " OR ".join(f"LOWER({field(key)}) LIKE ? ESCAPE '!'" for key in SEARCH_FIELDS)
-    return f"({clause})", [term] * len(SEARCH_FIELDS)
-
-
 @router.get("/clients")
 def clients(search: str="",status: str|None=None,riskBand: str|None=None,page: int=Query(1,ge=1),pageSize: int=Query(20,ge=1,le=100),actor=Depends(current_user)):
     if actor["role"]=="ROOT": fail(403,"FORBIDDEN_ROLE","Root has no client portfolio.")
@@ -285,8 +274,11 @@ def clients(search: str="",status: str|None=None,riskBand: str|None=None,page: i
         for key,value in (("status",status),("riskBand",riskBand)):
             if value:where+=f" AND {field(key)}=?";args.append(value)
         if search:
-            clause,terms=search_filter(field,search)
-            where+=" AND "+clause;args.extend(terms)
+            # Data API stops binding later parameters after the SQL literal '\'.
+            # Use a plain escape character and keep all user text in parameters.
+            term="%"+search.lower().replace("!","!!").replace("%","!%").replace("_","!_")+"%"
+            where+=" AND ("+" OR ".join(f"LOWER({field(k)}) LIKE ? ESCAPE '!'" for k in ("id","firstName","lastName","email"))+")"
+            args.extend([term]*4)
         if riskBand:
             # ponytail: evaluate scoped matching profiles before paging; a persisted
             # risk projection/index replaces this scan if directory load demands it.
@@ -352,14 +344,6 @@ def client(id: str,actor=Depends(current_user)):
     with db.tx() as c:return client_view(c, authorize_client(c,actor,id), actor)
 
 
-def require_free_identity(c,profile,own_id=None):
-    """A field-specific refusal that names no other client. The UNIQUE constraint still decides a race."""
-    used=c.execute("SELECT id FROM client_identities WHERE email=?",(profile["email"],)).fetchone()
-    if used and used["id"]!=own_id:fail(409,"DUPLICATE_EMAIL","A retained client already uses this email.")
-    used=c.execute("SELECT id FROM client_identities WHERE phone=?",(profile["phone"],)).fetchone()
-    if used and used["id"]!=own_id:fail(409,"DUPLICATE_PHONE","A retained client already uses this mobile number.")
-
-
 @router.post("/clients",status_code=201)
 def create_client(data: ClientCreate,idempotency_key: str|None=Header(None),actor=Depends(current_user)):
     if actor["role"]!="AGENT":fail(403,"FORBIDDEN_ROLE","Only Agents create clients.")
@@ -371,7 +355,8 @@ def create_client(data: ClientCreate,idempotency_key: str|None=Header(None),acto
             if existing["fingerprint"]!=fingerprint:fail(409,"IDEMPOTENCY_CONFLICT","This key was used for different input.")
             response=json.loads(existing["response"]);authorize_client(c,actor,response["id"],write=True)
             return client_view(c, response, actor)
-        require_free_identity(c,fields)
+        if c.execute("SELECT id FROM client_identities WHERE email=?", (fields["email"],)).fetchone():
+            fail(409,"DUPLICATE_EMAIL","A retained client already uses this email.")
         result={**fields,"id":str(uuid.uuid4()),"version":1,"assignedAgentId":actor["id"],"assignedAgentName":actor["name"],"status":"INACTIVE","verificationStatus":"UNVERIFIED","riskBand":"MEDIUM","createdAt":records.now(),"updatedAt":records.now()}
         records.save(c,"client",result)
         jobs.enqueue(c,"NOTIFICATION",result["id"],{"purpose":"CLIENT_CREATED","version":result["version"],"actorId":actor["id"]})
@@ -390,7 +375,6 @@ def update_client(id: str,data: ClientPatch,actor=Depends(current_user)):
             return client_view(c, result, actor)
         profile={k:v for k,v in result.items() if k in ClientCreate.model_fields};profile.update(changes)
         result.update(validated_profile(profile));result["updatedAt"]=records.now()
-        require_free_identity(c,result,own_id=id)
         records.save(c,"client",result,expected=data.expectedVersion)
         jobs.enqueue(c,"NOTIFICATION",id,{"purpose":"CLIENT_UPDATED","version":result["version"],"actorId":actor["id"]})
         return client_view(c, result, actor)

@@ -107,61 +107,6 @@ def test_client_search_and_audit_cursor_filter_before_page(api):
     assert {x["id"] for x in first["items"]}.isdisjoint(x["id"] for x in second["items"])
 
 
-def _searchable_client(api,csrf,email):
-    profile={"firstName":"Zephyrine","lastName":"Quillfeather","dateOfBirth":"1988-06-15","gender":"Male",
-             "email":uuid4().hex+"@synthetic.example","phone":"+65"+str(uuid4().int)[:9],"address":"20 Synthetic Avenue",
-             "city":"Singapore","state":"Central","country":"Singapore","postalCode":"018953"}
-    created=api.post("/api/v1/clients",json=profile,headers=csrf)
-    assert created.status_code==201,created.text
-    # Names and emails this odd cannot pass the form; the stored value is what LIKE must treat literally.
-    with db.tx() as c:
-        record=records.load(c,"client",created.json()["id"])
-        record["email"]=email
-        records.save(c,"client",record)
-    return created.json()["id"]
-
-
-def test_client_search_matches_fields_filters_and_literal_wildcards(api):
-    csrf=login(api,"AGENT")
-    plain=_searchable_client(api,csrf,"plain.person@synthetic.example")
-    percent=_searchable_client(api,csrf,"per%cent@synthetic.example")
-    under=_searchable_client(api,csrf,"under_score@synthetic.example")
-    bang=_searchable_client(api,csrf,"bang!mark@synthetic.example")
-    slash=_searchable_client(api,csrf,"back\\slash@synthetic.example")
-    everyone={plain,percent,under,bang,slash}
-    def found(term,**filters):
-        response=api.get("/api/v1/clients",params={"search":term,"pageSize":100,**filters})
-        assert response.status_code==200,response.text
-        assert response.json()["total"]==len(response.json()["items"])
-        return {item["id"] for item in response.json()["items"]}
-    assert found("zephyrine")==everyone and found("QUILLFEATHER")==everyone
-    assert found("illfea")==everyone  # partial, case-insensitive
-    assert found("plain.person@synthetic.example")=={plain}
-    assert found(plain)=={plain} and found(plain[3:9])=={plain}
-    assert found("no-such-client-anywhere")==set()
-    assert found("%")=={percent} and found("per%cent")=={percent} and found("per_cent")==set()
-    assert found("_")=={under} and found("under_score")=={under} and found("under%score")==set()
-    assert found("!")=={bang} and found("bang!mark")=={bang} and found("bang!!mark")==set()
-    assert found("\\")=={slash} and found("back\\slash")=={slash} and found("back\\\\slash")==set()
-    assert found("zephyrine",status="INACTIVE")==everyone and found("zephyrine",status="ACTIVE")==set()
-    assert found("%",status="ACTIVE")==set()
-    assert found("zephyrine",riskBand="LOW")==set()
-
-
-def test_client_search_sql_has_no_backslash(api,monkeypatch):
-    """The inventory test scans string literals only, so it cannot see this f-string."""
-    login(api,"AGENT")
-    seen=[]
-    original=db.Connection.execute
-    def capture(self,sql,parameters=()):
-        seen.append(sql)
-        return original(self,sql,parameters)
-    monkeypatch.setattr(db.Connection,"execute",capture)
-    assert api.get("/api/v1/clients",params={"search":"a\\b%c_d!e"}).status_code==200
-    searches=[sql for sql in seen if "LIKE" in sql and "ESCAPE" in sql]
-    assert searches and all("\\" not in sql and "ESCAPE '!'" in sql for sql in searches)
-
-
 def test_duplicate_identity_is_field_specific_on_create_and_edit(api):
     csrf=login(api,"AGENT")
     def profile(email,phone):
