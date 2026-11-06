@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
 import { selectionError, DIRECT_FILE_LIMIT } from '../../src/components/files/fileRules';
 
 test.describe('Document workflow defect fixes (DOC-01 to DOC-08)', () => {
+  const screenshotDir = 'output/playwright/document-workflow-fixes';
+  mkdirSync(screenshotDir, { recursive: true });
 
   test('DOC-01: State / Region is exposed and editable in both create client and overview edit modals', async ({ page }) => {
     await page.route('**/api/v1/auth/session', route => route.fulfill({ json: {
@@ -21,8 +24,10 @@ test.describe('Document workflow defect fixes (DOC-01 to DOC-08)', () => {
 
     // Update state to Singapore and save
     await stateInput.fill('Singapore');
+    await page.screenshot({ path: `${screenshotDir}/01-doc01-edit-profile-state.png`, fullPage: true });
     await page.getByRole('button', { name: /save changes/i }).click();
     await expect(page.getByText('Singapore, Singapore, Singapore 018953')).toBeVisible();
+    await page.screenshot({ path: `${screenshotDir}/02-doc01-saved-profile-state.png`, fullPage: true });
 
     // Test ClientList Create Modal
     await page.goto('/tests/fixtures/client-cleanup.html?list');
@@ -32,6 +37,7 @@ test.describe('Document workflow defect fixes (DOC-01 to DOC-08)', () => {
     const createStateInput = createDialog.getByLabel('State / Region');
     await expect(createStateInput).toBeVisible();
     await expect(createStateInput).toHaveValue('Singapore');
+    await page.screenshot({ path: `${screenshotDir}/03-doc01-create-modal-state.png`, fullPage: true });
   });
 
   test('DOC-03: exact bytes and explicit exceeds-limit message near 20 MiB boundary', async () => {
@@ -69,6 +75,7 @@ test.describe('Document workflow defect fixes (DOC-01 to DOC-08)', () => {
     await expect(failedJob).toContainText('reject this cycle or request additional evidence below');
     const navBtn = failedJob.getByRole('button', { name: 'Go to review decision ↓' });
     await expect(navBtn).toBeVisible();
+    await page.screenshot({ path: `${screenshotDir}/04-doc08-doc04-queue-and-failure.png`, fullPage: true });
 
     // DOC-05: Coordinate clutter collapsed behind expandable summary
     const candMain = page.locator('.review-candidate').filter({ hasText: 'First name' });
@@ -81,6 +88,7 @@ test.describe('Document workflow defect fixes (DOC-01 to DOC-08)', () => {
 
     // Completed decisions are grouped
     await expect(page.getByText('Completed candidate decisions (1)')).toBeVisible();
+    await page.screenshot({ path: `${screenshotDir}/05-doc05-coordinates-and-grouping.png`, fullPage: true });
 
     // DOC-07: Previous review cycles read-only history
     const historySection = page.locator('section').filter({ hasText: 'Previous Review Cycles (History)' });
@@ -95,11 +103,13 @@ test.describe('Document workflow defect fixes (DOC-01 to DOC-08)', () => {
     await expect(cycle1Drawer).toContainText('c1-passport-specimen.png');
     await expect(cycle1Drawer).toContainText('SHA: e3b0c44298fc…');
     await expect(cycle1Drawer).toContainText('11 extractions');
+    await page.screenshot({ path: `${screenshotDir}/06-doc07-history-drawer-expanded.png`, fullPage: true });
 
     // Test Inspect original button for historical document
     await cycle1Drawer.getByRole('button', { name: 'Inspect original' }).click();
     await expect(page.getByRole('dialog', { name: 'Inspect the original document' })).toBeVisible();
     await expect(page.getByText('Inspected: ev-c1-pass-original')).toBeVisible();
+    await page.screenshot({ path: `${screenshotDir}/07-doc07-inspect-original-modal.png`, fullPage: true });
   });
 
 });
