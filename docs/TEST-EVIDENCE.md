@@ -231,3 +231,7 @@ Final backend regression: **803 passed, 51 skipped, one existing Mangum/event-lo
 # Security release ordering — 5 November 2026 (PROPOSED)
 
 Course branch `keane/security-release` adds approved migrations before images/workloads/SPA and an offline migration inventory for plan review. Final combined release/migration/adapter/security checks: **44 passed**; the shell uses fake deployment tools, never real AWS. Cross-platform checksum handling accepts exact LF/CRLF variants while rejecting content changes. See [verification scope](cloud-security/VERIFICATION.md#release-automation--5-november-2026). Current GitHub OIDC/grants/reviewer configuration and live rollout remain unverified; no PR, main merge or deployment is performed by this branch preparation.
+
+# KYC contact/response correction — 6 November 2026 (PROPOSED locally)
+
+Task branch `keane/kyc-contact-response-fixes`, base main `8128117`. Backend domain and cloud-fake reminder/KYC/notification checks: **70 passed**; TypeScript/Vite production build and **8 calendar checks passed**. **9 isolated browser cases passed**, including confirmed/cancelled discard, save-failure retention/retry, required contact and post notes; desktop1440/mobile390/320 screenshots inspected and dialog axe checks passed. [Scope and live retest](KYC-CONTACT-RESPONSE-FIXES.md). These checks use synthetic temporary/page-memory state. No live AWS, deployment, existing demo reset or full role acceptance is claimed. Earlier dated test evidence below remains historical.

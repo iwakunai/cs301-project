@@ -59,6 +59,12 @@ jobs:
           npx playwright test tests/browser/cleanup-workspace.spec.ts tests/browser/client-cleanup.spec.ts tests/browser/demo-capabilities.spec.ts tests/browser/staff-copy.spec.ts
           npx playwright test tests/browser/auth-2fa.spec.ts
           npx playwright test tests/browser/cloud-security.spec.ts tests/browser/textract-upload.spec.ts
+      - name: KYC contact and response form regressions
+        working-directory: frontend
+        env:
+          START_KYC_CONTACT_SERVER: '1'
+          FRONTEND_URL: http://127.0.0.1:3107
+        run: npx playwright test tests/browser/kyc-contacts.spec.ts
       - name: Custom Cognito sign-in with isolated synthetic provider responses
         working-directory: frontend
         env:
