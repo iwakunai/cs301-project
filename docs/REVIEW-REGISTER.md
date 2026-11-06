@@ -1,5 +1,8 @@
 **Status note, 6 November 2026:** dated entries below keep their original scope, and PROPOSED or local-only wording may predate a later merge. Current deployment state: [AWS status](AWS-STATUS-AND-NEXT-STEPS.md).
 
+## DOC-01 through DOC-08 - 6 November 2026 (PROPOSED)
+
+The eight reported document-review findings have scoped corrections and regression coverage on `fix/document-review-issues-2026-11-06`; [behavior, contracts and limits](document-review-fixes/README.md). DOC-08 now explains observed stages and elapsed time, but the production latency cause remains unconfirmed. This is the author's implementation review, not independent teammate approval. No AWS or live client change was made; review and deployed acceptance remain separate gates.
 ## Interaction note minimum - 6 November 2026 (PROPOSED)
 
 Direct user request: show a minimum-eight-word hint below interaction notes and prevent short submissions. Implemented both UI and existing Core staff-source validation, preserving ownership and separate approval. Local boundary/regression checks passed; independent teammate review and deployment remain pending. [Contract and receipt](upload-experience/README.md#staff-note-minimum---6-november-2026-proposed).

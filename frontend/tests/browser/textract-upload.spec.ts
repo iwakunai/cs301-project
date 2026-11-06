@@ -22,6 +22,40 @@ test('intake off says nothing was saved, keeps the files and stops the batch', a
   await page.screenshot({path:'output/playwright/textract/intake-off.png',fullPage:true});
 });
 
+test('partial batch retry keeps its cumulative saved count and never transfers the saved original again', async ({ page }) => {
+  let allowSecond = false;
+  const accepted = new Set<string>();
+  const registrations: string[] = [], transfers: string[] = [];
+  await page.route('**/api/v1/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path.endsWith('/evidence-uploads')) {
+      const name = route.request().postDataJSON().fileName;
+      registrations.push(name);
+      if (name === 'second.png' && !allowSecond) return route.fulfill({ status: 503, json: { detail: { code: 'TEMPORARY_FAILURE', message: 'Temporary test failure.' } } });
+      return route.fulfill({ json: { evidenceId: name, jobId: name, directUploadUrl: `/api/v1/uploads/${name}`,
+        completionUrl: `/api/v1/uploads/${name}/complete`, expiresInSeconds: 300, requiredHeaders: { 'Content-Type': 'image/png' } } });
+    }
+    const name = path.split('/')[4];
+    if (path.endsWith('/complete')) return accepted.has(name) ? route.fulfill({ json: { id: name, uploadStatus: 'UPLOADED' } }) :
+      route.fulfill({ status: 404, json: { detail: { code: 'ORIGINAL_UNAVAILABLE', message: 'Not yet accepted.' } } });
+    transfers.push(name); accepted.add(name); return route.fulfill({ status: 200, json: {} });
+  });
+  await page.goto('/tests/fixtures/textract-upload.html');
+  await page.locator('input[type=file]').setInputFiles(['first.png', 'second.png'].map(name => ({ name, mimeType: 'image/png', buffer: bytes })));
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Upload documents', exact: true }).click();
+  await expect(dialog).toContainText('1 original saved in this selection. This attempt saved 1; 1 still need attention.');
+  await dialog.getByRole('button', { name: 'Retry unsaved documents', exact: true }).click();
+  await expect(dialog).toContainText('1 original saved in this selection. This attempt saved 0; 1 still need attention.');
+  await expect(page.getByRole('status', { name: 'Saved original count' })).toContainText('Saved originals: 1');
+  allowSecond = true;
+  await dialog.getByRole('button', { name: 'Retry unsaved documents', exact: true }).click();
+  await expect(dialog).toHaveCount(0);
+  expect(registrations.filter(name => name === 'first.png')).toHaveLength(1);
+  expect(transfers).toEqual(['first.png', 'second.png']);
+  await expect(page.getByRole('status', { name: 'Saved original count' })).toContainText('Saved originals: 2');
+});
+
 for (const width of [1440, 390, 320]) {
   test(`document upload hashes source, uses private S3 and finalizes at ${width}px`, async ({page}) => {
     await page.setViewportSize({width, height: 900});

@@ -37,6 +37,10 @@ function Fixture() {
   const [deleted, setDeleted] = useState(false);
   const api = {
     getClient: async () => client,
+    createClient: async (fields: Partial<ClientProfile>) => {
+      setLastCommand(`created-state:${fields.state}`);
+      return { ...client, ...fields };
+    },
     listClients: async (query?: { search?: string }) => {
       if (mode.has('search-error') && query?.search) throw { status: 500, code: 'INTERNAL_ERROR', message: 'Synthetic directory request failed.' };
       return { items: !query?.search || `${client.firstName} ${client.lastName}`.toLowerCase().includes(query.search.toLowerCase()) ? [client] : [],

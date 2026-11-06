@@ -47,7 +47,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
     phone: '+65',
     address: '',
     city: 'Singapore',
-    state: 'Central Region',
+    state: '',
     country: 'Singapore',
     postalCode: ''
   });
@@ -399,7 +399,7 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-sm font-semibold text-neutral-700 mb-1">City</label>
               <input aria-label="City"
@@ -409,6 +409,13 @@ export const ClientList: React.FC<ClientListProps> = ({ onSelectClient }) => {
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
                 className="w-full text-sm border border-neutral-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-neutral-900 focus:outline-hidden"
               />
+            </div>
+            <div>
+              <label htmlFor="client-state" className="block text-sm font-semibold text-neutral-700 mb-1">State / region</label>
+              <input id="client-state" type="text" required minLength={2} maxLength={50}
+                value={form.state} onChange={e => setForm({ ...form, state: e.target.value })}
+                placeholder="e.g. Singapore"
+                className="w-full text-sm border border-neutral-300 rounded-lg px-3 py-2 focus:ring-1 focus:ring-neutral-900 focus:outline-hidden" />
             </div>
             <div>
               <label className="block text-sm font-semibold text-neutral-700 mb-1">Country</label>

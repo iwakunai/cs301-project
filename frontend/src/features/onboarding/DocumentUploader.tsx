@@ -22,7 +22,8 @@ export function DocumentUploader({ clientId, clientName, open, onClose, onReques
   async function submit(event: React.FormEvent) {
     event.preventDefault(); if (busy || closed) return; setError('');
     if (!pending.length) { setError('Choose at least one document.'); return; }
-    if (pending.some(item => !item.category)) { setError('Choose a category for each document. No original has been submitted.'); return; }
+    if (pending.some(item => !item.category)) { setError('Choose a category for each unsaved document. This attempt has not submitted any originals.'); return; }
+    const previouslySaved = files.filter(file => file.status === 'saved').length;
     setBusy(true); let saved = 0; let failed = 0; let intakeOff = false;
     try {
       for (const item of pending) {
@@ -40,10 +41,11 @@ export function DocumentUploader({ clientId, clientName, open, onClose, onReques
         }
       }
       if (mounted.current) {
+        const totalSaved = previouslySaved + saved;
         onSaved(saved, pending.length - saved);
         if (!failed && saved === pending.length) { setFiles([]); onClose(); }
-        else if (intakeOff) setError(`Document intake is off right now, so ${saved ? `only ${saved} ${saved === 1 ? 'original was' : 'originals were'} saved` : 'nothing was saved'}. Files not yet saved are kept here; try again later.`);
-        else setError(`${saved} ${saved === 1 ? 'original' : 'originals'} saved. ${pending.length - saved} still need attention. Successful originals will not be uploaded again.`);
+        else if (intakeOff) setError(`Document intake is off right now, so ${totalSaved ? `${totalSaved} ${totalSaved === 1 ? 'original is' : 'originals are'} saved in this selection` : 'nothing was saved'}. Files not yet saved are kept here; try again later.`);
+        else setError(`${totalSaved} ${totalSaved === 1 ? 'original' : 'originals'} saved in this selection. This attempt saved ${saved}; ${pending.length - saved} still need attention. Successful originals will not be uploaded again.`);
       }
     } finally { if (mounted.current) setBusy(false); }
   }

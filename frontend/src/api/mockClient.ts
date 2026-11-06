@@ -1284,6 +1284,7 @@ export class MockApiClient implements ApiClient {
   }
 
   async reopenOnboarding(): Promise<OnboardingReview> { throw new Error('Reopening onboarding requires the real HTTP backend.'); }
+  async getOnboardingHistory(): Promise<never> { throw new Error('Document history requires the real HTTP backend.'); }
   async listOperationsJobs(): Promise<never> { throw new Error('Operations jobs require the real HTTP backend.'); }
   async listReminders(): Promise<never> { throw new Error('Delivered reminders require the real HTTP backend.'); }
   async receiveChannelDemo(): Promise<never> { throw new Error('Channel intake requires the real HTTP backend.'); }
