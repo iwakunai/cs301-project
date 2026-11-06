@@ -1,0 +1,80 @@
+{
+  "transactions": [
+    {
+      "id": "TXN-DEMO-0440",
+      "accountId": "5e689a95-460f-4412-b038-a69fde6512a0",
+      "clientId": "ec0a4f46-1cf7-4a64-8733-6c6befd3056d",
+      "type": "DEBIT",
+      "amountDecimal": "3603.18",
+      "currency": "SGD",
+      "amountFormatted": "-3603.18 SGD",
+      "description": "Synthetic demo tax payment",
+      "bookingDate": "2026-11-12",
+      "valueDate": "2026-11-12",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0440",
+      "snapshotTimestamp": "2026-11-12T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0441",
+      "accountId": "0fcc3711-cbad-4136-9fea-5ee3b3a0f3d2",
+      "clientId": "02ffd00c-4b15-4048-bfbe-da73967cff43",
+      "type": "DEBIT",
+      "amountDecimal": "5591.99",
+      "currency": "SGD",
+      "amountFormatted": "-5591.99 SGD",
+      "description": "Synthetic demo tax payment",
+      "bookingDate": "2026-11-12",
+      "valueDate": "2026-11-12",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0441",
+      "snapshotTimestamp": "2026-11-12T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0442",
+      "accountId": "5e689a95-460f-4412-b038-a69fde6512a0",
+      "clientId": "ec0a4f46-1cf7-4a64-8733-6c6befd3056d",
+      "type": "FEE",
+      "amountDecimal": "36.09",
+      "currency": "SGD",
+      "amountFormatted": "-36.09 SGD",
+      "description": "Synthetic demo account maintenance fee",
+      "bookingDate": "2026-11-12",
+      "valueDate": "2026-11-12",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0442",
+      "snapshotTimestamp": "2026-11-12T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0443",
+      "accountId": "0fcc3711-cbad-4136-9fea-5ee3b3a0f3d2",
+      "clientId": "02ffd00c-4b15-4048-bfbe-da73967cff43",
+      "type": "DIVIDEND",
+      "amountDecimal": "7808.25",
+      "currency": "SGD",
+      "amountFormatted": "+7808.25 SGD",
+      "description": "Synthetic demo dividend distribution",
+      "bookingDate": "2026-11-12",
+      "valueDate": "2026-11-12",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0443",
+      "snapshotTimestamp": "2026-11-12T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0444",
+      "accountId": "5e689a95-460f-4412-b038-a69fde6512a0",
+      "clientId": "ec0a4f46-1cf7-4a64-8733-6c6befd3056d",
+      "type": "CREDIT",
+      "amountDecimal": "8991.42",
+      "currency": "SGD",
+      "amountFormatted": "+8991.42 SGD",
+      "description": "Synthetic demo consulting retainer",
+      "bookingDate": "2026-11-12",
+      "valueDate": "2026-11-12",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0444",
+      "snapshotTimestamp": "2026-11-12T00:00:00Z"
+    }
+  ],
+  "balances": []
+}

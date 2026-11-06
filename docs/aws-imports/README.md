@@ -3,6 +3,29 @@
 > **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #5 at `b9988ac`. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
 
 
+## Per-day source exports - 6 November 2026 (PROPOSED)
+
+On `test/extended-import-fixture-2026-11-06`, based on `8062f55`, uncommitted. **Not deployed:** until a deploy, the live Manifest still serves only the old single fixture, and day files uploaded early have no effect. The sections below describe the behaviour before this change.
+
+- **Layout.** B02 holds one file per export day, `exports/<YYYY-MM-DD>`, in the fixture shape (`{transactions, balances}`). The Manifest reads the requested day's object at its exact version and digest and builds the export as before. The legacy `fixtures/<FIXTURE_ID>` object is no longer read.
+- **No file for a day.** The Manifest serves an empty export, so the run goes fetch, B03 copy, processor and ends COMPLETED with 0 records. Consequence: on days without a file the daily pull imports nothing and no longer refreshes the demo balances.
+- **Re-running a day.** `process` classifies each valid row as new (saved now) or unchanged (identical to a stored row); a repeat with changed content is rejected. Runs record `newCount`, `unchangedCount`, `newRecordRefs` (reference IDs only, no amounts or descriptions) and `sourceObject`/`sourceObjectVersionId` (`null` when no file existed). `acceptedCount` = new + unchanged. Agents get all of these blanked, like the existing counts. The run list and details show "N new, M unchanged, K rejected" and the new references; older runs keep the accepted/rejected text. The audit `processing` projection includes both counts.
+- **Placing files.** `AWS_PROFILE=<profile> scripts/upload-source-fixture.sh --day 2026-11-01 --fixture backend/fixtures/exports/2026-11-01.json` writes the day once and refuses different bytes. `--replace` deliberately adds a new version (the previous one stays in the versioned bucket and is reported). B03 keeps a separate copy for every run.
+- **Local Compose** still serves its single fixture (`app/source.py`); the new counts apply to local runs too because `process` is shared.
+- **Sample files** in `backend/fixtures/exports/` use the real client and account IDs in the deployed database (read on 6 November: 4 ACTIVE and 2 INACTIVE accounts) and keep deliberately invalid rows, balances empty:
+
+| File | Content | Expected run |
+|---|---|---|
+| `2026-11-01.json` | 12 new valid rows | 12 new, 0 unchanged, COMPLETED |
+| `2026-11-02.json` | 6 new rows and 3 identical repeats of day-1 rows | 6 new, 3 unchanged, COMPLETED |
+| `2026-11-03.json` | 3 changed repeats, 5 rows for non-existent clients/accounts | 8 rejected, PARTIAL |
+| `2026-11-01.reexport.json` (upload with `--day 2026-11-01 --replace`) | the 12 originals and 4 new rows | 4 new, 12 unchanged, COMPLETED |
+| a day with no file | none | 0 records, COMPLETED |
+
+- **Date range 15 October to 15 November.** `backend/fixtures/exports/` also holds one file per remaining day (29 files; 1 to 3 November are the sample files above). Weekdays carry 4 to 7 transactions across the 4 ACTIVE and 2 INACTIVE accounts, weekends 1 to 3 (interest and fees). Some days repeat the previous day's row unchanged, some add a row for a non-existent client/account, and some repeat an earlier reference with changed content. Run in date order together with the three sample files, the 32 days give 164 rows: 139 new, 8 unchanged, 17 rejected, 139 stored transactions. Files for days after the upload date cannot be imported until that day arrives, because the Manifest refuses future days.
+- **Checked locally (6 November):** `python -m pytest tests/test_imports_slice.py tests/test_lambda_entry.py tests/test_delivery.py tests/test_core_acceptance_regressions.py -q` in a Python 3.12 venv: 71 passed, 1 skipped. The new cases cover the per-day Manifest, an empty day, re-export counts, rejected repeats and the upload `--day`/`--replace` paths. The four sample files run through `imports.process` on a temporary SQLite store gave the table's counts, and a separate recount from the JSON agreed. Frontend `npm run lint` and `npm run build` passed, and the run list and details were rendered from page-memory data as Admin and Agent (screenshots not committed).
+- **Not done:** no deploy, no S3, Lambda or Aurora call from this change, no live upload or run. The real S3 behaviour of `ExportObjects` (missing-key 404 mapping, `put_version` on the versioned bucket) is covered by fakes only. Live acceptance remains open.
+
 **Deployed to AWS on 5 November 2026 from `feat/imports-slice` at `8f5a68c` (not yet reviewed or merged into `main`).** The code was first committed at `a8e5061`; `backend/` is unchanged since `b9bdac6` (tree `29ddd6e2245894c40e7f89ef00e34f32bc6b018c`). The imports slice is live with its daily pull on; see [Rollout record](#rollout-record-5-november-2026) for what was observed and what is still unrecorded.
 
 The slice puts bank transactions and balance snapshots into the cloud CRM, following the architecture diagram's Flow C ("Independent source import · daily pull"): the scheduled Fetch function is the only caller of the independent mock-bank source. It adds no resources. The 3 functions, the `source` HTTP API, the `ingestion` queue and its DLQ, buckets B02, B03 and B04 and the `import-fetch` schedule already exist in the manifest and in OpenTofu; this change gives them working handlers.

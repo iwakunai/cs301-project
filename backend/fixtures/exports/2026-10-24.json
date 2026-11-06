@@ -1,0 +1,50 @@
+{
+  "transactions": [
+    {
+      "id": "TXN-DEMO-0372",
+      "accountId": "ACC-DEMO-0205",
+      "clientId": "CL-2026-0205",
+      "type": "FEE",
+      "amountDecimal": "50.60",
+      "currency": "SGD",
+      "amountFormatted": "-50.60 SGD",
+      "description": "Synthetic demo wire transfer fee",
+      "bookingDate": "2026-10-24",
+      "valueDate": "2026-10-24",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0372",
+      "snapshotTimestamp": "2026-10-24T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0373",
+      "accountId": "e9a7901f-a424-45fa-bdd9-e85a126853be",
+      "clientId": "98fe7bd7-ca30-4cab-81b9-e41eca329f80",
+      "type": "FEE",
+      "amountDecimal": "84.55",
+      "currency": "SGD",
+      "amountFormatted": "-84.55 SGD",
+      "description": "Synthetic demo account maintenance fee",
+      "bookingDate": "2026-10-24",
+      "valueDate": "2026-10-24",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0373",
+      "snapshotTimestamp": "2026-10-24T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0365",
+      "accountId": "e9a7901f-a424-45fa-bdd9-e85a126853be",
+      "clientId": "98fe7bd7-ca30-4cab-81b9-e41eca329f80",
+      "type": "INTEREST",
+      "amountDecimal": "1411.42",
+      "currency": "SGD",
+      "amountFormatted": "+1411.42 SGD",
+      "description": "Synthetic demo savings interest credit",
+      "bookingDate": "2026-10-23",
+      "valueDate": "2026-10-23",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0365",
+      "snapshotTimestamp": "2026-10-23T00:00:00Z"
+    }
+  ],
+  "balances": []
+}

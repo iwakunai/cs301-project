@@ -34,7 +34,7 @@ class FakeObjects:
     """S3PrivateObjects subset: conditional create keeps the first version; reads check the digest."""
 
     def __init__(self, bucket):
-        self.bucket, self.objects, self.fail_reads = bucket, {}, None
+        self.bucket, self.objects, self.fail_reads, self.puts = bucket, {}, None, 0
 
     def write_once(self, key, data):
         from app.aws.storage import ObjectIntegrityError
@@ -46,6 +46,19 @@ class FakeObjects:
             self.objects[key] = (f"v-{len(self.objects) + 1}", digest, data)
         version, digest, data = self.objects[key]
         return {"key": "imports/" + key, "versionId": version, "sha256": digest, "size": len(data), "mimeType": "application/json"}
+
+    def current_version_if_present(self, key):
+        if key not in self.objects:
+            return None
+        version, digest, data = self.objects[key]
+        return {"versionId": version, "sha256": digest, "size": len(data)}
+
+    def put_version(self, key, data):
+        """ExportObjects.put_version: a new version of the same key (versioned bucket)."""
+        self.puts += 1
+        digest = hashlib.sha256(data).hexdigest()
+        self.objects[key] = (f"v-put{self.puts}", digest, data)
+        return {"key": "exports/" + key, "versionId": f"v-put{self.puts}", "sha256": digest, "size": len(data), "mimeType": "application/json"}
 
     def read_bytes(self, key, version_id, *, size, mime_type, sha256):
         from app.aws.storage import ObjectIntegrityError
@@ -61,14 +74,25 @@ class FakeObjects:
 
 
 class FixtureStore:
-    def __init__(self, fixture=FIXTURE):
+    """ExportObjects subset: the stored export per day. By default every day holds `fixture`; pass `days`
+    (day -> fixture) for a bucket where only those days have an export object."""
+
+    def __init__(self, fixture=FIXTURE, days=None):
         self.data = json.dumps(fixture).encode()
+        self.days = None if days is None else {day: json.dumps(item).encode() for day, item in days.items()}
 
-    def current_version(self, key):
-        return {"versionId": "fx-1", "size": len(self.data), "sha256": hashlib.sha256(self.data).hexdigest()}
+    def _bytes(self, day):
+        return self.data if self.days is None else self.days.get(day)
 
-    def read_bytes(self, key, version_id, *, size, mime_type, sha256):
-        return self.data
+    def current_version_if_present(self, day):
+        data = self._bytes(day)
+        if data is None:
+            return None
+        digest = hashlib.sha256(data).hexdigest()
+        return {"versionId": f"fx-{digest[:8]}", "size": len(data), "sha256": digest}
+
+    def read_bytes(self, day, version_id, *, size, mime_type, sha256):
+        return self._bytes(day)
 
 
 def http_event(path, method="GET", iam=True, host=SOURCE_HOST):
@@ -82,8 +106,9 @@ class SourceViaManifest:
     """Fetch's source client wired straight to the Manifest handler (what API Gateway does after SigV4)."""
     base_url = SOURCE_URL
 
-    def __init__(self, tamper=False, status=None, transport_error=False):
+    def __init__(self, tamper=False, status=None, transport_error=False, store_factory=FixtureStore):
         self.tamper, self.status, self.transport_error, self.calls = tamper, status, transport_error, []
+        self.store_factory = store_factory
 
     def get(self, url):
         from app.aws.source_api import SourceTransportError
@@ -94,7 +119,7 @@ class SourceViaManifest:
         if self.status:
             raise SourceTransportError("status", self.status)
         manifest._cache.clear()
-        answer = manifest.handle(http_event(url[len(SOURCE_URL):]), store_factory=FixtureStore)
+        answer = manifest.handle(http_event(url[len(SOURCE_URL):]), store_factory=self.store_factory)
         if answer["statusCode"] != 200:
             raise SourceTransportError("status", answer["statusCode"])
         body = answer["body"].encode()
@@ -191,6 +216,78 @@ def test_manifest_rejects_a_malformed_fixture():
     with pytest.raises(ValueError):
         manifest.handle(http_event("/exports/2026-11-01"), store_factory=lambda: FixtureStore({"transactions": [], "x": 1}))
     manifest._cache.clear()
+
+
+def test_manifest_serves_each_days_object_and_an_empty_export_for_a_day_without_one():
+    from app import source_export
+    from app.lambda_handlers import manifest
+    stored = {"transactions": FIXTURE["transactions"][:1], "balances": []}
+    store = FixtureStore(days={"2026-11-01": stored})
+    manifest._cache.clear()
+    with_file = json.loads(manifest.handle(http_event("/exports/2026-11-01"), store_factory=lambda: store)["body"])
+    assert with_file["sourceObject"] == "exports/2026-11-01"
+    assert with_file["sourceObjectVersionId"] == store.current_version_if_present("2026-11-01")["versionId"]
+    body = manifest.handle(http_event("/objects/2026-11-01/2026-11-01"), store_factory=lambda: store)["body"].encode()
+    assert body == source_export.export_bytes(stored, "2026-11-01")
+    without = json.loads(manifest.handle(http_event("/exports/2026-11-02"), store_factory=lambda: store)["body"])
+    assert without["sourceObject"] is None and without["sourceObjectVersionId"] is None
+    empty = manifest.handle(http_event("/objects/2026-11-02/2026-11-02"), store_factory=lambda: store)["body"].encode()
+    assert empty == source_export.export_bytes(source_export.EMPTY_FIXTURE, "2026-11-02") and without["sizeBytes"] == len(empty)
+    manifest._cache.clear()
+
+
+def row(ref, account="ACC-DEMO-0204", client="CL-2026-0204", amount="100.00"):
+    return {"id": "TXN-" + ref, "accountId": account, "clientId": client, "type": "CREDIT", "amountDecimal": amount,
+            "currency": "SGD", "amountFormatted": f"+{amount} SGD", "description": "Synthetic test row",
+            "bookingDate": "2026-10-30", "valueDate": "2026-10-30", "status": "POSTED", "referenceId": ref,
+            "snapshotTimestamp": "2026-10-30T00:00:00Z"}
+
+
+def import_day(slice_env, store, day):
+    """Staff-request a run for `day`, run the scheduled pull against `store`, and process what it queued."""
+    from app.lambda_handlers import processor
+    cloud, raw, quarantine = slice_env
+    run_id = start(cloud, day).json()["runId"]
+    pull(raw, quarantine, client=SourceViaManifest(store_factory=lambda: store))
+    for job in import_jobs(cloud):
+        if job["status"] == "PENDING":
+            processor.process_one(job["id"], store_factory=raw)
+    return runs(cloud)[run_id]
+
+
+def test_a_day_without_an_export_file_completes_with_no_records(slice_env):
+    cloud = slice_env[0]
+    run = import_day(slice_env, FixtureStore(days={}), "2026-10-31")
+    assert run["status"] == "COMPLETED" and run["totalRecordsProcessed"] == 0
+    assert (run["newCount"], run["unchangedCount"], run["rejectedCount"], run["newRecordRefs"]) == (0, 0, 0, [])
+    assert run["sourceObject"] is None
+    assert cloud.sql("SELECT id FROM records WHERE kind='transaction'") == []
+
+
+def test_reexporting_a_day_reports_only_new_records_and_how_many_were_kept(slice_env):
+    cloud = slice_env[0]
+    first = [row("SYN-T-1"), row("SYN-T-2", "ACC-DEMO-0205", "CL-2026-0205")]
+    run1 = import_day(slice_env, FixtureStore(days={"2026-10-30": {"transactions": first, "balances": []}}), "2026-10-30")
+    assert (run1["status"], run1["newCount"], run1["unchangedCount"], run1["acceptedCount"]) == ("COMPLETED", 2, 0, 2)
+    assert run1["newRecordRefs"] == ["SYN-T-1", "SYN-T-2"] and run1["sourceObject"] == "exports/2026-10-30"
+    # The same day exported again with one more record: one new, the two earlier ones kept the same.
+    second = first + [row("SYN-T-3", amount="250.00")]
+    run2 = import_day(slice_env, FixtureStore(days={"2026-10-30": {"transactions": second, "balances": []}}), "2026-10-30")
+    assert (run2["status"], run2["newCount"], run2["unchangedCount"], run2["acceptedCount"]) == ("COMPLETED", 1, 2, 3)
+    assert run2["newRecordRefs"] == ["SYN-T-3"] and run2["totalRecordsProcessed"] == 3
+    # Exporting it a third time unchanged adds nothing.
+    run3 = import_day(slice_env, FixtureStore(days={"2026-10-30": {"transactions": second, "balances": []}}), "2026-10-30")
+    assert (run3["newCount"], run3["unchangedCount"], run3["newRecordRefs"]) == (0, 3, [])
+    assert len(cloud.sql("SELECT id FROM records WHERE kind='transaction'")) == 3
+
+
+def test_changed_repeats_and_unknown_accounts_are_rejected_not_counted_as_new_or_unchanged(slice_env):
+    day_rows = [row("SYN-T-1"), row("SYN-T-1", amount="999.00"),               # changed repeat of a row in the same file
+                row("SYN-T-9", "ACC-NOPE", "CL-2026-9999"),                    # unknown account and client
+                row("SYN-T-8", "ACC-DEMO-0204", "CL-2026-0205")]               # real account, another client's id
+    run = import_day(slice_env, FixtureStore(days={"2026-10-30": {"transactions": day_rows, "balances": []}}), "2026-10-30")
+    assert (run["status"], run["totalRecordsProcessed"], run["newCount"], run["unchangedCount"], run["rejectedCount"]) == ("PARTIAL", 4, 1, 0, 3)
+    assert [d["recordRef"] for d in run["rejectionDetails"]] == ["2", "3", "4"]
 
 
 # ---------- end to end: register -> fetch -> publish -> process ----------
@@ -477,3 +574,43 @@ def test_fixture_upload_is_write_once_and_matches_what_the_manifest_reads(tmp_pa
     bad.write_text(json.dumps({"transactions": [], "balances": [], "staff": []}))
     with pytest.raises(ValueError):
         upload_fixture.prepare(bad)
+
+
+def test_day_export_upload_is_write_once_unless_replace_is_given():
+    data, fixture = upload_fixture.prepare(BACKEND / "fixtures" / "exports" / "2026-11-01.json")
+    store = FakeObjects("source-s3")
+    first = upload_fixture.upload("b", "k", data, store=store, day="2026-11-01")
+    assert upload_fixture.upload("b", "k", data, store=store, day="2026-11-01")["versionId"] == first["versionId"]   # no-op
+    assert set(store.objects) == {"2026-11-01"}
+    reexport, _ = upload_fixture.prepare(BACKEND / "fixtures" / "exports" / "2026-11-01.reexport.json")
+    with pytest.raises(SystemExit, match="--replace"):
+        upload_fixture.upload("b", "k", reexport, store=store, day="2026-11-01")
+    replaced = upload_fixture.upload("b", "k", reexport, store=store, day="2026-11-01", replace=True)
+    assert replaced["previousVersionId"] == first["versionId"] and replaced["versionId"] != first["versionId"]
+    assert store.objects["2026-11-01"][2] == reexport
+
+
+def test_export_objects_use_day_keys_and_report_a_missing_day_as_none():
+    from botocore.exceptions import ClientError
+    from app.aws.storage import ExportObjects
+    data = b'{"balances":[],"transactions":[]}'
+    digest = hashlib.sha256(data).digest()
+    head = {"VersionId": "fx-1", "ContentLength": len(data), "ContentType": "application/json",
+            "ChecksumSHA256": base64.b64encode(digest).decode(), "ServerSideEncryption": "aws:kms", "SSEKMSKeyId": KMS}
+
+    class Client(HeadOnly):
+        def head_object(self, **params):
+            self.key = params["Key"]
+            if params["Key"].endswith("2026-11-02"):
+                raise ClientError({"Error": {"Code": "404"}, "ResponseMetadata": {"HTTPStatusCode": 404}}, "HeadObject")
+            if params["Key"].endswith("2026-11-03"):
+                raise ClientError({"Error": {"Code": "AccessDenied"}, "ResponseMetadata": {"HTTPStatusCode": 403}}, "HeadObject")
+            return self.head
+    client = Client(**head)
+    store = ExportObjects("crm-source", "exports/", KMS, client=client)
+    assert store.current_version_if_present("2026-11-01")["versionId"] == "fx-1" and client.key == "exports/2026-11-01"
+    assert store.current_version_if_present("2026-11-02") is None
+    with pytest.raises(ClientError):
+        store.current_version_if_present("2026-11-03")   # only a missing object means "no export"
+    with pytest.raises(ValueError):
+        store.current_version_if_present("2026-13-45")   # not a calendar day, and not a registration UUID

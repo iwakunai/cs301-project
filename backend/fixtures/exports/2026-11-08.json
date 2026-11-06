@@ -1,0 +1,20 @@
+{
+  "transactions": [
+    {
+      "id": "TXN-DEMO-0423",
+      "accountId": "5e689a95-460f-4412-b038-a69fde6512a0",
+      "clientId": "ec0a4f46-1cf7-4a64-8733-6c6befd3056d",
+      "type": "INTEREST",
+      "amountDecimal": "1421.34",
+      "currency": "SGD",
+      "amountFormatted": "+1421.34 SGD",
+      "description": "Synthetic demo savings interest credit",
+      "bookingDate": "2026-11-08",
+      "valueDate": "2026-11-08",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0423",
+      "snapshotTimestamp": "2026-11-08T00:00:00Z"
+    }
+  ],
+  "balances": []
+}

@@ -1,0 +1,50 @@
+{
+  "transactions": [
+    {
+      "id": "TXN-DEMO-0421",
+      "accountId": "5e689a95-460f-4412-b038-a69fde6512a0",
+      "clientId": "ec0a4f46-1cf7-4a64-8733-6c6befd3056d",
+      "type": "FEE",
+      "amountDecimal": "110.44",
+      "currency": "SGD",
+      "amountFormatted": "-110.44 SGD",
+      "description": "Synthetic demo wire transfer fee",
+      "bookingDate": "2026-11-07",
+      "valueDate": "2026-11-07",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0421",
+      "snapshotTimestamp": "2026-11-07T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0422",
+      "accountId": "ACC-TEST-9998",
+      "clientId": "590a1aa4-78a8-4474-958f-af4517217406",
+      "type": "CREDIT",
+      "amountDecimal": "9500.00",
+      "currency": "SGD",
+      "amountFormatted": "+9500.00 SGD",
+      "description": "Synthetic demo client deposit",
+      "bookingDate": "2026-11-07",
+      "valueDate": "2026-11-07",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0422",
+      "snapshotTimestamp": "2026-11-07T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0350",
+      "accountId": "ACC-DEMO-0205",
+      "clientId": "CL-2026-0205",
+      "type": "DIVIDEND",
+      "amountDecimal": "6164.35",
+      "currency": "SGD",
+      "amountFormatted": "+6164.35 SGD",
+      "description": "Synthetic demo dividend distribution",
+      "bookingDate": "2026-10-20",
+      "valueDate": "2026-10-20",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0350",
+      "snapshotTimestamp": "2026-10-20T00:00:00Z"
+    }
+  ],
+  "balances": []
+}

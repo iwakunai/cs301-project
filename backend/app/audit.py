@@ -14,7 +14,7 @@ log = logging.getLogger("crm.audit")
 def import_processing(run):
     """Operational counts and bounded reasons, never raw source rows or errors."""
     result = {key: run.get(key, 0) for key in
-        ("acceptedCount", "rejectedCount", "totalRecordsProcessed", "progressPercent")
+        ("acceptedCount", "rejectedCount", "totalRecordsProcessed", "progressPercent", "newCount", "unchangedCount")
         if type(run.get(key, 0)) is int and run.get(key, 0) >= 0}
     if run.get("status") in {"PENDING", "RUNNING", "PARTIAL", "COMPLETED", "FAILED"}:
         result["status"] = run["status"]

@@ -147,7 +147,8 @@ def fetch_run(run, client, raw, quarantine, sleep=time.sleep):
         # Same transaction: the run never shows RUNNING without its durable IMPORT intent.
         jobs.enqueue(c, "IMPORT", None, {
             "runId": run["id"], "date": day, "actorId": current.get("requestedBy") or SERVICE["id"],
-            "manifest": {"version": manifest["version"], "sha256": manifest["sha256"], "sizeBytes": manifest["sizeBytes"]},
+            "manifest": {"version": manifest["version"], "sha256": manifest["sha256"], "sizeBytes": manifest["sizeBytes"],
+                         **{k: manifest[k] for k in ("sourceObject", "sourceObjectVersionId") if k in manifest}},
             "raw": {"versionId": receipt["versionId"], "sha256": receipt["sha256"], "size": receipt["size"]}})
     _audit(current, "QUEUED")
     return "queued"

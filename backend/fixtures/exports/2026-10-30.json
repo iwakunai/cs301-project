@@ -1,0 +1,65 @@
+{
+  "transactions": [
+    {
+      "id": "TXN-DEMO-0396",
+      "accountId": "ACC-DEMO-0205",
+      "clientId": "CL-2026-0205",
+      "type": "DEBIT",
+      "amountDecimal": "5162.11",
+      "currency": "SGD",
+      "amountFormatted": "-5162.11 SGD",
+      "description": "Synthetic demo tax payment",
+      "bookingDate": "2026-10-30",
+      "valueDate": "2026-10-30",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0396",
+      "snapshotTimestamp": "2026-10-30T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0397",
+      "accountId": "0fcc3711-cbad-4136-9fea-5ee3b3a0f3d2",
+      "clientId": "02ffd00c-4b15-4048-bfbe-da73967cff43",
+      "type": "DEBIT",
+      "amountDecimal": "3845.03",
+      "currency": "SGD",
+      "amountFormatted": "-3845.03 SGD",
+      "description": "Synthetic demo card settlement",
+      "bookingDate": "2026-10-30",
+      "valueDate": "2026-10-30",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0397",
+      "snapshotTimestamp": "2026-10-30T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0398",
+      "accountId": "5e689a95-460f-4412-b038-a69fde6512a0",
+      "clientId": "ec0a4f46-1cf7-4a64-8733-6c6befd3056d",
+      "type": "CREDIT",
+      "amountDecimal": "28002.78",
+      "currency": "SGD",
+      "amountFormatted": "+28002.78 SGD",
+      "description": "Synthetic demo salary and savings transfer",
+      "bookingDate": "2026-10-30",
+      "valueDate": "2026-10-30",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0398",
+      "snapshotTimestamp": "2026-10-30T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0399",
+      "accountId": "ACC-DEMO-0204",
+      "clientId": "CL-2026-0204",
+      "type": "DEBIT",
+      "amountDecimal": "4537.53",
+      "currency": "SGD",
+      "amountFormatted": "-4537.53 SGD",
+      "description": "Synthetic demo supplier payment",
+      "bookingDate": "2026-10-30",
+      "valueDate": "2026-10-30",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0399",
+      "snapshotTimestamp": "2026-10-30T00:00:00Z"
+    }
+  ],
+  "balances": []
+}

@@ -83,7 +83,7 @@ def runs(limit:int=Query(20,ge=1,le=100),cursor:str|None=None,actor=Depends(curr
         # Operational metadata only. Agent sees no global customer/source details.
         items=records.list_records(c,"import")
         if actor["role"]=="AGENT":
-            items=[{**r,"acceptedCount":0,"rejectedCount":0,"totalRecordsProcessed":0,"rejectionDetails":[],"projectionNotice":"Operational status; no cross-owner row detail."} for r in items]
+            items=[{**r,"acceptedCount":0,"rejectedCount":0,"totalRecordsProcessed":0,"newCount":0,"unchangedCount":0,"newRecordRefs":[],"rejectionDetails":[],"projectionNotice":"Operational status; no cross-owner row detail."} for r in items]
         try:offset=int(cursor or "0")
         except ValueError:fail(422,"INVALID_CURSOR","Invalid import cursor.")
         if offset<0:fail(422,"INVALID_CURSOR","Invalid import cursor.")
@@ -120,7 +120,7 @@ def register_daily(c,completed_day,trigger):
 @router.get("/import-runs/{id}")
 def run(id:str,actor=Depends(current_user)):
     with db.tx() as c:r=records.load(c,"import",id)
-    if actor["role"]=="AGENT":r={**r,"rejectionDetails":[],"acceptedCount":0,"rejectedCount":0,"totalRecordsProcessed":0}
+    if actor["role"]=="AGENT":r={**r,"rejectionDetails":[],"acceptedCount":0,"rejectedCount":0,"totalRecordsProcessed":0,"newCount":0,"unchangedCount":0,"newRecordRefs":[]}
     return r
 
 
@@ -157,7 +157,7 @@ def process(conn,job,manifest,data):
     document=json.loads(data)
     if document.get("schemaVersion")!=1 or document.get("exportDate")!=job["payload"]["date"] or manifest["version"]!=document["exportDate"]:
         raise ValueError("Export identity/schema mismatch")
-    accepted,rejected=0,[]
+    accepted,unchanged,new_refs,rejected=0,0,[],[]
     rows=document.get("transactions",[])
     if len(rows)>1000:raise ValueError("Local batch bound 1,000 records exceeded")
     for index,row in enumerate(rows):
@@ -175,6 +175,8 @@ def process(conn,job,manifest,data):
             if not existing:
                 record={**row,"id":id,"snapshotTimestamp":records.now(),"amountFormatted":f"{amount:,.2f} {row['currency']}"}
                 records.save(conn,"transaction",record,client_id=row["clientId"])
+                new_refs.append(id)
+            else:unchanged+=1
             accepted+=1
         except Exception:
             rejected.append({"recordRef":str(index+1),"reason":"Invalid/unavailable account or transaction row"})
@@ -192,6 +194,8 @@ def process(conn,job,manifest,data):
         if not prior or source>prior:
             account.update(balanceDecimal=str(amount),balanceFormatted=f"{amount:,.2f} {account['currency']}",snapshotTimestamp=snapshot.isoformat(),isStaleSnapshot=False,balanceSourceVersion=source)
             records.save(conn,"account",account,expected=account["version"])
-    run.update(status="PARTIAL" if rejected else "COMPLETED",progressPercent=100,acceptedCount=accepted,rejectedCount=len(rejected),totalRecordsProcessed=len(rows),rejectionDetails=rejected,completedAt=records.now(),sourceSha256=manifest["sha256"],sourceVersion=manifest["version"])
+    run.update(status="PARTIAL" if rejected else "COMPLETED",progressPercent=100,acceptedCount=accepted,rejectedCount=len(rejected),totalRecordsProcessed=len(rows),rejectionDetails=rejected,completedAt=records.now(),sourceSha256=manifest["sha256"],sourceVersion=manifest["version"],
+               newCount=len(new_refs),unchangedCount=unchanged,newRecordRefs=new_refs,
+               **{k:manifest[k] for k in ("sourceObject","sourceObjectVersionId") if k in manifest})
     records.save(conn,"import",run,expected=run["version"])
     return {"runId":run["id"]}

@@ -1,0 +1,65 @@
+{
+  "transactions": [
+    {
+      "id": "TXN-DEMO-0430",
+      "accountId": "e9a7901f-a424-45fa-bdd9-e85a126853be",
+      "clientId": "98fe7bd7-ca30-4cab-81b9-e41eca329f80",
+      "type": "DIVIDEND",
+      "amountDecimal": "8389.06",
+      "currency": "SGD",
+      "amountFormatted": "+8389.06 SGD",
+      "description": "Synthetic demo dividend distribution",
+      "bookingDate": "2026-11-10",
+      "valueDate": "2026-11-10",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0430",
+      "snapshotTimestamp": "2026-11-10T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0431",
+      "accountId": "e9a7901f-a424-45fa-bdd9-e85a126853be",
+      "clientId": "98fe7bd7-ca30-4cab-81b9-e41eca329f80",
+      "type": "INTEREST",
+      "amountDecimal": "849.15",
+      "currency": "SGD",
+      "amountFormatted": "+849.15 SGD",
+      "description": "Synthetic demo savings interest credit",
+      "bookingDate": "2026-11-10",
+      "valueDate": "2026-11-10",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0431",
+      "snapshotTimestamp": "2026-11-10T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0432",
+      "accountId": "ACC-DEMO-0204",
+      "clientId": "CL-2026-0204",
+      "type": "CREDIT",
+      "amountDecimal": "36290.44",
+      "currency": "SGD",
+      "amountFormatted": "+36290.44 SGD",
+      "description": "Synthetic demo consulting retainer",
+      "bookingDate": "2026-11-10",
+      "valueDate": "2026-11-10",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0432",
+      "snapshotTimestamp": "2026-11-10T00:00:00Z"
+    },
+    {
+      "id": "TXN-DEMO-0433",
+      "accountId": "e9a7901f-a424-45fa-bdd9-e85a126853be",
+      "clientId": "98fe7bd7-ca30-4cab-81b9-e41eca329f80",
+      "type": "INTEREST",
+      "amountDecimal": "205.11",
+      "currency": "SGD",
+      "amountFormatted": "+205.11 SGD",
+      "description": "Synthetic demo savings interest credit",
+      "bookingDate": "2026-11-10",
+      "valueDate": "2026-11-10",
+      "status": "POSTED",
+      "referenceId": "SYNTHETIC-DEMO-0433",
+      "snapshotTimestamp": "2026-11-10T00:00:00Z"
+    }
+  ],
+  "balances": []
+}
