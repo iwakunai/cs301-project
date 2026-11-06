@@ -15,6 +15,8 @@ import {
 export const ImportRunsView: React.FC = () => {
   const api = useApi();
   const { role, currentUser } = useAuth();
+  // Agents see blanked counts, and runs saved before the per-day export change have no new/unchanged split.
+  const hasNewCounts = (run?: ImportRunSummary | null) => role !== 'AGENT' && run?.newCount !== undefined;
 
   const [importDate, setImportDate] = useState(() => singaporeDay());
   const [startingImport, setStartingImport] = useState(false);
@@ -108,7 +110,7 @@ export const ImportRunsView: React.FC = () => {
           { key: 'runId', label: 'Run ID & Source Feed' },
           { key: 'status', label: 'Ingestion State' },
           { key: 'progress', label: 'Execution Progress' },
-          { key: 'counts', label: 'Accepted / Rejected' },
+          { key: 'counts', label: 'Results' },
           { key: 'timestamps', label: 'Start & Completion' },
           { key: 'actions', label: 'Details', align: 'right' }
         ]}
@@ -155,7 +157,14 @@ export const ImportRunsView: React.FC = () => {
               </div>
             </td>
             <td className="py-3.5 px-4 font-sans text-sm tabular-nums">
-              <div className="text-emerald-700 font-semibold">{run.acceptedCount} accepted</div>
+              {hasNewCounts(run) ? (
+                <>
+                  <div className="text-emerald-700 font-semibold">{run.newCount} new</div>
+                  <div className="text-neutral-500">{run.unchangedCount} unchanged</div>
+                </>
+              ) : (
+                <div className="text-emerald-700 font-semibold">{run.acceptedCount} accepted</div>
+              )}
               <div className={run.rejectedCount > 0 ? 'text-rose-700' : 'text-neutral-400'}>
                 {run.rejectedCount} rejected
               </div>
@@ -193,7 +202,7 @@ export const ImportRunsView: React.FC = () => {
           <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-lg text-sm space-y-2">
             <div className="flex justify-between">
               <span className="text-neutral-500">Source file:</span>
-              <span className="font-sans font-semibold text-neutral-800 break-all text-right">{runDetail?.sourceFilename}</span>
+              <span className="font-sans font-semibold text-neutral-800 break-all text-right">{runDetail?.sourceObject ?? (runDetail?.sourceObject === null ? 'No export file for this day' : runDetail?.sourceFilename)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-neutral-500">Import status:</span>
@@ -203,10 +212,23 @@ export const ImportRunsView: React.FC = () => {
               <span className="text-neutral-500">Records processed in your view:</span>
               <span className="font-sans font-semibold text-neutral-900">{runDetail?.totalRecordsProcessed} records</span>
             </div>
-            <div className="flex justify-between">
-              <span className="text-neutral-500">Accepted Records:</span>
-              <span className="font-sans text-emerald-700 font-bold">{runDetail?.acceptedCount}</span>
-            </div>
+            {hasNewCounts(runDetail) ? (
+              <>
+                <div className="flex justify-between">
+                  <span className="text-neutral-500">New records:</span>
+                  <span className="font-sans text-emerald-700 font-bold">{runDetail?.newCount}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-neutral-500">Unchanged (already imported):</span>
+                  <span className="font-sans text-neutral-800 font-bold">{runDetail?.unchangedCount}</span>
+                </div>
+              </>
+            ) : (
+              <div className="flex justify-between">
+                <span className="text-neutral-500">Accepted Records:</span>
+                <span className="font-sans text-emerald-700 font-bold">{runDetail?.acceptedCount}</span>
+              </div>
+            )}
             <div className="flex justify-between">
               <span className="text-neutral-500">Rejected / Quarantine:</span>
               <span className="font-sans text-rose-700 font-bold">{runDetail?.rejectedCount}</span>
@@ -217,6 +239,24 @@ export const ImportRunsView: React.FC = () => {
             <Alert type="warning" title="Ingestion Notice">
               {runDetail.failureReason}
             </Alert>
+          )}
+
+          {/* New records: references only, no amounts or descriptions */}
+          {hasNewCounts(runDetail) && (
+            <div>
+              <h4 className="text-sm font-semibold text-neutral-800 mb-2">New records ({runDetail?.newCount})</h4>
+              {runDetail?.newRecordRefs && runDetail.newRecordRefs.length > 0 ? (
+                <div className="border border-neutral-200 rounded-lg max-h-48 overflow-y-auto divide-y divide-neutral-100 text-sm">
+                  {runDetail.newRecordRefs.map(ref => (
+                    <div key={ref} className="px-3 py-2 bg-white font-sans text-neutral-800 break-all">{ref}</div>
+                  ))}
+                </div>
+              ) : (
+                <div className="p-3 bg-neutral-50 border border-neutral-200 rounded-lg text-sm text-neutral-500 text-center">
+                  {runDetail?.totalRecordsProcessed === 0 ? 'This export contained no records.' : `No new records. ${runDetail?.unchangedCount ?? 0} already imported and kept the same.`}
+                </div>
+              )}
+            </div>
           )}
 
           {/* Rejection Details */}

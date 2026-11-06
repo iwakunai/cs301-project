@@ -10,7 +10,7 @@ import hashlib
 import hmac
 import os
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from uuid import UUID
 
 from botocore.exceptions import ClientError
@@ -217,6 +217,43 @@ class S3PrivateObjects:
                 raise ObjectIntegrityError("Existing object does not meet requested retention.")
         return {"key": self._params(registration_id)["Key"], "versionId": version,
                 "sha256": digest, "size": len(data), "mimeType": mime_type}
+
+
+class ExportObjects(S3PrivateObjects):
+    """Operator-placed source exports named by export day (YYYY-MM-DD). Other key contracts stay UUID-only.
+
+    Exact version, SSE-KMS, stored SHA-256 and bounded reads are inherited unchanged.
+    """
+    def _params(self, key, version_id=None):
+        if not isinstance(key, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", key):
+            return super()._params(key, version_id)
+        date.fromisoformat(key)
+        params = super()._params("00000000-0000-0000-0000-000000000000", version_id)
+        params["Key"] = self.prefix + key
+        return params
+
+    def put_version(self, day, data, *, mime_type="application/json"):
+        """Deliberate re-export of a day: a new version of its object. The previous version stays in the bucket."""
+        if not isinstance(data, bytes):
+            raise ValueError("Protected object input must be bounded bytes.")
+        digest = hashlib.sha256(data).hexdigest()
+        checksum = self._expected(len(data), mime_type, digest, audit=True)
+        result = self.client.put_object(**self._params(day), Body=data, ContentLength=len(data),
+                                        ContentType=mime_type, ChecksumSHA256=checksum,
+                                        ServerSideEncryption="aws:kms", SSEKMSKeyId=self.kms_key_arn)
+        version = result.get("VersionId")
+        self._params(day, version or "null")  # rejects a bucket without versioning
+        return {"key": self._params(day)["Key"], "versionId": version,
+                "sha256": digest, "size": len(data), "mimeType": mime_type}
+
+    def current_version_if_present(self, day):
+        """The day's current exact version, or None when no export was placed for it."""
+        try:
+            return self.current_version(day)
+        except ClientError as error:
+            if error.response.get("ResponseMetadata", {}).get("HTTPStatusCode") != 404:
+                raise
+            return None
 
 
 class ProcessingAudio(S3PrivateObjects):

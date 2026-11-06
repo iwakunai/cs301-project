@@ -3,9 +3,10 @@
 GET /exports/<day>             -> manifest: schemaVersion, version, sizeBytes, sha256, downloadUrl
 GET /objects/<day>/<version>   -> the exact export bytes the manifest describes
 
-Exports are built from one fixture object in B02 (source-s3), read at its exact current
-version and digest (scripts/upload-source-fixture.py puts it there). Byte-identical to the
-local source container for the same fixture and day (app/source_export.py).
+Exports are built from the day's object in B02 (source-s3), exports/<YYYY-MM-DD>, read at its exact
+current version and digest (scripts/upload-source-fixture.py --day puts it there). A day with no object
+exports no transactions. For the same fixture content and day the bytes equal the local source
+container's (app/source_export.py).
 No CRM SQL: this function gets no Aurora settings and its role has no rds-data permission.
 """
 import json
@@ -17,7 +18,7 @@ from . import bootstrap
 
 log = bootstrap("source")
 
-from app.source_export import FIXTURE_ID, FIXTURE_PREFIX  # noqa: E402  (after the runtime guard)
+from app.source_export import EXPORT_PREFIX  # noqa: E402  (after the runtime guard)
 PROVIDER = "SYNTHETIC_S3_SOURCE"
 SINGAPORE = timezone(timedelta(hours=8))
 _DAY = r"(\d{4}-\d{2}-\d{2})"
@@ -25,20 +26,27 @@ _cache = {}
 
 
 def fixture_store():
-    from app.aws.storage import S3PrivateObjects
-    return S3PrivateObjects(os.getenv("AWS_BUCKET_SOURCE_S3", ""), FIXTURE_PREFIX, os.getenv("AWS_KMS_KEY_ARN", ""))
+    from app.aws.storage import ExportObjects
+    return ExportObjects(os.getenv("AWS_BUCKET_SOURCE_S3", ""), EXPORT_PREFIX, os.getenv("AWS_KMS_KEY_ARN", ""))
 
 
-def load_fixture(store):
-    """The fixture at its current exact version; parsed once per version per environment."""
+def load_export(store, day):
+    """The day's stored export at its current exact version, and the object it came from.
+
+    No object for the day means nothing was exported: an empty export. Parsed once per version per environment.
+    """
     from app import source_export
-    current = store.current_version(FIXTURE_ID)
-    if _cache.get("versionId") != current["versionId"]:
-        data = store.read_bytes(FIXTURE_ID, current["versionId"], size=current["size"],
+    current = store.current_version_if_present(day)
+    if current is None:
+        return source_export.EMPTY_FIXTURE, {"sourceObject": None, "sourceObjectVersionId": None}
+    cached = _cache.get(day)
+    if not cached or cached["versionId"] != current["versionId"]:
+        data = store.read_bytes(day, current["versionId"], size=current["size"],
                                 mime_type="application/json", sha256=current["sha256"])
-        _cache.clear()
-        _cache.update(versionId=current["versionId"], fixture=source_export.check_fixture(json.loads(data)))
-    return _cache["fixture"]
+        if len(_cache) >= 31:
+            _cache.clear()
+        cached = _cache[day] = {"versionId": current["versionId"], "fixture": source_export.check_fixture(json.loads(data))}
+    return cached["fixture"], {"sourceObject": EXPORT_PREFIX + day, "sourceObjectVersionId": current["versionId"]}
 
 
 def response(status, body, content_type="application/json"):
@@ -78,11 +86,12 @@ def handle(event, store_factory=fixture_store, today=None):
             return response(404, {"code": "NOT_FOUND", "message": "No such export."})
     except ValueError:
         return response(404, {"code": "NOT_FOUND", "message": "No such export."})
-    data = source_export.export_bytes(load_fixture(store_factory()), day)
+    fixture, source = load_export(store_factory(), str(day))
+    data = source_export.export_bytes(fixture, day)
     if len(data) > source_export.MAX_EXPORT_BYTES:
         return response(500, {"code": "EXPORT_TOO_LARGE", "message": "Export exceeds the source bound."})
     if manifest_match:
-        return response(200, source_export.manifest(data, day, f"https://{domain}", PROVIDER))
+        return response(200, source_export.manifest(data, day, f"https://{domain}", PROVIDER, source))
     # sort_keys JSON with ensure_ascii is pure ASCII, so the text body is the exact hashed bytes.
     return response(200, data.decode("ascii"))
 

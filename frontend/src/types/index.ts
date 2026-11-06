@@ -193,6 +193,17 @@ export interface ImportRunSummary {
 
   totalRecordsProcessed: number;
 
+  // Present on runs imported after the per-day export change. acceptedCount = newCount + unchangedCount.
+  // newRecordRefs lists source reference IDs only (no amounts or descriptions).
+  newCount?: number;
+
+  unchangedCount?: number;
+
+  newRecordRefs?: string[];
+
+  // The export object the run was built from; null when no export file existed for that day.
+  sourceObject?: string | null;
+
   failureReason?: string;
 
   rejectionDetails?: Array<{
