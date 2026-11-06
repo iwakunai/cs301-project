@@ -388,3 +388,8 @@ PR #13 is merged at c198fa9; inspected course main 4181bce also includes reminde
 # KYC contact/response correction — 6 November 2026 (PROPOSED locally)
 
 On `keane/kyc-contact-response-fixes`, based on main `8128117`: preserve the existing optional `contactEvidence` request in the KYC record and expose it as an optional read field; reset contact/response drafts on confirmed discard/success, require a selected related contact and clarify record-only versus queued-email actions. No new endpoint, SQL table/migration, service, permission, configuration, worker kind or deployment slice. Existing records need no backfill; previously omitted narratives cannot be reconstructed. Release the Core image and SPA together through the existing reviewed process; preserve all staged provider flags. No AWS configuration changed or deployment executed. [Scope, verification and live retest](KYC-CONTACT-RESPONSE-FIXES.md).
+
+
+# Client-management feedback — 6 November 2026 (PROPOSED)
+
+Implementation `8cb0705` adds field-specific duplicate client identity errors, an on-demand linked-account check before deletion, and honest failed-search results. Existing endpoints and server guards remain; HTTP 409 responses may now contain `DUPLICATE_EMAIL` or `DUPLICATE_PHONE` plus optional `fields`, with safe messages. Release existing Core and SPA together after review; no resource, IAM, slice, configuration or schema change. Main `53750d6` and its KYC fixes were integrated normally. The live search HTTP 500 remains undiagnosed; offline checks do not establish Aurora acceptance. [Scope and release checks](CLIENT-MANAGEMENT-FIXES.md).
