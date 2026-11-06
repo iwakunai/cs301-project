@@ -176,6 +176,27 @@ def test_email_acceptance_is_not_response_and_does_not_anchor_deadline(api):
     assert response.json()["detail"]["code"] == "ACTUAL_RESPONSE_REQUIRED"
 
 
+@pytest.mark.parametrize("channel", ["REGISTERED_MAIL", "PHONE", "IN_PERSON"])
+def test_contact_notes_survive_reload_without_changing_contact_semantics(api, channel):
+    notes = "Synthetic staff notes: address evidence requested; no client reply received.\nKeep this exact narrative."
+    body = {"channel": channel, "target": "Synthetic test contact", "contactEvidence": notes, "expectedVersion": 1}
+    result = api.post("/api/v1/clients/client-1/kyc/contacts", json=body)
+    assert result.status_code == 200, result.text
+    review = api.get("/api/v1/clients/client-1/kyc").json()
+    attempt = review["contactAttempts"][0]
+    assert attempt["contactEvidence"] == notes
+    assert not attempt["clientResponded"]
+    assert review["isDeadlineAnchored"] == (channel != "REGISTERED_MAIL")
+    assert attempt["deliveryStatus"] == ("REQUESTED" if channel == "REGISTERED_MAIL" else "DELIVERED")
+    if channel == "REGISTERED_MAIL":
+        assert attempt["deliveryFeedbackNote"] == "Attempt recorded; no qualifying contact evidence yet."
+        assert not review.get("responseDeadlineDate")
+    assert api.post("/api/v1/clients/client-1/kyc/contacts", json=body).status_code == 409
+    assert api.post("/api/v1/clients/client-2/kyc/contacts", json=body).status_code == 403
+    with db.tx() as conn:
+        assert conn.execute("SELECT COUNT(*) AS n FROM jobs WHERE kind='NOTIFICATION'").fetchone()["n"] == 0
+
+
 def test_first_human_contact_anchors_once_and_hold_blocks_completion(api):
     body = {"channel": "PHONE", "target": "+6581234567", "contactEvidence": "Agent spoke to the synthetic client", "expectedVersion": 1}
     response = api.post("/api/v1/clients/client-1/kyc/contacts", json=body)

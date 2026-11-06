@@ -1,7 +1,12 @@
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
-  webServer: process.env.START_CLOUD_SIGNIN_SERVER === '1' ? {
+  webServer: process.env.START_KYC_CONTACT_SERVER === '1' ? {
+    command: 'npm run dev -- --host 127.0.0.1 --port 3107 --strictPort',
+    url: 'http://127.0.0.1:3107/tests/fixtures/kyc-contacts.html',
+    reuseExistingServer: false,
+    timeout: 30_000,
+  } : process.env.START_CLOUD_SIGNIN_SERVER === '1' ? {
     command: 'npm run dev -- --host 127.0.0.1 --port 3106 --strictPort',
     url: 'http://127.0.0.1:3106/tests/fixtures/cloud-signin.html',
     reuseExistingServer: !process.env.CI,
