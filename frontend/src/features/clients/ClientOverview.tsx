@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { useApi } from '../../api';
 import { useAuth } from '../../auth/AuthContext';
 import { ClientProfile } from '../../types';
@@ -51,6 +51,37 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
   const [isDeleteOpen, setIsDeleteOpen] = useState<boolean>(false);
   const [deleteReason, setDeleteReason] = useState<string>('');
   const [isSubmittingDelete, setIsSubmittingDelete] = useState<boolean>(false);
+  const [openAccountCount, setOpenAccountCount] = useState<number | null>(null);
+  const [isCheckingDeleteAccounts, setIsCheckingDeleteAccounts] = useState(false);
+  const [deleteAccountError, setDeleteAccountError] = useState<string | null>(null);
+  const deleteCheckSequence = useRef(0);
+
+  const checkDeleteAccounts = async () => {
+    const sequence = ++deleteCheckSequence.current;
+    setIsCheckingDeleteAccounts(true);
+    setOpenAccountCount(null);
+    setDeleteAccountError(null);
+    try {
+      const accounts = await api.listAccounts(client.id);
+      if (sequence === deleteCheckSequence.current) setOpenAccountCount(accounts.filter(account => account.status !== 'CLOSED').length);
+    } catch {
+      if (sequence === deleteCheckSequence.current) setDeleteAccountError('Account status could not be checked. Try again before deleting this client.');
+    } finally {
+      if (sequence === deleteCheckSequence.current) setIsCheckingDeleteAccounts(false);
+    }
+  };
+
+  const openDelete = () => {
+    setErrorMessage(null);
+    setDeleteReason('');
+    setIsDeleteOpen(true);
+    void checkDeleteAccounts();
+  };
+
+  const closeDelete = () => {
+    deleteCheckSequence.current += 1;
+    setIsDeleteOpen(false);
+  };
 
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -97,6 +128,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
   };
 
   const handleSoftDelete = async () => {
+    if (isSubmittingDelete || isCheckingDeleteAccounts || openAccountCount !== 0 || deleteAccountError) return;
     setIsSubmittingDelete(true);
     setErrorMessage(null);
     try {
@@ -153,7 +185,7 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
               }}>
                 <summary className="task-button task-button-secondary cursor-pointer">Client actions</summary>
                 <div className="absolute right-0 z-20 mt-2 min-w-44 rounded-lg border border-neutral-200 bg-white p-1 shadow-lg">
-                  <button type="button" onClick={() => { setErrorMessage(null); setIsDeleteOpen(true); }} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">
+                  <button type="button" onClick={openDelete} className="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-rose-700 hover:bg-rose-50">
                     <Trash2 size={16} />Delete client
                   </button>
                 </div>
@@ -411,15 +443,16 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
       <Modal
         isOpen={isDeleteOpen}
         busy={isSubmittingDelete}
-        onClose={() => setIsDeleteOpen(false)}
+        onClose={closeDelete}
         title="Delete client?"
         description="This client will be marked as deleted. Their record and history will be retained."
       >
         <div className="space-y-4">
           {errorMessage && <Alert type="error" title="Client record not deleted">{errorMessage}</Alert>}
-          <Alert type="warning" title="Close accounts first">
-            Close all accounts before deleting this client. Account closure requires a current zero balance and no pending transactions.
-          </Alert>
+          {isCheckingDeleteAccounts ? <p role="status">Checking linked account status…</p> : deleteAccountError ? <Alert type="error" title="Deletion unavailable">{deleteAccountError}</Alert> : openAccountCount !== null && openAccountCount > 0 ? <Alert type="warning" title="Close accounts first">
+            {openAccountCount} {openAccountCount === 1 ? 'account needs' : 'accounts need'} closure before this client can be deleted. Account closure requires a current zero balance and no pending transactions.
+          </Alert> : <Alert type="info" title="Accounts checked">No open accounts were found. Account status will be checked again by the server when you submit.</Alert>}
+          <button type="button" onClick={checkDeleteAccounts} disabled={isCheckingDeleteAccounts || isSubmittingDelete} className="task-button task-button-secondary">Check accounts again</button>
 
           <div>
             <label className="block text-sm font-semibold text-neutral-700 mb-1">
@@ -436,13 +469,13 @@ export const ClientOverview: React.FC<ClientOverviewProps> = ({
 
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
             <button data-dialog-cancel
-              onClick={() => setIsDeleteOpen(false)}
+              onClick={closeDelete}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >
               Cancel
             </button>
             <button
-              disabled={isSubmittingDelete || deleteReason.trim().length < 5}
+              disabled={isSubmittingDelete || isCheckingDeleteAccounts || openAccountCount !== 0 || !!deleteAccountError || deleteReason.trim().length < 5}
               onClick={handleSoftDelete}
               className="px-4 py-2 text-sm font-semibold text-white bg-rose-600 hover:bg-rose-700 rounded-lg transition-colors flex items-center gap-1.5 shadow-xs disabled:opacity-50"
             >

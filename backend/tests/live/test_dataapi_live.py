@@ -96,3 +96,15 @@ def test_exception_inside_tx_rolls_back():
             raise RuntimeError("abort")
     with db.tx() as c:
         assert c.execute("SELECT id FROM records WHERE kind='note' AND id=?", (rid("rb"),)).fetchone() is None
+
+
+def test_like_escape_keeps_parameters_after_the_first_predicate_bound():
+    """The failing search left later :pN names in SQL sent to PostgreSQL."""
+    from app import db
+    with db.tx() as c:
+        for value in ["normal", "literal%_!\\tag", "o'neil", "' OR 1=1 --"]:
+            term = "%" + value.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+            result = c.execute("SELECT CAST(? AS TEXT) LIKE ? ESCAPE '!' AS first_match, "
+                               "CAST(? AS TEXT) LIKE ? ESCAPE '!' AS second_match",
+                               ("different", term, value, term)).fetchone()
+            assert result == {"first_match": False, "second_match": True}
