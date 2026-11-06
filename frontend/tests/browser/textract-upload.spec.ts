@@ -3,6 +3,25 @@ import { mkdirSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 
 const bytes = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9WQAAAAASUVORK5CYII=', 'base64');
+test('intake off says nothing was saved, keeps the files and stops the batch', async ({page}) => {
+  let registrations = 0;
+  await page.route('**/api/v1/**', route => {
+    registrations++;
+    return route.fulfill({status:503,json:{detail:{code:'DOCUMENT_UNAVAILABLE',message:'Document intake is temporarily unavailable. Keep your file and try again later.'}}});
+  });
+  await page.goto('/tests/fixtures/textract-upload.html');
+  await page.locator('input[type=file]').setInputFiles(['one','two','three'].map(name => ({name:`synthetic-${name}.png`,mimeType:'image/png',buffer:bytes})));
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button',{name:'Upload documents',exact:true}).click();
+  await expect(dialog.getByText('Document intake is off right now, so nothing was saved.')).toBeVisible();
+  await expect(dialog).not.toContainText('still need attention');
+  for (const name of ['one','two','three']) await expect(dialog).toContainText(`synthetic-${name}.png`);
+  expect(registrations).toBe(1);
+  await expect(page.getByRole('status',{name:'Saved original count'})).toContainText('Saved originals: 0');
+  mkdirSync('output/playwright/textract',{recursive:true});
+  await page.screenshot({path:'output/playwright/textract/intake-off.png',fullPage:true});
+});
+
 for (const width of [1440, 390, 320]) {
   test(`document upload hashes source, uses private S3 and finalizes at ${width}px`, async ({page}) => {
     await page.setViewportSize({width, height: 900});
