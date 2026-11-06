@@ -1,3 +1,7 @@
+# Structured AI task drafts - 6 November 2026 (PROPOSED)
+
+Existing AI extraction now requests source-cited task title/description/date objects alongside fact-category IDs. Core still stores an unapproved JSON proposal; the Agent's existing selection/save/approval flow creates tasks. No endpoint, table migration, IAM permission, model/profile, worker allocation, queue or rollout change. The Bedrock adapter retains its two-stage/token bounds; local extraction output is bounded at2,400 tokens. Existing ai-worker adds counts/status-only diagnostics, never source/model/task text. Backend release and fresh proposal generation are required; existing saved proposals are preserved. [Contract, validation and exact read-only console checks](ai-task-drafts/README.md). No AWS configuration or live data changed during this implementation.
+
 # Current status - 6 November 2026
 
 Checked at `main` `53750d6`. [AWS status](AWS-STATUS-AND-NEXT-STEPS.md) holds current deployment and activation state. **PROPOSED labels in the dated sections below describe each change when it was written;** check merge history for what has merged. Merged: core-audit and OpenTofu (PR #3), imports (#5), channels (#6), custom sign-in (#12), transcribe (#13), reminders-kyc-notify (#9), ai (#16), page-load performance (#18), textract (#19), tfvars as variables (#20), assessment accounts (#21 to #24) and KYC contact and response corrections (#26). Live acceptance gates remain open unless a dated receipt records them.

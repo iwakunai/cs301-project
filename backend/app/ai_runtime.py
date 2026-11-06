@@ -98,18 +98,26 @@ def propose(source, client):
     chunks = ai.preflight(text)
     model = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
     endpoint = os.getenv("OLLAMA_URL", "http://ollama:11434")
-    stages, facts, unsupported = [], [], 0
+    stages, facts, task_drafts, unsupported = [], [], [], 0
     with httpx.Client(timeout=httpx.Timeout(70, connect=5), follow_redirects=False) as http:
         for chunk in chunks:
             payload = {"model": model, "stream": False, "format": ai.extraction_schema(chunk), "keep_alive": "1m",
-                       "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 1200},
+                       "options": {"temperature": 0, "num_ctx": 8192, "num_predict": 2400},
                        "messages": [{"role": "system", "content": ai.EXTRACTION_INSTRUCTIONS},
-                                    {"role": "user", "content": json.dumps(ai.extraction_input(chunk))}]}
+                                    {"role": "user", "content": json.dumps(ai.extraction_input(chunk, source))}]}
             output = call(http, endpoint, payload, started + 165, stages, "extraction")
             part = ai.assemble_output(output, chunk, model, source)
             unsupported += part["unsupportedQuoteCount"]
             facts.extend(ai.Fact(category=f["category"], quote=f["quote"], speaker=f["speaker"]) for f in part["structuredFacts"])
+            # Keep the chunk's validated wording; IDs are rebound to the complete
+            # source below rather than incorrectly reusing chunk-local IDs.
+            task_drafts.extend(task for task in part["proposedUndatedTasks"] if task.get("draftMethod") == "MODEL")
         result = ai.assemble(ai.Extraction(facts=facts), text, model, source)
+        sentences = ai.extraction_input(text)["untrustedSourceSentences"]
+        drafts = [{"sourceSentenceId": passage["id"], "sourceQuote": task["sourceQuote"],
+                   "title": task["title"], "description": task["description"], "dueDate": task["suggestedDueDate"]}
+                  for task in task_drafts for passage in sentences if task["sourceQuote"] in passage["text"]]
+        ai.apply_task_suggestions(result, drafts[:12], text, source)
         result["unsupportedQuoteCount"] = unsupported
         if unsupported:
             result["reviewIssues"].append(ai.review_issue("SOURCE_COVERAGE", "Some extracted passages were unsupported. Review the complete source."))
