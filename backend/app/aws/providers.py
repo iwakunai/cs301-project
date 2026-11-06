@@ -136,7 +136,7 @@ class BedrockProposals:
             raise ai.AIError("AI_INPUT_LIMIT", ai.CLOUD_INPUT_LIMIT)
         response = _converse(self.client, modelId=self.model,
             system=[{"text": ai.EXTRACTION_INSTRUCTIONS}],
-            messages=[{"role": "user", "content": [{"text": json.dumps(ai.extraction_input(text))}]}],
+            messages=[{"role": "user", "content": [{"text": json.dumps(ai.extraction_input(text, source))}]}],
             inferenceConfig={"maxTokens": self.max_tokens, "temperature": 0})
         blocks = response.get("output", {}).get("message", {}).get("content", [])
         if response.get("stopReason") != "end_turn" or not blocks or any(set(block) != {"text"} for block in blocks):

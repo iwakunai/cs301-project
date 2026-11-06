@@ -1,5 +1,13 @@
 # File selection and interaction capture
 
+## Staff note minimum - 6 November 2026 (PROPOSED)
+
+Based on main `91ebaf254782db0803134835f4455f8d2ce4e625`, branch `fix/interaction-note-minimum-2026-11-06`. The user requested a minimum of eight words for staff-entered interaction notes. The notes box shows **Minimum 8 words** and its current count, linked with `aria-describedby`. Save is disabled below eight words; the submit handler also checks before calling the API. Spaces, tabs and newlines separate words; repeated whitespace adds no words, and hyphenated terms count as one. The title is excluded from the count.
+
+The existing staff source endpoint checks the same minimum after client authorization and returns 422 `NOTE_TOO_SHORT` before saving a short note. All four staff-entered note channels share the rule. Audio, incoming channel adapters, saved sources and existing draft review remain unchanged. The minimum is an input rule, not a guarantee of AI extraction quality. No new endpoint, migration or AWS resource is needed; release both Core/backend and SPA to make it live.
+
+Local verification: 1,367 backend tests passed / 50 skipped; frontend TypeScript/Vite build and eight upload contracts passed. Playwright CLI exercised the actual composer through the isolated `tests/fixtures/interaction-note.html` page: seven words blocked, forced submission blocked without a save, eight mixed-whitespace words accepted, whitespace-only and backspacing below eight blocked, one successful save and cleared validation feedback. Desktop 1440px and mobile 390px screenshots were inspected. No AWS operation or real model invocation was performed.
+
 Agents can choose **Write a note**, **Upload audio** or **Record audio** directly in Interactions. The composer identifies the client, retains each method's draft when switching, previews audio and saves an unapproved source. The shared recorder supports elapsed time, pause/resume, explicit stop, limit warnings and playback before submission. Demo intake tools remain separately labelled.
 
 Documents offers upload near the heading and evidence checklist. Select up to five originals per batch, inspect local previews and choose each document's category. Categories are not silently assigned to Passport. Successful originals remain saved when another file fails; retry submits only unsaved items. Channel intake uses the same selection/preview/category controls and can hand a larger document into direct upload without reselecting it.

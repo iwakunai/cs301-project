@@ -180,7 +180,8 @@ def test_execute_job_never_saves_the_fixture_on_cloud(env):
 
 # ---------- worker: success, duplicates, envelopes ----------
 
-def test_worker_drafts_once_from_bedrock_and_leaves_approval_to_the_agent(env):
+def test_worker_drafts_once_from_bedrock_and_leaves_approval_to_the_agent(env, caplog):
+    caplog.set_level("INFO")
     client, source, job_id = queued(env)
     bedrock = answers(env, GOOD)
     assert process(job_id) == "completed"
@@ -194,9 +195,35 @@ def test_worker_drafts_once_from_bedrock_and_leaves_approval_to_the_agent(env):
     assert proposal["model"] == MODEL and "Bedrock" in proposal["maskingNotice"]
     assert proposal["proposedFollowUpTasks"] == [] and proposal["proposedClientFields"] == {}
     assert "AI_COMPLETED" in audit_actions(env)
+    outcome = [r.getMessage() for r in caplog.records if "AI draft outcome" in r.getMessage()]
+    assert len(outcome) == 1 and "task_candidates=1" in outcome[0]
+    assert QUOTE not in outcome[0] and "renewal form" not in outcome[0]
     # Agent A reads the draft; Agent B is refused.
     assert env.http.get(f"/api/v1/clients/{client['id']}/ai-proposals/{proposal['id']}", headers=env.headers("agentA")).status_code == 200
     assert env.http.get(f"/api/v1/clients/{client['id']}/ai-proposals/{proposal['id']}", headers=env.headers("agentB")).status_code in {403, 404}
+
+
+def test_worker_persists_model_task_fields_with_existing_owner_and_approval_guards(env):
+    note = "Please review the address proof with the client."
+    client, source, job_id = queued(env, note)
+    answers(env, converse(json.dumps(grouped(requests=["sentence-0"], taskSuggestions=[{
+        "sourceSentenceId": "sentence-0", "sourceQuote": note, "title": "Review address proof",
+        "description": "Review the supplied address proof with the client.", "dueDate": None}]))),
+        converse(json.dumps({"summaryStatements": []})))
+    assert process(job_id) == "completed"
+    current = record(env, "source", source["id"])
+    url = f"/api/v1/clients/{client['id']}/ai-proposals/{current['aiProposalId']}"
+    response = env.http.get(url, headers=env.headers("agentA"))
+    assert response.status_code == 200
+    proposal = response.json()
+    suggestion, = proposal["proposedUndatedTasks"]
+    assert suggestion["title"] == "Review address proof"
+    assert suggestion["description"] == "Review the supplied address proof with the client."
+    assert suggestion["sourceQuote"] == note and suggestion["suggestedDueDate"] is None
+    assert proposal["status"] == "DRAFT" and proposal["proposedFollowUpTasks"] == []
+    assert "aiDiagnostics" not in proposal
+    assert env.http.get(url, headers=env.headers("agentB")).status_code in {403, 404}
+    assert env.sql("SELECT count(*) AS n FROM records WHERE kind='task'")[0]["n"] == 0
 
 
 def test_duplicate_and_replayed_deliveries_create_no_second_draft(env):

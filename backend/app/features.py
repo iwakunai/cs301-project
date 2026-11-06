@@ -547,6 +547,8 @@ def create_source(client_id: str, body: SourceInput, request: Request, actor: Ac
         fail(422, "AUDIO_UPLOAD_REQUIRED", "Register and upload audio bytes instead.")
     with db.tx() as conn:
         client = authorize_client(conn, actor, client_id, write=True)
+        if len(body.rawContent.split()) < 8:
+            fail(422, "NOTE_TOO_SHORT", "Interaction notes must contain at least 8 words.")
         source = {"id": ident("SRC"), "clientId": client_id, "channel": body.channel,
                   "title": body.title, "rawContent": body.rawContent,
                   "sourceMetadata": {"timestamp": now()}, "aiStatus": "NONE", "version": 1,
