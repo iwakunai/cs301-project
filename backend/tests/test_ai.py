@@ -1,4 +1,7 @@
 """Grounding/attribution rules; model usefulness is checked separately on Ollama."""
+import importlib.util
+from pathlib import Path
+
 import pytest
 from app import ai
 
@@ -90,13 +93,21 @@ def test_quote_must_be_short_and_no_empty_success_is_fabricated():
     assert not result["proposedFollowUpTasks"] and not result["proposedUndatedTasks"]
 
 
-@pytest.mark.parametrize("quote", ["I've been wondering where things stand.", "I'd like to check with you first.", "It was nice meeting you on 2026-10-15.", "Please do not call me on 2026-10-15."])
-def test_general_and_prohibition_remarks_do_not_become_tasks(quote):
+def test_prohibition_stays_out_even_when_the_model_picks_it():
+    quote = "Please do not call me on 2026-10-15."
     result = proposal(quote, {"category": "REQUEST", "quote": quote})
     assert not result["proposedUndatedTasks"]
     assert not result["proposedFollowUpTasks"]
     assert quote in result["sourceEvidenceQuotes"]
     assert not result["proposedSummary"]  # Evidence is not presented as synthesis.
+
+
+@pytest.mark.parametrize("quote", ["I've been wondering where things stand.", "I'd like to check with you first.", "It was nice meeting you on 2026-10-15."])
+def test_general_remarks_need_the_model_and_then_stay_optional(quote):
+    assert not proposal(quote)["proposedUndatedTasks"]
+    result = proposal(quote, {"category": "REQUEST", "quote": quote})
+    assert [task["sourceQuote"] for task in result["proposedUndatedTasks"]] == [quote]
+    assert not result["proposedFollowUpTasks"]
 
 
 @pytest.mark.parametrize("wording,expected", [("Monday, December 14th, 2026", "2026-12-14"), ("14 December 2026", "2026-12-14"), ("2026-12-14", "2026-12-14")])
@@ -452,3 +463,261 @@ def test_a_call_promise_is_not_a_scheduled_appointment():
     result = ai.assemble(ai.Extraction(facts=[ai.Fact(category='UNATTRIBUTED_COMMITMENT', quote=quote)]), quote, 'test')
     summary = ai.apply_summary(result, [{'text': 'A call was initially scheduled for December 15, 2026.', 'evidenceQuotes': [quote]}], quote)
     assert summary['summaryStatus'] == 'UNAVAILABLE' and not summary['proposedSummary']
+
+
+USER_NOTE = "Client asked for a callback on 14 December and wants the statement by 15 December."
+NOTE_SOURCE = {"createdAt": "2026-11-06T08:00:00+00:00"}
+
+
+@pytest.mark.parametrize("facts", [[], [{"category": "REQUEST", "quote": USER_NOTE}, {"category": "DEADLINE", "quote": USER_NOTE}]],
+                         ids=["model picks nothing", "model picks the sentence"])
+def test_written_note_with_two_dates_gives_one_task_per_action(facts):
+    extraction = ai.Extraction(facts=[ai.Fact(**fact) for fact in facts])
+    tasks = ai.assemble(extraction, USER_NOTE, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert [(task["sourceQuote"], task["suggestedDueDate"]) for task in tasks] == [
+        ("Client asked for a callback on 14 December", "2026-12-14"),
+        ("wants the statement by 15 December.", "2026-12-15")]
+    assert all(task["sourceQuote"] in USER_NOTE for task in tasks)
+
+
+@pytest.mark.parametrize("note, due", [
+    ("Agent will send the statement to the client by 14 December 2026.", "2026-12-14"),
+    ("Agent to call the client on 14 December 2026.", "2026-12-14"),
+    ("Client will upload the proof of address by 15 December 2026.", "2026-12-15"),
+    ("Client asked Agent to send the updated form by 14 December 2026.", "2026-12-14"),
+    ("Client requested a review of the portfolio by 15 December 2026.", "2026-12-15"),
+    ("[CLIENT] to provide the payslip by 15 December 2026.", "2026-12-15"),
+    ("Follow up with client on 15 December 2026.", "2026-12-15"),
+    ("Reminder to chase the KYC documents by 14 December 2026.", "2026-12-14"),
+])
+def test_written_notes_with_one_date_are_recovered_without_the_model(note, due):
+    tasks = ai.assemble(ai.Extraction(facts=[]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert [(task["sourceQuote"], task["suggestedDueDate"]) for task in tasks] == [(note, due)]
+
+
+@pytest.mark.parametrize("note", ["Client to provide payslip.", "Agent to call the client next week.", "Send statement to client."])
+def test_undated_written_action_needs_the_model_and_then_asks_for_a_date(note):
+    assert not ai.assemble(ai.Extraction(facts=[]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    task = ai.assemble(ai.Extraction(facts=[ai.Fact(category="REQUEST", quote=note)]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"][0]
+    assert task["suggestedDueDate"] is None and task["clarificationRequired"]
+
+
+@pytest.mark.parametrize("note", [
+    "Client wants a higher return.", "Client asked about rates.", "Client asked whether fees apply.",
+    "Client wants to think about it.", "Agent called the client.", "Client sent the form.",
+    "Email was sent to the client.", "Review completed.", "Call went well.", "It will send automatically.",
+    "This will review itself.", "Statement received.", "Client: I wanted to find the savings statement.",
+])
+def test_written_notes_that_are_not_actions_fail_the_code_check(note):
+    assert not ai.actionable({"category": "REQUEST", "quote": note})
+
+
+@pytest.mark.parametrize("note", [
+    "Client no longer wants the statement.", "Client does not want a callback.", "Agent will not call the client.",
+    "I don't want a meeting.", "We do not want a callback.", "Please stop calling me.", "Stop sending me statements.",
+    "Client asked Agent not to call on 14 December 2026.", "Client wants no calls on 14 December 2026.",
+    "No further action required.", "Nothing further needed.", "No follow-up needed.", "No follow up required.",
+    "Client declined a callback.", "Client refused the callback.", "Please make a note of this.", "14 December 2026.", "Client:",
+])
+def test_exclusions_hold_with_or_without_the_model(note):
+    assert not ai.assemble(ai.Extraction(facts=[]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    fact = ai.Fact(category="REQUEST", quote=note)
+    assert not ai.assemble(ai.Extraction(facts=[fact]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+
+
+@pytest.mark.parametrize("note", ["I did not get the statement, please send it again.",
+                                  "My card was declined, please send a new one.",
+                                  "Thanks for your help; please send the latest statement."])
+def test_a_request_mentioning_a_negative_is_kept(note):
+    fact = ai.Fact(category="REQUEST", quote=note)
+    tasks = ai.assemble(ai.Extraction(facts=[fact]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert [task["sourceQuote"] for task in tasks] == [note]
+
+
+@pytest.mark.parametrize("category", ["REQUEST", "AGENT_COMMITMENT", "CLIENT_COMMITMENT", "UNATTRIBUTED_COMMITMENT"])
+def test_the_models_task_categories_are_trusted_and_stay_unselected(category):
+    note = "Discuss closing the account."
+    result = ai.assemble(ai.Extraction(facts=[ai.Fact(category=category, quote=note)]), note, "test", NOTE_SOURCE)
+    assert [task["sourceQuote"] for task in result["proposedUndatedTasks"]] == [note]
+    assert result["proposedFollowUpTasks"] == []
+
+
+@pytest.mark.parametrize("category", ["CONCERN", "AMBIGUITY", "DEADLINE"])
+def test_other_categories_are_not_trusted(category):
+    note = "Discuss closing the account on 14 December 2026."
+    fact = ai.Fact(category=category, quote=note)
+    assert not ai.assemble(ai.Extraction(facts=[fact]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+
+
+def test_a_deadline_still_becomes_a_task_when_it_passes_the_code_check():
+    note = "Please send the statement by 14 December 2026."
+    fact = ai.Fact(category="DEADLINE", quote=note)
+    tasks = ai.assemble(ai.Extraction(facts=[fact]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert [task["suggestedDueDate"] for task in tasks] == ["2026-12-14"]
+
+
+@pytest.mark.parametrize("doubt", ["CONCERN", "AMBIGUITY"])
+def test_a_sentence_also_marked_as_doubtful_gets_only_the_code_check(doubt):
+    kept_out = "Let's meet on 14 December 2026."
+    facts = [ai.Fact(category="REQUEST", quote=kept_out), ai.Fact(category=doubt, quote=kept_out)]
+    assert not ai.assemble(ai.Extraction(facts=facts), kept_out, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    kept = "I'm worried about the fees, please send the statement."
+    facts = [ai.Fact(category="REQUEST", quote=kept), ai.Fact(category=doubt, quote=kept)]
+    assert ai.assemble(ai.Extraction(facts=facts), kept, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+
+
+@pytest.mark.parametrize("note", [
+    "If the bill arrives, discuss it on 14 December 2026.", "Maybe discuss the account on 14 December 2026.",
+    "Discuss closing the account tomorrow.", "Discuss the statement dated 14 December 2026.",
+])
+def test_date_guards_still_apply_to_a_trusted_task(note):
+    fact = ai.Fact(category="REQUEST", quote=note)
+    tasks = ai.assemble(ai.Extraction(facts=[fact]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert [task["suggestedDueDate"] for task in tasks] == [None] and tasks[0]["dateClarificationReason"]
+
+
+@pytest.mark.parametrize("note", [
+    "Failed to call client on 14 December 2026.", "Tried to call client on 14 December 2026.",
+    "Unable to send the form by 14 December 2026.", "Forgot to send the form by 14 December 2026.",
+    "Nobody requested a meeting on 14 December 2026.", "Statement requested a meeting on 14 December 2026.",
+    "November wants a statement by 14 December 2026.", "Monday requested a meeting on 14 December 2026.",
+    "Yes wants a call on 14 December 2026.", "Call on 14 December 2026 went well.", "Call with client on 14 December 2026.",
+    "Email from client on 14 December 2026 about fees.", "Review of the portfolio on 14 December 2026 showed no issues.",
+    "Check for 500 dollars cleared on 14 December 2026.", "Client asked us not to send the statement by 14 December 2026.",
+    "Please send page 2 of December statement.",
+])
+def test_recovery_ignores_events_and_refusals(note):
+    assert not ai.assemble(ai.Extraction(facts=[]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+
+
+def test_a_date_before_the_source_was_saved_is_not_suggested():
+    note = "Client called on 3 October 2026 about fees."
+    fact = ai.Fact(category="REQUEST", quote=note)
+    tasks = ai.assemble(ai.Extraction(facts=[fact]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert tasks[0]["suggestedDueDate"] is None and "before this source was saved" in tasks[0]["dateClarificationReason"]
+    assert ai.date_suggestion("Please send it by 6 November 2026.", NOTE_SOURCE)[0] == "2026-11-06"
+
+
+def test_an_event_date_no_longer_costs_the_summary():
+    text = "Call on 14 December 2026 went well. The client raised fees."
+    fact = ai.Fact(category="CONCERN", quote="The client raised fees.")
+    result = ai.assemble(ai.Extraction(facts=[fact]), text, "test", NOTE_SOURCE)
+    summary = ai.apply_summary(result, [{"text": "Fees were raised.", "evidenceQuotes": ["The client raised fees."]}], text)
+    assert summary["summaryStatus"] == "READY"
+
+
+def test_of_dates_need_an_ordinal():
+    assert ai.explicit_dates("on the 11th of November")[0][2] == "11th of November"
+    assert not ai.explicit_dates("page 2 of December statement")
+
+
+BOOKING = "I want to book a meeting on the 11th of {} to discuss closing my account"
+# Real answers from apac.amazon.nova-pro-v1:0 to the worker's extraction prompt, operator's run, 6 November 2026.
+@pytest.mark.parametrize("note, tags, dues", [
+    (BOOKING.format("novmeber"), ["requests", "deadlines"], [None]),
+    (BOOKING.format("November"), ["requests", "deadlines"], ["2026-11-11"]),
+    ("I don't want a meeting.", ["concerns"], []),
+    ("Please stop calling me.", ["concerns", "requests"], []),
+    ("Client asked Agent not to call on 14 December 2026.", ["concerns", "requests", "deadlines"], []),
+    ("Call on 14 December 2026 went well.", ["deadlines"], []),
+])
+def test_real_nova_answers(note, tags, dues):
+    keys = ("concerns", "requests", "agentCommitments", "clientCommitments", "unattributedCommitments", "deadlines", "ambiguities")
+    answer = {key: ["sentence-0"] if key in tags else [] for key in keys}
+    tasks = ai.assemble_output(answer, note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert [task["suggestedDueDate"] for task in tasks] == dues
+
+
+@pytest.mark.parametrize("note, picked, dues", [
+    (BOOKING.format("novmeber"), False, []),
+    (BOOKING.format("November"), False, ["2026-11-11"]),
+    (USER_NOTE, True, ["2026-12-14", "2026-12-15"]),
+    (USER_NOTE, False, ["2026-12-14", "2026-12-15"]),
+    ("Client to provide payslip.", True, [None]),
+    ("Client to provide payslip.", False, []),
+])
+def test_expected_results(note, picked, dues):
+    facts = [ai.Fact(category="REQUEST", quote=note)] if picked else []
+    tasks = ai.assemble(ai.Extraction(facts=facts), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert [task["suggestedDueDate"] for task in tasks] == dues
+
+
+def test_quality_evaluator_records_tasks_against_the_expected_ones():
+    path = Path(__file__).resolve().parents[2] / "scripts" / "evaluate-ai-quality.py"
+    spec = importlib.util.spec_from_file_location("evaluate_ai_quality", path)
+    evaluator = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(evaluator)
+    assert all("expectedTasks" in case for case in evaluator.cases())
+    row = evaluator.task_row([{"sourceQuote": "Please send a recent bill.", "suggestedDueDate": None},
+                              {"sourceQuote": "Thanks for your help."}], ["Please send a recent bill", "Please call"])
+    assert row["tasks"][0]["sourceQuote"] == "Please send a recent bill."
+    assert row["taskIndicators"] == {"missing": ["Please call"], "unexpected": ["Thanks for your help."]}
+
+
+@pytest.mark.parametrize("note", [
+    "Agent will call between 14 December and 15 December.",
+    "Send the statement on 14 December and the report on 15 December.",
+    "Client wants the statement by 14 December, 15 December or later.",
+])
+def test_two_dates_that_are_not_two_clear_actions_stay_whole_with_no_date(note):
+    fact = ai.Fact(category="REQUEST", quote=note)
+    tasks = ai.assemble(ai.Extraction(facts=[fact]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert [task["sourceQuote"] for task in tasks] == [note]
+    assert tasks[0]["suggestedDueDate"] is None and tasks[0]["dateClarificationReason"]
+
+
+@pytest.mark.parametrize("note", [
+    "If approved, client wants a callback on 14 December and the statement by 15 December.",
+    "Client wants a callback on 14 December and maybe wants the statement by 15 December.",
+    "Client cancelled the callback on 14 December and wants the statement by 15 December.",
+])
+def test_split_clauses_keep_the_sentence_date_guards(note):
+    tasks = ai.assemble(ai.Extraction(facts=[ai.Fact(category="REQUEST", quote=note)]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert not any(task["suggestedDueDate"] for task in tasks)
+
+
+def test_following_correction_still_blocks_split_dates():
+    text = USER_NOTE + " Actually, the callback is off."
+    tasks = ai.assemble(ai.Extraction(facts=[]), text, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert not any(task["suggestedDueDate"] for task in tasks)
+
+
+def test_shared_subject_clause_is_split_without_changing_the_quote():
+    note = "Client will upload the proof by 14 December and will send the payslip by 15 December."
+    tasks = ai.assemble(ai.Extraction(facts=[]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert [task["sourceQuote"] for task in tasks] == ["Client will upload the proof by 14 December", "will send the payslip by 15 December."]
+
+
+def test_masked_client_name_is_still_a_subject_and_quotes_are_restored():
+    client = {"firstName": "Amelia", "lastName": "Tan"}
+    original = "Amelia to provide the payslip by 14 December and wants the statement by 15 December."
+    text, mapping = ai.minimize_mapped(original, client)
+    assert text.startswith("[CLIENT] to provide")
+    result = ai.assemble(ai.Extraction(facts=[]), text, "test", NOTE_SOURCE)
+    restored = ai.restore_original_quotes(result, original, text, mapping)
+    assert [(task["sourceQuote"], task["suggestedDueDate"]) for task in restored["proposedUndatedTasks"]] == [
+        ("Amelia to provide the payslip by 14 December", "2026-12-14"),
+        ("wants the statement by 15 December.", "2026-12-15")]
+
+
+@pytest.mark.parametrize("note, due", [
+    ("I want to book a meeting on the 11th of November to discuss closing my account", "2026-11-11"),
+    ("I want to book a meeting on 11 November to discuss closing my account", "2026-11-11"),
+    ("Client: I'd like the statement by 15 December 2026.", "2026-12-15"),
+    ("Agent to book a meeting on the 11th of November.", "2026-11-11"),
+])
+def test_first_person_wants_and_of_dates_are_recovered_without_the_model(note, due):
+    tasks = ai.assemble(ai.Extraction(facts=[]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    assert [(task["sourceQuote"], task["suggestedDueDate"]) for task in tasks] == [(note, due)]
+
+
+def test_misspelt_month_never_becomes_a_date():
+    note = "I want to book a meeting on the 11th of novmeber to discuss closing my account"
+    assert not ai.assemble(ai.Extraction(facts=[]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"]
+    task = ai.assemble(ai.Extraction(facts=[ai.Fact(category="REQUEST", quote=note)]), note, "test", NOTE_SOURCE)["proposedUndatedTasks"][0]
+    assert task["sourceQuote"] == note and task["suggestedDueDate"] is None and task["dateClarificationReason"]
+
+
+@pytest.mark.parametrize("note", ["I want a higher return.", "I would like to think about it."])
+def test_first_person_wishes_without_a_named_item_fail_the_code_check(note):
+    assert not ai.actionable({"category": "REQUEST", "quote": note})

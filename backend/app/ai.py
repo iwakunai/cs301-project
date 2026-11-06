@@ -411,24 +411,80 @@ def restore_original_quotes(result, original, masked, mapping):
     return result
 
 
-ACTION_VERBS=r"(?:get\s+back\s+to|get\s+it\s+to|call|phone|email|send|upload|review|check|compare|confirm|contact|provide|collect|request|schedule|submit|verify|chase|arrange|share|forward|sign|complete|prepare|download|resend|give|reply|respond|follow\s+up)"
+ACTION_VERBS=r"(?:book|get\s+back\s+to|get\s+it\s+to|call|phone|email|send|upload|review|check|compare|confirm|contact|provide|collect|request|schedule|submit|verify|chase|arrange|share|forward|sign|complete|prepare|download|resend|give|reply|respond|follow\s+up)"
 MONTHS={name.lower():number for number,names in enumerate([
     ("January","Jan"),("February","Feb"),("March","Mar"),("April","Apr"),("May",),
     ("June","Jun"),("July","Jul"),("August","Aug"),("September","Sept","Sep"),
     ("October","Oct"),("November","Nov"),("December","Dec")],1) for name in names}
 MONTH_PATTERN="(?:"+"|".join(sorted(MONTHS,key=len,reverse=True))+")"
 NAMED_DATES=[re.compile(r"\b(?P<month>"+MONTH_PATTERN+r")\.?\s+(?P<day>\d{1,2})(?:st|nd|rd|th)?(?:\s*,?\s*(?P<year>\d{4}))?\b",re.I),
-    re.compile(r"\b(?P<day>\d{1,2})(?:st|nd|rd|th)?\s+(?P<month>"+MONTH_PATTERN+r")\.?(?:\s*,?\s*(?P<year>\d{4}))?\b",re.I)]
+    re.compile(r"\b(?P<day>\d{1,2})(?:(?:st|nd|rd|th)\s+of\s+|(?:st|nd|rd|th)?\s+)(?P<month>"+MONTH_PATTERN+r")\.?(?:\s*,?\s*(?P<year>\d{4}))?\b",re.I)]
 WEEKDAYS={name.lower():number for number,name in enumerate(("Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"))}
+
+
+# Written staff notes report actions in the third person or as bare instructions. Subjects are role
+# words and the masked client only: any capitalised word would also accept "Failed to call" or
+# "Nobody requested". A sentence naming someone else is left to the model.
+NOTE_SUBJECT=r"(?:(?i:agent|client|customer|adviser|advisor|relationship\s+manager|team|he|she|they)|RM|\[CLIENT\])"
+NOTE_ACTION=re.compile(r"(?<!\w)"+NOTE_SUBJECT+r"\s+(?:will|shall|must|should|to|needs?\s+to|has\s+to|agreed\s+to|promised\s+to|offered\s+to|is\s+going\s+to)"
+                       r"\s+(?:(?i:also|then|please)\s+)?(?i:"+ACTION_VERBS+r")\b")
+NOTE_ASKED=re.compile(r"(?:(?<!\w)"+NOTE_SUBJECT+r"\s+|^\s*)(?i:asked|asks|requested|requests|wants|wanted|would\s+like)\s+(?:\w+\s+){0,2}?(?i:to)\s+(?i:"+ACTION_VERBS+r")\b")
+# Named things someone can ask to receive. "Client wants a higher return" is not a task.
+ITEM_NAMES=r"(?:call-?backs?|calls?|meetings?|appointments?|statements?|bills?|reports?|documents?|payslips?|updates?|reviews?|forms?|cop(?:y|ies)|letters?|proofs?|receipts?|confirmations?)"
+REQUESTED_ITEM=re.compile(r"(?:(?<!\w)"+NOTE_SUBJECT+r"\s+|^\s*)(?i:asked\s+for|asks\s+for|requested|requests|wants|wanted|needs|would\s+like)\s+(?:[\w’'-]+\s+){0,3}?"
+                          r"(?i:"+ITEM_NAMES+r")\b")
+# A client speaking for themselves: "I want to book a meeting", "I'd like the statement".
+FIRST_PERSON_ITEM=re.compile(r"\bI(?:\s+want|\s+would\s+like|[’']d\s+like)\s+(?:[\w’'-]+\s+){0,3}?"+ITEM_NAMES+r"\b",re.I)
+# A leading verb that reports a finished thing, as in "Email was sent" or "Review completed", is not an
+# instruction. Nor is one followed by a preposition, as in "Call on 14 December went well" or "Email from
+# the client": there the word is a noun. "Follow up" takes prepositions, and a label such as "Action:"
+# already marks an instruction.
+NOTE_INSTRUCTION=re.compile(r"\s*(?:(?:action|next\s+steps?|to\s*do|reminder)\s*:?\s*(?:to\s+)?"+ACTION_VERBS+r"\b|"+ACTION_VERBS+
+                            r"\b(?:(?<=up)|(?!\s+(?:on|from|of|for|at|about|in|with)\b)))"
+                            r"(?!\s+(?:was|were|is|are|has|had|went|completed|done|sent|received|made|ended|cleared|failed|declined|unchanged|pending|cancelled|canceled|scheduled|requested|confirmed|reviewed|checked|and)\b)",re.I)
+NOTE_NEGATED=re.compile(r"\b(?:no\s+longer|not\s+asked|does\s+not|doesn[’']t|did\s+not|didn[’']t)\b",re.I)
+
+
+SPOKEN_ACTION=re.compile(r"\b(?:please|could\s+(?:you|we|I)|can\s+(?:you|we|I)|would\s+you|will\s+you|need(?:s)?|I[’']ll|I\s+(?:will|can)|we[’']ll|we\s+(?:will|can)|I(?:\s+am|[’']m)\s+going\s+to|I(?:[’']d|\s+would)\s+appreciate)\b",re.I)
+PROHIBITED_ACTION=re.compile(r"\b(?:do\s+not|don[’']t|will\s+not|won[’']t|must\s+not|never|should\s+not|cannot|can[’']t)\s+(?:\w+\s+){0,3}"+ACTION_VERBS+r"\b",re.I)
+# Refusals and "nothing to do" outcomes, which are never tasks whoever chose the sentence.
+NOT_A_TASK=re.compile(r"\b(?:make\s+(?:a\s+)?note|no\s+need|if\s+(?:anything|something|needed)|no\s+follow[-\s]?ups?|no\s+further|nothing\s+further"
+                      r"|not\s+to|(?:do\s+not|don[’']t)\s+want|stop\s+\w+ing|(?:wants?|wanted|requested|asked\s+for|would\s+like|[’']d\s+like)\s+no)\b"
+                      r"|(?<!\w)(?:"+NOTE_SUBJECT+r"|(?i:I|we))\s+(?:(?i:has|have)\s+)?(?i:declined|refused)\b",re.I)
+# The categories the model is trusted on. DEADLINE is not one: the prompt defines it as any statement
+# with a date, so "The statement is dated 14 December" qualifies.
+TRUSTED_CATEGORIES={"REQUEST","AGENT_COMMITMENT","CLIENT_COMMITMENT","UNATTRIBUTED_COMMITMENT"}
+
+
+def task_excluded(quote):
+    """Wording that is never a task, used by the code check and for the model's own choices alike."""
+    # A spoken request can mention a negative: "I did not get the statement, please send it again."
+    if NOTE_NEGATED.search(quote) and not SPOKEN_ACTION.search(quote):return True
+    if PROHIBITED_ACTION.search(quote) or NOT_A_TASK.search(quote):return True
+    remainder=re.sub(r"^\s*(?:Agent|Client)\s*:","",quote,flags=re.I)
+    for match in explicit_dates(remainder):remainder=remainder.replace(match[2],"")
+    return not re.search(r"\w",remainder)
+
+
+def model_task(fact, doubted=()):
+    """Whether a sentence the model chose becomes a task. Its category decides, not the wording.
+
+    A sentence it also marked as a concern or as unclear gets only the code check, as does a DEADLINE.
+    """
+    if fact["category"] in TRUSTED_CATEGORIES and fact["quote"] not in doubted and not task_excluded(fact["quote"]):return True
+    return actionable(fact)
 
 
 def actionable(fact):
     """Conservative task gate, not a substitute for semantic model evaluation."""
-    if fact["category"] not in {"REQUEST","AGENT_COMMITMENT","CLIENT_COMMITMENT","UNATTRIBUTED_COMMITMENT","DEADLINE"}:return False
+    if fact["category"] not in {*TRUSTED_CATEGORIES,"DEADLINE"}:return False
     quote=fact["quote"]
-    if not re.search(r"\b(?:please|could\s+(?:you|we|I)|can\s+(?:you|we|I)|would\s+you|will\s+you|need(?:s)?|I[’']ll|I\s+(?:will|can)|we[’']ll|we\s+(?:will|can)|I(?:\s+am|[’']m)\s+going\s+to|I(?:[’']d|\s+would)\s+appreciate)\b",quote,re.I):return False
-    if re.search(r"\b(?:do\s+not|don[’']t|will\s+not|won[’']t|must\s+not|never|should\s+not|cannot|can[’']t)\s+(?:\w+\s+){0,3}"+ACTION_VERBS+r"\b",quote,re.I):return False
-    if re.search(r"\b(?:make\s+(?:a\s+)?note|no\s+need|if\s+(?:anything|something|needed))\b",quote,re.I):return False
+    spoken=SPOKEN_ACTION.search(quote)
+    requested=REQUESTED_ITEM.search(quote) or FIRST_PERSON_ITEM.search(quote)
+    written=NOTE_ACTION.search(quote) or NOTE_ASKED.search(quote) or NOTE_INSTRUCTION.match(quote)
+    if not (spoken or requested or written):return False
+    if task_excluded(quote):return False
+    if requested and not NOTE_NEGATED.search(quote):return True
     action=re.search(r"\b"+ACTION_VERBS+r"\b",quote,re.I)
     if not action:return False
     tail=quote[action.end():].strip(" .,:;!?")
@@ -436,24 +492,67 @@ def actionable(fact):
     return bool(tail)
 
 
-def date_suggestion(quote, source=None):
-    """Bounded explicit dates only. Every resolution remains a human candidate."""
+def date_blocker(quote):
+    """Why this wording cannot support any calendar date, or None."""
     if re.match(r"(?:Agent:\s*|Client:\s*)?(?:could|can)\s+I\s+get\s+it\s+to\s+you\b",quote,re.I):
-        return None,None,"The action uses 'it' without a named object; check the surrounding source before selecting a due date."
+        return "The action uses 'it' without a named object; check the surrounding source before selecting a due date."
     if re.search(r"\b(?:cancel\w*|reschedul\w*|no\s+longer|not\s+(?:on|by)|except\s+(?:on|by))\b",quote,re.I):
-        return None,None,"The source cancels, changes or excludes an arrangement; confirm the intended action and date."
+        return "The source cancels, changes or excludes an arrangement; confirm the intended action and date."
     if re.search(r"\b(?:don[’']t|do\s+not|won[’']t|will\s+not|cannot|can[’']t|never|previously|used\s+to|last\s+week|had\s+(?:agreed|promised|planned)|was\s+(?:going|planning)|(?:I|we)\s+(?:said|promised|agreed))\b",quote,re.I):
-        return None,None,"The wording negates or describes an earlier arrangement; confirm the current action and date."
+        return "The wording negates or describes an earlier arrangement; confirm the current action and date."
     if re.search(r"\b(?:if|unless|provided|subject\s+to|depending\s+on)\b",quote,re.I):
-        return None,None,"The action/date is conditional; confirm the arrangement before selecting a due date."
+        return "The action/date is conditional; confirm the arrangement before selecting a due date."
     if re.search(r"\b(?:maybe|might|perhaps|possibly|tentative|not\s+sure|need\s+to\s+confirm|check\s+my\s+calendar)\b",quote,re.I):
-        return None,None,"The date/arrangement is tentative; confirm it before selecting a due date."
+        return "The date/arrangement is tentative; confirm it before selecting a due date."
     if re.search(r"\b(?:today|tomorrow|yesterday|(?:next|this)\s+(?:week|month|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday))\b",quote,re.I):
-        return None,None,"Relative date wording needs Agent clarification; no calendar date was inferred."
+        return "Relative date wording needs Agent clarification; no calendar date was inferred."
+    return None
+
+
+def explicit_dates(quote):
     matches=[(match.start(),match.end(),match.group(),None) for match in re.finditer(r"\b\d{4}-\d{2}-\d{2}\b",quote)]
     for pattern in NAMED_DATES:
         matches.extend((match.start(),match.end(),match.group(),match.groupdict()) for match in pattern.finditer(quote))
-    matches.sort()
+    return sorted(matches,key=lambda match:match[:2])
+
+
+def split_actions(quote, category="REQUEST"):
+    """One sentence with separate dated actions becomes exact source slices, one per action.
+
+    "Client asked for a callback on 14 December and wants the statement by 15 December." gives two.
+    Anything less clear stays whole, so a date range or a list of objects still asks the Agent to choose.
+    """
+    if len(explicit_dates(quote))<2:return [quote]
+    clauses,cursor=[],0
+    for separator in re.finditer(r"\s*[,;]?\s+and(?:\s+then)?\s+|\s*[,;]?\s+then\s+|\s*;\s+",quote):
+        clauses.append(quote[cursor:separator.start()])
+        cursor=separator.end()
+    clauses.append(quote[cursor:])
+    subject=re.match(r"\s*(?:(?:Agent|Client)\s*:\s*)?(?!(?i:"+ACTION_VERBS+r")\b)("+NOTE_SUBJECT+r")\s",clauses[0])
+    for clause in clauses:
+        # A later clause may share the first clause's subject, without the quote gaining words.
+        with_subject=f"{subject.group(1)} {clause}" if subject else clause
+        if len(explicit_dates(clause))!=1 or not (actionable({"category":category,"quote":clause}) or actionable({"category":category,"quote":with_subject})):
+            return [quote]
+    return clauses
+
+
+def source_date(source):
+    """The date a source was recorded or saved, in Singapore time, or None when it is not known."""
+    source=source or {}
+    metadata=source.get("sourceMetadata") or {}
+    anchor=metadata.get("recordedAt") or metadata.get("timestamp") or source.get("createdAt")
+    if not isinstance(anchor,str):return None
+    try:recorded=datetime.fromisoformat(anchor.replace("Z","+00:00"))
+    except ValueError:return None
+    return recorded.astimezone(timezone(timedelta(hours=8))).date() if recorded.tzinfo else None
+
+
+def date_suggestion(quote, source=None):
+    """Bounded explicit dates only. Every resolution remains a human candidate."""
+    blocker=date_blocker(quote)
+    if blocker:return None,None,blocker
+    matches=explicit_dates(quote)
     if len(matches)!=1:
         return None,None,"Confirm a single action deadline; none or multiple explicit dates were found."
     start,_,raw,named=matches[0]
@@ -484,6 +583,10 @@ def date_suggestion(quote, source=None):
             if provenance["yearSource"]!="EXPLICIT_IN_QUOTE" and due<recorded.date():
                 return None,None,"The named date precedes the saved source date; confirm its year. No rollover was applied."
     except (ValueError,TypeError):return None,None,"The date or saved source timestamp is invalid; choose a verified due date."
+    # "Call on 3 October 2026 went well": a date already past when the source was saved is not a due date.
+    saved=source_date(source)
+    if provenance["yearSource"]=="EXPLICIT_IN_QUOTE" and saved and due<saved:
+        return None,None,"The date is before this source was saved, so it may describe a past event; choose a due date."
     weekdays={WEEKDAYS[word.lower()] for word in re.findall(r"\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\b",quote,re.I)}
     if weekdays and weekdays!={due.weekday()}:
         return None,None,"The stated weekday and calendar date disagree or identify different days; clarify before selecting."
@@ -521,10 +624,12 @@ def deadline_coverage(text, source):
             if re.search(r"\b(?:Agent|Client)\s*:",sentence,re.I) or "\n" in text[previous_start:start]:continue
             quote=text[previous_start:cursor]
         if len(quote)>280:continue
-        category="UNATTRIBUTED_COMMITMENT" if re.search(r"\b(?:I[’']ll|I\s+will|we[’']ll|we\s+will)\b",quote,re.I) else "REQUEST"
-        if not actionable({"category":category,"quote":quote}):continue
-        suggested,_,_=contextual_date_suggestion(quote,text,source)
-        if suggested:recovered.append(Fact(category=category,quote=quote))
+        for action in split_actions(quote):
+            category="UNATTRIBUTED_COMMITMENT" if re.search(r"\b(?:I[’']ll|I\s+will|we[’']ll|we\s+will)\b",action,re.I) or NOTE_ACTION.search(action) else "REQUEST"
+            # split_actions has already accepted a clause that shares its subject with the first clause.
+            if action==quote and not actionable({"category":category,"quote":action}):continue
+            suggested,_,_=contextual_date_suggestion(action,text,source)
+            if suggested:recovered.append(Fact(category=category,quote=action))
     return recovered
 
 
@@ -537,8 +642,13 @@ def contextual_date_suggestion(quote, text, source):
         # Recovery can retain two contiguous sentences to resolve a named object.
         if quote not in sentence and sentence not in quote:continue
         if quote in sentence and sentence!=quote:
-            contextual,_,context_reason=date_suggestion(sentence,source)
-            if not contextual:return None,None,context_reason
+            # A clause split_actions separated has its own single date; the sentence's wording still applies.
+            if quote in split_actions(sentence):
+                context_reason=date_blocker(sentence)
+                if context_reason:return None,None,context_reason
+            else:
+                contextual,_,context_reason=date_suggestion(sentence,source)
+                if not contextual:return None,None,context_reason
         following=sentences[index+1] if index+1<len(sentences) else ""
         if following in quote:continue
         if re.match(r"(?:Agent:\s*|Client:\s*)?(?:actually\b|instead\b|(?:please\s+)?(?:cancel|ignore|disregard)\b|(?:please\s+)?(?:do\s+not|don[’']t)\b|forget\b|no\s+longer\b|that(?:[’']s|\s+is)\s+cancelled\b|I\s+can[’']t\b|I\s+cannot\b|I\s+won[’']t\b)",following,re.I):
@@ -613,25 +723,29 @@ def assemble(extraction, text, model, source=None):
         issues.append(review_issue("SOURCE_COVERAGE", ambiguities[-1]))
     # Machine output never preselects authoritative tasks, even for ISO dates.
     # Keep concrete actions optional; ordinary remarks remain timeline facts.
+    doubted={fact.quote for fact in extraction.facts if fact.category in {"CONCERN","AMBIGUITY"}}
     for fact in facts:
-        if not actionable(fact) or any(item["sourceQuote"]==fact["quote"] for item in undated):continue
-        suggested,provenance,date_reason=contextual_date_suggestion(fact["quote"],text,source)
-        # A full recovered sentence and its model-extracted substring are one
-        # candidate; prefer the larger source context and preserve provenance.
-        duplicates=[item for item in undated if item["sourceQuote"] in fact["quote"] or fact["quote"] in item["sourceQuote"]]
-        if duplicates:
-            if any(len(item["sourceQuote"])>=len(fact["quote"]) for item in duplicates):continue
-            undated=[item for item in undated if item not in duplicates]
-        reasons=["Agent must confirm the action and responsible person before selecting this optional follow-up."]
-        if date_reason:reasons.append(date_reason)
-        if provenance and provenance.get("notice"):reasons.append(provenance["notice"])
-        if fact["speaker"]=="UNKNOWN":reasons.append("Confirm who requested or promised this action: "+fact["quote"])
-        undated.append({"title":fact["quote"][:200],"description":fact["quote"],
-            "sourceQuote":fact["quote"],"sourceCategory":fact["category"],"speaker":fact["speaker"],
-            "extractionMethod":fact["extractionMethod"],
-            "deadlineText":fact["quote"] if suggested or date_reason else None,
-            "suggestedDueDate":suggested,"dateProvenance":provenance,"dateClarificationReason":date_reason,
-            "clarificationRequired":reasons})
+        # A recovered clause was accepted with the subject it shares with its sentence.
+        if fact["extractionMethod"]!="SOURCE_DATE_RECOVERY" and not model_task(fact,doubted):continue
+        for quote in split_actions(fact["quote"],fact["category"]):
+            if any(item["sourceQuote"]==quote for item in undated):continue
+            suggested,provenance,date_reason=contextual_date_suggestion(quote,text,source)
+            # A full recovered sentence and its model-extracted substring are one
+            # candidate; prefer the larger source context and preserve provenance.
+            duplicates=[item for item in undated if item["sourceQuote"] in quote or quote in item["sourceQuote"]]
+            if duplicates:
+                if any(len(item["sourceQuote"])>=len(quote) for item in duplicates):continue
+                undated=[item for item in undated if item not in duplicates]
+            reasons=["Agent must confirm the action and responsible person before selecting this optional follow-up."]
+            if date_reason:reasons.append(date_reason)
+            if provenance and provenance.get("notice"):reasons.append(provenance["notice"])
+            if fact["speaker"]=="UNKNOWN":reasons.append("Confirm who requested or promised this action: "+quote)
+            undated.append({"title":quote[:200],"description":quote,
+                "sourceQuote":quote,"sourceCategory":fact["category"],"speaker":fact["speaker"],
+                "extractionMethod":fact["extractionMethod"],
+                "deadlineText":quote if suggested or date_reason else None,
+                "suggestedDueDate":suggested,"dateProvenance":provenance,"dateClarificationReason":date_reason,
+                "clarificationRequired":reasons})
     undated.sort(key=lambda item:not bool(item["suggestedDueDate"]))
     if len(undated)>24:
         coverage_notices.append("Only the first 24 optional follow-ups are shown, prioritizing explicit dates. Review the complete source for further actions.")
