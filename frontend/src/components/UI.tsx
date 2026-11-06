@@ -114,7 +114,11 @@ export const Modal: React.FC<{
   const titleId = useId();
   const descriptionId = useId();
   const fields = () => JSON.stringify(Array.from(dialog.current?.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>('input,textarea,select') || []).map(element => [element.id || element.name, element.value, 'checked' in element ? element.checked : null]));
-  const hasUnsavedChanges = () => unsavedChanges ?? (dirty.current && fields() !== initialFields.current);
+  const hasUnsavedChanges = () => {
+    if (unsavedChanges !== undefined) return unsavedChanges;
+    if (dialog.current?.querySelector('[role="alert"], .alert-error')) return false;
+    return dirty.current && fields() !== initialFields.current;
+  };
   const requestClose = () => {
     if (!busy && (!hasUnsavedChanges() || window.confirm(discardMessage))) close.current();
   };
