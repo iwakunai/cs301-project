@@ -1,3 +1,7 @@
+# Interaction note minimum - 6 November 2026 (PROPOSED)
+
+Staff-entered notes now require eight whitespace-separated words in the SPA composer and existing Core source-create endpoint (422 `NOTE_TOO_SHORT`, after authorization, before saving). All four staff-entered channels share the rule; incoming channel adapters, audio and existing sources retain their current behavior. No table, endpoint, worker kind, IAM, infrastructure or CI workflow change. Deploy the backend image and SPA together; no state/data backfill is needed. [Behavior and local verification](upload-experience/README.md#staff-note-minimum---6-november-2026-proposed). Unmerged and undeployed during implementation.
+
 # Structured AI task drafts - 6 November 2026 (PROPOSED)
 
 Existing AI extraction now requests source-cited task title/description/date objects alongside fact-category IDs. Core still stores an unapproved JSON proposal; the Agent's existing selection/save/approval flow creates tasks. No endpoint, table migration, IAM permission, model/profile, worker allocation, queue or rollout change. The Bedrock adapter retains its two-stage/token bounds; local extraction output is bounded at2,400 tokens. Existing ai-worker adds counts/status-only diagnostics, never source/model/task text. Backend release and fresh proposal generation are required; existing saved proposals are preserved. [Contract, validation and exact read-only console checks](ai-task-drafts/README.md). No AWS configuration or live data changed during this implementation.

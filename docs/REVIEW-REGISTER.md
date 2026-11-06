@@ -1,5 +1,9 @@
 **Status note, 6 November 2026:** dated entries below keep their original scope, and PROPOSED or local-only wording may predate a later merge. Current deployment state: [AWS status](AWS-STATUS-AND-NEXT-STEPS.md).
 
+## Interaction note minimum - 6 November 2026 (PROPOSED)
+
+Direct user request: show a minimum-eight-word hint below interaction notes and prevent short submissions. Implemented both UI and existing Core staff-source validation, preserving ownership and separate approval. Local boundary/regression checks passed; independent teammate review and deployment remain pending. [Contract and receipt](upload-experience/README.md#staff-note-minimum---6-november-2026-proposed).
+
 ## Structured AI task fields - 6 November 2026 (PROPOSED)
 
 User-reported full-sentence titles, blank descriptions and omitted terse meetings traced through extraction, task gates, quote restoration and editor prefill. Proposed source-cited model task objects preserve generated wording and validate dates before entering the existing unselected/human-approved flow. [Evidence and limits](ai-task-drafts/README.md). Counts-only worker diagnostics support later investigation; no real model-quality, deployment or independent reviewer approval is claimed.

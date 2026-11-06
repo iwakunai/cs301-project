@@ -56,7 +56,7 @@ def api(tmp_path, monkeypatch):
             conn.execute(f'DROP SCHEMA "{schema}" CASCADE')
 
 
-def create_source(api, content="Email test@example.com; please discuss my renewal."):
+def create_source(api, content="Email test@example.com; please discuss my account renewal with me."):
     response = api.post("/api/v1/clients/client-1/interaction-sources", json={
         "channel": "INTERNAL_NOTE", "title": "Synthetic meeting", "rawContent": content})
     assert response.status_code == 201, response.text
