@@ -31,16 +31,17 @@ resource "aws_rds_cluster" "this" {
   }
 }
 
-# Writer plus reader in the two private AZs. No RDS Proxy: the Data API is the access path.
+# Two instances in the private AZs. Aurora decides which one is the writer, so the name suffix is the
+# promotion tier, not a role. No RDS Proxy: the Data API is the access path.
 resource "aws_rds_cluster_instance" "this" {
-  for_each = toset(["writer", "reader"])
+  for_each = toset(["0", "1"]) # name suffix = promotion tier
 
   identifier          = "${var.project}-${var.environment}-${each.key}"
   cluster_identifier  = aws_rds_cluster.this.id
   engine              = aws_rds_cluster.this.engine
   instance_class      = "db.serverless"
   publicly_accessible = false
-  promotion_tier      = each.key == "writer" ? 0 : 1
+  promotion_tier      = tonumber(each.key)
 }
 
 output "aurora_cluster_arn" {
