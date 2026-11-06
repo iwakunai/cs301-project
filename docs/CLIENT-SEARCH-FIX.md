@@ -1,6 +1,6 @@
 # Client search: Data API parameter binding
 
-**PROPOSED, 6 November 2026.** Implementation commit `6af97fe8b6f3f01294430d80f5ba192dea279639` on `keane/client-search-query-fix`, based on main `53750d671dd7a25f626ae2ecd808b5b7a17f8cf6`. Prepared locally; no push, PR creation, deployment or AWS configuration/data change.
+**PROPOSED, 6 November 2026.** Implementation commit `6af97fe8b6f3f01294430d80f5ba192dea279639` was developed on `keane/client-search-query-fix`, based on main `53750d671dd7a25f626ae2ecd808b5b7a17f8cf6`. At the user's request, it is now included in the existing `keane/client-management-fixes` PR branch through normal merge `2312b54`. No new PR, merge to main, deployment or AWS configuration/data change.
 
 ## Confirmed failure
 
@@ -29,11 +29,11 @@ The first test setup needed its parent temporary directory created, and the loca
 
 ## Relation to the client-management PR
 
-`keane/client-management-fixes` remains separate: duplicate email/phone feedback, deletion prerequisites and stale-results handling after a failed search. Its UI changes do not fix this SQL error. This branch does not duplicate or supersede that PR. Both can be reviewed independently. KYC fixes are already inherited from main via PR #26.
+The user chose one PR: `keane/client-management-fixes` now combines this SQL correction with safe duplicate email/phone feedback, deletion prerequisites and stale-results handling. The original search branch/commits remain preserved; no separate search PR is needed. KYC fixes are inherited from main via PR #26. The combined source passed350backend/24browser checks, with seven live checks skipped, plus build/demo-bundle/guard checks; see TEST-EVIDENCE.md.
 
 ## Release and live acceptance
 
-After review, release the corrected Core image through the team's normal release process. The application code change is in Core; no SPA release, OpenTofu setting, database migration or new slice is needed specifically for this fix. The existing shared-image pipeline may update other selected functions, so retain its existing slice/settings and smoke-test those functions. Never alter document/audio rollout flags as part of this release.
+After review, release the combined PR's Core and SPA together through the team's normal release process. This SQL correction alone changes Core only; the combined PR also contains UI changes. No OpenTofu setting, database migration or new slice is needed. The existing shared-image pipeline may update other selected functions, so retain its existing slice/settings and smoke-test those functions. Never alter document/audio rollout flags as part of this release.
 
 Retest owning-Agent name, partial name, exact ID/email, no matches, reset, combined filters and paging on the deployed website. Confirm 200 responses with consistent rows/counts and no matching syntax errors. Retest other-Agent exclusion and Admin/Root restrictions. The live binding test is opt-in and must use the existing separate contract database, never production/demo data.
 

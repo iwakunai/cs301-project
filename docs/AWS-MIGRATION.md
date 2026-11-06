@@ -387,6 +387,8 @@ PR #13 is merged at c198fa9; inspected course main 4181bce also includes reminde
 
 # Client-search binding correction — 6 November 2026 (PROPOSED locally)
 
+**Combined release:** user requested adding this correction to `keane/client-management-fixes`; merge `2312b54` combines the query fix with the prior client UI/validation changes. Release Core and SPA together for that PR, retaining existing slices and actual provider rollout settings. No new infrastructure/configuration/migration is required. Standalone Core-only wording below describes the original SQL-only increment; the combined PR includes SPA changes. No AWS change has been performed.
+
 Implementation `6af97fe8b6f3f01294430d80f5ba192dea279639` on `keane/client-search-query-fix`, base main `53750d6`: replace the backslash LIKE escape literal with `!` and escape that character in bound input. Existing Aurora logs confirmed later named parameters reached PostgreSQL unbound. Release corrected Core code/image after review; no API, migration, resource, IAM, configuration or slice change, and no frontend source change. Preserve all actual document/audio/provider rollout settings. The existing shared-image release may update other selected functions; retain its process and smoke checks. Live resolution requires deployed browser/SQL-binding acceptance; 282 offline backend tests passed, seven opt-in live tests skipped. [Evidence and acceptance](CLIENT-SEARCH-FIX.md). No AWS configuration/data changed; the user performs AWS changes manually.
 
 # KYC contact/response correction — 6 November 2026 (PROPOSED locally)
