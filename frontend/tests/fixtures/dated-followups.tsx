@@ -43,6 +43,7 @@ if (mode.has('audio')) {
   source.transcriptSegments=mode.has('no-timing')?[]:[{startSeconds:0,endSeconds:4,text:quotes[0]},{startSeconds:12,endSeconds:14,text:'[unrecognisable]'},{startSeconds:14,endSeconds:20,text:quotes[1]}];
 }
 if (mode.has('stale')) proposal.sourceVersion=2;
+if (mode.has('ai-waiting')||mode.has('ai-stale')) {source.aiStatus='AI_REQUESTED';source.aiProposalId=undefined;source.aiStale=mode.has('ai-stale')||undefined;}
 if (mode.has('clarified')) proposal.status='CLARIFICATION_REQUESTED';
 if (mode.has('fresh-source')) proposal.sourceVersion=2;
 if (mode.has('repeated')) {source.transcribedText=quotes[0]+' '+quotes[0];source.transcriptSegments=[];}
@@ -83,6 +84,7 @@ function Fixture() {
   const [saveCalls,setSaveCalls] = useState(0);
   const [manualSummary,setManualSummary] = useState('none');
   const [queuedDraft,setQueuedDraft] = useState('none');
+  const [sourceReads,setSourceReads] = useState(0);
   const fixtureApi = {
     updateAiProposal: async (_clientId: string, _proposalId: string, changes: Partial<AiProposal>) => {
       setSaveCalls(count=>count+1);
@@ -97,7 +99,7 @@ function Fixture() {
       setSaved({...saved,version:saved.version+2,proposedSummary:'A progress update and a payslip were discussed.',summaryStatus:'READY',summaryNotice:'Check this draft against the source before approving.',summaryRetryable:false,summaryJobId:'fixture-summary-job'});
       return {jobId:'fixture-summary-job'};
     },
-    listInteractionSources:async()=>[source],
+    listInteractionSources:async()=>{setSourceReads(count=>count+1);return [source];},
     getInteractionSource:async()=>({...source,version:mode.has('fresh-source')?2:source.version}),
     listApprovedInteractions:async()=>[],
     getEvidenceAccessUrl:async()=>{if(mode.has('audio-error'))throw new Error('Synthetic original unavailable.');return {accessUrl:audioUrl};},
@@ -123,6 +125,7 @@ function Fixture() {
     <p role="status" aria-label="Fixture manual summary">Manual summary: {manualSummary}</p>
     <p role="status" aria-label="Fixture resolutions">Resolutions: {JSON.stringify(saved.reviewIssueResolutions||[])}</p>
     <p role="status" aria-label="Fixture queued draft">Queued draft: {queuedDraft}</p>
+    <p role="status" aria-label="Fixture source reads">{sourceReads}</p>
   </main></ApiContext.Provider>;
 }
 createRoot(document.getElementById('root')!).render(<Fixture />);

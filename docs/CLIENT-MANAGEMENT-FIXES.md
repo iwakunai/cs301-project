@@ -29,3 +29,7 @@ After combining the SQL correction: **350 backend tests passed, seven opt-in liv
 After review, release the existing Core and SPA together through the team's normal workflow. No new Lambda, slice, queue, permission, environment variable, migration or resource is required. No deployment script or infrastructure configuration changed. Branch publication alone does not deploy; no PR is created by this task.
 
 After deployment, retest duplicate email/phone on create and edit, blocked/eligible deletion, lookup failure/retry, and directory search/error recovery as the owning Agent. Keep live search resolution open until deployed searches pass and the syntax error no longer occurs. Do not change production data or execute SQL merely to diagnose it.
+
+## Live update, 6 November 2026
+
+The user reports the PR #27 deploy succeeded and search now works. The run ID and commit were not recorded. The duplicate email and phone retests and the delete dialog retests are not recorded, so they remain open.

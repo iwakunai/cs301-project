@@ -107,6 +107,47 @@ def test_client_search_and_audit_cursor_filter_before_page(api):
     assert {x["id"] for x in first["items"]}.isdisjoint(x["id"] for x in second["items"])
 
 
+def test_duplicate_identity_is_field_specific_on_create_and_edit(api):
+    csrf=login(api,"AGENT")
+    def profile(email,phone):
+        return {"firstName":"Synthetic","lastName":"Client","dateOfBirth":"1988-06-15","gender":"Male","email":email,"phone":phone,
+                "address":"20 Synthetic Avenue","city":"Singapore","state":"Central","country":"Singapore","postalCode":"018953"}
+    first=api.post("/api/v1/clients",json=profile("first.identity@synthetic.example","+65111222301"),headers=csrf).json()
+    second=api.post("/api/v1/clients",json=profile("second.identity@synthetic.example","+65111222302"),headers=csrf).json()
+    def refused(response,code):
+        assert response.status_code==409,response.text
+        assert response.json()["detail"]["code"]==code
+        for hidden in (first["id"],second["id"],first["lastName"],"first.identity"):
+            assert hidden not in response.text
+    refused(api.post("/api/v1/clients",json=profile("third.identity@synthetic.example","+65111222301"),headers=csrf),"DUPLICATE_PHONE")
+    refused(api.post("/api/v1/clients",json=profile("first.identity@synthetic.example","+65111222303"),headers=csrf),"DUPLICATE_EMAIL")
+    edit=lambda **changes:api.patch("/api/v1/clients/"+second["id"],json={"expectedVersion":second["version"],**changes},headers=csrf)
+    refused(edit(phone="+65111222301"),"DUPLICATE_PHONE")
+    refused(edit(email="first.identity@synthetic.example"),"DUPLICATE_EMAIL")
+    # The client's own values are not a conflict, and a refused edit changed nothing.
+    same=edit(phone="+65111222302",city="Woodlands")
+    assert same.status_code==200 and same.json()["city"]=="Woodlands" and same.json()["version"]==second["version"]+1
+
+
+def test_age_and_account_opening_use_the_singapore_day(api,monkeypatch):
+    from datetime import date
+    from app import risk
+    csrf=login(api,"AGENT")
+    monkeypatch.setattr(risk,"project_today",lambda:date(2030,1,1))
+    body={"firstName":"Synthetic","lastName":"Client","gender":"Male","email":uuid4().hex+"@synthetic.example","phone":"+65111222399",
+          "address":"20 Synthetic Avenue","city":"Singapore","state":"Central","country":"Singapore","postalCode":"018953"}
+    too_young=api.post("/api/v1/clients",json={**body,"dateOfBirth":"2012-01-02"},headers=csrf)
+    assert too_young.status_code==422 and too_young.json()["detail"]["code"]=="INVALID_AGE"
+    created=api.post("/api/v1/clients",json={**body,"dateOfBirth":"2012-01-01"},headers=csrf)
+    assert created.status_code==201,created.text
+    client=created.json()
+    verified=api.post(f"/api/v1/clients/{client['id']}/verify",json={"reason":"Synthetic check","expectedVersion":client["version"]},headers=csrf)
+    assert verified.status_code==200,verified.text
+    account=api.post(f"/api/v1/clients/{client['id']}/accounts",json={"accountType":"CHECKING","currency":"SGD","branch":"Synthetic","initialDepositDecimal":"0"},headers=csrf)
+    assert account.status_code==201,account.text
+    assert account.json()["openingDate"]=="2030-01-01"
+
+
 def test_local_ai_masks_profile_rejects_invented_quotes_and_dates():
     masked=ai.minimize("Alice Smith alice@test.example needs a call Friday. Please call on 2026-10-15.",{"firstName":"Alice","lastName":"Smith","email":"alice@test.example"})
     assert "Alice" not in masked and "alice@test.example" not in masked and "2026-10-15" in masked

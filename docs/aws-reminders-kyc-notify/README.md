@@ -1,6 +1,9 @@
 # reminders-kyc-notify cloud slice — 5 November 2026
 
-**PROPOSED on `feat/reminders-kyc-notify` (handlers at `ce2596c`), based on `feat/imports-slice` at `719e495`. Not deployed, not reviewed, not merged.** Offline tests only (see [Offline evidence](#offline-evidence-5-november-2026)).
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #9 at `4181bce`, and the slice is in `deploy/slices.txt`; `REMINDER`, `KYC_REVIEW` and `NOTIFICATION` are on, as read from Lambda on 6 November; the reminder and email checks in steps 3 and 4 are not recorded. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+
+
+Written when this slice was proposed on `feat/reminders-kyc-notify` (handlers at `ce2596c`), based on `feat/imports-slice` at `719e495`. Its evidence here is offline tests only (see [Offline evidence](#offline-evidence-5-november-2026)).
 
 The slice gives working handlers to the six functions the manifest assigns to follow-up reminders (F2), the periodic KYC lifecycle (F6) and client email. It adds no AWS resources: the functions, `reminder-q`, `kyc-q`, `notify-q`, `feedback-q` and their DLQs, the `reminder-due` and `kyc-due` schedules, the SES configuration set and the `ses-feedback` EventBridge rule already exist in the manifest and in OpenTofu. The business rules were already in `features.py` (used by the local worker); the handlers wrap them with the same lease/idempotency pattern as the imports Processor.
 
@@ -72,16 +75,18 @@ Not proven offline: SES sending, sandbox behaviour and real feedback event shape
 3. **SES sandbox (M5).** While the sandbox is on, SES only sends to verified identities, and IAM must also allow `ses:SendEmail` on each recipient's identity. For the demo: verify one or two team inboxes in SES, give demo clients those addresses, and list them in `ses_sandbox_recipients`. Request production access only if the project needs to email unverified addresses.
 4. **Sender.** `no-reply@<domain_name>` uses the existing domain identity `itsag1t7.com` (DKIM already set up). Nothing to verify separately.
 
-## Operator steps (proposed, one slice at a time; nothing here has been run)
+## Operator steps
+
+Steps 1 and the job-kind parts of 3 and 4 are done: all three kinds were turned on together in one deploy on 6 November, not one at a time. The smoke test and the checks in steps 2 to 5 are not recorded.
 
 Since PR #8, a merged pull request whose plan passed is the approval, and the merge auto-applies (`docs/OPENTOFU.md`).
 
 1. **Deploy the functions (this pull request).** It adds `reminders-kyc-notify` to `deploy/slices.txt`, keeping the slices already there. Read the PR's plan: expect the six functions with their roles and log groups, plus the slice's queue mappings and schedules, to be added; the existing functions move to the new image; **no destroys**. Merging builds the image and applies it.
-   - While `transcribe` is in `deploy/slices.txt`, the deploy script applies `tofu/workloads/transcribe-<TRANSCRIBE_ROLLOUT>.tfvars.example` *after* the private `WORKLOADS_TFVARS`. The staged overlay sets `enabled_job_kinds = ["AUDIT", "IMPORT"]` and `schedules_enabled = true`, so after the merge the three kinds stay off and the `reminder-due` and `kyc-due` schedules are **enabled**. The sweeps then save `REMINDER`/`KYC_REVIEW` jobs as PENDING, and the publisher does not send them until step 3.
+   - While `transcribe` is in `deploy/slices.txt`, the deploy script applies `tofu/workloads/transcribe-<TRANSCRIBE_ROLLOUT>.tfvars.example` *after* the private `WORKLOADS_TFVARS`. The overlay sets `schedules_enabled = true`, so the `reminder-due` and `kyc-due` schedules are **enabled**. At the time it also fixed `enabled_job_kinds`, so the three kinds stayed off; it no longer sets that list (`tofu/workloads/functions.tofu:7-13`). The sweeps then save `REMINDER`/`KYC_REVIEW` jobs as PENDING, and the publisher does not send them until step 3.
 2. Smoke-test by invoking directly:
    - `reminder-due` and `due-sweep` with `{"mode":"SWEEP"}` → JSON counts; nothing else accepted.
    - Create a task due today for Agent A's client, invoke `reminder-due`, check a REMINDER job is PENDING.
-3. Add `REMINDER` and `KYC_REVIEW` to `enabled_job_kinds`, apply, and check a reminder appears for Agent A and the reminder-q DLQ stays empty. While the transcribe overlay is in use, setting them in `WORKLOADS_TFVARS` has no effect because the overlay overrides it. Add them to the overlay in use, in a reviewed pull request whose plan shows only the publisher's `ENABLED_JOB_KINDS` changing.
+3. Add `REMINDER` and `KYC_REVIEW` to `enabled_job_kinds`, apply, and check a reminder appears for Agent A and the reminder-q DLQ stays empty. Set the list in `WORKLOADS_TFVARS` in both the `plan` and `production` environments. It takes effect on the next manual Deploy run or the next merge that touches a deploy path, and the plan should show only the publisher's `ENABLED_JOB_KINDS` changing.
 4. After step 2 of *Before deploying*, add `NOTIFICATION` the same way, then record an EMAIL contact on a client whose address is a verified sandbox recipient. Expect: attempt ACCEPTED within about a minute, then DELIVERED after SES feedback, with the response deadline set. Record the SES message ID, the delivery record and the audit events.
 5. Check the schedules ran the next day (CloudWatch logs of `reminder-due` and `due-sweep`; `schedule-failure` queue empty).
 

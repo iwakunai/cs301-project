@@ -38,6 +38,32 @@ def test_unique_violation_is_classified_without_keeping_provider_text(message, e
     assert raised.value.sqlstate_class == ("UNIQUE_VIOLATION" if expected is DuplicateKey else None)
 
 
+@pytest.mark.parametrize("message,sqlstate", [
+    ("ERROR: syntax error at or near \"x\"\n  Position: 8; SQLState: 42601", "42601"),
+    ("ERROR: bad value SQLState: 99999 in row sensitive-client-value; SQLState: 22P02", "22P02"),
+    ("ERROR: SQLState: 99999 quoted from a row, sensitive-client-value", None),
+    ("Timeout waiting for the database", None),
+])
+def test_only_a_trailing_sqlstate_reaches_the_log(message, sqlstate, caplog):
+    import asyncio
+    from app.main import data_api_error
+    client, stub = stubbed("rds-data")
+    stub.add_response("begin_transaction", {"transactionId": "tx"}, {"resourceArn": CLUSTER, "secretArn": SECRET, "database": "crm"})
+    stub.add_client_error("execute_statement", "DatabaseErrorException", message, 400)
+    stub.add_response("rollback_transaction", {"transactionStatus": "Rollback Complete"},
+                      {"resourceArn": CLUSTER, "secretArn": SECRET, "transactionId": "tx"})
+    with stub:
+        with pytest.raises(DataAPIError) as raised:
+            with DataAPI(CLUSTER, SECRET, "crm", client=client).transaction() as tx:
+                tx.execute("SELECT 1")
+    assert raised.value.sqlstate == sqlstate
+    with caplog.at_level("ERROR", logger="crm"):
+        response = asyncio.run(data_api_error(None, raised.value))
+    assert response.status_code == 500 and b"SQLState" not in response.body and b"sensitive" not in response.body
+    assert f"Data API failure [DatabaseErrorException] sqlstate={sqlstate or 'none'}" in caplog.text
+    assert "sensitive" not in caplog.text and "syntax error" not in caplog.text and "99999" not in caplog.text
+
+
 def created_user(email):
     return {"User": {"Username": SUB, "Attributes": [{"Name": "sub", "Value": SUB}, {"Name": "email", "Value": email}]}}
 

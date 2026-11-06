@@ -381,6 +381,9 @@ def minimize_mapped(text, client):
     replace(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}","[EMAIL]")
     replace(r"(?<!\w)[STFGM]\d{7}[A-Z](?!\w)","[IDENTIFIER]",flags=re.I)
     replace(r"(?i)\b(passport|account|document|identity)(?: number| no\.?| id)?\s*[:#]\s*[A-Z0-9 -]{5,25}",r"\1: [IDENTIFIER]")
+    # Card-shaped numbers, even joined to a word. Four-digit groups and unbroken runs only, so a pair of
+    # ISO dates is not read as one number.
+    replace(r"(?<!\d)(?:\d{4}[ -]){3}\d{1,7}(?!\d)|(?<!\d)\d{4}[ -]\d{6}[ -]\d{5}(?!\d)|(?<!\d)\d{13,19}(?!\d)","[CARD]")
     # Preserve explicit ISO dates; do not turn dates into phone numbers.
     replace(r"(?<![\w-])(?:\+\d{1,3}[ -]?)?\d[\d ]{6,}\d(?![\w-])","[PHONE_OR_NUMBER]")
     return text, mapping

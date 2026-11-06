@@ -1,5 +1,8 @@
 # Custom staff sign-in and authenticator
 
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #12 at `db682a9`. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+
+
 Prepared on 5 November 2026 on `keane/custom-sign-in-and-mfa`, originally based on course main `f42603e` and now integrated with main `72832fc`. The task branch is published for the user's PR; no PR was created or merged by this task. This is proposed code, not a deployment receipt. No AWS configuration, user, password, authenticator or production data was changed. Read the [main integration and deployment-workflow changes](Main-Sync-2026-11-05.md).
 
 The cloud frontend now reuses the existing local sign-in design instead of immediately leaving for Cognito's default password and authenticator screens. Cognito remains the identity provider. The local Docker authentication implementation is unchanged.

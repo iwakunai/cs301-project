@@ -1,6 +1,6 @@
 # Test honestly and protect source data
 
-[TEST-EVIDENCE.md](../docs/TEST-EVIDENCE.md) contains dated verification. Final integrated checks reported **359 passed, one native-OCR test skipped** on Windows; frontend build, eight upload contracts, four repository-guard tests, 607-file guard and Compose validation passed. Scoped browser checks covered date prefill/edit/save/dismiss/Undo and 390px layout. The final receipt binds exact source commits and any subsequent CI result. Do not add historical counts or infer complete acceptance from these scopes.
+[TEST-EVIDENCE.md](../docs/TEST-EVIDENCE.md) contains dated verification. The latest whole-backend receipt there is 1121 passed, 56 skipped (`b2d901e`). The earlier handoff run reported **359 passed, one native-OCR test skipped** on Windows; frontend build, eight upload contracts, four repository-guard tests, 607-file guard and Compose validation passed. Scoped browser checks covered date prefill/edit/save/dismiss/Undo and 390px layout. The final receipt binds exact source commits and any subsequent CI result. Do not add historical counts or infer complete acceptance from these scopes.
 
 Use Python 3.12 in an isolated environment and Node 22.12+. Install backend/requirements-dev.txt, then from backend run `python -m pytest tests -q`. From frontend run `npm ci`, `npm run lint`, `npm run build`, `npm run test:uploads`. From repository root run `python scripts/check-repository.py`, `python scripts/test-repository-check.py` and `docker compose config --quiet`.
 

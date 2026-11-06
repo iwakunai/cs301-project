@@ -1,4 +1,6 @@
-# Textract document slice - 5 November 2026 (PROPOSED, not deployed)
+**Status note, 6 November 2026:** dated entries below keep their original scope, and PROPOSED or local-only wording may predate a later merge. Current deployment state: [AWS status](AWS-STATUS-AND-NEXT-STEPS.md).
+
+# Textract document slice - 5 November 2026 (merged through PR #19 at `952f5a8`; activation not recorded)
 
 `keane/textract-document-processing` from main941e33b implements Feature5 cloud document upload/finalization/viewing, durable Textract start/result/repair, source/owner/cycle fences and existing candidate/reconciliation/human approval. Adds migration0006 and the document-only textract selection alias; preserves Transcribe, AI, reminders/KYC, channels and imports. `deploy/slices.txt` includes textract, but intake/publication/processing defaultoff. Real AWS acceptance remains open. [Integration and staged rollout](aws-textract/README.md) · [Verification](aws-textract/VERIFICATION.md).
 
@@ -22,7 +24,7 @@ This is the implementation roadmap for the frontend received on 7 October 2026. 
 
 ## What we are preserving
 
-**Confirmed decisions:** Python backend, TypeScript frontend, Option 2 modular Core API with separate bounded workers, Singapore `ap-southeast-1`, staff-only CRM, exclusive Root/Admin/Agent roles, MFA, synthetic data, Docker integration before AWS, and USD400 over Weeks5–12 with no credits or Free Tier deducted. Seven people are planned as three or four effective builders. No AWS deployment or resource deletion is authorized by starting this build.
+**Confirmed decisions:** Python backend, TypeScript frontend, Option 2 modular Core API with separate bounded workers, Singapore `ap-southeast-1` (AI model calls only: masked text may be processed across six APAC regions, accepted by the team per the user's report on 6 November, [details](aws-ai/README.md)), staff-only CRM, exclusive Root/Admin/Agent roles, MFA, synthetic data, Docker integration before AWS, and USD400 over Weeks5–12 with no credits or Free Tier deducted. Seven people are planned as three or four effective builders. No AWS deployment or resource deletion is authorized by starting this build.
 
 The current AWS resource baseline is `outputs/architecture-resource-baseline-2026-10-04/Fixed-Resource-Manifest.md`: **21 Lambda deployments, 11 physical S3 buckets, 29 SQS queues, one Aurora cluster with two instances, two API Gateway APIs, ten schedules** for one project environment. These are planned deployment resources, not the number of containers that must run on a laptop. Ordinary CRUD methods remain inside the one Core API deployment. Core lifecycle recovery and the existing provider Start/Result workers own their scheduled repair modes; do not introduce hidden repair Lambdas.
 

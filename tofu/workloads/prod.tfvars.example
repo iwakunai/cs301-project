@@ -74,6 +74,6 @@ schedule_state_overrides = { "lifecycle-repair" = false }
 # api_burst_limit    = 300
 
 # Required when the ai slice is deployed (the plan fails without it); empty grants no Bedrock access.
-# An in-region ap-southeast-1 foundation-model ARN that is also listed in
-# backend/app/aws/providers.py APPROVED_BEDROCK_MODELS (docs/aws-ai/README.md, Phase 0).
-# bedrock_model_arn = "arn:aws:bedrock:ap-southeast-1::foundation-model/<model id>"
+# An ap-southeast-1 foundation-model ARN or APAC inference-profile ARN that is also listed in
+# backend/app/aws/providers.py APPROVED_BEDROCK_MODELS (docs/aws-ai/README.md).
+# bedrock_model_arn = "arn:aws:bedrock:ap-southeast-1:<account id>:inference-profile/apac.amazon.nova-pro-v1:0"

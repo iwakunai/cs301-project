@@ -360,6 +360,39 @@ test.describe('review workspace',()=>{
     await expect(dialog.getByRole('button',{name:/Add task/})).toHaveCount(0);
     expect(await dialog.locator('[contenteditable=true],textarea').count()).toBe(0);
   });
+  test('a stale AI source can be requested again or summarized and stops polling',async({page})=>{
+    await page.goto(fixture+'?workspace&ai-stale&no-file');
+    const card=page.locator('.interaction-source-card');
+    await expect(card.getByText('Needs attention',{exact:true})).toBeVisible();
+    await expect(card.getByRole('alert')).toContainText('No draft was saved for this source.');
+    const filters=page.getByLabel('Filter sources');
+    await expect(filters.getByRole('button',{name:/^Needs attention/})).toContainText('1');
+    await expect(filters.getByRole('button',{name:/^Processing/})).toContainText('0');
+    mkdirSync('output/playwright/interaction-review',{recursive:true});
+    await page.screenshot({path:'output/playwright/interaction-review/stale-source.png',fullPage:true});
+    const reads=page.getByLabel('Fixture source reads');
+    await expect(reads).not.toHaveText('0');
+    const before=await reads.textContent();
+    await page.waitForTimeout(2600);
+    await expect(reads).toHaveText(before!);
+    await card.getByRole('button',{name:'Write summary',exact:true}).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await card.getByRole('button',{name:'Request again',exact:true}).click();
+    await expect(page.getByLabel('Fixture queued draft')).toContainText('"sourceId":"fixture-source"');
+  });
+  test('an AI source still processing offers neither action and keeps polling',async({page})=>{
+    await page.goto(fixture+'?workspace&ai-waiting&no-file');
+    const card=page.locator('.interaction-source-card');
+    await expect(card.getByText('Processing',{exact:true})).toBeVisible();
+    await expect(card.getByRole('button',{name:'Write summary',exact:true})).toHaveCount(0);
+    await expect(card.getByRole('button',{name:'Request again',exact:true})).toHaveCount(0);
+    await expect(page.getByLabel('Filter sources').getByRole('button',{name:/^Processing/})).toContainText('1');
+    const reads=page.getByLabel('Fixture source reads');
+    await expect(reads).not.toHaveText('0');
+    const before=Number(await reads.textContent());
+    await expect.poll(async()=>Number(await reads.textContent()),{timeout:6000}).toBeGreaterThan(before);
+  });
   test('nearby audio tasks stay individually accessible and open the mobile task pane',async({page})=>{
     await page.setViewportSize({width:390,height:844});await page.goto(fixture+'?audio&cluster');
     const links=page.locator('.review-transcript-text').getByRole('button',{name:/^Open task:/});await expect(links).toHaveCount(2);

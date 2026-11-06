@@ -81,7 +81,7 @@ async def outcome_unknown(request,exc):
 async def data_api_error(request,exc):
     if exc.code=="DatabaseResumingException":
         return JSONResponse({"detail":{"code":"DATABASE_RESUMING","message":"The database is starting. Retry shortly."}},status_code=503,headers={"Retry-After":"5"})
-    logging.getLogger("crm").error("Data API failure [%s]",exc.code)
+    logging.getLogger("crm").error("Data API failure [%s] sqlstate=%s",exc.code,exc.sqlstate or "none")
     return JSONResponse({"detail":{"code":"INTERNAL_ERROR","message":"The operation could not complete."}},status_code=500)
 
 

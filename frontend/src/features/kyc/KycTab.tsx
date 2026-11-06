@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useApi } from '../../api';
+import { singaporeDay } from '../../components/singaporeDate';
 import '../onboarding/review-workspace.css';
 import {
   KycReviewWorkspace,
@@ -351,7 +352,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
           <div><span>Staff-confirmed band</span>{risk.isConfirmedByStaff ? <StatusBadge status={risk.confirmedBand || risk.suggestedBand} variant={(risk.confirmedBand || risk.suggestedBand) === 'LOW' ? 'success' : (risk.confirmedBand || risk.suggestedBand) === 'MEDIUM' ? 'warning' : 'danger'} /> : <p className="text-sm text-neutral-500">Awaiting confirmation</p>}<small>Human confirmation or reasoned override</small></div>
           <div><span>Next review date</span><p className="text-sm font-semibold">{risk.isProvisional ? 'Awaiting current factors' : risk.isConfirmedByStaff ? risk.nextReviewDate : 'Awaiting confirmation'}</p><small>Policy calendar: Singapore</small></div>
         </div>
-        {risk.confirmationReason && <div className="review-history mt-4"><span className="text-xs font-semibold text-neutral-500">Saved staff confirmation / override</span><p className="text-sm leading-relaxed mt-2">{risk.confirmationReason}</p><p className="review-help mt-2">{risk.confirmedByStaffName} · {risk.confirmedAt?.slice(0,10)}</p></div>}
+        {risk.confirmationReason && <div className="review-history mt-4"><span className="text-xs font-semibold text-neutral-500">Saved staff confirmation / override</span><p className="text-sm leading-relaxed mt-2">{risk.confirmationReason}</p><p className="review-help mt-2">{risk.confirmedByStaffName} · {risk.confirmedAt && singaporeDay(risk.confirmedAt)}</p></div>}
         <details className="review-disclosure mt-5"><summary>Contributing factors ({risk.factors.length})</summary><div className="divide-y divide-neutral-200 mt-3">{risk.factors.map((factor, index) => <div key={index} className="py-3 flex items-start justify-between gap-4"><div><p className="text-sm font-medium">{factor.description}</p><p className="review-help">{factor.factorCode} · {factor.impact.toLowerCase()} impact</p></div><span className="text-sm font-semibold tabular-nums whitespace-nowrap">+{factor.scoreContribution} pts</span></div>)}</div></details>
       </section>
 
@@ -360,7 +361,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
           actions={<div className="flex flex-wrap gap-2"><button onClick={() => { setErrorMessage(null); setIsResponseOpen(true); }} disabled={completed} className="review-button"><CheckCircle2 className="w-4 h-4" />Record client response</button><button onClick={() => { setErrorMessage(null); setIsContactOpen(true); }} disabled={completed} className="review-button review-button-primary"><Send className="w-4 h-4" />Record contact attempt</button></div>} />
         <DataTable columns={[{ key: 'date', label: 'Attempt & staff' }, { key: 'channel', label: 'Channel & target' }, { key: 'status', label: 'Contact / email outcome' }, { key: 'deadline', label: 'Deadline anchor' }, { key: 'response', label: 'Actual client response' }]} isLoading={false} isEmpty={workspace.contactAttempts.length === 0} emptyMessage="No contact attempts recorded. Record actual contact to begin the response workflow.">
           {workspace.contactAttempts.map(attempt => <tr key={attempt.id}>
-            <td className="py-3 px-4 text-sm"><p className="font-medium">{attempt.attemptedAt.slice(0,10)}</p><p className="review-help">{attempt.initiatedByStaffName}</p></td>
+            <td className="py-3 px-4 text-sm"><p className="font-medium">{singaporeDay(attempt.attemptedAt)}</p><p className="review-help">{attempt.initiatedByStaffName}</p></td>
             <td className="py-3 px-4 text-sm"><p className="font-medium">{attempt.channel.replaceAll('_', ' ')}</p><p className="review-help break-all">{attempt.targetAddressOrNumber}</p></td>
             <td className="py-3 px-4 text-sm"><StatusBadge status={attempt.deliveryStatus} variant={attempt.deliveryStatus === 'DELIVERED' ? 'success' : attempt.deliveryStatus === 'ACCEPTED' ? 'info' : ['FAILED', 'BOUNCED'].includes(attempt.deliveryStatus) ? 'danger' : 'neutral'} /><p className="review-help mt-1">{attempt.deliveryFeedbackNote}</p>{attempt.contactEvidence && attempt.contactEvidence !== attempt.deliveryFeedbackNote && <p className="review-help mt-2 whitespace-pre-wrap break-words"><strong>Staff contact notes: </strong>{attempt.contactEvidence}</p>}</td>
             <td className="py-3 px-4 text-sm">{attempt.qualifiesDeadlineAnchor ? <><p className="font-medium text-emerald-800">{attempt.deadlineAnchorDate}</p><p className="review-help">Qualifying contact</p></> : <p className="review-help">Did not anchor deadline</p>}</td>
@@ -373,7 +374,7 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
 
       <section className="review-panel">
         <SectionHeader title="Completed review history" description="Saved staff decisions from earlier completed cycles." />
-        {workspace.completionHistory.length === 0 ? <EmptyState title="No completed review cycles" description="Formal completion appears here after the current review passes its evidence and lifecycle checks." /> : <div className="space-y-3">{workspace.completionHistory.map((history, index) => <div key={index} className="review-history"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{history.completedByStaffName} · {history.completedAt.slice(0,10)}</p><StatusBadge status={`Confirmed: ${history.confirmedRiskBand}`} variant="neutral" /></div><p className="text-sm leading-relaxed mt-2">{history.evidenceNotes}</p><p className="review-help mt-2">Next scheduled cycle · {history.nextReviewDate}</p></div>)}</div>}
+        {workspace.completionHistory.length === 0 ? <EmptyState title="No completed review cycles" description="Formal completion appears here after the current review passes its evidence and lifecycle checks." /> : <div className="space-y-3">{workspace.completionHistory.map((history, index) => <div key={index} className="review-history"><div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-semibold">{history.completedByStaffName} · {singaporeDay(history.completedAt)}</p><StatusBadge status={`Confirmed: ${history.confirmedRiskBand}`} variant="neutral" /></div><p className="text-sm leading-relaxed mt-2">{history.evidenceNotes}</p><p className="review-help mt-2">Next scheduled cycle · {history.nextReviewDate}</p></div>)}</div>}
       </section>
       {/* Risk Confirmation / Override Modal */}
       <Modal

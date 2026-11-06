@@ -1,5 +1,8 @@
 # Feature 5 cloud documents / Textract
 
+> **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #19 at `952f5a8`, and the slice is in `deploy/slices.txt`; intake, publication and processing default to off, and activation is not recorded. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
+
+
 PROPOSED on `keane/textract-document-processing`, originally based on main `941e33b`, now integrated with latest main `8dd650a` (PR18). This is a code implementation, not a record of an AWS deployment. No AWS configuration, production SQL or provider job was changed/run in this implementation session. See [verification](VERIFICATION.md).
 
 ## User outcome
