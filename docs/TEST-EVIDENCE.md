@@ -1,3 +1,7 @@
+# Structured AI task fields - 6 November 2026 (PROPOSED)
+
+On `fix/ai-task-drafts-2026-11-06`, based on main8062f55. Full isolated backend suite:1,354 passed/57 skipped; task/editor/review browser regressions:48 passed; TypeScript/Vite and Cognito release builds/bundle checks passed. Review/upload contracts (8 each), repository guard/4 negative tests and Compose config passed. Four new desktop/mobile cases check prefilled title, description and date, edits, confirmation, saving with source excerpt and no approval. Original quote, identifiers/masking, unsupported dates/citations/claims, distinct actions, worker persistence and cross-owner denial use synthetic model replies. Final prompt clarification/date-control follow-up:374 focused backend and4 editor cases passed. [Diagnosis, full contract and remaining acceptance](ai-task-drafts/README.md). No real Nova invocation, AWS configuration or live proposal mutation was performed; offline tests do not prove production semantic quality.
+
 # Task detection for written notes - 6 November 2026 (PROPOSED)
 
 On `fix/ai-task-detection-2026-11-06`, based on `030b8a1`, uncommitted when recorded. The user reported live drafts with no tasks from "Client asked for a callback on 14 December and wants the statement by 15 December." and "I want to book a meeting on the 11th of novmeber to discuss closing my account". Backend suite without `tests/live`: 1327 passed, 50 skipped. `scripts/check-repository.py` and `scripts/test-repository-check.py` passed.

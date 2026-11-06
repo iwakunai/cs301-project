@@ -77,6 +77,21 @@ if (mode.has('typed-task-issue')) {
 if (mode.has('summary-unavailable')) {
   proposal.proposedSummary='';proposal.summaryStatus='UNAVAILABLE';proposal.summaryNotice='Summary unavailable — write one or retry.';
 }
+if (mode.has('ai-task-draft')) {
+  const terse = mode.has('terse-meeting');
+  const quote = terse ? 'Next meeting on 10 November' : 'client wants to meetup at 17 December , will bring address proof and proof of income as well';
+  source.rawContent = quote;
+  source.createdAt = '2026-11-06T08:00:00Z';
+  proposal.sourceEvidenceQuotes = [quote];
+  proposal.proposedSummary = 'A client meeting was discussed.';
+  proposal.proposedUndatedTasks = [{
+    title: terse ? 'Prepare for the next client meeting' : 'Arrange meeting about address and income proof',
+    description: terse ? 'Prepare for and attend the next meeting noted in the source.' : 'Follow up on the requested client meeting and the planned address and income documents. Confirm the arrangement with the client.',
+    sourceQuote: quote, sourceCategory: 'MODEL_TASK', speaker: 'UNKNOWN', draftMethod: 'MODEL',
+    extractionMethod: 'MODEL_EXTRACTED', deadlineText: quote, suggestedDueDate: terse ? '2026-11-10' : '2026-12-17',
+    clarificationRequired: ['Confirm the action, responsible person and intended date.'],
+  }];
+}
 function Fixture() {
   const [saved, setSaved] = useState(proposal);
   const [decision, setDecision] = useState('none');
@@ -120,6 +135,7 @@ function Fixture() {
     <p className="mb-4 text-sm font-medium">Synthetic component check — no live API or AI; edits are held only in this page.</p>
     {mode.has('workspace')?<InteractionsTab clientId="fixture-client" clientName="Synthetic client"/>:<AiProposalReview proposal={proposal} source={source} onDecisionComplete={() => {}} onClose={() => {}} />}
     <p role="status" aria-label="Fixture selected drafts">Selected drafts: {saved.proposedFollowUpTasks.map(task => `${task.dueDate}: ${task.title}`).join('; ') || 'none'}</p>
+    {mode.has('ai-task-draft') && <p role="status" aria-label="Fixture saved task fields">{JSON.stringify(saved.proposedFollowUpTasks)}</p>}
     <p role="status" aria-label="Fixture decision">Decision: {decision}; calls: {decisionCalls}</p>
     <p role="status" aria-label="Fixture saves">Saves: {saveCalls}</p>
     <p role="status" aria-label="Fixture manual summary">Manual summary: {manualSummary}</p>

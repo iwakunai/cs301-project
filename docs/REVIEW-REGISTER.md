@@ -1,5 +1,9 @@
 **Status note, 6 November 2026:** dated entries below keep their original scope, and PROPOSED or local-only wording may predate a later merge. Current deployment state: [AWS status](AWS-STATUS-AND-NEXT-STEPS.md).
 
+## Structured AI task fields - 6 November 2026 (PROPOSED)
+
+User-reported full-sentence titles, blank descriptions and omitted terse meetings traced through extraction, task gates, quote restoration and editor prefill. Proposed source-cited model task objects preserve generated wording and validate dates before entering the existing unselected/human-approved flow. [Evidence and limits](ai-task-drafts/README.md). Counts-only worker diagnostics support later investigation; no real model-quality, deployment or independent reviewer approval is claimed.
+
 # Textract document slice - 5 November 2026 (merged through PR #19 at `952f5a8`; activation not recorded)
 
 `keane/textract-document-processing` from main941e33b implements Feature5 cloud document upload/finalization/viewing, durable Textract start/result/repair, source/owner/cycle fences and existing candidate/reconciliation/human approval. Adds migration0006 and the document-only textract selection alias; preserves Transcribe, AI, reminders/KYC, channels and imports. `deploy/slices.txt` includes textract, but intake/publication/processing defaultoff. Real AWS acceptance remains open. [Integration and staged rollout](aws-textract/README.md) · [Verification](aws-textract/VERIFICATION.md).
