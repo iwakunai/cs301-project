@@ -67,7 +67,7 @@ def test_summary_endpoint_rejects_cross_client_and_existing_summary(api):
 
 
 def test_input_limit_is_rejected_before_saving_an_ai_job(api):
-    source=create_source(api,content='x'*12001)
+    source=create_source(api,content='x'*12001 + ' one two three four five six seven')
     with db.tx() as c:before=c.execute("SELECT count(*) AS n FROM jobs WHERE kind='AI'").fetchone()['n']
     response=api.post(f"/api/v1/clients/client-1/interaction-sources/{source['id']}/ai-jobs",json={'expectedVersion':source['version'],'expectedClientVersion':1})
     assert response.status_code==422

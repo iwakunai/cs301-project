@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { useApi } from '../../api';
 import { SubmissionError } from '../../components/files/SubmissionError';
 import { InteractionChannel } from '../../types';
@@ -18,7 +18,9 @@ export function InteractionComposer({ clientId, clientName, method, onMethodChan
   onTransferBlocked: (blocked: boolean) => void;
 }) {
   const api = useApi();
+  const noteHintId = useId();
   const [title, setTitle] = useState(''); const [text, setText] = useState(''); const [channel, setChannel] = useState<InteractionChannel>('INTERNAL_NOTE');
+  const noteWordCount = text.trim() ? text.trim().split(/\s+/u).length : 0;
   const [files, setFiles] = useState<SelectedFile[]>([]); const [busy, setBusy] = useState(false); const [error, setError] = useState('');
   const recorder = useAudioRecorder(file => setFiles([{ id: crypto.randomUUID(), file, status: 'selected' }]), 300, DIRECT_FILE_LIMIT);
   React.useEffect(() => { onTransferBlocked(busy || files[0]?.status === 'uncertain'); }, [busy, files[0]?.status]);
@@ -39,7 +41,9 @@ export function InteractionComposer({ clientId, clientName, method, onMethodChan
     recorder.stop(true); setTitle(''); setText(''); setChannel('INTERNAL_NOTE'); setFiles([]); setError('');
   }
   async function submit(event: React.FormEvent) {
-    event.preventDefault(); if (busy || recorder.active) return; setBusy(true); setError('');
+    event.preventDefault(); if (busy || recorder.active) return;
+    if (method === 'note' && noteWordCount < 8) { setError('Interaction notes must contain at least 8 words.'); return; }
+    setBusy(true); setError('');
     try {
       if (method === 'note') {
         const source = await api.createInteractionSource(clientId, { channel, title, rawContent: text });
@@ -68,14 +72,15 @@ export function InteractionComposer({ clientId, clientName, method, onMethodChan
         {method === 'note' ? <>
           <label className="block text-sm font-medium">Interaction Title<input aria-label="Interaction Title" required maxLength={200} disabled={busy} value={title} onChange={event => setTitle(event.target.value)} className="w-full border rounded-lg p-3 mt-1" placeholder="For example, account review meeting" /></label>
           <label className="block text-sm font-medium">Interaction channel<select aria-label="Interaction Channel" disabled={busy} value={channel} onChange={event => setChannel(event.target.value as InteractionChannel)} className="w-full border rounded-lg p-3 mt-1"><option value="INTERNAL_NOTE">Internal agent note</option><option value="IN_PERSON">In-person consultation</option><option value="EMAIL">Staff-entered email note</option><option value="WHATSAPP_MESSAGE">Staff-entered WhatsApp message</option></select></label>
-          <label className="block text-sm font-medium">Interaction Notes &amp; Summary<textarea aria-label="Interaction Notes & Summary" required maxLength={32000} disabled={busy} rows={6} value={text} onChange={event => setText(event.target.value)} className="w-full border rounded-lg p-3 mt-1" placeholder="Client requests, discussion and possible next steps…" /></label>
+          <label className="block text-sm font-medium">Interaction Notes &amp; Summary<textarea aria-label="Interaction Notes & Summary" aria-describedby={noteHintId} required maxLength={32000} disabled={busy} rows={6} value={text} onChange={event => { setText(event.target.value); setError(''); }} className="w-full border rounded-lg p-3 mt-1" placeholder="Client requests, discussion and possible next steps…" /></label>
+          <p id={noteHintId} className="capture-helper">Minimum 8 words. {noteWordCount} {noteWordCount === 1 ? 'word' : 'words'} entered.</p>
         </> : <>
           {method === 'record' && <AudioRecorder recorder={recorder} maxSeconds={300} disabled={busy || files[0]?.status === 'uncertain'} beforeStart={() => { if (files.length && !window.confirm('Replace the selected recording with a new recording?')) return false; setFiles([]); return true; }} />}
           <FilePicker items={files} onChange={setFiles} mode="audio" label="Select audio recording" disabled={busy || recorder.active || files[0]?.status === 'uncertain'} />
           <p className="capture-helper">Record up to 5 minutes or upload audio up to 10 minutes. Listen before uploading, then review the transcript and summary.</p>
           {method === 'upload' && <button type="button" className="task-button task-button-quiet" disabled={busy} onClick={() => switchMethod('record')}>Use the microphone instead</button>}
         </>}
-        <div className="capture-footer"><button type="button" className="task-button task-button-quiet" disabled={busy || recorder.active || files[0]?.status === 'uncertain'} onClick={clear}>Discard draft</button><button type="button" data-dialog-cancel className="task-button task-button-secondary" disabled={busy} onClick={close}>Close and keep draft</button><button type="submit" className="task-button task-button-primary" disabled={busy || recorder.active || (method === 'note' ? !title.trim() || !text.trim() : !files.length || (files[0].duration || 0) > 600)}>{busy ? 'Saving source…' : method === 'note' ? 'Save note for review' : files[0]?.status === 'uncertain' ? 'Check outcome / retry' : 'Upload and transcribe'}</button></div>
+        <div className="capture-footer"><button type="button" className="task-button task-button-quiet" disabled={busy || recorder.active || files[0]?.status === 'uncertain'} onClick={clear}>Discard draft</button><button type="button" data-dialog-cancel className="task-button task-button-secondary" disabled={busy} onClick={close}>Close and keep draft</button><button type="submit" className="task-button task-button-primary" disabled={busy || recorder.active || (method === 'note' ? !title.trim() || noteWordCount < 8 : !files.length || (files[0].duration || 0) > 600)}>{busy ? 'Saving source…' : method === 'note' ? 'Save note for review' : files[0]?.status === 'uncertain' ? 'Check outcome / retry' : 'Upload and transcribe'}</button></div>
       </form>
     </Modal>
   </>;
