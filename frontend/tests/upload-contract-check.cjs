@@ -22,7 +22,9 @@ async function check(name, run) { await run(); passed++; console.log(`PASS: ${na
   await check('selection rules reject empty, unsupported and oversized files', () => {
     assert.match(rules.selectionError(new File([], 'empty.pdf', { type: 'application/pdf' }), 'documents'), /empty/);
     assert.match(rules.selectionError(new File(['x'], 'word.docx', { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }), 'documents'), /Word/);
-    assert.match(rules.selectionError(new File([new Uint8Array(rules.DIRECT_FILE_LIMIT + 1)], 'large.wav', { type: 'audio/wav' }), 'audio'), /limit/);
+    const oversized = rules.selectionError(new File([new Uint8Array(rules.DIRECT_FILE_LIMIT + 1)], 'large.wav', { type: 'audio/wav' }), 'audio');
+    assert.match(oversized, /limit by 1 byte/);
+    assert.match(oversized, /20,971,521 bytes selected; maximum 20,971,520 bytes/);
     assert.equal(rules.selectionError(new File([new Uint8Array(rules.DIRECT_FILE_LIMIT)], 'bound.wav', { type: 'audio/wav' }), 'audio'), '');
   });
   await check('browser MIME gaps preserve supported document/audio selection', () => {

@@ -23,6 +23,7 @@ import {
   EvidenceDocumentType,
   DocumentOcrJob,
   OnboardingReview,
+  OnboardingHistory,
   KycReviewWorkspace,
   ContactChannel,
   AuditEvent,
@@ -173,6 +174,7 @@ export interface ApiClient {
   uploadFile(registration: EvidenceUploadRegistration, file: File, progressCallback?: (percent: number) => void): Promise<Pick<EvidenceObject, 'id' | 'uploadStatus' | 'uploadedAt'>>;
   getDocumentJob(clientId: string, jobId: string): Promise<DocumentOcrJob>;
   getOnboardingReview(clientId: string): Promise<OnboardingReview>;
+  getOnboardingHistory(clientId: string, page?: number): Promise<OnboardingHistory>;
   classifyEvidence(clientId: string, evidenceId: string, documentType: EvidenceDocumentType, expectedVersion: number): Promise<{ evidenceId: string; documentType: EvidenceDocumentType; version: number }>;
   setDeclarations(clientId: string, notes: string, expectedVersion: number, structured?: NonNullable<OnboardingReview['structuredDeclarations']>): Promise<OnboardingReview>;
   reopenOnboarding(clientId: string, reason: string, expectedVersion: number): Promise<OnboardingReview>;

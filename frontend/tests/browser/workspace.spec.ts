@@ -96,6 +96,7 @@ test('Agent has usable client sections at five sizes and real search, forms and 
   await dialog.getByLabel('First Name (2–50 alphabetic)').fill('Srikar'); await dialog.getByLabel('Last Name (2–50 alphabetic)').fill('Demo');
   await dialog.getByLabel('Date of Birth').fill('1990-04-15'); await dialog.getByLabel('Email address').fill(`srikar.${stamp}@synthetic.example`);
   await dialog.getByLabel('Mobile Number (10–15 digits)').fill('+65'+String(stamp).slice(-8)); await dialog.getByLabel('Residential Address (5–100 characters)').fill('10 Synthetic Avenue'); await dialog.getByLabel('Postal Code (4–10)').fill('018888');
+  await dialog.getByLabel('State / region').fill('Singapore');
   await dialog.getByRole('button',{name:'Save & Open Client 360'}).click(); await expect(dialog).toHaveCount(0);
   const clientId=new URL(page.url()).hash.split('/')[1]; expect(clientId).toBeTruthy();
   await capture(page,'created-client');

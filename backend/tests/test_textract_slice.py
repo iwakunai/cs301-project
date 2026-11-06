@@ -85,6 +85,24 @@ def succeed(ocr, text="First name: Ada"):
     ocr.response = {"JobStatus": "SUCCEEDED", "DocumentMetadata": {"Pages": 1}, "Blocks": [line(text)]}
 
 
+def test_public_waiting_and_provider_stages_are_distinct_without_private_diagnostics(documents):
+    from app import db
+    cloud, objects, ocr, store, run = documents
+    reg, client = register(documents)
+    path = f"/api/v1/clients/{client['id']}/onboarding"
+    queued = cloud.http.get(path, headers=cloud.headers("agentA")).json()["activeOcrJobs"][0]
+    assert queued["processingStage"] == "QUEUED" and queued["acceptedAt"]
+    assert run(reg["jobId"]) == "WAITING_PROVIDER"
+    running = cloud.http.get(path, headers=cloud.headers("agentA")).json()["activeOcrJobs"][0]
+    assert running["processingStage"] == "AWAITING_RESULT"
+    assert not any(key in running for key in ("provider_job_id", "last_error_code", "lease_until", "request_json"))
+    with db.tx() as conn:
+        conn.execute("UPDATE document_provider_jobs SET state='START_UNKNOWN',last_error_code='private-sentinel'")
+    checking = cloud.http.get(path, headers=cloud.headers("agentA")).json()["activeOcrJobs"][0]
+    assert checking["processingStage"] == "CHECKING_SAVED_JOB"
+    assert "private-sentinel" not in str(checking)
+
+
 def test_registration_acceptance_and_original_viewing_are_bound_and_owner_scoped(documents):
     cloud, objects, ocr, store, run = documents
     reg, client = register(documents, accept=False)

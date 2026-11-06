@@ -1,3 +1,7 @@
+# Document review corrections - 6 November 2026 (PROPOSED)
+
+The document-review branch adds the owning-Agent-only `GET /api/v1/clients/{client_id}/onboarding/history?page=1` route in existing Core, bounded public OCR `acceptedAt`/`processingStage` fields, and distinct `monthlyAllowance`/`monthlyGrossPay` approved facts. Reopen decisions retain exact evidence membership; legacy history is not backfilled. Existing originals, ownership/version guards, human approval, workers and durable job tables remain authoritative. No schema, IAM, provider request, rollout, schedule, queue or resource allocation change. Backend and SPA require the normal reviewed release; no AWS operation was performed. Local verification and remaining live/latency gates: [document corrections](document-review-fixes/README.md).
+
 # Current status - 6 November 2026
 
 Checked at `main` `53750d6`. [AWS status](AWS-STATUS-AND-NEXT-STEPS.md) holds current deployment and activation state. **PROPOSED labels in the dated sections below describe each change when it was written;** check merge history for what has merged. Merged: core-audit and OpenTofu (PR #3), imports (#5), channels (#6), custom sign-in (#12), transcribe (#13), reminders-kyc-notify (#9), ai (#16), page-load performance (#18), textract (#19), tfvars as variables (#20), assessment accounts (#21 to #24) and KYC contact and response corrections (#26). Live acceptance gates remain open unless a dated receipt records them.

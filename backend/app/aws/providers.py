@@ -343,6 +343,10 @@ def _ocr_relationship_lines(blocks, pages):
                     if len(text) > 2000:
                         raise media.MediaError("DOCUMENT_LIMIT", "OCR table row exceeds its bound.")
                     mapped = line(text, cells)
+                    # Retain column relationships: an earnings total is not the
+                    # deduction in the next cell of the same printed row.
+                    mapped["tableId"] = block["Id"]
+                    mapped["cells"] = [{"column": cell.get("ColumnIndex"), "text": words(cell)} for cell in cells]
                     pages[cells[0]["Page"]].setdefault("tableLines", []).append(mapped)
 
 
