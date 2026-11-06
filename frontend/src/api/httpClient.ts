@@ -145,7 +145,19 @@ export const httpApiClient: ApiClient = {
   decideOnboarding: (clientId, decision, notes, candidateOverrides, expectedVersion, expectedClientVersion, candidateDecisions) => request(`${client(clientId)}/onboarding/decision`, 'PUT', { decision, notes, candidateOverrides, expectedVersion, expectedClientVersion, candidateDecisions }),
   getEvidenceAccessUrl: evidenceId => request(`/evidence/${id(evidenceId)}/access`),
   getKycReview: clientId => request(`${client(clientId)}/kyc`),
-  saveRiskInputs: (clientId, inputs, reason, expectedVersion) => request(`${client(clientId)}/kyc/risk-inputs`, 'PUT', { ...inputs, reason, expectedVersion }),
+  saveRiskInputs: (clientId, inputs, reason, expectedVersion) => {
+    const { pepIndicator, highRiskGeography, complexOwnership, multipleWealthSources, materialUnresolvedDiscrepancy, missingImportantEvidence } = inputs as any;
+    return request(`${client(clientId)}/kyc/risk-inputs`, 'PUT', {
+      pepIndicator: Boolean(pepIndicator),
+      highRiskGeography: Boolean(highRiskGeography),
+      complexOwnership: Boolean(complexOwnership),
+      multipleWealthSources: Boolean(multipleWealthSources),
+      materialUnresolvedDiscrepancy: Boolean(materialUnresolvedDiscrepancy),
+      missingImportantEvidence: Boolean(missingImportantEvidence),
+      reason,
+      expectedVersion
+    });
+  },
   proposeRiskAssessment: (clientId, expectedVersion) => request(`${client(clientId)}/kyc/propose-risk`, 'POST', { expectedVersion }),
   confirmRiskAssessment: (clientId, confirmedBand, reason, nextReviewDate, expectedVersion) => request(`${client(clientId)}/kyc/confirm-risk`, 'PUT', { confirmedBand, reason, nextReviewDate, expectedVersion }),
   recordContactAttempt: (clientId, channel, target, expectedVersion, contactEvidence) => request(`${client(clientId)}/kyc/contacts`, 'POST', { channel, target, expectedVersion, contactEvidence }),

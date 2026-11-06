@@ -104,7 +104,15 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
       ]);
       setApprovedEmail(email); setContactTarget(email);
       setWorkspace(data);
-      setFactorValues(data.riskInputs || {});
+      const initialFactors: Partial<Record<RiskInputKey, boolean>> = {};
+      if (data.riskInputs) {
+        for (const [key] of riskFields) {
+          if (typeof data.riskInputs[key] === 'boolean') {
+            initialFactors[key] = data.riskInputs[key];
+          }
+        }
+      }
+      setFactorValues(initialFactors);
       setFactorNotes(data.riskInputs?.notes || "");
       setTargetRiskBand(data.riskAssessment.suggestedBand);
       setNextReviewDate(data.riskAssessment.nextReviewDate);
@@ -123,7 +131,10 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
     if (!workspace || riskFields.some(([key]) => typeof factorValues[key] !== 'boolean')) return;
     setSavingFactors(true); setErrorMessage(null);
     try {
-      const updated = await api.saveRiskInputs(clientId, factorValues as RiskInputValues, factorNotes, workspace.reviewVersion);
+      const cleanInputs = Object.fromEntries(
+        riskFields.map(([key]) => [key, Boolean(factorValues[key])])
+      ) as unknown as RiskInputValues;
+      const updated = await api.saveRiskInputs(clientId, cleanInputs, factorNotes, workspace.reviewVersion);
       setWorkspace(updated); setTargetRiskBand(updated.riskAssessment.suggestedBand);
       setNextReviewDate(policyDate(updated.riskAssessment.suggestedBand, updated.riskAssessment.intervalDays));
       setSuccessNotice('Agent factor determinations saved; risk remains a proposal until confirmed.');
@@ -639,9 +650,10 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
       {/* Complete Review Modal */}
       <Modal
         isOpen={isCompleteOpen}
-        onClose={() => setIsCompleteOpen(false)}
+        onClose={() => { setErrorMessage(null); setIsCompleteOpen(false); }}
         title="Complete Periodic KYC Review"
         description="Records formal completion and registers next scheduled cycle date."
+        unsavedChanges={false}
       >
         <div className="space-y-4">
           {modalError}
@@ -664,8 +676,9 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
           </div>
 
           <div className="flex justify-end gap-2 pt-2 border-t border-neutral-100">
-            <button data-dialog-cancel
-              onClick={() => setIsCompleteOpen(false)}
+            <button
+              type="button"
+              onClick={() => { setErrorMessage(null); setIsCompleteOpen(false); }}
               className="px-4 py-2 text-sm font-medium text-neutral-600 hover:bg-neutral-100 rounded-lg transition-colors"
             >
               Cancel
