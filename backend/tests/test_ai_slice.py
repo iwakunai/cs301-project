@@ -385,7 +385,7 @@ def test_bad_model_configuration_fails_the_job_and_frees_the_source(env, monkeyp
     assert request_ai(env, client, record(env, "source", source["id"])).status_code == 202
 
 
-def test_shipped_allowlist_holds_only_valid_singapore_foundation_models():
+def test_shipped_allowlist_holds_only_valid_models():
     from app.aws import providers
     assert all(providers.BEDROCK_MODEL_ARN.fullmatch(model) for model in providers.APPROVED_BEDROCK_MODELS)
 

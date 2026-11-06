@@ -5,6 +5,12 @@
 locals {
   account_id = var.allowed_account_id
 
+  # An APAC profile routes to its model in these regions (aws bedrock get-inference-profile, 6 November 2026
+  # for apac.amazon.nova-pro-v1:0). The worker needs the model in each, reachable only through that profile.
+  bedrock_apac_regions = ["ap-southeast-1", "ap-southeast-2", "ap-northeast-1", "ap-northeast-2", "ap-northeast-3", "ap-south-1"]
+  bedrock_apac_prefix  = "inference-profile/apac."
+  bedrock_is_profile   = strcontains(var.bedrock_model_arn, local.bedrock_apac_prefix)
+
   channel_signing_secret_name = "${var.project}-${var.environment}/channel-signing"
 
   rds_actions = [
@@ -68,11 +74,16 @@ locals {
       Resource = ["arn:aws:secretsmanager:${local.region}:${local.account_id}:secret:${local.channel_signing_secret_name}-??????"]
     }]
     # Granted only when a model ARN is supplied; no default model is approved.
-    bedrock = var.bedrock_model_arn == "" ? [] : [{
+    bedrock = concat(var.bedrock_model_arn == "" ? [] : [{
       Effect   = "Allow"
       Action   = ["bedrock:InvokeModel"]
       Resource = [var.bedrock_model_arn]
-    }]
+      }], !local.bedrock_is_profile ? [] : [{
+      Effect    = "Allow"
+      Action    = ["bedrock:InvokeModel"]
+      Resource  = [for region in local.bedrock_apac_regions : "arn:aws:bedrock:${region}::foundation-model/${split(local.bedrock_apac_prefix, var.bedrock_model_arn)[1]}"]
+      Condition = { StringEquals = { "bedrock:InferenceProfileArn" = var.bedrock_model_arn } }
+    }])
     # Execute-API access to the source API is attached in apis.tofu (its ARN exists only after creation).
     source_api_invoke = []
   }

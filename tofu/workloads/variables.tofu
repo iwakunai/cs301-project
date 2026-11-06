@@ -48,7 +48,7 @@ variable "enabled_slices" {
   # Without a model the ai-worker would deploy with no BEDROCK_MODEL_ARN and no Bedrock grant (functions.tofu, iam.tofu).
   validation {
     condition     = !contains(var.enabled_slices, "ai") || var.bedrock_model_arn != ""
-    error_message = "The ai slice needs bedrock_model_arn (the reviewed Singapore foundation model, also listed in backend/app/aws/providers.py APPROVED_BEDROCK_MODELS)."
+    error_message = "The ai slice needs bedrock_model_arn (the reviewed Singapore foundation model or APAC inference profile, also listed in backend/app/aws/providers.py APPROVED_BEDROCK_MODELS)."
   }
 }
 
@@ -193,13 +193,13 @@ variable "function_scaling" {
 }
 
 variable "bedrock_model_arn" {
-  description = "Singapore foundation-model ARN the AI worker may invoke. Empty grants no Bedrock access."
+  description = "Singapore foundation-model or APAC inference-profile ARN the AI worker may invoke. Empty grants no Bedrock access."
   type        = string
   default     = ""
 
   validation {
-    condition     = var.bedrock_model_arn == "" || can(regex("^arn:aws:bedrock:ap-southeast-1::foundation-model/[A-Za-z0-9._:-]+$", var.bedrock_model_arn))
-    error_message = "Use an in-region ap-southeast-1 foundation-model ARN; cross-region inference profiles are not approved."
+    condition     = var.bedrock_model_arn == "" || can(regex("^arn:aws:bedrock:ap-southeast-1:(:foundation-model/[A-Za-z0-9._:-]+|[0-9]{12}:inference-profile/apac\\.[A-Za-z0-9._:-]+)$", var.bedrock_model_arn))
+    error_message = "Use an ap-southeast-1 foundation-model ARN or an APAC inference profile called from ap-southeast-1; other profiles, such as us. or global., are not approved."
   }
 }
 
