@@ -1,6 +1,6 @@
 # Document review corrections - 6 November 2026
 
-Status: PROPOSED on `fix/document-review-issues-2026-11-06`. This receipt describes local code and isolated tests, not deployed acceptance. The PR identifies the tested head commit and integrated main commit.
+Status: PROPOSED on `fix/document-review-issues-2026-11-06`. Implementation commit `5b58d1a`; main `8062f55ca8e56b091b04f1e12ae54473f1faee47` integrated through merge `20cd6a0`. This receipt describes local code and isolated tests, not deployed acceptance.
 
 ## Reported issues and resulting behavior
 
@@ -31,9 +31,10 @@ DOC-08's presentation is corrected. **The cause of the reported production delay
 - TypeScript and Vite production build passed.
 - Upload/selection contracts: 8 passed; review-model contracts: 8 passed; Transcribe upload contracts passed.
 - Focused document/client/upload/staff-copy browser selection: 28 passed, 0 flaky.
-- Full isolated backend suite before integrating the newer main: 1,225 passed, 58 skipped (host native OCR and explicitly gated/provider/live checks). The broader isolated browser selection passed 109 cases. Final integrated results are recorded in the PR and test-evidence entry.
+- After integrating main `8062f55`: full isolated backend suite **1,334 passed, 58 skipped** (host native OCR and explicitly gated/provider/live checks); browser fixtures **109 passed, 0 flaky** across feedback, brand, cloud-security, review workspace, client, demo-capability, staff-copy, MFA, document upload/history and KYC-contact checks. A final copy/visual-capture follow-up passed the production build and all 25 document/client/upload cases.
+- Release build excludes demo modules; upload, review, Transcribe and cloud-auth/token/assessment contracts passed. Tracked-file safety and its 4 negative tests passed; Compose configuration and `git diff --check` passed. These are bounded checks, not comprehensive security certification.
 - Native Tesseract ran in an isolated media container with no network, read-only source/input mounts and temporary scratch storage. The reported `CL-2026-0204-Amelia-Tan/04-payslip.png` (SHA-256 `07857dccbf38d57ec075171990fd153aa8af007629b4b87032c7d4646cd479e1`) yielded SGD 6,000 basic, 500 allowance, 6,500 gross and 5,600 net, with no invented annual income. The same specimen is a regression test; it skips when the host has no Tesseract.
-- The 390px document-review screenshot was inspected: pending fields/findings remain visible, saved decisions/source coordinates are collapsed, processing copy wraps and history stays separate from current decisions.
+- Rendered client creation at 390px, document review at 390px and the saved-decisions dialog were inspected: State is visible, pending fields/findings remain visible, saved decisions/source coordinates are collapsed, processing copy wraps and history stays separate from current decisions.
 
 Full local-stack browser scenarios, real Textract extraction/recovery and deployed Agent/Admin/cross-owner acceptance are separate checks. No AI draft was requested during this task.
 

@@ -26,6 +26,8 @@ test('history shows retained originals, prior decisions and read-only candidates
   await expect(modal).toContainText('Reviewed value: Singapore');
   await expect(modal).toContainText('Corrected from the original.');
   await expect(modal.locator('input,select,textarea')).toHaveCount(0);
+  mkdirSync('output/playwright/document-review-fixes', { recursive: true });
+  await page.screenshot({ path: 'output/playwright/document-review-fixes/saved-decisions.png', fullPage: true });
   await modal.getByRole('button', { name: 'Close dialog' }).click();
   await old.getByRole('button', { name: 'Inspect historical original' }).click();
   await expect(page.getByRole('dialog').getByRole('link', { name: 'Open original in a new tab' })).toHaveAttribute('href', '/synthetic-original');

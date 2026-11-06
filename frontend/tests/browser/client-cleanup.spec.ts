@@ -29,6 +29,8 @@ for (const width of [1440, 390]) test(`client creation requires the visible Stat
   await expect(page.getByLabel('Last fixture command')).toHaveText('none');
   await modal.getByLabel('State / region').fill('Singapore');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  mkdirSync('output/playwright/document-review-fixes', { recursive: true });
+  await page.screenshot({ path: `output/playwright/document-review-fixes/client-create-${width}.png`, fullPage: true });
   await modal.getByRole('button', { name: 'Save & Open Client 360' }).click();
   await expect(page.getByLabel('Last fixture command')).toHaveText('created-state:Singapore');
 });
