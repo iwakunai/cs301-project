@@ -50,6 +50,38 @@ const api = {
     workspace.reviewVersion++;
     return structuredClone(workspace);
   },
+  saveRiskInputs: async (_client, inputs, notes, expectedVersion) => {
+    const allowed = new Set(['pepIndicator', 'highRiskGeography', 'complexOwnership', 'multipleWealthSources', 'materialUnresolvedDiscrepancy', 'missingImportantEvidence']);
+    for (const k of Object.keys(inputs)) {
+      if (!allowed.has(k)) throw new Error(`Extra field ${k} is not permitted.`);
+    }
+    workspace.riskInputs = { ...inputs, notes, version: (workspace.riskInputs?.version || 1) + 1 };
+    workspace.riskAssessment.isProvisional = false;
+    workspace.reviewVersion++;
+    return structuredClone(workspace);
+  },
+  confirmRiskAssessment: async (_client, band, reason, nextReviewDate, expectedVersion) => {
+    workspace.riskAssessment.confirmedBand = band;
+    workspace.riskAssessment.isConfirmedByStaff = true;
+    workspace.riskAssessment.confirmationReason = reason;
+    workspace.riskAssessment.nextReviewDate = nextReviewDate;
+    workspace.reviewVersion++;
+    return structuredClone(workspace);
+  },
+  completeKycReview: async (_client, confirmedBand, nextReviewDate, evidenceNotes, expectedVersion) => {
+    if (!workspace.contactAttempts.some(a => a.clientResponded)) throw new Error('Delivery or acceptance is not an actual client response.');
+    if (!workspace.riskAssessment.isConfirmedByStaff) throw new Error('Confirm the risk band before completing the review.');
+    workspace.reviewStatus = 'COMPLETED';
+    workspace.completionHistory.unshift({
+      completedAt: new Date().toISOString(),
+      completedByStaffName: 'Synthetic Agent',
+      confirmedRiskBand: confirmedBand,
+      nextReviewDate,
+      evidenceNotes
+    });
+    workspace.reviewVersion++;
+    return structuredClone(workspace);
+  },
 } satisfies Partial<ApiClient>;
 createRoot(document.getElementById('root')!).render(<ApiContext.Provider value={api as ApiClient}>
   <main className="workspace-main" style={{ maxWidth: 1200, padding: 16, margin: '0 auto' }}>

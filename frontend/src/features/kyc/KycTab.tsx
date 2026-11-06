@@ -661,6 +661,28 @@ export const KycTab: React.FC<KycTabProps> = ({ clientId, clientEmail, onClientC
             Completion records your review decision. It does not approve a bank account.
           </Alert>
 
+          <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 space-y-2 text-xs">
+            <p className="font-semibold text-neutral-700">Pre-completion review status:</p>
+            <div className="flex items-center gap-2">
+              {!risk.isProvisional ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />}
+              <span className={!risk.isProvisional ? 'text-neutral-700' : 'text-amber-700 font-medium'}>
+                {!risk.isProvisional ? 'Factor determinations saved and up to date' : 'Factor determinations pending review (Save Section 1)'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {risk.isConfirmedByStaff ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />}
+              <span className={risk.isConfirmedByStaff ? 'text-neutral-700' : 'text-amber-700 font-medium'}>
+                {risk.isConfirmedByStaff ? `Risk classification confirmed (${risk.confirmedBand || risk.suggestedBand})` : 'Risk classification awaiting staff confirmation (Confirm Section 2)'}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {responseRecorded ? <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" /> : <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />}
+              <span className={responseRecorded ? 'text-neutral-700' : 'text-amber-700 font-medium'}>
+                {responseRecorded ? 'Actual client response recorded' : 'Actual client response required (A sent message is not a response)'}
+              </span>
+            </div>
+          </div>
+
           <div>
             <label className="block text-sm font-semibold text-neutral-700 mb-1">
               Final Review &amp; Evidence Documentation Notes (Mandatory)

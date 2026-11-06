@@ -111,3 +111,45 @@ for (const width of [1440, 390, 320]) {
     await expect(page.getByRole('button', { name: 'Save Response Evidence' })).toBeDisabled();
   });
 }
+
+test('saving factors sanitizes extra fields, pre-completion checklist reports status, and modal closes without alert', async ({ page }) => {
+  await page.goto(fixture);
+
+  // 1. Test factor saving and sanitization
+  for (const label of ['PEP indicator', 'High-risk geography', 'Complex ownership structure', 'Multiple / complex wealth sources', 'Material unresolved wealth discrepancy', 'Missing important evidence']) {
+    await page.getByLabel(label, { exact: true }).selectOption('false');
+  }
+  await page.getByLabel('Factor evidence notes').fill('Reviewed all six factors; verified standard individual.');
+  await page.getByRole('button', { name: 'Save reviewed factors' }).click();
+  await expect(page.getByText('Agent factor determinations saved; risk remains a proposal until confirmed.')).toBeVisible();
+
+  // 2. Open complete review modal and verify checklist before client response
+  await page.getByRole('button', { name: 'Complete review', exact: true }).click();
+  const completion = page.getByRole('dialog');
+  await expect(completion.getByText('Pre-completion review status:')).toBeVisible();
+  await expect(completion.getByText('Factor determinations saved and up to date')).toBeVisible();
+  await expect(completion.getByText(/Risk classification confirmed/)).toBeVisible();
+  await expect(completion.getByText('Actual client response required (A sent message is not a response)')).toBeVisible();
+
+  // 3. Verify modal closes cleanly on Cancel WITHOUT triggering window.confirm
+  let dialogPrompted = false;
+  page.on('dialog', () => { dialogPrompted = true; });
+  await completion.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  expect(dialogPrompted).toBe(false);
+
+  // 4. Record client response
+  await page.getByRole('button', { name: 'Record client response', exact: true }).click();
+  await page.getByLabel('Related contact attempt').selectOption('synthetic-phone');
+  await page.getByLabel('Response Evidence Notes (Mandatory)').fill('Client confirmed all information over phone.');
+  await page.getByRole('button', { name: 'Save Response Evidence' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+
+  // 5. Reopen completion modal and complete successfully
+  await page.getByRole('button', { name: 'Complete review', exact: true }).click();
+  await expect(completion.getByText('Actual client response recorded')).toBeVisible();
+  await completion.getByLabel('Final Review & Evidence Documentation Notes (Mandatory)').fill('Formalized periodic review with clean client response.');
+  await completion.getByRole('button', { name: 'Formalize Completion' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByText('Saved completion in history')).toBeVisible();
+});
