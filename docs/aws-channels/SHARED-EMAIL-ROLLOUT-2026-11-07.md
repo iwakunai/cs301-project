@@ -1,5 +1,7 @@
 # Shared client email intake — 7 November 2026 (PROPOSED)
 
+> **Code-first release recorded 7 November, approximately11:02 Asia/Singapore:** PR36 merged at `68bbeae`; the supplied apply completed21 existing Lambda image updates and released the SPA, with email availability off. Public HTML matched the released entry asset. Receiving infrastructure and live mail acceptance are still pending. [Exact receipt and limits](RELEASE-2026-11-07.md). The original proposal below retains its source/validation scope; it is superseded for merge/code-release status only.
+
 Implementation branch: `feat/shared-email-intake-2026-11-07`, based on freshly fetched course main `760bc9861a3dab3a6a4fc1e965cf33e2e193c6f1`. This document describes the proposed release and operator gates. It does not establish cloud deployment or live acceptance. The implementation commit and actual offline receipts are recorded in the final branch handoff; older dated channel documents remain historical evidence.
 
 ## Product contract

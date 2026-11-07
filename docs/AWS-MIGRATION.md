@@ -1,5 +1,7 @@
 # Shared email intake - 7 November 2026 (PROPOSED)
 
+**Code release checkpoint,7November approximately11:02Asia/Singapore:** fetched course main verifies PR36 merge `68bbeae`; supplied apply shows0/21/0 and SPA release, with email availability/reply routing still off. Public root200 references the released entry asset. Receiving provisioning, live permission/header and workflow acceptance remain pending. [Receipt, image digest and recovery limits](aws-channels/RELEASE-2026-11-07.md). Older proposal wording below is historical for merge/release status only.
+
 Based on course main `760bc98`, `feat/shared-email-intake-2026-11-07` adds staged receiving and Agent-only availability to the existing Core/email-adapter/notify-worker flow. No new table, migration, Lambda, bucket, queue or API. Cloud documents require Agent classification; originals stage outside SQL and bind after current-owner/cycle/dedupe rechecks. Refusal acknowledgement now requires durable audit/outbox persistence. Existing human approval and KYC response boundaries remain. Optional foundation presence, paused receipt and post-canary availability have separate switches; exact shared recipient, scoped SSE-KMS grant correction and KYC-only Reply-To require reviewed plans. Backend and SPA travel together. [Configuration, resource/permission/cost scope, operator steps, acceptance and pause](aws-channels/SHARED-EMAIL-ROLLOUT-2026-11-07.md). No AWS changes or real-message acceptance were performed during implementation.
 
 # Document review corrections - 6 November 2026 (PROPOSED)
