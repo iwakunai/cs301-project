@@ -41,7 +41,7 @@ def test_document_columns_are_separate_low_confidence_review_candidates():
         "confidencePercent": 96, "boundingBox": {"left": 10, "top": 20, "width": 800, "height": 30}}]}
     result = media.mapped_candidates({"pages": [page]}, {}, {"sha256": "actual", "acceptedVersion": 1})
     assert [(x["fieldKey"], x["extractedValue"]) for x in result] == [("address", "24 Demo Crescent"), ("postalCode", "018888")]
-    assert all(x["isLowConfidence"] and x["disposition"] == "PENDING_REVIEW" for x in result)
+    assert all(not x["isLowConfidence"] and x["reviewReasons"] == ["LAYOUT_REVIEW"] and x["disposition"] == "PENDING_REVIEW" for x in result)
     assert all(x["sourceQuote"] == page["lines"][0]["text"] for x in result)
 
 
@@ -104,15 +104,14 @@ def test_typed_mapping_ignores_narrative_labels_and_retains_units():
     assert candidates[2]["parseIssue"] and candidates[2]["normalizedValue"] is None
 
 
-def test_vertical_date_beside_other_column_and_garbled_expiry_are_visible():
+def test_multi_label_row_does_not_borrow_date_from_next_line_and_garbled_expiry_is_visible():
     lines = ["DATE OF BIRTH STATE Singapore", "1990-04-15", "EXPIRY DATE Zosetas Country Singapore"]
     page = {"pageNumber": 1, "lines": [{"text": line, "confidencePercent": 90,
         "boundingBox": {"left": 0, "top": index * 30, "width": 500, "height": 25}} for index, line in enumerate(lines)]}
     candidates = media.mapped_candidates({"pages": [page]}, {}, {"sha256": "actual", "acceptedVersion": 1, "documentType": "PASSPORT"})
-    birth = next(c for c in candidates if c["fieldKey"] == "dateOfBirth")
+    assert not any(c["fieldKey"] == "dateOfBirth" for c in candidates)
     expiry = next(c for c in candidates if c["fieldKey"] == "expiryDate")
-    assert birth["normalizedValue"] == "1990-04-15" and "STATE Singapore\n1990" in birth["sourceQuote"]
-    assert expiry["parseIssue"] and expiry["isLowConfidence"] and expiry["normalizedValue"] is None
+    assert expiry["parseIssue"] and "PARSE_ISSUE" in expiry["reviewReasons"] and expiry["normalizedValue"] is None
 
 
 def test_inference_releases_sql_and_rechecks_owner_before_commit(tmp_path, monkeypatch):

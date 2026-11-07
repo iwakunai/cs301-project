@@ -1,3 +1,7 @@
+# Onboarding candidate safety - 7 November 2026 (PROPOSED)
+
+From refreshed main6eecee6 (PR40 merged), the selected three fixes constrain next-line OCR mapping, preserve each accepted fact's currency during conflict checks and separate OCR scores from repeated/conflicting/layout/parse review reasons. Optional candidate `reviewReasons` metadata travels with backend+SPA; legacy metadata remains neutral and no stored original/candidate is rewritten. Existing explicit approval/owner/version/source barriers remain. No migration, model/provider request, IAM, resource, queue, schedule, slice or rollout setting changes; no AWS mutation. [Contract and validation](../changes/document-review-fixes/CANDIDATE-SAFETY-2026-11-07.md).
+
 # Agent task-origin labels - 7 November 2026 (PROPOSED)
 
 From refreshed main04d5350 (includes PR38/39), Core projects safe taskDraftStatus and known MODEL/SOURCE origin without exposing private diagnostics or rewriting records. The SPA shows short Agent labels and independent task-outcome notices. Normal backend+SPA release required; no schema/IAM/model/receiving/publication/queue/resource change or AWS mutation. Legacy metadata remains neutral. [Contract and rollout](../changes/ai-task-drafts/TASK-ORIGIN-LABELS-2026-11-07.md).
