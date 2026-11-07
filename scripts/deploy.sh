@@ -77,7 +77,8 @@ command -v tofu >/dev/null || die "tofu is not installed."
 # ---------------------------------------------------------------- offline checks
 check_dir() {  # check_dir <dir> [init flags]
   echo "== $1"
-  (cd "$1" && tofu init -backend=false -input=false >/dev/null && tofu validate && tofu test)
+  # The offline tests assert the edge key is off by default, so they must not see the real one that plan/apply need.
+  (cd "$1" && unset TF_VAR_edge_origin_key && tofu init -backend=false -input=false >/dev/null && tofu validate && tofu test)
 }
 
 run_checks() {

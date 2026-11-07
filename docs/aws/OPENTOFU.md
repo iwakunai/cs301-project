@@ -100,7 +100,7 @@ All functions draw from one account-wide concurrency pool. A new account can sta
 `scripts/deploy.sh` runs the order of operations above in one command; `.github/workflows/deploy.yml` runs the same script from GitHub Actions. Both plan first and never run `destroy`; the script asks for typed approval, and the workflow's approval is a merged pull request whose plan passed. Proposed 5 November security release: approved apply now checks/applies database migrations after foundation and before any Lambda image update. Failure stops the remaining release. Plan-only mode lists local migration filenames/checksums without SQL access. [Security release prerequisites, approval and rollback](../auth/cloud-security/README.md#using-github-actions) supersede the earlier manual-only M8 note for this release path. Existing manual migration/bootstrap scripts remain available.
 
 ```sh
-scripts/deploy.sh check                      # offline: fmt, validate, test for both stacks and every module
+scripts/deploy.sh check                      # offline: fmt, validate, test for both stacks and every module (runs without TF_VAR_edge_origin_key, so the "edge key off" tests hold even where the secret is set)
 scripts/deploy.sh plan                        # checks the AWS account, plans foundation and workloads
 scripts/deploy.sh apply                       # plan, type 'apply', apply; builds the image if backend/ changed
 scripts/deploy.sh apply --spa                 # also releases the SPA (needs VITE_COGNITO_DOMAIN / VITE_COGNITO_CLIENT_ID)
