@@ -24,7 +24,7 @@ All six features and the audit are **implemented and deployed** (items 2 and 3 b
 
 ## 1a. Built on a task branch, not deployed
 
-Items 2 and 3 were built on `feat/audit-async-capture-and-source-ip` (base `141d10e`, **PROPOSED**: working tree not yet committed, not merged, not deployed). The live account still behaves as described in the original rows until the rollout in the 7 November entry of [AWS-MIGRATION.md](../aws/AWS-MIGRATION.md) is approved and run.
+Items 2 and 3 were built on `feat/audit-async-capture-and-source-ip` (base `141d10e`, **PROPOSED**: implementation commit `3bff7d0`, not merged, not deployed). The live account still behaves as described in the original rows until the rollout in the 7 November entry of [AWS-MIGRATION.md](../aws/AWS-MIGRATION.md) is approved and run.
 
 | # | Was | Now (on the branch) | Evidence |
 |---|---|---|---|
