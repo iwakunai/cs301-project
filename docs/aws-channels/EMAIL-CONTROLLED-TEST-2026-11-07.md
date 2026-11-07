@@ -1,5 +1,14 @@
 # Shared email controlled-test activation - 7 November 2026
 
+## First live mail checkpoint - 7 November, recorded12:35Asia/Singapore
+
+The operator reports the first controlled plain-text email now appears in the intended client's sources list with status Awaiting review. This is operator-reported end-to-end arrival after a real send, not independent browser/API observation. Exact arrival latency, source count/ID, raw SES headers, message body, audit delivery, automatic AI/task state and duplicate handling were not separately inspected. No sender address or private content is retained in this receipt.
+
+The existing SES/S3/SQS/adapter/CRM path successfully produced a visible source for this case; individual permission and authentication-negative cases remain unverified. The last deployment configuration remains acceptance=true/mime-q=true/publication=false; no setting changed for this test. User performed the authorized send and client preparation; assistant made no cloud write. Account426909276917/prod/ap-southeast-1, prior run's reused backend tag and full slices unchanged; no new source SHA/digest was supplied. Normal message/storage/KMS/queue/Lambda/SQL/audit costs apply. Preserve the unapproved source/original; no purge/replay/deletion or automatic approval.
+
+Next requested test is a second controlled email with one small exploration-pack PDF, checking unclassified/held evidence and original access without classification, extracted-field writes, AI or approval. No PDF result has arrived yet. Audio/refusal/ownership/duplicates/KYC Reply-To and publication acceptance remain pending. Earlier pending-first-mail text below is historical at its stated checkpoint.
+
+
 Recorded approximately12:32Asia/Singapore. User ran the reviewed manual Deploy apply after the supplied activation plan showed only foundation0/1/0 (receipt rule false->true) and workloads0/1/0 (mime-q mapping false->true). Account426909276917/prod/ap-southeast-1; complete slices core-audit,imports,channels,transcribe,reminders-kyc-notify,ai,textract retained. No assistant cloud write. Last independently verified source baseline04224fcf6ba69552e562e6723c2d5123f2386553; exact new run SHA/ID/start/end were not supplied.
 
 ## Prior paused readback

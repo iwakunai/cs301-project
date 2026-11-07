@@ -1,5 +1,7 @@
 # Shared email intake - 7 November 2026 (PROPOSED)
 
+> **First live email,7November recorded12:35Singapore:** operator reports controlled plain-text email visible in the intended client sources, Awaiting review. This verifies arrival for one case, not all provider/permission/role/attachment/AI behavior. Publication remains off; PDF test pending. [Bounded receipt](aws-channels/EMAIL-CONTROLLED-TEST-2026-11-07.md).
+
 > **Controlled-test activation,7November recorded12:32Singapore:** supplied workflow finished; mime-q false->true completed0/1/0, foundation outputs acceptingtrue, CRM availabilityfalse. Foundation completion lines/run SHA omitted. Prior paused destination/backlog readback passed; no real email acceptance yet. [Receipt and remaining tests](aws-channels/EMAIL-CONTROLLED-TEST-2026-11-07.md). Earlier paused checkpoints retain their dates.
 
 > Operator Console readback,7November approximately12:04Asia/Singapore: project receipt set Active; rule Disabled; TLS Required; spam/virus scanning Enabled; one S3 delivery action. Recipient and bucket/prefix values were not included in the reply. Those values, direct Lambda trigger state and current queue/DLQ counts remain pending. No setting changed during this readback; do not enable receipt or publication yet.
