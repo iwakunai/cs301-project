@@ -64,6 +64,12 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
   const cancelRejection = useRef<HTMLButtonElement>(null);
   const document = useMemo(() => transcriptDocument(source), [source]);
   const candidates = saved.proposedUndatedTasks || [];
+  const taskDraftNotice = saved.taskDraftStatus && ({
+    READY: 'AI task drafts ready. Review before adding.',
+    PARTIAL: 'Some AI drafts couldn’t be used. Check each suggestion.',
+    FALLBACK: candidates.length ? 'AI task drafts couldn’t be used. Review the source suggestions.' : 'AI task drafts couldn’t be used. Add a task manually.',
+    EMPTY: 'No AI-written tasks available. Check the source for follow-ups.',
+  } as const)[saved.taskDraftStatus];
   const legacyChecks = saved.reviewIssues === undefined ? [...new Set(saved.ambiguities || [])] : [];
   const selectedQuotes = tasks.map(task => taskExcerpt(task.description));
   const issues = (saved.reviewIssues || []).filter(issue => issue.blocking && (issue.kind !== 'TASK_UNCERTAINTY' || !!issue.sourceQuote && tasks.some(task => task.description.includes(issue.sourceQuote!))));
@@ -231,6 +237,7 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
       <aside className="review-task-pane" aria-label="Task review">
         <header className="review-pane-heading"><h4>Tasks <span>{tasks.length} selected</span></h4><button type="button" aria-label="Add task manually from task pane" disabled={locked || tasks.length >= 30} onClick={() => beginTask({ quote: '' })}><Plus size={17} /></button></header>
         <div className="review-task-toolbar"><label className="review-task-search"><Search size={16} aria-hidden="true" /><input aria-label="Search tasks" placeholder="Search tasks" value={search} onChange={event => { setSearch(event.target.value); setRevealNotice(''); }} /></label><div className="review-task-filters" aria-label="Filter review tasks">{(['all', 'selected', 'suggested'] as const).map(value => <button key={value} type="button" aria-pressed={filter === value} onClick={() => { setFilter(value); setRevealNotice(''); }}>{value[0].toUpperCase() + value.slice(1)}</button>)}</div><p role="status" className="review-results">{visibleRows.length} shown · {tasks.length}/30 selected</p></div>
+        {taskDraftNotice && <p className="review-task-notice" role="status" aria-label="Task drafting status">{taskDraftNotice}</p>}
         {revealNotice && <p className="review-subtle" role="status">{revealNotice}</p>}
         <div ref={taskList} className="review-task-list" tabIndex={0} aria-label="Review task list">
           {editor && <div className="review-task-editor" aria-label="Task editor"><div className="review-pane-heading"><h4>{editor.localId ? 'Edit task' : 'Add task'}</h4><button type="button" aria-label="Cancel task editor" disabled={busy} onClick={() => { const key = editor.localId; setEditor(null); setEditorError(''); if (key) scrollToTask(key); }}><X size={17} /></button></div>
@@ -242,7 +249,7 @@ export function AiProposalReview({ proposal, source, onDecisionComplete, onClose
             {editorError && <p role="alert">{editorError}</p>}<button type="button" className="task-button task-button-primary" disabled={locked || !editor.title.trim() || !editor.dueDate || !editor.confirmed} onClick={addTask}>{editor.localId ? 'Update task' : 'Add to draft'}</button>
           </div>}
           {visibleRows.map(row => { const annotation = annotations.find(value => value.key === row.key); const open = expanded === row.key; return <article key={row.key} ref={element => { if (element) taskRefs.current.set(row.key, element); else taskRefs.current.delete(row.key); }} className={`review-task-card ${row.kind === 'selected' ? 'is-selected' : ''} ${row.dismissed ? 'is-dismissed' : ''} ${focus?.key === row.key ? 'is-focused' : ''}`} aria-label={`${row.kind === 'selected' ? 'Selected' : 'Suggested'} task ${row.index + 1}`}>
-            <div className="review-task-meta"><span>{row.kind === 'selected' && <Check size={13} />}{row.dismissed ? 'Dismissed' : row.kind === 'selected' ? 'Selected' : 'Suggested'}</span>{annotation && <button type="button" aria-label={`Show source: ${sourceLabel(annotation.anchor)}`} onClick={() => selectPassage(row.key, 'transcript')}>{sourceLabel(annotation.anchor)}</button>}</div>
+            <div className="review-task-meta"><span>{row.kind === 'selected' && <Check size={13} />}{row.dismissed ? 'Dismissed' : row.kind === 'selected' ? 'Selected' : row.candidate?.draftMethod === 'MODEL' ? 'AI drafted' : row.candidate?.draftMethod === 'SOURCE' ? 'From source' : 'Suggested'}</span>{annotation && <button type="button" aria-label={`Show source: ${sourceLabel(annotation.anchor)}`} onClick={() => selectPassage(row.key, 'transcript')}>{sourceLabel(annotation.anchor)}</button>}</div>
             <button type="button" className="review-task-expand" aria-label={`${open ? 'Collapse' : 'Expand'} task: ${row.title}`} aria-expanded={open} aria-controls={open ? `details-${row.key}` : undefined} onClick={() => setExpanded(open ? undefined : row.key)}><strong>{row.title}</strong><ChevronDown size={16} aria-hidden="true" /></button>
             <p className="review-task-date">{row.date ? `${row.kind === 'selected' ? 'Due' : 'Suggested date:'} ${row.date}` : 'Choose a date when adding'}{row.task ? ` · ${row.task.priority.toLowerCase()}` : ''}</p>
             {open && <div id={`details-${row.key}`} className="review-task-details">{row.task ? <>{row.task.description && <p>{row.task.description.split('\nSource excerpt: ')[0]}</p>}{row.quote && <blockquote>{row.quote}</blockquote>}<div className="review-card-actions"><button type="button" disabled={locked} onClick={() => editTask(row.task!)}>Edit</button><button type="button" disabled={locked || !!editor} onClick={() => { setTasks(current => current.filter(task => task.localId !== row.key)); setExpanded(undefined); }}>Remove</button></div></> : <>

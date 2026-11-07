@@ -1,3 +1,7 @@
+# Agent task-origin labels - 7 November 2026 (PROPOSED)
+
+From refreshed main04d5350 (includes PR38/39), Core projects safe taskDraftStatus and known MODEL/SOURCE origin without exposing private diagnostics or rewriting records. The SPA shows short Agent labels and independent task-outcome notices. Normal backend+SPA release required; no schema/IAM/model/receiving/publication/queue/resource change or AWS mutation. Legacy metadata remains neutral. [Contract and rollout](../changes/ai-task-drafts/TASK-ORIGIN-LABELS-2026-11-07.md).
+
 # Email task source spans - 7 November 2026 (PROPOSED)
 
 Fresh-main04224fc follow-up preserves wrapped mail action spans/exact quote lineage, rejects interior fragments, preserves validated model fields and logs bounded rejection reasons. Prior PR32 is merged and observed running; the live log shows0accepted/2rejected model tasks, not their reasons. No API/schema/IAM/model/resource/settings change. Normal reviewed backend release required; stored proposals remain unchanged, fresh draft/live quality check pending. [Diagnosis and contract](../changes/ai-task-drafts/EMAIL-WRAPPING-2026-11-07.md).
