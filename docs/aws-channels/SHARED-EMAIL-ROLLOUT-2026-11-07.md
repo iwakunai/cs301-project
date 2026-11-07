@@ -1,5 +1,7 @@
 # Shared client email intake — 7 November 2026 (PROPOSED)
 
+> **Partial apply,7November recorded11:43Singapore:** PR37 merged04224fc; foundation completed MX/S3/SQS/key-policy changes then failed deployment-role `ses:CreateReceiptRuleSet`. Workloads mail pause has not applied. [Recovery and exact permission scope](PARTIAL-APPLY-2026-11-07.md). Preserve completed resources; review a fresh plan after the role correction. No successful receiving activation is claimed.
+
 > **7 November queue precedence correction (PROPOSED):** the first provisioning plan exposed the active Transcribe profile replacing the private queue override map, so mime-q remained enabled. The new audio-only profile input preserves the mail pause. Hold the old plan; review/deploy [this focused correction](QUEUE-ROLLOUT-PRECEDENCE-2026-11-07.md) before relying on the pause control. Existing operator tfvars stay as instructed.
 
 Implementation branch: `feat/shared-email-intake-2026-11-07`, based on freshly fetched course main `760bc9861a3dab3a6a4fc1e965cf33e2e193c6f1`. This document describes the proposed release and operator gates. It does not establish cloud deployment or live acceptance. The implementation commit and actual offline receipts are recorded in the final branch handoff; older dated channel documents remain historical evidence.

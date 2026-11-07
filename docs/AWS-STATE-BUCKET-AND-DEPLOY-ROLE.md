@@ -467,6 +467,22 @@ cat > "$D/d-edge-iam.json" <<'EOF'
       "Resource": "arn:aws:ses:*:__ACCOUNT__:*"
     },
     {
+      "Sid": "SingaporeSesReceiptProvisioning",
+      "Effect": "Allow",
+      "Action": [
+        "ses:CreateReceiptRuleSet", "ses:CreateReceiptRule", "ses:DescribeReceiptRuleSet",
+        "ses:DescribeReceiptRule", "ses:DescribeActiveReceiptRuleSet",
+        "ses:SetActiveReceiptRuleSet", "ses:UpdateReceiptRule"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "__REGION__",
+          "aws:PrincipalAccount": "__ACCOUNT__"
+        }
+      }
+    },
+    {
       "Sid": "Budget",
       "Effect": "Allow",
       "Action": "budgets:*",
@@ -533,6 +549,8 @@ done
 ```
 
 Read each file once before creating it. The Python line checks that each is valid JSON and under the managed-policy size limit.
+
+**SES receipt permission correction,7November2026:** receipt-management actions do not support resource-level IAM scoping, so the separate region/account-limited receipt statement above uses `Resource: "*"`; the ARN-scoped Email statement alone cannot authorize receipt-set creation. For an existing GitHub deployment role, follow the [partial-apply recovery](aws-channels/PARTIAL-APPLY-2026-11-07.md) and its role-only inline patch instead of replacing a shared managed policy. This documentation does not change live IAM permissions automatically.
 
 ## 2.4 Create the role and attach the policies
 
