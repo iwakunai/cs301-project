@@ -226,6 +226,20 @@ def test_worker_persists_model_task_fields_with_existing_owner_and_approval_guar
     assert env.sql("SELECT count(*) AS n FROM records WHERE kind='task'")[0]["n"] == 0
 
 
+def test_rejected_task_diagnostics_log_fixed_reasons_without_model_content(env, caplog):
+    caplog.set_level("INFO")
+    _, _, job_id = queued(env)
+    response = json.loads(GOOD["output"]["message"]["content"][0]["text"])
+    private_wording = "private-model-wording-" * 20
+    response["taskSuggestions"] = [{"sourceSentenceId": "sentence-0", "sourceQuote": QUOTE,
+        "title": private_wording, "description": "Send the renewal form.", "dueDate": "2026-12-21"}]
+    answers(env, converse(json.dumps(response)))
+    assert process(job_id) == "completed"
+    outcome, = [record.getMessage() for record in caplog.records if "AI draft outcome" in record.getMessage()]
+    assert "rejected_task_drafts=1" in outcome and "TASK_FIELDS" in outcome
+    assert private_wording not in outcome and "private-model-wording" not in outcome and QUOTE not in outcome
+
+
 def test_duplicate_and_replayed_deliveries_create_no_second_draft(env):
     from app.lambda_handlers import ai_worker
     client, _, job_id = queued(env)

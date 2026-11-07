@@ -71,10 +71,11 @@ def _work(job):
     drafted = make_provider().propose(source, client)
     diagnostics = drafted.get("aiDiagnostics", {})
     # Counts and fixed status only: never log notes, model replies or task wording.
-    log.info("AI draft outcome pipeline=%s facts=%s task_candidates=%s model_task_drafts=%s rejected_task_drafts=%s summary=%s",
+    log.info("AI draft outcome pipeline=%s facts=%s task_candidates=%s model_task_drafts=%s rejected_task_drafts=%s summary=%s rejected_task_reasons=%s summary_reason=%s",
              diagnostics.get("pipelineVersion", "legacy"), len(drafted.get("structuredFacts", [])),
              len(drafted.get("proposedUndatedTasks", [])), diagnostics.get("taskDraftsAccepted", 0),
-             diagnostics.get("taskDraftsRejected", 0), drafted.get("summaryStatus", "UNAVAILABLE"))
+             diagnostics.get("taskDraftsRejected", 0), drafted.get("summaryStatus", "UNAVAILABLE"),
+             diagnostics.get("taskDraftRejectionReasons", {}), diagnostics.get("summaryReason", "UNKNOWN"))
     with db.tx() as c:
         _jobs.still_claimed(c, job)
         # execute_job re-checks owner, versions and aiStatus before saving the draft.
