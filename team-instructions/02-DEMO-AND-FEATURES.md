@@ -1,6 +1,6 @@
 # Demonstrate distinct workflows
 
-Read the [15-minute runbook](../docs/PROJECT-DEMO-PLAN-15-MINUTES.md), [input/KYC matrix](../docs/INPUTS-AND-KYC-TEST-MATRIX.md), [follow-up walkthrough](../docs/FOLLOW-UP-TASKS-WALKTHROUGH.md) and [role/tab guide](../docs/ROLE-AND-TAB-WALKTHROUGH.md). Synthetic assets live in the source checkout's `Scrooge-CRM-Demo-Pack`; open its INDEX.html.
+Read the [15-minute runbook](../docs/demo/PROJECT-DEMO-PLAN-15-MINUTES.md), [input/KYC matrix](../docs/demo/INPUTS-AND-KYC-TEST-MATRIX.md), [follow-up walkthrough](../docs/changes/FOLLOW-UP-TASKS-WALKTHROUGH.md) and [role/tab guide](../docs/demo/ROLE-AND-TAB-WALKTHROUGH.md). Synthetic assets live in the source checkout's `Scrooge-CRM-Demo-Pack`; open its INDEX.html.
 
 | Feature | Workflow and outcome | Control to show |
 |---|---|---|

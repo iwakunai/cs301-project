@@ -1,65 +1,102 @@
-**Current status — 6 November 2026.** This repository runs locally through Docker Compose and also has a cloud deployment: see [AWS status](docs/AWS-STATUS-AND-NEXT-STEPS.md). **Merging a change to a deploy path into `main` applies it to AWS automatically** ([how](docs/OPENTOFU.md)). All data remains synthetic. The local instructions below are unaffected.
+# Scrooge Global Bank CRM
 
-**Custom cloud sign-in — 5 November 2026, merged through PR #12 at `db682a9`.** The existing local sign-in design now has a Cognito SRP/MFA connection, with hosted OAuth as a rollback. Read [implementation, rollout and previews](docs/custom-sign-in/README.md).
+A staff-facing CRM for a private bank, built for CS301 (ITSA) by Group 4, Team 1. Relationship managers (Agents) manage clients, capture meetings and messages, review AI-drafted summaries and tasks, onboard clients from uploaded documents, and run KYC reviews. Administrators and a Root administrator manage staff and oversight.
 
-Staff authentication update: [split sign-in, authenticator setup, recovery and session controls](docs/auth-2fa/IMPLEMENTATION.md). Enter email/password, then the six-digit code. New staff enroll their own authenticator; all roles can open Sign-in & security. Local sessions end after15 idle minutes or1 hour overall. Existing published demo accounts remain local fixtures.
+The system runs on AWS in `ap-southeast-1` and is defined with OpenTofu. The same code also runs locally through Docker Compose for development.
 
-AI reliability update: [same-model summary recovery and validation](docs/ai-quality/IMPLEMENTATION.md). Qwen2.5 3B is unchanged; summary-only retry preserves task choices and source-based drafts remain subject to Agent review.
+> **All data is synthetic.** This is a course prototype. It has not been accepted for banking use, and load, failover and cost acceptance are still open (see [Status and limitations](#status-and-limitations)).
 
-Agent UI/UX cleanup: [17 October review-action simplification](docs/uiux-cleanup/REVIEW-ACTIONS.md) gives the panel two main actions, Save draft and Approve summary, with confirmed rejection under More actions. See the [26-issue implementation and validation](docs/uiux-cleanup/IMPLEMENTATION.md) and [original investigation](docs/uiux-cleanup/PLAN.md).
+- Staff web app: https://itsag1t7.com (sign-in through Amazon Cognito with an authenticator code)
+- API health: https://api.itsag1t7.com/health
 
-The [transcript and task review workspace](docs/interaction-review/TRANSCRIPT-WORKSPACE.md) provides audio navigation, an immutable transcript, explicit draft saves and separate approval. Its initial implementation merged through PR #9 at `b1948ca`; the cleanup above records subsequent improvements and scoped verification.
+## Features
 
-# Scrooge Global Bank CRM — local integration build
+- **Client 360, accounts and transactions.** Role-aware views of clients, accounts, balances and transactions. Admins cannot read balances or transactions. [Role and tab walkthrough](docs/demo/ROLE-AND-TAB-WALKTHROUGH.md).
+- **Interaction capture.** Notes, email, simulated WhatsApp, meeting audio and documents become interaction sources with the original file kept and linked.
+- **AI-assisted review.** Transcription (Amazon Transcribe) and extraction (Amazon Bedrock) propose a summary, facts and dated follow-up tasks. Nothing is applied until an Agent edits and approves it.
+- **Onboarding and KYC.** Document OCR (Amazon Textract) produces candidates with source lineage that a person resolves. Six-factor risk review, client contact and response are recorded separately.
+- **Daily banking import.** A separate source API feeds transactions and balance snapshots, verified by manifest and hash.
+- **Reminders and email.** Due-task reminders and KYC notices, sent through Amazon SES with delivery feedback kept separate from a client's actual response.
+- **Independent audit trail.** Audit events are captured after the business outcome, delivered to an S3 bucket with Object Lock (Governance mode), and survive audit-path failures.
+- **Access control.** Roles are Agent, Admin and Root. Every call re-checks that the staff member is active and owns the client, and edits use optimistic versions (stale saves return 409).
 
-> Course repository: https://github.com/cs301-itsa/project-2026-27T1-g4-t1. The runnable application and original contributor history are on the default branch `main`. Read [team setup instructions](docs/TEAM-DEVELOPMENT.md). OpenTofu definitions for the AWS allocation are in `tofu/`; running the application locally creates no AWS resources.
+## Architecture
 
-**Task filters — 15 October 2026.** Search, five status choices and unfinished-work shortcuts replace the completed/dismissed checkbox. [Walkthrough, scoped tests and screenshots](docs/task-filters/README.md).
+```
+Browser ── CloudFront (OAC, WAF) ── S3 SPA bucket
+   │
+   └── API Gateway (Cognito authorizer) ── core Lambda ── Aurora PostgreSQL (Data API)
+                                              │
+                                              └── outbox ── publisher ── SQS queues ── worker Lambdas ── Textract / Transcribe / Bedrock / SES
+Source API (IAM/SigV4) ── manifest ── fetch ── processor ──► Aurora
+audit capture ── audit-q ── audit-writer ──► S3 audit bucket (Object Lock)
+```
 
-**Dated follow-ups — 15 October 2026.** Clear dated actions omitted by model extraction receive a bounded source check, with visible editable date recommendations and human approval preserved. Read [the correction, screenshots and remaining limits](docs/f4-dated-followups/README.md). Existing saved proposals are not silently rewritten.
+| Concern | AWS service | Code |
+|---|---|---|
+| SPA hosting | S3 + CloudFront with Origin Access Control, WAF | `frontend/` |
+| HTTP API | API Gateway REST API with a Cognito authorizer, one `core` Lambda (FastAPI through Mangum) | `backend/app/main.py`, `backend/app/lambda_handlers/core.py` |
+| Database | Aurora PostgreSQL Serverless v2 (writer and reader) accessed with the RDS Data API | `backend/app/db_dataapi.py`, `backend/migrations/` |
+| Identity | Cognito user pool, SRP sign-in, mandatory TOTP | `backend/app/auth_cloud.py`, `frontend/src/auth/` |
+| Async work | Publisher Lambda, 13 SQS work queues with their DLQs, worker Lambdas | `backend/app/lambda_handlers/` |
+| Documents, audio, AI | Textract, Transcribe, Bedrock | `backend/app/aws/`, `document_cloud.py`, `audio_cloud.py` |
+| Imports | HTTP API (IAM only) backed by `manifest`; `fetch` and `processor` Lambdas; raw and quarantine buckets | `backend/app/imports.py`, `source_export.py` |
+| Email | SES send, receive and feedback events | `lambda_handlers/notify_worker.py`, `email_adapter.py`, `feedback_worker.py` |
+| Audit | Capture, audit-writer, S3 bucket with Object Lock | `backend/app/audit.py`, `lambda_handlers/audit_writer.py` |
+| Infrastructure | OpenTofu: a foundation stack and a workloads stack | `tofu/`, `tofu/workloads/` |
 
-**AWS adapter preparation — 14 October 2026.** Real Data API, Cognito token, private S3, Bedrock/Textract/Transcribe and SQS/SES/audit-dispatch adapters now have offline contract tests. Read [what is built and how to integrate it](docs/AWS-ADAPTERS.md). The local app remains the default and does not use them. Since then, the cloud runtime (`APP_ENV=aws`, `backend/app/lambda_handlers`) has been built on these adapters.
+One environment is **21 Lambda functions, 11 S3 buckets, 29 SQS queues (13 work, 13 DLQ, 3 delivery-failure), 2 APIs and 10 schedules**, all sharing one arm64 container image. The allocation is fixed in [architecture/Fixed-Resource-Manifest.md](architecture/Fixed-Resource-Manifest.md) and asserted by the OpenTofu tests. `deploy/slices.txt` selects which function groups ("slices") are deployed.
 
-**Current demo build — 8 October 2026.** Start with [the 15-minute presentation plan](docs/PROJECT-DEMO-PLAN-15-MINUTES.md), [input/KYC test matrix](docs/INPUTS-AND-KYC-TEST-MATRIX.md), [demo pack](Scrooge-CRM-Demo-Pack/INDEX.html) and [maintained AWS migration plan](docs/AWS-MIGRATION.md). Compose selects four clean demo clients and eight local services, with real Tesseract OCR, Whisper transcription and Ollama model proposals. The published staff credentials remain local fixtures. The optional client chat simulator requires the [demo build and server capability](docs/uiux-cleanup/IMPLEMENTATION.md#optional-local-demo-tools); it is not a live Meta connection.
+## Tech stack
 
-This is the first application implementation using the supplied TypeScript frontend and the selected Python modular backend. The Compose build described here runs locally and all data is **synthetic only**. The cloud deployment uses separate Lambda entry points, not this Compose stack; read [the migration plan](docs/AWS-MIGRATION.md) for how they relate.
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS 4, `aws-amplify` for Cognito
+- **Backend:** Python 3.12, FastAPI, boto3 AWS adapters; psycopg and PostgreSQL for local runs
+- **Infrastructure:** OpenTofu, GitHub Actions (OIDC to AWS)
+- **Local only:** Docker Compose, Tesseract, faster-whisper, Ollama (Qwen2.5 3B), Mailpit
 
-## Staff frontend
+## Repository layout
 
-The interaction review panel now leads with the original filename, summary and compact task cards. See [the cleanup and scoped verification](docs/interaction-review/README.md).
+```
+backend/            Python application (app/), SQL migrations, Lambda and local Dockerfiles, tests
+  app/lambda_handlers/   one module per Lambda function
+  app/aws/               AWS service adapters (Data API, Cognito, S3, SQS, SES, Textract, Transcribe, Bedrock)
+frontend/           React/TypeScript SPA, browser and contract tests
+tofu/               OpenTofu foundation stack (network, Aurora, Cognito, buckets, queues, edge, alarms)
+tofu/workloads/     OpenTofu workloads stack (Lambdas, triggers, schedules, APIs, CloudFront, WAF)
+deploy/slices.txt   Deployed function slices
+architecture/       Fixed resource manifest and draw.io baseline
+scripts/            Release and AWS tools at the root (deploy.sh, migrate.py, release-*.sh, seed-cloud.*);
+                    local/ Compose checks and demo reset, demo/ demo-pack generators, channels/ SES and WhatsApp smoke tests
+docs/               aws/ (plan, status, OpenTofu, slices/), auth/, changes/, demo/, project/, archive/; index in docs/README.md
+Scrooge-CRM-Demo-Pack/   Synthetic demo inputs (documents, voice memos, meeting audio)
+team-instructions/  Team handoff reader
+compose.yaml        Local runtime
+.github/workflows/  crm-checks.yml (CI) and deploy.yml (plan and apply)
+```
 
-See [file selection and interaction capture](docs/upload-experience/README.md) for recording, previews, document batches, draft protection and upload recovery.
+## Getting started locally
 
-The staff CRM provides role-specific navigation, a commitment-led dashboard, Client 360, accounts/transactions, staff operations, imports/audit, interaction proposals, evidence and KYC review. The navy/warm/emerald design system, responsive layouts, shared dialogs/feedback and lazy-loaded feature sections preserve the real backend integration and guarded decisions. See [design decisions and researched references](docs/frontend-redesign/Design-and-Research.md) and [the scoped mascot review](docs/frontend-redesign/Mascot-Review.md). See the [dated verification record](docs/frontend-redesign/Verification.md) for the tested code snapshot, results and remaining limitations.
+The local stack rehearses the application with local stand-ins for AWS services: a SQL job queue, a private file volume, Tesseract, Whisper, Ollama and Mailpit. It creates no AWS resources and does not prove IAM, KMS, Object Lock or provider behaviour.
 
-Normal frontend builds now include the reviewed Scrooge runtime artwork, themed waiting/recovery states and one workspace credit area. The user approved project use on 15 October; see [theme behavior, provenance and verification](docs/scrooge-theme/README.md). Original GIF/ZIP packs, temporary derivatives and raw browser/session/runtime artifacts remain outside source control. [Selected synthetic screenshots](docs/frontend-redesign/screenshots/README.md) provide actual review evidence. Visible Icons8 attribution and an About & credits disclosure are included; the recorded project approval is not an independently inspected rights certificate. This frontend change creates no AWS resources and does not establish cloud, provider, performance or banking acceptance.
-
-## Start here
-
-Open the [team handoff reader](team-instructions/index.html) or [ordered setup and migration instructions](team-instructions/00-START-HERE.md).
-
-Use the [course application repository](https://github.com/cs301-itsa/project-2026-27T1-g4-t1) and [team setup guide](docs/TEAM-DEVELOPMENT.md). Clone the repository and start from the default branch `main` before starting Docker. Give your coding assistant this repository's `AGENTS.md`, the migration guide and a concrete task. Changes use reviewed task branches off `main`. No pull request is created unless the user explicitly requests one. Synthetic banking demo inputs are included; model downloads and runtime state are not.
-
-Read [the role and tab walkthrough](docs/ROLE-AND-TAB-WALKTHROUGH.md) for Agent/Admin/Root responsibilities and why Accounts differs from Transactions. The [13 October frontend verification](docs/frontend-redesign/Verification.md) records the redesign checks; the [9 October UI review](docs/local-acceptance/Role-UI-Review.md) preserves earlier three-role evidence.
-
-Install Docker Desktop with Linux containers, then open a terminal in this folder:
+**Prerequisites:** Git, Docker Desktop with Linux containers, and 16-32 GB RAM with spare disk for images and models.
 
 ```sh
+git clone https://github.com/cs301-itsa/project-2026-27T1-g4-t1.git
+cd project-2026-27T1-g4-t1
 docker compose up --build -d
-docker compose ps
+docker compose exec ollama ollama pull qwen2.5:3b   # about 1.9 GB, once
 ```
 
-Download the current local model once (about 1.9 GB; the model volume persists):
+| Service | URL |
+|---|---|
+| App | http://localhost:3000 |
+| Mail inbox (Mailpit) | http://localhost:8025 |
+| API docs | http://localhost:8000/docs |
+| Health | http://localhost:8000/health |
 
-```sh
-docker compose exec ollama ollama pull qwen2.5:3b
-```
+Local services: `frontend`, `api`, `worker`, `worker-media`, `postgres`, `source` (mock banking source), `mailpit` and `ollama`. All ports are bound to localhost.
 
-Compose defaults to `qwen2.5:3b`; set `OLLAMA_MODEL` before startup only when intentionally testing another installed model. The larger model improved extraction coverage, but actual trials still found categorization mistakes. Review and edit every proposal; the model is not approved for autonomous decisions.
-
-Open **http://localhost:3000**. The local mail inbox is **http://localhost:8025**. API documentation is **http://localhost:8000/docs** and health is **http://localhost:8000/health**. Every host port is bound to localhost.
-
-Use a synthetic staff account:
+**Local sign-in (synthetic fixtures, never for AWS).** Password `LocalOnly!301`. Authenticator secret `JBSWY3DPEHPK3PXP`, or print the current code with `docker compose exec api python -m app.auth` (a code works once per account; wait for the next 30-second code to sign in again).
 
 | Role | Email |
 |---|---|
@@ -68,92 +105,109 @@ Use a synthetic staff account:
 | Administrator | marcus.lee@staff.scroogebank.internal |
 | Root Administrator | jane.root@staff.scroogebank.internal |
 
-The **local fixture** password is `LocalOnly!301`. Add the **local fixture** authenticator secret `JBSWY3DPEHPK3PXP` to an authenticator app, or generate its current six-digit code:
+Use Agent B to test cross-owner denial. The AI model is not approved for autonomous decisions, so review and edit every proposal.
 
 ```sh
-docker compose exec api python -m app.auth
+docker compose stop      # pause
+docker compose start     # resume
+docker compose down      # remove containers, keep data
 ```
 
-A code is single-use per account. Wait for the next 30-second code when signing into the same account again. These published synthetic credentials are deliberately unsuitable for deployment. Cloud startup is blocked while fixture identity/providers remain.
+**Reset demo data** (clears interactions, proposals, tasks, documents, KYC decisions, jobs, audit history, sessions and Mailpit; keeps source code and model caches):
 
-## December voice inputs and editable follow-up dates
+```sh
+python scripts/local/reset-demo-data.py                 # dry check, deletes nothing
+python scripts/local/reset-demo-data.py --execute-local-reset
+```
 
-Use the revised recordings in `Scrooge-CRM-Demo-Pack/03-voice-memos` and `03-meeting-audio`. Explicit deadlines are in December 2026. Previously uploaded October recordings keep their original bytes/transcripts; upload the revised file as a new source.
+Details: [demo data reset](docs/demo/DEMO-DATA-RESET.md). To walk through the workflows with the supplied inputs, use the [demo runbook](docs/demo/DEMO-RUNBOOK.md), the [15-minute demo plan](docs/demo/PROJECT-DEMO-PLAN-15-MINUTES.md) and the [input and KYC test matrix](docs/demo/INPUTS-AND-KYC-TEST-MATRIX.md). For frontend-only development see [frontend/README.md](frontend/README.md).
 
-AI suggestions are optional and start unselected. Expand **Make this a follow-up task** to review its recommended date, edit the date/action, and save a task proposal. Dismiss needs no date. You can approve a reviewed summary with zero tasks.
+## Deploying to AWS
 
-## Try the integrated workflows
+OpenTofu owns all infrastructure. `scripts/deploy.sh` and `.github/workflows/deploy.yml` are the only deployment automation, and nothing automates `destroy`.
 
-1. Sign in as an Agent. Open My Clients, create a synthetic client, and verify it manually. New unverified clients are INACTIVE but visible for follow-up. Create an account from Accounts; monetary changes remain the external source's responsibility.
-2. Edit a client. The SQL commit saves a revision and a notification job together. The separate worker sends a synthetic email to Mailpit. A stale form gets a 409 instead of overwriting another update.
-3. Sign in as Administrator. Open Ingestion Runs and start an import. The worker calls a separate HTTP banking source, validates manifest/hash and imports synthetic transactions and balance snapshots. Administrators cannot read balances or transactions through the staff API.
-4. In a client's Interactions tab, save a note, receive a simulated client chat, or upload a meeting recording. Actual Whisper reads audio bytes; actual Ollama proposes grounded information from the saved text. Wait for background results and inspect errors. Only an Agent's explicit approval creates an approved interaction. Use the supplied four-minute meeting or short voice notes; do not treat the reference transcript as a provider result.
-5. Upload synthetic PDF/TIFF/JPEG/PNG files in Documents / Onboarding. Actual files are registered, checked and saved privately with a digest. Tesseract creates typed profile, date and financial candidates with source lineage. Declare the client's wealth sources, inspect originals and mismatch/duplicate/low-confidence findings, then resolve each candidate before approval. OCR can require manual corrections; it does not establish document authenticity or sanctions clearance.
-6. In KYC, explicitly record and review all six risk factors before confirming the prototype suggestion. Unknown inputs remain awaiting review. Record contact and actual response, handle HOLD and complete a review only when required evidence/state permits. Existing approved onboarding evidence can be reused for periodic review. Email acceptance is separate from actual response. The worker sweeps due tasks and reviews; these alter CRM workflow only.
+- **Pull request into `main`:** the Deploy workflow runs a plan, and the `plan-gate` check fails if it does not succeed.
+- **Merge to `main`:** a change under `tofu/`, `backend/`, `frontend/`, `deploy/` or the deploy scripts **applies to AWS automatically**, with no approval wait. The reviewed pull request and its plan are the approval. Pending database migrations run before any image update, and a frontend change releases the SPA last. Documentation-only changes do not deploy.
+- **Destroy guard:** an unattended apply refuses any plan that destroys or replaces a resource.
+- **Manual runs** (Actions, Deploy): `plan`, `apply`, `rollback` and `rollback-spa`. Rollback does not roll the database back.
 
-Use Agent B to test cross-owner denial. Root manages Administrators; Administrators manage Agents. Disabling an Agent with clients requires reassignment and immediately revokes local sessions. All protected API calls recheck active staff/current ownership.
+From a workstation with deploy-role credentials:
 
-## What is running
+```sh
+scripts/deploy.sh check                 # offline fmt, validate and tests for every stack and module
+scripts/deploy.sh plan                  # check the account, plan foundation and workloads
+scripts/deploy.sh apply [--spa]         # plan, typed approval, apply; builds the image if backend/ changed
+```
 
-| Container | Responsibility |
+`deploy/slices.txt` must list exactly the deployed slices (`core-audit`, `imports`, `channels`, `transcribe`, `reminders-kyc-notify`, `ai`, `textract`); one left out is planned for removal. A change that adds a slice's handlers must add the slice to this file in the same change. Migrations are in `backend/migrations/` and run with `scripts/migrate.py` (plan by default) or `scripts/migrate-aurora.sh`.
+
+Some resources are created by hand and never touched by the stacks: the remote state bucket, the IAM deploy role, the Route 53 zone `itsag1t7.com` and its registration, and the SES domain identity. The one-time setup, GitHub environments and variables, and rollback details are in [docs/aws/OPENTOFU.md](docs/aws/OPENTOFU.md) and [docs/aws/AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md](docs/aws/AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md). Teardown is for the end of the project and needs an explicit request: [docs/aws/AWS-APPLY-AND-TEARDOWN.md](docs/aws/AWS-APPLY-AND-TEARDOWN.md).
+
+## Configuration
+
+No credentials are committed. `*.tfvars`, `backend.hcl`, state files and `.env` files are git-ignored; `backend/.env.example` and `frontend/.env.example` hold reference values. Frontend `VITE_*` variables are public.
+
+| Group | Variables |
 |---|---|
-| frontend | Compiled React/TypeScript UI, Nginx, same-origin API proxy |
-| api | Python FastAPI Core HTTP entry and ordinary feature methods |
-| worker | Durable SQL-backed publication, claims, notifications, imports and scheduled work |
-| worker-media | Bounded real OCR, transcription and AI work, separate from mail/schedules |
-| postgres | Persistent local PostgreSQL database |
-| source | Independent synthetic banking HTTP source, no CRM database access |
-| mailpit | Captures local test emails; no real email delivery |
-| ollama | Local Qwen model server; downloaded model persists in a separate volume |
+| Runtime | `APP_ENV=aws` (cloud) or `local`; `ENABLED_JOB_KINDS` |
+| Database | `AURORA_CLUSTER_ARN`, `AURORA_SECRET_ARN`, `AURORA_DATABASE` |
+| Identity | `COGNITO_USER_POOL_ID`, `COGNITO_CLIENT_ID` |
+| Storage and encryption | `AWS_BUCKET_*` (audit, evidence, audio, transcript, mime, raw, quarantine, source), `AWS_KMS_KEY_ARN` |
+| Queues | `AWS_QUEUE_URL_*` (ingestion, audit, doc, audio, ai, notify, reminder, kyc, mime, feedback and result queues) |
+| Providers | `BEDROCK_MODEL_ARN`, `SES_FROM_ADDRESS`, `SOURCE_API_URL` |
+| SPA build | `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID` |
 
-SQL is the local queue adapter; it does **not** emulate SQS. Private mounted files are the local object adapter; they do **not** prove S3 IAM, KMS, Object Lock or versioning. The AWS allocation is 21 Lambda deployments, 11 buckets, 29 queues, 2 APIs and 10 schedules for one environment, defined in `tofu/`. The local Compose build does not use those resources.
+OpenTofu generates the cloud values and sets them on each Lambda. In `APP_ENV=aws` the application refuses to start while any local adapter or published fixture credential is selected. Read [docs/aws/AWS-ADAPTERS.md](docs/aws/AWS-ADAPTERS.md) before changing a provider adapter.
 
-## Persistence, tests and stopping
-
-PostgreSQL and uploaded objects use named Docker volumes. Refreshing a browser or recreating API/worker containers retains data. To pause:
+## Testing
 
 ```sh
-docker compose stop
+python scripts/check-repository.py && python scripts/test-repository-check.py   # tracked-file safety scan
+
+cd backend && python -m pytest tests -q          # Python 3.12 venv with requirements-dev.txt
+cd frontend && npm ci && npm run lint && npm run build && npm run test:uploads    # Node 22.12+
+scripts/deploy.sh check                          # OpenTofu, no AWS credentials needed
 ```
 
-To resume:
+CI (`.github/workflows/crm-checks.yml`) runs the safety scan, backend tests with native OCR, the frontend build and contract tests, browser regressions and Compose validation. Tests use isolated synthetic stores and never point at a shared database. They make no live AWS calls. Do not use `apply` for validation. Evidence and its limits: [docs/project/TEST-EVIDENCE.md](docs/project/TEST-EVIDENCE.md).
 
-```sh
-docker compose start
-```
+## Status and limitations
 
-To remove containers but retain data:
+At 7 November 2026 on `origin/main` `79d0860`: 21 `g4t1-crm-prod-*` Lambda functions exist in account `426909276917`, all 13 queue consumers are enabled, `https://api.itsag1t7.com/health` reports `environment: aws` on the Aurora Data API, and the SPA at https://itsag1t7.com responds. These were read-only checks at 06:40 UTC. A deployed function is not necessarily taking useful work, so per-slice activation, the Deploy history and what was not verified are in [docs/aws/AWS-STATUS-AND-NEXT-STEPS.md](docs/aws/AWS-STATUS-AND-NEXT-STEPS.md).
 
-```sh
-docker compose down
-```
+Known open items:
 
-## Reset all local demo data
+- **Document dead-letter queue:** `dlq-doc-q` holds one message from about 06:10 UTC on 6 November and its alarm is firing; the cause is not known. It expires on its own around 20 November if nothing is done.
+- **Aurora:** four instances exist where two are expected, which probably adds standing cost. The team intends to remove the two extra ones, pending a team decision.
+- **Email:** SES has production access, inbound receiving is set up, the email consumer was switched on at 04:30 UTC and Agent-facing availability (`EMAIL_INTAKE_AVAILABLE`) at 06:07 UTC. An operator reported a plain-text email and an email with a PDF being received and processed; duplicate, refusal, authentication-negative, other-role and audio cases and the KYC-only reply-to are not accepted.
+- **AI drafting** uses Amazon Nova Pro; draft quality is not accepted. A test email's draft returned no model tasks before PR #38, which has since been deployed and not re-tested.
+- **Not verified:** the applied database migrations were not read, and mixed load (1,000 monthly Agents, 100 concurrent users), Aurora failover and restore, and pricing against the USD 400 ceiling (the project alert budget is USD 300, set under it) are not tested.
+- Real WhatsApp is not integrated; the channel is a signed test webhook.
+- Local OCR, Whisper and Ollama results do not establish Textract, Transcribe or Bedrock behaviour.
 
-With Docker Desktop running and Python installed, sign out of the CRM and run these commands from this project folder. First check the target without deleting anything:
+Earlier dated status notes are kept in [docs/archive/STATUS-LOG.md](docs/archive/STATUS-LOG.md).
 
-```sh
-python scripts/reset-demo-data.py
-```
+## Documentation
 
-To intentionally erase all local demo progress and restore the clean demo seed:
+| Topic | Document |
+|---|---|
+| Full documentation and script indexes | [docs/README.md](docs/README.md), [scripts/README.md](scripts/README.md) |
+| Working rules for contributors and coding assistants | [AGENTS.md](AGENTS.md), [docs/project/TEAM-DEVELOPMENT.md](docs/project/TEAM-DEVELOPMENT.md) |
+| Local-to-AWS mapping and maintained plan | [docs/aws/AWS-MIGRATION.md](docs/aws/AWS-MIGRATION.md) |
+| Current deployment state | [docs/aws/AWS-STATUS-AND-NEXT-STEPS.md](docs/aws/AWS-STATUS-AND-NEXT-STEPS.md) |
+| Infrastructure, pipeline, rollback | [docs/aws/OPENTOFU.md](docs/aws/OPENTOFU.md) |
+| Slice runbooks | [core-audit](docs/aws/slices/core-audit/README.md), [imports](docs/aws/slices/imports/README.md), [channels](docs/aws/slices/channels/README.md), [transcribe](docs/aws/slices/transcribe/IMPLEMENTATION.md), [textract](docs/aws/slices/textract/README.md), [ai](docs/aws/slices/ai/README.md), [reminders, KYC, notify](docs/aws/slices/reminders-kyc-notify/README.md) |
+| Authentication | [custom sign-in](docs/auth/custom-sign-in/README.md), [staff 2FA](docs/auth/auth-2fa/IMPLEMENTATION.md), [account security](docs/auth/cloud-security/README.md) |
+| Change records | [AI quality](docs/changes/ai-quality/IMPLEMENTATION.md), [interaction review](docs/changes/interaction-review/README.md), [upload experience](docs/changes/upload-experience/README.md), [task filters](docs/changes/task-filters/README.md), [dated follow-ups](docs/changes/f4-dated-followups/README.md), [UI/UX cleanup](docs/changes/uiux-cleanup/IMPLEMENTATION.md) |
+| Plans, reviews, evidence | [implementation plan](docs/project/IMPLEMENTATION-PLAN.md), [review register](docs/project/REVIEW-REGISTER.md), [test evidence](docs/project/TEST-EVIDENCE.md) |
+| Team handoff | [team-instructions/00-START-HERE.md](team-instructions/00-START-HERE.md) |
 
-```sh
-python scripts/reset-demo-data.py --execute-local-reset
-```
+## Contributing
 
-**This clears interactions, AI proposals, tasks, uploaded documents, onboarding/KYC decisions, jobs, audit history, sessions and Mailpit emails.** It restores four unverified, inactive clients, four demo staff accounts and two seeded accounts. Your source code, demo input files and downloaded Whisper/Ollama model caches are preserved. AWS and unrelated Docker projects are untouched.
+Work on a task branch off `main`; do not push to `main` or open a pull request unless asked. Keep documentation, tests and [docs/aws/AWS-MIGRATION.md](docs/aws/AWS-MIGRATION.md) current with any change to an endpoint, table, worker kind, provider, schedule, permission or resource. Preserve the original Git history: integrate with normal merges, never squash or rebase over authors or dates. Remember that merging a deploy-path change to `main` deploys it to AWS.
 
-The script verifies its local Compose/database/object targets, stops writers, clears the runtime data, reseeds and restarts the application. Wait for it to finish, refresh http://localhost:3000 and sign in again with the published local credentials and a current authenticator code. Background schedules can populate fresh synthetic imports after the reset; cleared interaction/document/KYC workflows stay empty until you use them.
+Contributor history is in `git log`.
 
-See [the full reset guide](docs/DEMO-DATA-RESET.md) and [latest reset receipt](docs/Demo-Reset-Receipt.json) for scope and verification.
+## License
 
-## Run tests
-
-For backend checks, create a Python 3.12 virtual environment, install `backend/requirements-dev.txt`, then run `python -m pytest tests -q` from `backend/`. Frontend checks are `npm ci`, `npm run lint`, `npm run build` from `frontend/`. Tests use isolated synthetic stores; PostgreSQL integration has separate explicit configuration.
-
-See [implementation plan](docs/IMPLEMENTATION-PLAN.md), [review register](docs/REVIEW-REGISTER.md) and [test evidence](docs/TEST-EVIDENCE.md) for exact implemented scope and remaining work. Local tests do not establish the 1,000 monthly Agents/100 concurrent users requirement, five-second browser response, AWS failover, bank compliance or the USD400 ceiling.
-
-## Maintained AWS migration plan — 8 October 2026
-
-Read [AWS-MIGRATION.md](docs/AWS-MIGRATION.md) for the actual eight-service local-to-AWS mapping, ordered implementation/test gates and change-maintenance rule. Real local OCR, transcription and Ollama processing do not establish cloud acceptance. Update that plan whenever implementation changes affect an adapter, API/event, data store, permission, schedule or resource.
+No license file is included in this repository.
