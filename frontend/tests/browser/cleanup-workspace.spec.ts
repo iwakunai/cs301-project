@@ -16,6 +16,15 @@ async function openReview(page: Page) {
 }
 
 test.describe('cleanup review workspace', () => {
+  test('source markup remains literal text without executable elements', async ({ page }) => {
+    let dialogs = 0;
+    page.on('dialog', async dialog => { dialogs++; await dialog.dismiss(); });
+    await page.goto(fixture + '?literal-markup&no-tasks');
+    await expect(review(page)).toContainText('<img src=x onerror=alert(1)> Please review the document.');
+    await expect(review(page).locator('img')).toHaveCount(0);
+    expect(dialogs).toBe(0);
+  });
+
   test('summary-only retry retains selected tasks and requires no approval', async ({page}) => {
     await page.goto(fixture+'?summary-unavailable&typed-task-issue&retry-summary');
     await openReview(page);

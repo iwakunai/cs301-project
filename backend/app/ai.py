@@ -14,9 +14,10 @@ from pydantic import BaseModel, ConfigDict, Field
 from . import ai_quality as quality
 
 
-# The cloud (Bedrock) adapter refuses multi-chunk input; Core refuses the same input at request time
-# with this text, so the request check and the worker check report the same thing.
-CLOUD_INPUT_LIMIT = "Use a shorter interaction for this cloud adapter or write a summary."
+# Cloud accepts the complete bounded source, independently of local Ollama chunks.
+CLOUD_INPUT_LIMIT = "Use an interaction within 12,000 characters after masking, or write a summary."
+CLOUD_MAX_PASSAGES = 240
+CLOUD_PROMPT_TOKEN_BUDGET = 16000
 
 
 class AIError(ValueError):
@@ -113,7 +114,7 @@ def review_issue(kind, message, *, quote=None, blocking=True):
 
 
 SUMMARY_UNAVAILABLE = "Summary unavailable. Write a summary from the source or retry processing."
-PIPELINE_VERSION = "2026-11-07.email-task-spans"
+PIPELINE_VERSION = "2026-11-07.cloud-source-summary"
 SUMMARY_REASONS = {
     "TOO_LONG": "The draft was too long to use as a summary.",
     "INVALID_CITATION": "Some summary statements could not be linked to the source.",
@@ -140,6 +141,23 @@ def preflight(text):
         return quality.input_chunks(text, [item["text"] for item in extraction_input(text)["untrustedSourceSentences"]])
     except quality.Rejected as exc:
         raise AIError("AI_" + exc.code, SUMMARY_REASONS.get(exc.code, "Use a shorter source or write a summary.")) from None
+
+
+def cloud_prompt_check(messages, max_tokens):
+    """Conservative cost/time bound, not the model context window or tokenizer."""
+    if quality.token_estimate(json.dumps(messages, ensure_ascii=False)) + max_tokens > CLOUD_PROMPT_TOKEN_BUDGET:
+        raise AIError("AI_TOKEN_LIMIT", "The prepared prompt exceeds this deployment's input budget. Use a shorter source or write a summary.")
+
+
+def cloud_preflight(text, source=None):
+    if not text.strip() or len(text) > quality.MAX_INPUT:
+        raise AIError("AI_INPUT_LIMIT", CLOUD_INPUT_LIMIT)
+    payload = extraction_input(text, source)
+    if len(payload["untrustedSourceSentences"]) > CLOUD_MAX_PASSAGES:
+        raise AIError("AI_PASSAGE_LIMIT", "Use an interaction with at most 240 text passages, or write a summary.")
+    cloud_prompt_check([{"role": "system", "content": EXTRACTION_INSTRUCTIONS},
+                        {"role": "user", "content": json.dumps(payload)}], 2400)
+    return payload
 
 
 def apply_summary(result, candidates, text):

@@ -629,13 +629,12 @@ def request_ai(client_id: str, source_id: str, body: AiRequest, request: Request
             fail(422, "NO_SOURCE_TEXT", "Wait for transcription or enter a manual note.")
         from . import runtime
         try:
-            chunks = ai.preflight(ai.minimize(text, client))
+            if runtime.is_cloud():
+                ai.cloud_preflight(ai.minimize(text, client), source)
+            else:
+                ai.preflight(ai.minimize(text, client))
         except ai.AIError as exc:
             fail(422, exc.code, exc.message)
-        if runtime.is_cloud() and len(chunks) > 1:
-            # The Bedrock adapter has a two-call deadline and refuses multi-chunk input
-            # (app.aws.providers.BedrockProposals.propose); refuse here rather than after enqueue.
-            fail(422, "AI_INPUT_LIMIT", ai.CLOUD_INPUT_LIMIT)
         source["aiStatus"] = "AI_REQUESTED"
         source.pop("aiError", None)
         source = save(conn, "source", source, client_id, body.expectedVersion)
@@ -687,9 +686,6 @@ def guard_proposal(conn, client_id, proposal):
 @router.post("/clients/{client_id}/ai-proposals/{proposal_id}/summary-jobs", status_code=202)
 def request_summary(client_id: str, proposal_id: str, body: AiRequest, request: Request, actor: Actor):
     from . import runtime
-    if runtime.is_cloud():
-        # v1: the cloud AI worker has no Bedrock summary retry (docs/aws-ai/README.md).
-        fail(422, "AI_SUMMARY_RETRY_UNAVAILABLE", "Summary retry is not available on this deployment. Write the summary in the draft, or request a new draft from the source.")
     with db.tx() as conn:
         client = authorize_client(conn, actor, client_id, write=True)
         check_version(client, body.expectedClientVersion)
@@ -701,7 +697,11 @@ def request_summary(client_id: str, proposal_id: str, body: AiRequest, request: 
         if proposal.get("proposedSummary", "").strip():
             fail(409, "SUMMARY_EXISTS", "A summary is already saved. Edit it or prepare a separate draft from the source.")
         try:
-            ai.preflight(ai.minimize(source.get("transcribedText") or source.get("rawContent", ""), client))
+            text = ai.minimize(source.get("transcribedText") or source.get("rawContent", ""), client)
+            if runtime.is_cloud():
+                ai.cloud_preflight(text, source)
+            else:
+                ai.preflight(text)
         except ai.AIError as exc:
             fail(422, exc.code, exc.message)
         job = jobs.enqueue(conn, "AI", client_id, {"sourceId": source["id"], "sourceVersion": source["version"],

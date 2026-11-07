@@ -1,3 +1,7 @@
+# Cloud AI complete-source and summary recovery - 7 November 2026 (PROPOSED)
+
+Scoped implementation on `fix/ai-cloud-source-and-summary-retry-2026-11-07`, based on main1afd740. Reviewed Core/provider admission parity, saved-task preservation, source/proposal/owner/job fences, bounded calls and PII limitations; isolated backend/browser/build receipts are recorded. No independent teammate review, deployment, live model quality or AWS security/retention acceptance is claimed. No model/IAM/infrastructure change. [Implementation, validation and remaining gates](../changes/ai-task-drafts/CLOUD-SOURCE-SUMMARY-2026-11-07.md).
+
 # Onboarding candidate safety - 7 November 2026 (PROPOSED)
 
 User selected only mapping safety, currency conflict preservation and accurate confidence labels. Author implementation on a fresh main6eecee6 branch; geometry/currency/legacy/score regressions and rendered desktop/mobile checks are scoped in [the contract](../changes/document-review-fixes/CANDIDATE-SAFETY-2026-11-07.md). No independent teammate review, merge, deployment, real OCR-quality or AWS acceptance is claimed. Deferred investigation findings remain deferred.
