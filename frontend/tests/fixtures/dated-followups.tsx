@@ -38,6 +38,7 @@ const source: InteractionSource = {
   rawContent: quotes.join(' '), sourceMetadata: { timestamp: '2026-10-15T00:00:00Z', audioFileName: mode.has('no-file') ? undefined : 'synthetic-meeting.webm' },
   aiStatus: mode.has('failed')?'FAILED':'PROPOSAL_READY', aiProposalId:proposal.id, createdAt: '2026-10-15T00:00:00Z',
 };
+if (mode.has('literal-markup')) source.rawContent = '<img src=x onerror=alert(1)> Please review the document.';
 if (mode.has('audio')) {
   source.channel='PHONE_AUDIO';source.transcribedText=quotes[0]+' [unrecognisable] '+quotes[1];source.durationSeconds=20;
   source.transcriptSegments=mode.has('no-timing')?[]:[{startSeconds:0,endSeconds:4,text:quotes[0]},{startSeconds:12,endSeconds:14,text:'[unrecognisable]'},{startSeconds:14,endSeconds:20,text:quotes[1]}];

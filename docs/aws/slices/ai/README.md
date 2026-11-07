@@ -1,3 +1,5 @@
+> **7 November 2026 proposed correction:** branch `fix/ai-cloud-source-and-summary-retry-2026-11-07` removes the one-local-chunk cloud admission limit and implements the existing summary-only retry route. Cloud accepts the whole masked source up to12,000 characters/240 passages within a16,000 estimated prompt budget; saved task decisions remain intact. Pipeline `2026-11-07.cloud-source-summary`. Operator-supplied Lambda configuration identifies Nova Pro APAC. No deployment/model/IAM/AWS setting changed during this implementation. [Full contract, privacy limitations, tests and live acceptance gates](../../../changes/ai-task-drafts/CLOUD-SOURCE-SUMMARY-2026-11-07.md). Older v1 limits below retain their historical date.
+
 # ai cloud slice — 5 November 2026
 
 > **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #16 at `ccd27eb`, and the slice is in `deploy/slices.txt`; `AI` is on and the `ai-q` mapping is enabled, as read from Lambda on 6 November. The Phase 2 quality run is not recorded. The text below keeps its original date and scope. Current deployment status: [AWS status](../../AWS-STATUS-AND-NEXT-STEPS.md).

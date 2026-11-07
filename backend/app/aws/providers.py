@@ -129,14 +129,10 @@ class BedrockProposals:
         started = time.monotonic()
         original = source.get("transcribedText") or source.get("rawContent", "")
         text, mapping = ai.minimize_mapped(original, client_profile)
-        chunks = ai.preflight(text)
-        # This prepared adapter has a two-call deadline contract. Cloud chunk
-        # orchestration must be wired before accepting multi-chunk sources.
-        if len(chunks) > 1:
-            raise ai.AIError("AI_INPUT_LIMIT", ai.CLOUD_INPUT_LIMIT)
+        payload = ai.cloud_preflight(text, source)
         response = _converse(self.client, modelId=self.model,
             system=[{"text": ai.EXTRACTION_INSTRUCTIONS}],
-            messages=[{"role": "user", "content": [{"text": json.dumps(ai.extraction_input(text, source))}]}],
+            messages=[{"role": "user", "content": [{"text": json.dumps(payload)}]}],
             inferenceConfig={"maxTokens": self.max_tokens, "temperature": 0})
         blocks = response.get("output", {}).get("message", {}).get("content", [])
         if response.get("stopReason") != "end_turn" or not blocks or any(set(block) != {"text"} for block in blocks):
@@ -150,24 +146,48 @@ class BedrockProposals:
             raise ai.AIError("AI_INVALID_OUTPUT", "Model output did not satisfy grounded proposal validation.") from None
         if result["summaryStatus"] != "READY" and not result["unsupportedQuoteCount"] and time.monotonic() - started < 85:
             try:
-                messages = ai.synthesis_messages(result, text)
-                synthesis = _call(self.client, "converse", modelId=self.model,
-                    system=[{"text": messages[0]["content"] + "\nOutput schema: " + json.dumps(ai.synthesis_schema(result, text))}],
-                    messages=[{"role": message["role"], "content": [{"text": message["content"]}]} for message in messages[1:]],
-                    inferenceConfig={"maxTokens": min(900, self.max_tokens), "temperature": 0})
-                blocks = synthesis.get("output", {}).get("message", {}).get("content", [])
-                if synthesis.get("stopReason") == "end_turn" and blocks and all(set(block) == {"text"} for block in blocks):
-                    content = "".join(block["text"] for block in blocks)
-                    if len(content.encode()) <= 12000:
-                        result = ai.apply_synthesis(result, _model_json(content), text)
-            except (CloudProviderError, ValueError, KeyError, TypeError) as exc:
-                # Evidence extraction succeeded; retain it for manual summary.
-                # No hidden retries or extractive transcript fallback.
-                result = ai.unavailable(result, "TRANSPORT" if isinstance(exc, CloudProviderError) else "MALFORMED")
+                result = self._summary(result, text)
+            except ai.AIError as exc:
+                # Preserve successful task extraction if optional synthesis fails.
+                result = ai.unavailable(result, {"AI_TIMEOUT": "TIMEOUT", "AI_TOKEN_LIMIT": "TOKEN_LIMIT"}.get(exc.code, "TRANSPORT"))
         if result['summaryStatus'] != 'READY':
             from ..ai_fallback import prepare
             result = prepare(result, text)
         result.update(provider="BEDROCK_CONVERSE", maskingNotice="Known profile fields and identifier patterns were masked before Bedrock. This is minimization, not complete anonymization. All output requires Agent review.")
+        return ai.restore_original_quotes(result, original, text, mapping)
+
+
+    def _summary(self, result, text):
+        messages = ai.synthesis_messages(result, text)
+        system = messages[0]["content"] + "\nOutput schema: " + json.dumps(ai.synthesis_schema(result, text))
+        ai.cloud_prompt_check([{"role": "system", "content": system}, *messages[1:]], min(900, self.max_tokens))
+        response = _converse(self.client, modelId=self.model,
+            system=[{"text": system}],
+            messages=[{"role": message["role"], "content": [{"text": message["content"]}]} for message in messages[1:]],
+            inferenceConfig={"maxTokens": min(900, self.max_tokens), "temperature": 0})
+        blocks = response.get("output", {}).get("message", {}).get("content", [])
+        if response.get("stopReason") != "end_turn" or not blocks or any(
+                not isinstance(block, dict) or set(block) != {"text"} or not isinstance(block["text"], str) for block in blocks):
+            return ai.unavailable(result, "INCOMPLETE")
+        content = "".join(block["text"] for block in blocks)
+        if len(content.encode()) > 12000:
+            return ai.unavailable(result, "TOO_LONG")
+        try:
+            return ai.apply_synthesis(result, _model_json(content), text)
+        except (ValueError, KeyError, TypeError):
+            return ai.unavailable(result, "MALFORMED")
+
+    def retry_summary(self, proposal, source, client_profile):
+        """One synthesis call, preserving task choices and source originals."""
+        original = source.get("transcribedText") or source.get("rawContent", "")
+        text, mapping = ai.minimize_mapped(original, client_profile)
+        ai.cloud_preflight(text, source)
+        result = json.loads(json.dumps(proposal))
+        result.setdefault("structuredFacts", [])
+        for fact in result.get("structuredFacts", []):
+            fact["quote"] = ai.minimize(fact["quote"], client_profile)
+        result["sourceEvidenceQuotes"] = [ai.minimize(quote, client_profile) for quote in result.get("sourceEvidenceQuotes", [])]
+        result = self._summary(result, text)
         return ai.restore_original_quotes(result, original, text, mapping)
 
 

@@ -11,8 +11,8 @@ Failures: a malformed answer, a refusal (for example AccessDenied) or a bad mode
 the job at once; throttling or a timeout is retried once. A terminal failure sets the source's
 aiStatus=FAILED in the same transaction, so the Agent can request again. A delivery that dies before
 recording anything (timeout, out-of-memory) is failed by the delivery that finds its expired lease at
-RECLAIM_LIMIT attempts, inside the queue's three receives. Summary retry has no cloud path in v1:
-such a job fails with AI_SUMMARY_RETRY_UNAVAILABLE. docs/aws-ai/README.md has the operator steps.
+RECLAIM_LIMIT attempts, inside the queue's three receives. Summary-only jobs reuse the same
+lease, source/proposal fences and queue; they never rerun task extraction or alter source state.
 """
 import os
 
@@ -43,7 +43,7 @@ def make_provider():
 
 def _inputs(c, job):
     """Same owner and version checks as features.execute_job, before any Bedrock call."""
-    from app import ai, features
+    from app import features
     payload = job["payload"]
     client = features.find(c, "client", job["client_id"])
     owner = features.find(c, "user", client["assignedAgentId"]) if client else None
@@ -53,11 +53,18 @@ def _inputs(c, job):
     source = features.child(c, "source", payload["sourceId"], client["id"])
     features.check_version(source, payload["sourceVersion"])
     features.check_version(client, payload["clientVersion"])
+    proposal = None
     if payload.get("summaryProposalId"):
-        raise ai.AIError("AI_SUMMARY_RETRY_UNAVAILABLE", "Summary retry is not available on this deployment.")
-    if source["aiStatus"] != "AI_REQUESTED":
+        proposal = features.child(c, "proposal", payload["summaryProposalId"], client["id"])
+        features.check_version(proposal, payload["proposalVersion"])
+        if (proposal["sourceId"] != source["id"] or proposal.get("sourceVersion") != source["version"]
+                or proposal.get("clientVersion", client["version"]) != client["version"]
+                or proposal["status"] not in {"DRAFT", "CLARIFICATION_REQUESTED"}
+                or proposal.get("proposedSummary", "").strip() or proposal.get("summaryJobId") != job["id"]):
+            features.fail(409, "STALE_SUMMARY_JOB", "The saved draft changed before summary processing.")
+    elif source["aiStatus"] != "AI_REQUESTED":
         features.fail(409, "STALE_JOB_STATE", "Source is no longer awaiting AI processing.")
-    return source, client
+    return source, client, proposal
 
 
 def _work(job):
@@ -67,8 +74,9 @@ def _work(job):
         result = _jobs.prior_result(c, job)
         if result is not None:
             return _jobs.complete(c, job, result)
-        source, client = _inputs(c, job)
-    drafted = make_provider().propose(source, client)
+        source, client, proposal = _inputs(c, job)
+    provider = make_provider()
+    drafted = provider.retry_summary(proposal, source, client) if proposal is not None else provider.propose(source, client)
     diagnostics = drafted.get("aiDiagnostics", {})
     # Counts and fixed status only: never log notes, model replies or task wording.
     log.info("AI draft outcome pipeline=%s facts=%s task_candidates=%s model_task_drafts=%s rejected_task_drafts=%s summary=%s rejected_task_reasons=%s summary_reason=%s",

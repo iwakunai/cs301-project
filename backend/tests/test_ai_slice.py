@@ -149,23 +149,22 @@ def test_cloud_request_is_queued_with_a_neutral_reply(env):
     assert record(env, "source", source["id"])["aiStatus"] == "AI_REQUESTED"
 
 
-def test_multi_chunk_source_is_refused_at_request_time_on_cloud(env):
+def test_multi_chunk_source_is_accepted_as_one_bounded_cloud_request(env):
     client = create_client(env)
     sentence = "The client asked about the fixed deposit renewal options for next quarter in some detail."
     source = make_source(env, client, " ".join([sentence] * 45))
     assert len(ai.preflight(ai.minimize(source["rawContent"], client))) > 1
     response = request_ai(env, client, source)
-    assert response.status_code == 422
-    assert "AI_INPUT_LIMIT" in response.text and ai.CLOUD_INPUT_LIMIT in response.text
-    assert record(env, "source", source["id"])["aiStatus"] == "NONE"
-    assert not env.sql("SELECT id FROM jobs WHERE kind='AI'")
+    assert response.status_code == 202
+    assert record(env, "source", source["id"])["aiStatus"] == "AI_REQUESTED"
+    assert len(env.sql("SELECT id FROM jobs WHERE kind='AI'")) == 1
 
 
-def test_summary_retry_is_refused_on_cloud(env):
+def test_summary_retry_refuses_a_missing_proposal_on_cloud(env):
     client = create_client(env)
     response = env.http.post(f"/api/v1/clients/{client['id']}/ai-proposals/PROP-x/summary-jobs",
                              headers=env.headers("agentA"), json={"expectedVersion": 1, "expectedClientVersion": 1})
-    assert response.status_code == 422 and "AI_SUMMARY_RETRY_UNAVAILABLE" in response.text
+    assert response.status_code == 404 and "NOT_FOUND" in response.text
 
 
 def test_execute_job_never_saves_the_fixture_on_cloud(env):
@@ -464,7 +463,7 @@ def test_a_single_dead_delivery_is_reclaimed_and_run(env):
     assert job(env, job_id)["attempts"] == 2 and record(env, "source", source["id"])["aiStatus"] == "PROPOSAL_READY"
 
 
-def test_summary_jobs_fail_without_touching_the_source(env):
+def test_unbound_summary_jobs_fail_without_touching_the_source(env):
     from app import db, jobs
     client, source, job_id = queued(env)
     current = record(env, "source", source["id"])
@@ -473,7 +472,7 @@ def test_summary_jobs_fail_without_touching_the_source(env):
             "clientVersion": client["version"], "ownerId": "usr-agent-a",
             "summaryProposalId": "PROP-x", "proposalVersion": 2})["jobId"]
     assert process(summary) == "failed"
-    assert job(env, summary)["error"].startswith("AI_SUMMARY_RETRY_UNAVAILABLE: ")
+    assert job(env, summary)["error"].startswith("NOT_FOUND: ")
     assert record(env, "source", source["id"])["aiStatus"] == "AI_REQUESTED"
     assert env.bedrock.calls == 0
 

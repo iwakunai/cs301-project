@@ -43,7 +43,7 @@ Remaining limits: audit rows for successful changes become eventual (usually und
 | 10 | **A staff-requested import run waits for the daily pull** (02:00 Singapore) instead of running at once; the local build still imports immediately | F3 | `backend/app/imports.py:73-74` |
 | 11 | **The local sign-in, password and authenticator routes do not exist on cloud.** They answer 404 `MANAGED_BY_IDENTITY_PROVIDER` and the message sends staff to the Cognito staff sign-in page. This is by design, not a defect, but it means those flows cannot be driven through the CRM API | F1 | `backend/app/main.py:99-102` |
 
-Items 7 and 8 are recorded as deferred after v1: [AI slice README](../aws/slices/ai/README.md).
+Items 7 and 8 describe the earlier deployed v1 contract. A **PROPOSED, undeployed** correction on `fix/ai-cloud-source-and-summary-retry-2026-11-07` accepts the whole bounded masked source and enables summary-only recovery while retaining saved tasks. [Implementation, privacy limits and tests](../changes/ai-task-drafts/CLOUD-SOURCE-SUMMARY-2026-11-07.md). Keep the earlier rows as deployment limits until the corrected image is released and accepted; source changes alone do not establish cloud acceptance.
 
 ## 3. Built, but switched off
 
