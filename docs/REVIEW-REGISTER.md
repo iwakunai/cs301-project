@@ -1,5 +1,9 @@
 **Status note, 6 November 2026:** dated entries below keep their original scope, and PROPOSED or local-only wording may predate a later merge. Current deployment state: [AWS status](AWS-STATUS-AND-NEXT-STEPS.md).
 
+## Shared email intake - 7 November 2026 (PROPOSED)
+
+The user's shared-email request is implemented on `feat/shared-email-intake-2026-11-07`, based on course main `760bc98`. Review focuses on sender/current-owner binding across object staging, immutable retry recovery, independent refusal durability, cloud-only UNCLASSIFIED documents, safe source projection, configured Agent availability and KYC-only Reply-To. All new receiving/publication switches default off. [Contracts and staged AWS acceptance](aws-channels/SHARED-EMAIL-ROLLOUT-2026-11-07.md). Author and delegated implementation checks do not constitute independent teammate approval. No deployment, live mail or live provider acceptance is claimed.
+
 ## DOC-01 through DOC-08 - 6 November 2026 (PROPOSED)
 
 The eight reported document-review findings have scoped corrections and regression coverage on `fix/document-review-issues-2026-11-06`; [behavior, contracts and limits](document-review-fixes/README.md). DOC-08 now explains observed stages and elapsed time, but the production latency cause remains unconfirmed. This is the author's implementation review, not independent teammate approval. No AWS or live client change was made; review and deployed acceptance remain separate gates.

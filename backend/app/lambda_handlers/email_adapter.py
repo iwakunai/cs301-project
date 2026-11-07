@@ -33,6 +33,27 @@ REFUSAL_CODES = frozenset({"MESSAGE_ID_REQUIRED", "PLAIN_TEXT_REQUIRED", "INVALI
                            "CHANNEL_CLIENT_UNAVAILABLE", "MESSAGE_REPLAY_CONFLICT", "CHANNEL_ATTACHMENT_LIMIT"})
 
 
+class RefusalPersistenceError(RuntimeError):
+    """Permanent intake refusal is not yet durably confirmed; queue delivery must retry."""
+
+
+def diagnostic(ref, stage, outcome, error=None):
+    """Bounded control-plane diagnostics, never message/object/address/provider text."""
+    value = {"pipeline": "shared-email-v1", "stage": stage, "outcome": outcome,
+             "correlation": stable_event_id(ref.get("bucket", ""), ref.get("key", ""), ref.get("versionId", ""), "EMAIL")}
+    if error is not None:
+        value["errorType"] = ("REFUSAL_PERSISTENCE" if isinstance(error, RefusalPersistenceError)
+                              else "ELIGIBILITY_CHANGED" if type(error).__name__ == "EmailIntakeChanged"
+                              else "RETRY_REQUIRED")
+        response = getattr(error, "response", {})
+        details = response.get("Error", {}) if isinstance(response, dict) else {}
+        code = details.get("Code") if isinstance(details, dict) else None
+        if code in {"AccessDenied", "AccessDeniedException", "Throttling", "ThrottlingException", "RequestTimeout",
+                    "InternalError", "ServiceUnavailable", "NoSuchKey", "NoSuchVersion", "SlowDown"}:
+            value["serviceCode"] = code
+    log.info(json.dumps(value, sort_keys=True))
+
+
 def mail_store():
     from app.aws.storage import RawMailObjects
     return RawMailObjects(os.getenv("AWS_BUCKET_MIME", ""), PREFIX, os.getenv("AWS_KMS_KEY_ARN", ""))
@@ -71,8 +92,11 @@ def refuse(ref, code):
     The event ID is stable per object version, so a redelivered refusal is recorded once.
     """
     from app import audit
-    audit.capture(SERVICE, "EMAIL_REFUSED", "EMAIL", f"{ref['key']}?versionId={ref['versionId']}", outcome="DENIED",
+    confirmed = audit.capture_confirmed(SERVICE, "EMAIL_REFUSED", "EMAIL", f"{ref['key']}?versionId={ref['versionId']}", outcome="DENIED",
                   event_id=stable_event_id(ref["bucket"], ref["key"], ref["versionId"], "EMAIL_REFUSED"), reason=code)
+    if not confirmed:
+        raise RefusalPersistenceError("Refusal persistence must be reconciled before acknowledgement.")
+    diagnostic(ref, "REFUSAL", code)
     return "refused:" + code
 
 
@@ -88,7 +112,7 @@ def _audit_ingested(revisions):
 def ingest(ref, *, store_factory=mail_store, attachments_factory=attachment_stores):
     from email import policy
     from email.parser import BytesParser
-    from app import channels, db, records
+    from app import channels, db, features, records
     from app.features import DOCUMENT_CATEGORIES
     if ref["key"].endswith(SES_SETUP_OBJECT):
         return "ignored"
@@ -108,25 +132,44 @@ def ingest(ref, *, store_factory=mail_store, attachments_factory=attachment_stor
         raise
     documents, audio = attachments_factory()
     store = channels.CloudAttachmentStore(documents, audio, seed=f"{ref['bucket']}/{ref['key']}/{ref['versionId']}")
+    fingerprint = channels.mail_fingerprint(raw)
+    stage = "PREFLIGHT"
     context = {"actor": SERVICE, "revisions": []}
     token = records.request_context.set(context)
     try:
         with db.tx() as conn:
-            client = channels.bind_email(conn, address)
+            client = channels.bind_email(conn, address, lock=True)
+            if channels.existing_source(conn, client, ADAPTER, mail["messageId"], fingerprint):
+                return "duplicate"
+            expected = (client["id"], client["assignedAgentId"])
+            review = features.find(conn, "onboarding", client["id"]) or {}
+            review_cycle = review.get("reviewCycle", 1)
+            document_open = review.get("status") not in {"APPROVED", "REJECTED"}
+        # Immutable writes cannot be rolled back with SQL. Deterministic keys allow a
+        # redelivery to recover the same receipts after a lost write/commit response.
+        stage = "STAGE_ORIGINALS"
+        staged = store.stage(mail["attachments"], total_limit=ATTACHMENT_BYTES, document_open=document_open)
+        stage = "COMMIT_SOURCE"
+        with db.tx() as conn:
+            client = channels.bind_email(conn, address, lock=True, expected=expected)
+            if channels.existing_source(conn, client, ADAPTER, mail["messageId"], fingerprint):
+                return "duplicate"
             src = channels.source(conn, client, "EMAIL", mail["subject"], mail["text"],
                                   {"sender": address, "externalMessageId": mail["messageId"],
                                    "rawObject": {"key": ref["key"], "versionId": ref["versionId"]}},
-                                  ADAPTER, mail["messageId"], channels.mail_fingerprint(raw))
-            src = channels.attach(conn, client, src, mail["attachments"], store=store,
-                                  total_limit=ATTACHMENT_BYTES, partial=True)
+                                  ADAPTER, mail["messageId"], fingerprint)
+            owner = channels.active_owner(conn, client)
+            store.bind(conn, owner, client["id"], src, staged, review_cycle=review_cycle)
     except Exception as error:
         code = channels.refusal_code(error)
         if code in REFUSAL_CODES:
             return refuse(ref, code)
+        diagnostic(ref, stage, "RETRY", error)
         raise
     finally:
         records.request_context.reset(token)
     _audit_ingested(context["revisions"])
+    diagnostic(ref, "COMMIT_SOURCE", "INGESTED")
     return "ingested" if context["revisions"] else "duplicate"
 
 
@@ -156,9 +199,10 @@ def process_batch(event, *, expected_queue_arn, bucket, ingest_one=ingest):
                 raise ValueError("S3 event exceeds its bound.")
             ref = s3_object(body, bucket)
             outcomes.append("test-event" if ref is None else ingest_one(ref))
-        except Exception:
+        except Exception as error:
             # No message content or provider text in logs.
             failures.append({"itemIdentifier": record["messageId"]})
+            diagnostic({}, "QUEUE_RECORD", "RETRY", error)
     log.info(json.dumps({"outcomes": outcomes, "failed": len(failures)}, sort_keys=True))
     return {"batchItemFailures": failures}
 

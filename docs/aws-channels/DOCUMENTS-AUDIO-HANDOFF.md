@@ -1,5 +1,7 @@
 # Channels → documents-audio: what the channels slice hands over (5 November 2026)
 
+> **7 November 2026 correction:** this is the original handoff, not current implementation status. Existing document/audio repositories now claim channel attachments using their exact original versions; scoped S3 original access already exists. The [proposed shared-email release](SHARED-EMAIL-ROLLOUT-2026-11-07.md) stages immutable writes outside SQL, rechecks current owner/cycle before binding, and always holds cloud email documents as UNCLASSIFIED regardless of sender headers. Rejected final bindings can leave retained staged originals; there is no compensating deletion. Offline worker-claim tests are not live Textract/Transcribe acceptance.
+
 **For the documents-audio (Textract/Transcribe) teammates.** Written on `feat/channels-slice` before the channels handlers merge, so both slices agree on one shape. Decisions behind each point are in [DECISIONS.md](DECISIONS.md) (D-CH1, D-CH5). Nothing here is deployed. Please reply on the branch or in the team chat if any point does not fit your worker; the channels slice will adjust before merge.
 
 ## 1. One accepted state, whatever the source

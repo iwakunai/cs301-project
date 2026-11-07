@@ -27,12 +27,13 @@ locals {
       },
       ],
       # SES receipt writes B05 objects under the bucket's default SSE-KMS (the S3 action leaves
-      # KmsKeyArn unset, manifest B05), so the writer needs a data key. Only through this rule.
+      # KmsKeyArn unset, manifest B05). SES receiving's documented bucket SSE-KMS path also needs
+      # Decrypt, including for S3 Bucket Keys. Scope every key operation to this account/rule.
       var.inbound_email_enabled ? [{
         Sid       = "SesReceiptRuleEncrypt"
         Effect    = "Allow"
         Principal = { Service = "ses.amazonaws.com" }
-        Action    = ["kms:GenerateDataKey*", "kms:Encrypt"]
+        Action    = ["kms:GenerateDataKey*", "kms:Encrypt", "kms:Decrypt"]
         Resource  = "*"
         Condition = {
           StringEquals = {

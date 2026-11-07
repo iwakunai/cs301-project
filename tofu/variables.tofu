@@ -143,9 +143,31 @@ variable "create_cloudtrail" {
 }
 
 variable "inbound_email_enabled" {
-  description = "Receive client email (channels slice, D-CH4): MX, active SES receipt rule set, B05 -> mime-q. Off by default: activating a rule set is account-wide (one per region) and the MX changes live mail flow."
+  description = "Provision shared email resources: MX, active SES receipt rule set and B05 -> mime-q. Off by default; inspect the region's active rule set before enabling. Receipt remains paused until inbound_email_accepting."
   type        = bool
   default     = false
+}
+
+variable "inbound_email_accepting" {
+  description = "Allow the provisioned SES rule to receive new mail. False pauses receipt without removing mail resources or accepted data. Enable only in a reviewed activation after the fixed adapter is deployed."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.inbound_email_accepting || var.inbound_email_enabled
+    error_message = "Receiving requires inbound_email_enabled; provision shared email infrastructure first."
+  }
+}
+
+variable "inbound_email_local_part" {
+  description = "Exact shared recipient local part; no wildcard, plus alias, whitespace or header characters. Staff identities do not create mailboxes."
+  type        = string
+  default     = "crm"
+
+  validation {
+    condition     = can(regex("^[a-z0-9]([a-z0-9._-]{0,62}[a-z0-9])?$", var.inbound_email_local_part)) && !strcontains(var.inbound_email_local_part, "..")
+    error_message = "Use a lowercase shared local part of 1-64 characters, with letters, digits, dots, underscores or hyphens; no consecutive dots."
+  }
 }
 
 variable "inbound_email_subdomain" {

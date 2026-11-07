@@ -68,6 +68,12 @@ variable "event_sources_enabled" {
   default     = false
 }
 
+variable "email_intake_available" {
+  description = "Publish shared receiving address and notification Reply-To only after operator acceptance. Requires foundation receipt active and the email-adapter/mime-q consumer enabled. This is configured availability, not a health probe."
+  type        = bool
+  default     = false
+}
+
 variable "event_source_state_overrides" {
   description = "Queue key => enabled, preserving the global switch for other mappings. Start audio-q/audio-result-q false during deployment."
   type        = map(bool)

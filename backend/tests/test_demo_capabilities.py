@@ -20,7 +20,7 @@ def test_missing_unknown_or_disabled_policy_fails_closed(monkeypatch, setting):
 @pytest.mark.parametrize("role,allowed", [("AGENT", True), ("ADMIN", False), ("ROOT", False), (None, False)])
 def test_explicit_release_opt_in_still_requires_agent(monkeypatch, role, allowed):
     monkeypatch.setenv("CRM_DEMO_TOOLS_ENABLED", "1")
-    assert session_policy({"role": role}) == {"capabilities": {"demoTools": allowed}, "environment": {"syntheticDataOnly": True}}
+    assert session_policy({"role": role}) == {"capabilities": {"demoTools": allowed, "emailIntake": {"enabled": False}}, "environment": {"syntheticDataOnly": True}}
 
 
 def test_disabled_endpoint_cannot_be_enabled_by_browser(monkeypatch):
@@ -41,8 +41,8 @@ def test_disabled_endpoint_cannot_be_enabled_by_browser(monkeypatch):
 def test_session_reports_current_server_policy(security_api, monkeypatch):
     monkeypatch.setenv("CRM_DEMO_TOOLS_ENABLED", "1")
     login(security_api)
-    assert security_api.get("/api/v1/auth/session").json()["capabilities"] == {"demoTools": True}
+    assert security_api.get("/api/v1/auth/session").json()["capabilities"] == {"demoTools": True, "emailIntake": {"enabled": False}}
     monkeypatch.setenv("CRM_DEMO_TOOLS_ENABLED", "0")
     result = security_api.get("/api/v1/auth/session", headers={"X-Demo-Tools": "1"}).json()
-    assert result["capabilities"] == {"demoTools": False}
+    assert result["capabilities"] == {"demoTools": False, "emailIntake": {"enabled": False}}
     assert result["environment"] == {"syntheticDataOnly": True}

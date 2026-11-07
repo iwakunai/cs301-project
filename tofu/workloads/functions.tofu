@@ -3,6 +3,13 @@
 # selected by the image command (backend/app/lambda_handlers; only the core-audit slice is implemented).
 
 locals {
+  # Legacy foundation outputs fail closed. Availability is an explicit operator publication gate,
+  # never inferred from the presence of a bucket, queue or Lambda alone.
+  inbound_email = try(local.stack.inbound_email, {})
+  email_foundation_ready = try(local.inbound_email.provisioned == true && local.inbound_email.accepting == true
+  && can(regex("^[a-z0-9][a-z0-9._-]*@[a-z0-9.-]+$", local.inbound_email.address)), false)
+  email_intake_address = var.email_intake_available && local.email_foundation_ready ? local.inbound_email.address : ""
+
   # Rollout profiles change AUDIO only; preserve kinds owned by other deployed slices.
   audio_publisher_job_kinds = var.transcribe_publication_enabled == null ? var.enabled_job_kinds : distinct(concat(
     ["AUDIT", "IMPORT"],
@@ -35,6 +42,7 @@ locals {
       # The publisher bridges only reviewed kinds whose consumers are deployed; the rest stay PENDING.
       fn == "publisher" ? { ENABLED_JOB_KINDS = join(",", local.publisher_job_kinds) } : {},
       fn == "core" ? { TRANSCRIBE_INTAKE_ENABLED = var.transcribe_intake_enabled ? "1" : "0", TEXTRACT_INTAKE_ENABLED = var.textract_intake_enabled ? "1" : "0" } : {},
+      fn == "core" ? { EMAIL_INTAKE_AVAILABLE = var.email_intake_available ? "1" : "0", EMAIL_INTAKE_ADDRESS = local.email_intake_address } : {},
       contains(["doc-start", "doc-result"], fn) ? { TEXTRACT_MAX_INFLIGHT = tostring(var.textract_max_inflight), AWS_BUCKET_EVIDENCE = module.manifest.bucket_names["evidence"], AWS_KMS_KEY_ARN = local.stack.kms_key_arn } : {},
       fn == "core" && try(local.assessment_identity.pool_id, "") != "" ? {
         ASSESSMENT_ACCESS_ENABLED = local.assessment_active ? "1" : "0"
@@ -48,6 +56,7 @@ locals {
       contains(f.provider, "bedrock") && var.bedrock_model_arn != "" ? { BEDROCK_MODEL_ARN = var.bedrock_model_arn } : {},
       contains(["doc-start", "doc-result"], fn) ? { TEXTRACT_SNS_TOPIC_ARN = local.stack.textract_topic_arn, TEXTRACT_PUBLISH_ROLE_ARN = local.stack.textract_role_arn } : {},
       contains(f.provider, "ses_send") ? { SES_IDENTITY_ARN = local.stack.ses_identity_arn, SES_CONFIGURATION_SET_NAME = local.stack.ses_configuration_set, SES_FROM_ADDRESS = "${var.ses_from_local_part}@${var.domain_name}" } : {},
+      fn == "notify-worker" ? { SES_REPLY_TO_ADDRESS = local.email_intake_address } : {},
       contains(f.provider, "channel_signing_secret") ? { CHANNEL_SIGNING_SECRET_NAME = local.channel_signing_secret_name } : {},
     )
   }
@@ -58,6 +67,20 @@ locals {
       local.resource_env[fn],
       fn == "fetch" && local.source_enabled ? { SOURCE_API_URL = aws_apigatewayv2_api.source[0].api_endpoint } : {},
     )
+  }
+}
+
+# Output preconditions are blocking plan errors (unlike advisory check blocks).
+output "email_intake" {
+  description = "Operator-published shared email capability, not measured service health."
+  value       = { available = var.email_intake_available, address = local.email_intake_address }
+  precondition {
+    condition     = !var.email_intake_available || local.email_foundation_ready
+    error_message = "Publish email intake only after foundation shared email resources are provisioned and accepting."
+  }
+  precondition {
+    condition     = !var.email_intake_available || (contains(keys(local.deployed), "email-adapter") && lookup(var.event_source_state_overrides, "mime-q", var.event_sources_enabled))
+    error_message = "Publish email intake only with the channels email-adapter deployed and mime-q enabled."
   }
 }
 

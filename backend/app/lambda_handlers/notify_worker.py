@@ -27,7 +27,7 @@ FOOTER = ("\n\nThis is a synthetic message from the Scrooge Global Bank CRM cour
 MESSAGES = {
     "KYC_CONTACT": ("Scrooge Global Bank: your periodic account review",
                     "Your relationship manager would like to complete your periodic Know Your Customer review. "
-                    "Please reply to your relationship manager or contact the bank through your usual channel."),
+                    "Please contact your relationship manager through your usual channel."),
     "CLIENT_CREATED": ("Scrooge Global Bank: your client profile was created",
                        "Your client profile has been created by your relationship manager."),
     "CLIENT_UPDATED": ("Scrooge Global Bank: your client profile was updated",
@@ -116,9 +116,28 @@ def _record_attempt(c, job, status, message_id):
         features.save_review(c, "kyc", review, job["client_id"], review["reviewVersion"])
 
 
+def _reply_to(job):
+    """Only KYC contacts advertise the operator-verified shared intake address."""
+    payload = job["payload"]
+    if payload.get("purpose") == "CLIENT_DELETED":
+        return None
+    if not payload.get("attemptId") and payload.get("purpose") != "KYC_CONTACT":
+        return None
+    address = os.getenv("SES_REPLY_TO_ADDRESS", "")
+    if not address:
+        return None
+    from app.aws.messaging import SESNotifications
+    return SESNotifications.email(address)
+
+
 def _message(job):
     payload = job["payload"]
     subject, body = MESSAGES["KYC_CONTACT" if payload.get("attemptId") else payload["purpose"]]
+    reply_to = _reply_to(job)
+    if reply_to:
+        body = ("Your relationship manager would like to complete your periodic Know Your Customer review. "
+                f"You can reply to this message or email {reply_to} from the email address registered on your client profile. "
+                "Your relationship manager will review the received message in the CRM.")
     return subject, body + FOOTER
 
 
@@ -149,7 +168,11 @@ def _prepare(job):
                                      "purpose": job["payload"].get("purpose", "KYC_CONTACT"),
                                      "attemptId": job["payload"].get("attemptId"), "createdAt": records.now()},
                      client_id=client["id"])
-        return None, {"to_address": client["email"], "subject": subject, "text": text, "attempt_id": job["id"]}
+        message = {"to_address": client["email"], "subject": subject, "text": text, "attempt_id": job["id"]}
+        reply_to = _reply_to(job)
+        if reply_to:
+            message["reply_to_address"] = reply_to
+        return None, message
 
 
 def _work(job, send_factory):

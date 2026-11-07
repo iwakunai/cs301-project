@@ -65,6 +65,7 @@ output "stack" {
     cert_arn_api          = aws_acm_certificate_validation.api.certificate_arn
     cognito_user_pool_arn = aws_cognito_user_pool.this.arn
     cognito_client_id     = aws_cognito_user_pool_client.spa.id
+    inbound_email         = local.inbound_email
     assessment_identity = var.assessment_rollout == "disabled" ? null : {
       pool_id   = aws_cognito_user_pool.assessment[0].id
       pool_arn  = aws_cognito_user_pool.assessment[0].arn

@@ -23,6 +23,11 @@ run "inbound_email_is_off_by_default" {
   command = plan
 
   assert {
+    condition     = output.inbound_email_address == null && output.stack.inbound_email.provisioned == false && output.stack.inbound_email.accepting == false
+    error_message = "Default configuration publishes no receiving address and never claims mail acceptance."
+  }
+
+  assert {
     condition = alltrue([
       length(aws_route53_record.inbound_mx) == 0, length(aws_ses_receipt_rule_set.inbound) == 0,
       length(aws_ses_receipt_rule.inbox) == 0, length(aws_ses_active_receipt_rule_set.inbound) == 0,
@@ -61,13 +66,13 @@ run "inbound_email_receives_on_the_subdomain_into_raw_mime" {
   }
 
   assert {
-    condition     = one(aws_ses_receipt_rule.inbox[0].recipients) == "inbox.crm.example.test"
-    error_message = "The rule accepts only recipients on the inbound subdomain."
+    condition     = one(aws_ses_receipt_rule.inbox[0].recipients) == "crm@inbox.crm.example.test"
+    error_message = "The rule accepts only the exact shared recipient, not the whole inbound subdomain."
   }
 
   assert {
-    condition     = aws_ses_receipt_rule.inbox[0].scan_enabled == true && aws_ses_receipt_rule.inbox[0].enabled == true
-    error_message = "Scanning stays on: the email-adapter refuses mail without SES verdict headers."
+    condition     = aws_ses_receipt_rule.inbox[0].scan_enabled == true && aws_ses_receipt_rule.inbox[0].enabled == false
+    error_message = "Provisioning retains scanning but starts the rule paused until explicit activation."
   }
 
   assert {
@@ -128,12 +133,50 @@ run "the_one_notification_and_its_grants_are_scoped" {
     condition = anytrue([for s in local.bucket_key_policy.Statement :
       try(s.Principal.Service, "") == "ses.amazonaws.com"
       && s.Condition.StringEquals["aws:SourceArn"] == local.receipt_rule_arn
-    && !contains(s.Action, "kms:Decrypt")])
-    error_message = "SES may only encrypt with the bucket key, and only through this rule."
+      && s.Condition.StringEquals["aws:SourceAccount"] == "123456789012"
+    && contains(s.Action, "kms:Decrypt") && contains(s.Action, "kms:GenerateDataKey*")])
+    error_message = "SES needs the documented SSE-KMS key operations, scoped only to this account's receipt rule."
   }
 
   assert {
     condition     = local.receipt_rule_arn == "arn:aws:ses:ap-southeast-1:123456789012:receipt-rule-set/g4t1-crm-prod-inbound:receipt-rule/inbox-to-raw-mime"
     error_message = "The scoped rule ARN names this stack's rule."
   }
+}
+
+run "mail_receipt_activation_is_explicit" {
+  command = plan
+  variables {
+    inbound_email_enabled    = true
+    inbound_email_accepting  = true
+    inbound_email_local_part = "client-services"
+  }
+  assert {
+    condition     = aws_ses_receipt_rule.inbox[0].enabled && output.inbound_email_address == "client-services@inbox.crm.example.test" && output.stack.inbound_email.accepting == true
+    error_message = "Explicit activation opens only the configured exact shared address."
+  }
+}
+
+run "acceptance_requires_provisioned_resources" {
+  command = plan
+  variables { inbound_email_accepting = true }
+  expect_failures = [var.inbound_email_accepting]
+}
+
+run "shared_alias_rejects_header_injection" {
+  command = plan
+  variables { inbound_email_local_part = "crm\nBcc:other" }
+  expect_failures = [var.inbound_email_local_part]
+}
+
+run "shared_alias_rejects_wildcards" {
+  command = plan
+  variables { inbound_email_local_part = "*" }
+  expect_failures = [var.inbound_email_local_part]
+}
+
+run "shared_alias_rejects_consecutive_dots" {
+  command = plan
+  variables { inbound_email_local_part = "crm..team" }
+  expect_failures = [var.inbound_email_local_part]
 }

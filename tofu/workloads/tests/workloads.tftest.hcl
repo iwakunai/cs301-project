@@ -1318,3 +1318,21 @@ run "textract_publication_requires_processing" {
   }
   expect_failures = [var.textract_processing_enabled]
 }
+
+
+run "legacy_foundation_does_not_publish_email" {
+  command = plan
+  assert {
+    condition     = local.function_env["core"]["EMAIL_INTAKE_AVAILABLE"] == "0" && local.function_env["core"]["EMAIL_INTAKE_ADDRESS"] == "" && local.function_env["notify-worker"]["SES_REPLY_TO_ADDRESS"] == ""
+    error_message = "Legacy foundation output remains compatible and publishes no email address."
+  }
+}
+
+run "legacy_foundation_cannot_activate_email" {
+  command = plan
+  variables {
+    event_sources_enabled  = true
+    email_intake_available = true
+  }
+  expect_failures = [output.email_intake]
+}

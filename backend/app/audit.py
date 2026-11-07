@@ -34,6 +34,20 @@ def import_processing(run):
 
 
 def capture(actor, action, entity_type, entity_id, outcome="SUCCESS", client_id=None, event_id=None, source=None, processing=None, correlation_id=None, reason=None):
+    # Preserve the ordinary post-business contract: never fail the committed operation.
+    _capture(actor, action, entity_type, entity_id, outcome, client_id, event_id, source, processing, correlation_id, reason)
+
+
+def capture_confirmed(actor, action, entity_type, entity_id, *, outcome="SUCCESS", client_id=None, event_id=None, reason=None):
+    """Confirm atomic audit-event/AUDIT-outbox persistence before an intake refusal ACK.
+
+    False includes an unknown commit outcome: the same stable event ID is reconciled
+    on redelivery. This is SQL durability, not delivery to the protected audit bucket.
+    """
+    return _capture(actor, action, entity_type, entity_id, outcome, client_id, event_id, None, None, None, reason, confirmed=True)
+
+
+def _capture(actor, action, entity_type, entity_id, outcome, client_id, event_id, source, processing, correlation_id, reason, *, confirmed=False):
     event_id = event_id or str(uuid.uuid4())
     event={"id":event_id,"timestamp":records.now(),"actorUserId":actor["id"],"actorName":actor["name"],"actorRole":actor["role"],"action":action,"entityType":entity_type,"entityId":entity_id,"outcome":outcome,"safeSummary":f"{action.replace('_',' ').title()} · {outcome.lower()}","clientReference":client_id,"ipAddress":"NOT_CAPTURED" if os.getenv("APP_ENV","local")=="aws" else "LOCAL"}
     if reason is not None:
@@ -64,9 +78,25 @@ def capture(actor, action, entity_type, entity_id, outcome="SUCCESS", client_id=
         with db.tx() as c:
             inserted=c.execute("INSERT INTO audit_events(id,data,timestamp,actor_id,entity_id,outcome) VALUES(?,?,?,?,?,?) ON CONFLICT DO NOTHING",(event_id,json.dumps(event),event["timestamp"],actor["id"],entity_id,outcome))
             if inserted.rowcount:jobs.enqueue(c,"AUDIT",None,{"eventId":event_id})
+            elif confirmed:
+                # A stable ID may be retried, but must never silently name another outcome.
+                saved = c.execute("SELECT data FROM audit_events WHERE id=?", (event_id,)).fetchone()
+                prior = json.loads(saved["data"]) if saved else {}
+                if any(prior.get(key) != event.get(key) for key in
+                       ("action", "entityType", "entityId", "actorUserId", "outcome", "reasonCode")):
+                    return False
+                pending = c.execute("SELECT j.id FROM jobs j JOIN outbox o ON o.job_id=j.id "
+                    "WHERE j.kind='AUDIT' AND CAST(j.payload AS jsonb)->>'eventId'=? LIMIT 1"
+                    if c.postgres else "SELECT j.id FROM jobs j JOIN outbox o ON o.job_id=j.id "
+                    "WHERE j.kind='AUDIT' AND json_extract(j.payload,'$.eventId')=? LIMIT 1", (event_id,)).fetchone()
+                if not pending:
+                    # Reconcile a historical partial record without duplicating an existing delivery.
+                    jobs.enqueue(c, "AUDIT", None, {"eventId":event_id})
+        return True
     except Exception:
         # Don't log raw request bodies, customer content, tokens or URLs.
         log.error("Independent audit capture unavailable; business outcome preserved")
+        return False
 
 
 def reconcile(limit=50):

@@ -236,16 +236,16 @@ def test_typed_document_and_audio_are_bound_to_exact_versions(channels_env):
     assert upload["digest"] == hashlib.sha256(PDF).hexdigest()
     [evidence] = [json.loads(r["data"]) for r in cloud.sql("SELECT data FROM records WHERE kind='evidence' AND id=?", (doc_id,))]
     assert evidence["uploadStatus"] == "UPLOADED" and evidence["acceptedVersion"] == "ver-1" and evidence["s3Key"] == f"originals/{doc_id}"
-    assert evidence["documentType"] == "BANK_STATEMENT" and evidence["attachmentStatus"] == "STORED_AWAITING_PROCESSING"
+    assert evidence["documentType"] == "UNCLASSIFIED" and evidence["attachmentStatus"] == "STORED_AWAITING_PROCESSING"
     assert evidence["channelSourceId"] == src["id"]
     assert audio.objects and list(audio.objects) == [audio_id]
-    # Jobs and outbox rows are PENDING; the publisher leaves DOCUMENT/AUDIO alone until enabled.
+    # Real-mail document headers are untrusted: Agent classification is mandatory.
     jobs = {r["kind"]: r["status"] for r in cloud.sql("SELECT kind,status FROM jobs WHERE client_id=? AND kind IN ('DOCUMENT','AUDIO')", (client["id"],))}
-    assert jobs == {"DOCUMENT": "PENDING", "AUDIO": "PENDING"}
+    assert jobs == {"DOCUMENT": "WAITING_CLASSIFICATION", "AUDIO": "PENDING"}
     from app.lambda_handlers import publisher
     assert all(r["kind"] == "AUDIT" for r in publisher.claim(["AUDIT"], int(time.time())))
     pending = cloud.sql("SELECT o.status FROM outbox o JOIN jobs j ON j.id=o.job_id WHERE j.kind IN ('DOCUMENT','AUDIO')")
-    assert [r["status"] for r in pending] == ["PENDING", "PENDING"]
+    assert sorted(r["status"] for r in pending) == ["HELD", "PENDING"]
 
 
 def test_untyped_document_is_unclassified_and_held(channels_env):

@@ -3,6 +3,7 @@ import { useApi } from '../../api';
 import { LoadingState } from '../../components/Feedback';
 import { InteractionComposer, CaptureMethod } from './InteractionComposer';
 import { DemoToolsGate } from './DemoToolsGate';
+import { EmailIntakeInfo, type EmailIntakeAvailability } from './EmailIntakeInfo';
 import { SelectedFile } from '../../components/files/fileRules';
 import {
   InteractionSource,
@@ -39,8 +40,9 @@ interface InteractionsTabProps {
   onClientChanged?: () => void;
   clientName: string;
   demoToolsAllowed?: boolean;
+  emailIntake?: EmailIntakeAvailability;
 }
-export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clientName, onClientChanged, demoToolsAllowed = false }) => {
+export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clientName, onClientChanged, demoToolsAllowed = false, emailIntake }) => {
   const api = useApi();
   const [sources, setSources] = useState<InteractionSource[]>([]);
   const [approvedInteractions, setApprovedInteractions] = useState<ApprovedInteraction[]>([]);
@@ -50,6 +52,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
   const [workspaceView, setWorkspaceView] = useState<'sources' | 'timeline'>('sources');
   const [sourceFilter, setSourceFilter] = useState<'all' | 'ready' | 'processing' | 'failed'>('all');
   const [sourceSearch, setSourceSearch] = useState('');
+  const [receivedEmailsOnly, setReceivedEmailsOnly] = useState(false);
   const [manualSource, setManualSource] = useState<InteractionSource | null>(null);
   const [previewSource, setPreviewSource] = useState<InteractionSource | null>(null);
   const [manualSummary, setManualSummary] = useState('');
@@ -77,7 +80,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
     setHandoffAudio(item); setCaptureMethod('upload'); return true;
   }
   function captured(message: string, sourceId?: string) {
-    setSuccessNotice(message); setHighlightedSource(sourceId || null); setWorkspaceView('sources'); setSourceFilter('all'); setSourceSearch(''); void fetchData();
+    setSuccessNotice(message); setHighlightedSource(sourceId || null); setWorkspaceView('sources'); setSourceFilter('all'); setSourceSearch(''); setReceivedEmailsOnly(false); void fetchData();
   }
   const focusedSource = useRef<string | null>(null);
   useEffect(() => {
@@ -175,7 +178,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
       (sourceFilter === 'ready' && (source.aiStatus === 'PROPOSAL_READY' || source.aiStatus === 'NONE' && (!!source.rawContent || source.transcriptionStatus === 'COMPLETED'))) ||
       (sourceFilter === 'processing' && isProcessing(source)) ||
       (sourceFilter === 'failed' && needsAttention(source));
-    return matchesFilter && `${source.title} ${source.channel} ${source.transcribedText || source.rawContent}`.toLowerCase().includes(sourceSearch.toLowerCase());
+    return matchesFilter && (!receivedEmailsOnly || source.captureOrigin === 'RECEIVED_EMAIL') && `${source.title} ${source.channel} ${source.transcribedText || source.rawContent}`.toLowerCase().includes(sourceSearch.toLowerCase());
   });
   const displayDate = (value: string) => new Intl.DateTimeFormat('en-SG', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Singapore' }).format(new Date(value));
 
@@ -228,6 +231,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
       </div>
       <InteractionComposer key={clientId} clientId={clientId} clientName={clientName} method={captureMethod} onMethodChange={setCaptureMethod} onClose={() => setCaptureMethod(null)} onSaved={captured} initialFile={handoffAudio} onTransferBlocked={setAudioTransferBlocked} onInitialFileUsed={() => setHandoffAudio(null)} />
       <DemoToolsGate clientId={clientId} clientName={clientName} allowed={demoToolsAllowed} onAccepted={id => captured('Client message received for review.', id)} onMoveAudio={openAudio} />
+      <EmailIntakeInfo availability={emailIntake} />
 
       <div className="interaction-view-tabs" aria-label="Interaction views">
         <button aria-pressed={workspaceView === 'sources'} onClick={() => setWorkspaceView('sources')}><FileText size={16} />Source review<span>{sources.length}</span>{readyCount > 0 && <small>{readyCount} ready</small>}</button>
@@ -238,12 +242,13 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
       {workspaceView === 'sources' ? <section className="interaction-source-workspace" aria-label="Interaction source review" aria-busy={isLoading}>
         <SectionHeader title="Source review queue" description="Captured sources remain separate from approved client records." />
         <div className="interaction-source-toolbar">
+          <label className="interaction-search"><span className="text-xs">Source channel</span><select aria-label="Source channel" value={receivedEmailsOnly ? 'received-email' : 'all'} onChange={event => setReceivedEmailsOnly(event.target.value === 'received-email')} className="text-xs bg-transparent max-w-full"><option value="all">All channels</option><option value="received-email">Received emails</option></select></label>
           <div className="interaction-filter-group" aria-label="Filter sources">
             {([{value:'all',label:'All sources',count:sources.length},{value:'ready',label:'Ready to review',count:readyCount},{value:'processing',label:'Processing',count:processingCount},{value:'failed',label:'Needs attention',count:failedCount}] as const).map(filter => <button key={filter.value} aria-pressed={sourceFilter === filter.value} onClick={() => setSourceFilter(filter.value)}>{filter.label}<span>{filter.count}</span></button>)}
           </div>
           <label className="interaction-search"><Search size={16} aria-hidden="true" /><input aria-label="Search interaction sources" placeholder="Search captured sources" value={sourceSearch} onChange={event => setSourceSearch(event.target.value)} /></label>
         </div>
-        {isLoading && !sources.length ? <div className="space-y-3" role="status" aria-label="Loading interaction sources"><Skeleton className="h-36 w-full" /><Skeleton className="h-36 w-full" /></div> : errorMessage && !sources.length ? <EmptyState title="Sources could not be loaded" description="Check the error above and refresh to retrieve the saved records." action={<button className="task-button task-button-secondary" onClick={fetchData}><RefreshCw size={16} />Try again</button>} /> : !visibleSources.length ? <EmptyState icon={<MessageSquare size={24} />} title={sources.length ? 'No sources match this view' : 'Start with a client conversation'} description={sources.length ? 'Try a different filter or clear your search.' : 'Capture a note or upload a meeting recording, then review its summary.'} action={sources.length ? <button className="task-button task-button-secondary" onClick={() => { setSourceFilter('all'); setSourceSearch(''); }}>Clear filters</button> : <button className="task-button task-button-primary" onClick={() => setCaptureMethod('note')}><Plus size={16} />Write first note</button>} /> : <div className="interaction-source-list">{visibleSources.map(src => {
+        {isLoading && !sources.length ? <div className="space-y-3" role="status" aria-label="Loading interaction sources"><Skeleton className="h-36 w-full" /><Skeleton className="h-36 w-full" /></div> : errorMessage && !sources.length ? <EmptyState title="Sources could not be loaded" description="Check the error above and refresh to retrieve the saved records." action={<button className="task-button task-button-secondary" onClick={fetchData}><RefreshCw size={16} />Try again</button>} /> : !visibleSources.length ? <EmptyState icon={<MessageSquare size={24} />} title={sources.length ? 'No sources match this view' : 'Start with a client conversation'} description={sources.length ? 'Try a different filter or clear your search.' : 'Capture a note or upload a meeting recording, then review its summary.'} action={sources.length ? <button className="task-button task-button-secondary" onClick={() => { setSourceFilter('all'); setSourceSearch(''); setReceivedEmailsOnly(false); }}>Clear filters</button> : <button className="task-button task-button-primary" onClick={() => setCaptureMethod('note')}><Plus size={16} />Write first note</button>} /> : <div className="interaction-source-list">{visibleSources.map(src => {
           const hasReadyProposal = src.aiStatus === 'PROPOSAL_READY';
           const isApproved = src.aiStatus === 'APPROVED';
           const processing = isProcessing(src);
@@ -251,7 +256,7 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
           return <article key={src.id} id={`source-${src.id}`} tabIndex={-1} className={`interaction-source-card ${highlightedSource === src.id ? 'ring-2 ring-emerald-700' : ''} ${hasReadyProposal ? 'interaction-source-ready' : ''}`}>
             <header className="interaction-source-header">
               <div className="interaction-channel-icon" aria-hidden="true">{src.channel === 'PHONE_AUDIO' ? <Headphones size={19} /> : src.channel === 'EMAIL' ? <Mail size={19} /> : src.channel === 'WHATSAPP_MESSAGE' ? <MessageSquare size={19} /> : <FileText size={19} />}</div>
-              <div className="min-w-0 flex-1"><h3>{src.title}</h3><p>{({IN_PERSON:'Meeting',PHONE_AUDIO:'Recording',EMAIL:'Email',WHATSAPP_MESSAGE:'Message',INTERNAL_NOTE:'Note'} as const)[src.channel]} · {displayDate(src.sourceMetadata.timestamp)}</p></div>
+              <div className="min-w-0 flex-1"><h3>{src.title}</h3><p>{src.captureOrigin === 'RECEIVED_EMAIL' ? 'Received email' : src.channel === 'EMAIL' && src.captureOrigin === 'STAFF_ENTERED' ? 'Staff-entered email note' : ({IN_PERSON:'Meeting',PHONE_AUDIO:'Recording',EMAIL:'Email',WHATSAPP_MESSAGE:'Message',INTERNAL_NOTE:'Note'} as const)[src.channel]} · {displayDate(src.sourceMetadata.timestamp)}</p></div>
               <div className="interaction-source-status"><StatusBadge status={isApproved ? 'Approved' : hasReadyProposal ? 'Ready to review' : src.aiStatus === 'FAILED' || stale ? 'Needs attention' : processing ? 'Processing' : src.aiStatus === 'REJECTED' ? 'Rejected' : 'Awaiting review'} variant={isApproved ? 'success' : src.aiStatus === 'FAILED' || stale ? 'danger' : hasReadyProposal ? 'warning' : processing ? 'info' : 'neutral'} /></div>
             </header>
             <div className="interaction-source-preview"><span>{src.transcribedText ? 'Transcript excerpt' : 'Source excerpt'}</span><p>{(src.transcribedText || src.rawContent).slice(0, 420)}{(src.transcribedText || src.rawContent).length > 420 ? '…' : ''}</p></div>
@@ -263,8 +268,8 @@ export const InteractionsTab: React.FC<InteractionsTabProps> = ({ clientId, clie
               {src.transcriptSegments?.length ? <details className="interaction-transcript-segments"><summary>Transcript timestamps</summary><div>{src.transcriptSegments.map((segment,index) => <p key={index}><time>{segment.startSeconds.toFixed(1)}–{segment.endSeconds.toFixed(1)}s</time><span>{segment.text}</span></p>)}</div></details> : null}
               {src.sourceMetadata.audioFileName && <button type="button" className="task-button task-button-secondary" onClick={async () => { try { const result = await api.getEvidenceAccessUrl(src.id); setOriginalUrl(result.accessUrl); } catch (error: any) { setErrorMessage(error.message || 'Original access could not be obtained.'); } }}>Open original recording</button>}
               {hasReadyProposal && !isApproved && <button type="button" className="task-button task-button-secondary" onClick={() => handleTriggerAiJob(src)}>Prepare new draft</button>}
-              {!!src.attachmentIds?.length && <div className="capture-context"><p>{src.attachmentNotice || 'Attached originals have separate processing and review outcomes.'}</p><button type="button" className="task-button task-button-quiet" onClick={() => { window.location.hash = `#client/${clientId}/evidence`; }}>Review linked documents</button></div>}
             </details>
+              {(!!src.attachmentIds?.length || !!src.attachmentRefusals?.length || !!src.attachmentNotice) && <div className="capture-context"><p>{src.attachmentNotice || 'Attached originals have separate processing and review outcomes.'}</p>{!!src.attachmentRefusals?.length && <ul aria-label="Attachments not accepted" className="mt-2 list-disc pl-5 text-sm">{src.attachmentRefusals.map((item, index) => <li key={index}><strong>{item.fileName}</strong>: {({UNSUPPORTED_FORMAT:'Unsupported file format. Ask the client to use a supported document or audio file.',INVALID_BYTES:'The file did not match its stated format. Ask the client to resend a valid file.',SIZE_LIMIT:'The file exceeds the allowed size. Ask the client to use direct upload.',REVIEW_CLOSED:'The document review cycle is closed. Open a new cycle before requesting the document again.'} as Record<string,string>)[item.code] || 'This attachment was not accepted. Ask the client to resend it through a supported upload.'}</li>)}</ul>}{!!src.attachmentIds?.length && <button type="button" className="task-button task-button-quiet" onClick={() => { window.location.hash = `#client/${clientId}/evidence`; }}>Review linked documents</button>}</div>}
             <footer className="interaction-source-actions"><span>{isApproved ? 'Reviewed and approved' : hasReadyProposal ? 'Draft available · your review is required' : stale ? 'Processing did not finish · not approved' : processing ? 'Saved processing job · awaiting result' : 'Captured source · not approved'}</span><div>
               {src.sourceMetadata.audioFileName && <button type="button" className="task-button task-button-secondary" onClick={()=>setPreviewSource(src)}>Review transcript</button>}
               {!isApproved && !aiWaiting(src) && <button className="task-button task-button-secondary" onClick={() => { setManualSource(src); setManualSummary(''); setErrorMessage(null); }}>Write summary</button>}

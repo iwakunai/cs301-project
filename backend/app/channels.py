@@ -40,17 +40,26 @@ ATTACHMENT_REFUSALS = frozenset({"UNSUPPORTED_FORMAT", "INVALID_BYTES", "SIZE_LI
 
 # ---------- normalized source and dedupe ----------
 
-def source(conn, client, channel, title, text, metadata, adapter, message_id, fingerprint):
-    """Create one interaction source per (adapter, message), or return the existing one.
-
-    The same message identity with different bytes is a replay conflict (409).
-    """
+def existing_source(conn, client, adapter, message_id, fingerprint):
+    """Reconcile a durable message identity; caller serializes cloud intake per client."""
     key = f"channel:{adapter}:{message_id}" if adapter in SIGNED_ADAPTERS else f"channel:{adapter}:{client['id']}:{message_id}"
     existing = conn.execute("SELECT fingerprint,response FROM idempotency WHERE id=?", (key,)).fetchone()
     if existing:
         if existing["fingerprint"] != fingerprint:
             fail(409, "MESSAGE_REPLAY_CONFLICT", "Message identity already exists with different bytes.")
         return records.load(conn, "source", json.loads(existing["response"])["id"])
+    return None
+
+
+def source(conn, client, channel, title, text, metadata, adapter, message_id, fingerprint):
+    """Create one interaction source per (adapter, message), or return the existing one.
+
+    The same message identity with different bytes is a replay conflict (409).
+    """
+    key = f"channel:{adapter}:{message_id}" if adapter in SIGNED_ADAPTERS else f"channel:{adapter}:{client['id']}:{message_id}"
+    existing = existing_source(conn, client, adapter, message_id, fingerprint)
+    if existing:
+        return existing
     row = {"id": f"SRC-{uuid4().hex}", "clientId": client["id"], "channel": channel,
            "title": title[:200], "rawContent": text, "sourceMetadata": {**metadata, "timestamp": records.now()},
            "aiStatus": "NONE", "version": 1, "createdAt": records.now(), "intakeAdapter": adapter,
@@ -121,12 +130,32 @@ def bind_phone(conn, sender, claimed_client_id):
     return client
 
 
-def bind_email(conn, address):
-    """The From: address must be exactly one client's approved email (UNIQUE, stored lowercased)."""
+class EmailIntakeChanged(RuntimeError):
+    """Eligibility changed during staging; retry without acknowledging the message."""
+
+
+def bind_email(conn, address, *, lock=False, expected=None):
+    """Match saved unique contact; this does not verify a natural person's identity.
+
+    Cloud final binding locks user -> client, matching staff departure's lock order,
+    then re-reads identity and ownership. No network calls belong in that transaction.
+    """
     row = conn.execute("SELECT id FROM client_identities WHERE email=?", (address.strip().lower(),)).fetchone()
     if not row:
         fail(403, "CHANNEL_IDENTITY_MISMATCH", "Sender is not bound to a client.")
     client = records.load(conn, "client", row["id"])
+    owner_id = client["assignedAgentId"]
+    if lock and conn.postgres:
+        conn.execute("SELECT id FROM records WHERE kind='user' AND id=? FOR UPDATE", (owner_id,)).fetchone()
+        conn.execute("SELECT id FROM records WHERE kind='client' AND id=? FOR UPDATE", (client["id"],)).fetchone()
+    if lock:
+        fresh = conn.execute("SELECT id FROM client_identities WHERE email=?", (address.strip().lower(),)).fetchone()
+        client = records.load(conn, "client", client["id"])
+        if (not fresh or fresh["id"] != client["id"] or client["email"].strip().lower() != address.strip().lower()
+                or client["assignedAgentId"] != owner_id):
+            raise EmailIntakeChanged("Email eligibility changed.")
+        if expected and (client["id"], client["assignedAgentId"]) != expected:
+            raise EmailIntakeChanged("Email ownership changed during staging.")
     active_owner(conn, client)
     return client
 
@@ -176,7 +205,9 @@ def parse_mail(raw, *, categories, default_type):
         fail(422, "INVALID_MIME", "Message body must contain 1–32,000 characters.")
     attachments = []
     for item in message.iter_attachments():
-        declared = item.get("X-Document-Type")
+        # Actual email senders cannot choose a trusted evidence category. The local
+        # staff/demo MIME adapter keeps its explicit typed-header contract.
+        declared = None if default_type == UNCLASSIFIED else item.get("X-Document-Type")
         document_type = str(declared).strip() if declared is not None else default_type
         if document_type not in categories:
             if default_type != UNCLASSIFIED:
@@ -192,12 +223,12 @@ def parse_mail(raw, *, categories, default_type):
 # ---------- cloud attachment store (D-CH1) ----------
 
 class CloudAttachmentStore:
-    """Writes each attachment once to S3 and binds its exact version, like a finalized browser upload.
+    """Stage immutable bytes outside SQL; bind their receipts in a short final transaction.
 
     documents / audio are S3PrivateObjects for B08 (originals/) and B06 (audio/). Evidence IDs are
     derived from the message's exact B05 object (uuid5 of bucket/key/version/index), so a retried
     delivery reuses the same keys and write_once returns the already-stored version.
-    Checks run before any SQL write or S3 PUT, so a refused attachment leaves nothing behind.
+    SQL rollback never deletes staged originals. Retry uses the same key and receipt.
     """
 
     def __init__(self, documents, audio, seed):
@@ -208,25 +239,77 @@ class CloudAttachmentStore:
         self.index += 1
         return str(uuid.uuid5(uuid.NAMESPACE_URL, f"crm-channel-attachment:{self.seed}:{self.index}"))
 
-    def __call__(self, conn, owner, client_id, metadata, data, source_id):
-        evidence_id = self.next_id()
-        mime = metadata["mimeType"].lower().split(";")[0]
-        kind = "AUDIO" if mime in storage.AUDIO_TYPES else "DOCUMENT"
-        if kind == "AUDIO":
-            metadata = {**metadata, "documentType": "AUDIO"}
-        elif mime not in storage.DOCUMENT_TYPES:
-            fail(422, "UNSUPPORTED_FORMAT", "Use a supported PDF/image or audio format.")
-        if not 0 < len(data) <= 20 * 1024 * 1024:
-            fail(422, "SIZE_LIMIT", "Uploads are limited to 20 MiB.")
-        if not storage.signature_matches(mime, data):
-            fail(422, "INVALID_BYTES", "Attachment bytes do not match the declared format.")
-        registration = storage.register_upload(conn, owner, client_id, {**metadata, "mimeType": mime, "fileSizeBytes": len(data)},
+    def stage(self, attachments, *, total_limit, document_open=True):
+        if len(attachments) > MAX_ATTACHMENTS or sum(len(data) for _, data in attachments) > total_limit:
+            fail(413, "CHANNEL_ATTACHMENT_LIMIT", "The message exceeds the attachment count or total size limit.")
+        staged = []
+        for metadata, data in attachments:
+            evidence_id = self.next_id()
+            mime = metadata["mimeType"].lower().split(";")[0]
+            kind = "AUDIO" if mime in storage.AUDIO_TYPES else "DOCUMENT"
+            item = {"id": evidence_id, "metadata": {**metadata, "mimeType": mime,
+                    "documentType": "AUDIO" if kind == "AUDIO" else UNCLASSIFIED}, "kind": kind}
+            try:
+                if mime not in (storage.AUDIO_TYPES if kind == "AUDIO" else storage.DOCUMENT_TYPES):
+                    fail(422, "UNSUPPORTED_FORMAT", "Use a supported PDF/image or audio format.")
+                if not 0 < len(data) <= 20 * 1024 * 1024:
+                    fail(422, "SIZE_LIMIT", "Uploads are limited to 20 MiB.")
+                if mime in {"image/jpeg", "image/png"} and len(data) > 10_000_000:
+                    fail(422, "SIZE_LIMIT", "Cloud PNG/JPEG documents must be within 10 MB.")
+                if not storage.signature_matches(mime, data):
+                    fail(422, "INVALID_BYTES", "Attachment bytes do not match the declared format.")
+                if kind == "DOCUMENT" and not document_open:
+                    fail(409, "REVIEW_CLOSED", "The document review cycle is closed.")
+                target = self.audio if kind == "AUDIO" else self.documents
+                receipt = target.write_once(evidence_id, data, mime_type=mime)
+                # Store-generated receipt only; never bind a sender-supplied path/version.
+                if (receipt.get("key") != target.prefix + evidence_id or receipt.get("size") != len(data)
+                        or receipt.get("sha256") != hashlib.sha256(data).hexdigest()
+                        or not isinstance(receipt.get("versionId"), str) or receipt["versionId"] in {"", "null"}
+                        or receipt.get("mimeType") != mime):
+                    raise ValueError("Staged original receipt is inconsistent.")
+                item.update(receipt=receipt, bucket=target.bucket)
+            except Exception as error:
+                code = refusal_code(error)
+                if code not in ATTACHMENT_REFUSALS:
+                    raise
+                item["refusal"] = code
+            staged.append(item)
+        return staged
+
+    @staticmethod
+    def bind(conn, owner, client_id, src, staged, *, review_cycle):
+        """Bind staged receipts only; eligibility is rechecked under the client lock."""
+        from . import features
+        review = features.find(conn, "onboarding", client_id) or {}
+        document_open = review.get("status") not in {"APPROVED", "REJECTED"} and review.get("reviewCycle", 1) == review_cycle
+        accepted, refused = [], []
+        for item in staged:
+            code = item.get("refusal")
+            if not code and item["kind"] == "DOCUMENT" and not document_open:
+                code = "REVIEW_CLOSED"
+            if code:
+                refused.append({"fileName": str(item["metadata"].get("fileName", "attachment"))[:200], "code": code})
+                continue
+            accepted.append(CloudAttachmentStore.bind_one(conn, owner, client_id, item, src["id"]))
+        if staged:
+            src["attachmentIds"] = [item["id"] for item in accepted]
+            if refused:
+                src["attachmentRefusals"] = refused
+            src["attachmentNotice"] = ("Documents need an Agent-selected category; audio is transcribed asynchronously."
+                if not refused else "Some attachments were not accepted; review their outcomes or request a replacement.")
+            src = records.save(conn, "source", src, client_id=client_id, expected=src["version"])
+        return src
+
+    @staticmethod
+    def bind_one(conn, owner, client_id, item, source_id):
+        metadata, receipt, kind = item["metadata"], item["receipt"], item["kind"]
+        evidence_id, mime = item["id"], metadata["mimeType"]
+        registration = storage.register_upload(conn, owner, client_id, {**metadata, "fileSizeBytes": receipt["size"]},
                                                kind, evidence_id=evidence_id)
-        target = self.audio if kind == "AUDIO" else self.documents
-        receipt = target.write_once(evidence_id, data, mime_type=mime)
         stamp = records.now()
         conn.execute("UPDATE uploads SET accepted_path=?,digest=?,accepted_at=? WHERE id=?",
-                     (f"s3://{target.bucket}/{receipt['key']}?versionId={receipt['versionId']}", receipt["sha256"], stamp, evidence_id))
+                     (f"s3://{item['bucket']}/{receipt['key']}?versionId={receipt['versionId']}", receipt["sha256"], stamp, evidence_id))
         evidence = records.load(conn, "evidence", evidence_id)
         evidence.update(uploadStatus="UPLOADED", uploadedAt=stamp, sha256=receipt["sha256"], acceptedVersion=receipt["versionId"],
                         s3Key=receipt["key"], channelSourceId=source_id, attachmentStatus="STORED_AWAITING_PROCESSING")
