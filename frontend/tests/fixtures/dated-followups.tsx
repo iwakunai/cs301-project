@@ -92,6 +92,14 @@ if (mode.has('ai-task-draft')) {
     clarificationRequired: ['Confirm the action, responsible person and intended date.'],
   }];
 }
+if (mode.has('task-origin')) {
+  const origin = mode.get('task-origin');
+  const status = { ready: 'READY', partial: 'PARTIAL', fallback: 'FALLBACK', empty: 'EMPTY', 'rejected-no-tasks': 'FALLBACK' } as const;
+  proposal.taskDraftStatus = status[origin as keyof typeof status];
+  proposal.proposedUndatedTasks = origin === 'rejected-no-tasks' ? [] : proposal.proposedUndatedTasks!.map((task, index) => ({
+    ...task, draftMethod: origin === 'legacy' ? undefined : origin === 'ready' || origin === 'partial' && index === 0 ? 'MODEL' : 'SOURCE',
+  }));
+}
 function Fixture() {
   const [saved, setSaved] = useState(proposal);
   const [decision, setDecision] = useState('none');

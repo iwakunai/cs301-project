@@ -377,6 +377,21 @@ def proposal_view(proposal):
               "ambiguities", "reviewIssues", "reviewIssueResolutions", "coverageNotice", "staffFeedback",
               "createdAt", "reviewedAt"}
     result = {key: value for key, value in proposal.items() if key in fields}
+    # Public origin labels and a bounded outcome, never private diagnostics or
+    # raw rejection details. Missing legacy metadata does not imply AI failure.
+    if isinstance(result.get("proposedUndatedTasks"), list):
+        result["proposedUndatedTasks"] = [
+            {**task, "draftMethod": "SOURCE"} if not task.get("draftMethod")
+            and task.get("extractionMethod") in {"MODEL_EXTRACTED", "SOURCE_DATE_RECOVERY"}
+            and task.get("sourceCategory") != "MODEL_TASK" else dict(task)
+            for task in result["proposedUndatedTasks"]]
+    diagnostics = proposal.get("aiDiagnostics")
+    if isinstance(diagnostics, dict):
+        accepted, rejected = diagnostics.get("taskDraftsAccepted"), diagnostics.get("taskDraftsRejected")
+        if (type(accepted) is int and type(rejected) is int and 0 <= accepted <= 12
+                and 0 <= rejected <= 12 and accepted + rejected <= 12):
+            result["taskDraftStatus"] = ("PARTIAL" if rejected else "READY") if accepted else (
+                "FALLBACK" if rejected else "EMPTY")
     if "structuredFacts" in result:
         result["structuredFacts"] = [{key: value for key, value in fact.items()
                                        if key in {"factId", "category", "quote", "speaker"}}
