@@ -429,7 +429,7 @@ def ocr_view(conn, job):
     candidate_fields = {"candidateId", "evidenceId", "fieldKey", "fieldLabel", "extractedValue",
                         "currentApprovedValue", "declaredValue", "valueType", "normalizedValue", "currency",
                         "parseIssue", "documentType", "incomePeriod", "confidencePercent", "pageNumber",
-                        "boundingBoxLabel", "sourceQuote", "isMismatch", "isLowConfidence", "disposition",
+                        "boundingBoxLabel", "sourceQuote", "isMismatch", "isLowConfidence", "reviewReasons", "disposition",
                         "overrideValue", "decisionReason", "reviewedAt"}
     result["extractions"] = [{key: value for key, value in candidate.items() if key in candidate_fields}
                               for candidate in job.get("extractions", [])]
@@ -1172,8 +1172,9 @@ def onboarding_decision(client_id: str, body: OnboardingDecision, request: Reque
                 if field == "incomeAmount": key += ":" + candidate.get("incomePeriod", "UNKNOWN")
                 existing = destination.get(key)
                 previous_value = existing.get("value") if isinstance(existing, dict) else existing
-                if existing and reconciliation.comparable(field, previous_value, currency) != reconciliation.comparable(field, value, currency):
-                    fail(422, "CONFLICTING_CANDIDATES", "Accepted document values disagree. Reject or correct conflicting candidates separately.")
+                previous_currency = existing.get("currency") if isinstance(existing, dict) else currency
+                if existing and reconciliation.comparable(field, previous_value, previous_currency) != reconciliation.comparable(field, value, currency):
+                    fail(422, "CONFLICTING_CANDIDATES", "Accepted document values or currencies disagree. Reject or correct conflicting candidates separately.")
                 destination[key] = canonical if destination is accepted else {"fieldKey": field, "value": canonical, "valueType": kind, "currency": currency, "incomePeriod": candidate.get("incomePeriod"), "candidateId": candidate["candidateId"], "evidenceId": candidate["evidenceId"], "sourceSha256": candidate["sourceSha256"], "sourceVersion": candidate["sourceVersion"], "reviewedBy": actor["id"], "reviewedAt": now()}
             try:
                 merged = {key: client[key] for key in ClientCreate.model_fields}

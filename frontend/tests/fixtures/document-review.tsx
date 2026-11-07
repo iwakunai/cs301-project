@@ -22,6 +22,24 @@ const review: OnboardingReview = { clientId: 'fixture-client', reviewVersion: 3,
     status: 'PENDING', processingStage: 'QUEUED', acceptedAt: new Date(Date.now() - 183000).toISOString(), extractions: [] },
   { ...job, jobId: 'provider', evidenceId: 'provider-original', fileName: 'provider-running.pdf', status: 'RUNNING',
     processingStage: 'AWAITING_RESULT', acceptedAt: new Date(Date.now() - 63000).toISOString(), extractions: [] }] };
+if (new URLSearchParams(location.search).has('candidate-safety')) {
+  const name = { ...candidate, fieldKey: 'fullName', fieldLabel: 'Account holder',
+    extractedValue: 'Caleb Tan', currentApprovedValue: 'Caleb Tan', confidencePercent: 95, isMismatch: false };
+  review.activeOcrJobs = [{ ...job, extractions: [
+    { ...name, candidateId: 'matching-name', reviewReasons: ['CONFLICTING_VALUES'], sourceQuote: 'Account holder: Caleb Tan' },
+    { ...name, candidateId: 'conflicting-name', extractedValue: 'Mock utility statement TEST ONLY', isMismatch: true,
+      reviewReasons: ['CONFLICTING_VALUES'], sourceQuote: 'Account holder: Mock utility statement TEST ONLY' },
+    { ...candidate, candidateId: 'repeated', fieldLabel: 'Postal code', extractedValue: '123456', currentApprovedValue: '123456',
+      isMismatch: false, reviewReasons: ['REPEATED_FIELD'], sourceQuote: 'Postal code: 123456' },
+    { ...name, candidateId: 'low-recognition', fieldLabel: 'First name', confidencePercent: 74, isLowConfidence: true,
+      reviewReasons: ['LOW_OCR_CONFIDENCE'], sourceQuote: 'First name: Caleb' },
+    { ...name, candidateId: 'layout', fieldLabel: 'Address', reviewReasons: ['LAYOUT_REVIEW'], sourceQuote: 'Address\n10 Synthetic Street' },
+    { ...name, candidateId: 'legacy', fieldLabel: 'Earlier candidate', isLowConfidence: true },
+    { ...name, candidateId: 'parse', fieldLabel: 'Expiry date', reviewReasons: ['PARSE_ISSUE'],
+      extractedValue: '04/05/2031', parseIssue: 'Unrecognized or ambiguous date; supply an ISO date after original review.' },
+  ] }];
+  review.reconciliation = { flags: [] };
+}
 const api = {
   getOnboardingReview: async () => structuredClone(review),
   getOnboardingHistory: async (_id: string, page = 1) => ({ page, pageSize: 10, hasMore: page === 1,

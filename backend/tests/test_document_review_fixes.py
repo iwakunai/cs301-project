@@ -121,7 +121,8 @@ def test_payslip_earnings_cells_preserve_reported_values_period_and_source():
         gross = next(c for c in candidates if c["fieldKey"] == "monthlyGrossPay")
         assert "Earnings (SGD)" in gross["sourceQuote"] and "900.00" in gross["sourceQuote"]
         assert gross["sourceBlockIds"] and gross["sourceSha256"] == "b" * 64
-        assert gross["disposition"] == "PENDING_REVIEW" and gross["isLowConfidence"]
+        assert gross["disposition"] == "PENDING_REVIEW" and not gross["isLowConfidence"]
+        assert gross["confidencePercent"] == 97 and "LAYOUT_REVIEW" in gross["reviewReasons"]
         assert "incomeAmount" not in amounts  # Annual income was never printed or calculated.
 
 

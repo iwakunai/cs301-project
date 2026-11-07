@@ -1,3 +1,7 @@
+# Onboarding candidate safety - 7 November 2026 (PROPOSED)
+
+User selected only mapping safety, currency conflict preservation and accurate confidence labels. Author implementation on a fresh main6eecee6 branch; geometry/currency/legacy/score regressions and rendered desktop/mobile checks are scoped in [the contract](../changes/document-review-fixes/CANDIDATE-SAFETY-2026-11-07.md). No independent teammate review, merge, deployment, real OCR-quality or AWS acceptance is claimed. Deferred investigation findings remain deferred.
+
 # Agent task-origin labels - 7 November 2026 (PROPOSED)
 
 Author implementation/isolated verification from refreshed main04d5350; PR38 extraction code is already merged, deployment unverified here. This separate follow-up adds bounded public outcome/origin projection and brief Agent notices, with neutral legacy behavior and private diagnostics retained. [Contract and remaining release review](../changes/ai-task-drafts/TASK-ORIGIN-LABELS-2026-11-07.md). No independent teammate approval, merge, deployment or live UI acceptance claimed.
