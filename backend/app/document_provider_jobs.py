@@ -7,6 +7,7 @@ No network/decoder work is performed here.
 import json
 import os
 import time
+from datetime import datetime, timezone
 
 from . import db, jobs, records
 
@@ -18,6 +19,14 @@ SAFE_ERROR = "Document processing could not complete. Review the original or upl
 
 class ClaimHeld(RuntimeError):
     pass
+
+
+def _available_slots(c):
+    maximum = int(os.getenv("TEXTRACT_MAX_INFLIGHT", "2"))
+    if not 1 <= maximum <= 2:
+        raise ValueError("Textract admission must be one or two jobs.")
+    count = c.execute("SELECT COUNT(*) AS n FROM document_provider_jobs WHERE state IN (?,?,?,?,?)", ACTIVE).fetchone()["n"]
+    return max(0, maximum - count)
 
 
 def _lock(c, job_id):
@@ -127,11 +136,7 @@ def claim(job_id, *, result=False, now=None):
                     raise
                 _public_failed(c, job_id)
                 return None
-            maximum = int(os.getenv("TEXTRACT_MAX_INFLIGHT", "2"))
-            if not 1 <= maximum <= 2:
-                raise ValueError("Textract admission must be one or two jobs.")
-            count = c.execute("SELECT COUNT(*) AS n FROM document_provider_jobs WHERE state IN (?,?,?,?,?)", ACTIVE).fetchone()["n"]
-            if count >= maximum:
+            if not _available_slots(c):
                 raise ClaimHeld("Textract admission is full.")
             c.execute("INSERT INTO document_provider_jobs(job_id,evidence_id,client_id,owner_id,review_cycle,evidence_version,"
                 "original_bucket,original_key,original_version,original_sha256,original_size,original_mime,"
@@ -223,6 +228,23 @@ def due(*, result=False, limit=2):
     states = ("STARTING", "START_UNKNOWN", "WAITING_PROVIDER", "COLLECTING") if result else ("PREPARING", "STARTING", "START_UNKNOWN")
     now = int(time.time())
     with db.tx() as c:
-        return [r["job_id"] for r in c.execute("SELECT job_id FROM document_provider_jobs WHERE state IN ("
+        ready = [r["job_id"] for r in c.execute("SELECT job_id FROM document_provider_jobs WHERE state IN ("
             + ",".join("?" for _ in states) + ") AND next_check_at<=? AND (lease_until IS NULL OR lease_until<=?) "
             "ORDER BY next_check_at,job_id LIMIT ?", (*states, now, now, limit)).fetchall()]
+        if result or len(ready) >= limit:
+            return ready
+        remaining = min(limit - len(ready), _available_slots(c))
+        if not remaining:
+            return ready
+        # Give normal SQS delivery a minute and recover only recent publications.
+        # Leave older backlog and dead-lettered work for operator investigation.
+        # claim() rechecks capacity and the exact original under lock.
+        cutoff = datetime.fromtimestamp(now - 60, timezone.utc).isoformat()
+        earliest = datetime.fromtimestamp(now - 20 * 60, timezone.utc).isoformat()
+        waiting = c.execute(
+            "SELECT j.id FROM jobs j JOIN outbox o ON o.id=j.id AND o.job_id=j.id "
+            "WHERE j.kind='DOCUMENT' AND j.status='PENDING' AND j.available_at<=? "
+            "AND o.status='PUBLISHED' AND o.published_at BETWEEN ? AND ? "
+            "AND NOT EXISTS (SELECT 1 FROM document_provider_jobs d WHERE d.job_id=j.id) "
+            "ORDER BY o.published_at,j.id LIMIT ?", (now, earliest, cutoff, remaining)).fetchall()
+        return ready + [row["id"] for row in waiting]

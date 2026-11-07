@@ -107,6 +107,9 @@ def repair(context, *, result=False):
         try:
             process(job_id, result=result)
             processed += 1
+        except repository.ClaimHeld:
+            # A queue delivery can claim the job or take the slot after the scan.
+            continue
         except Exception:
             failed += 1
     if failed:

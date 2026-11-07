@@ -228,8 +228,8 @@ locals {
     lifecycle-repair    = { target = "core", expression = "rate(15 minutes)", payload = { mode = "LIFECYCLE_REPAIR" } }
     audio-start-repair  = { target = "audio-start", expression = "rate(15 minutes)", payload = { mode = "REPAIR_START" } }
     audio-result-repair = { target = "audio-result", expression = "rate(15 minutes)", payload = { mode = "REPAIR_RESULT" } }
-    doc-start-repair    = { target = "doc-start", expression = "rate(15 minutes)", payload = { mode = "REPAIR_START" } }
-    doc-result-repair   = { target = "doc-result", expression = "rate(15 minutes)", payload = { mode = "REPAIR_RESULT" } }
+    doc-start-repair    = { target = "doc-start", expression = "rate(2 minutes)", payload = { mode = "REPAIR_START" } }
+    doc-result-repair   = { target = "doc-result", expression = "rate(2 minutes)", payload = { mode = "REPAIR_RESULT" } }
   }
 
   bucket_names = { for k, b in local.buckets : k => "${var.project}-${var.environment}-${k}-${var.account_id}" }
