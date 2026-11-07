@@ -82,7 +82,7 @@ First read at 04:46 UTC and re-read at 06:40 UTC (14:40 SGT); metrics and queue 
 
 ### Not verified
 
-- **Applied database migrations.** A read-only `SELECT` of `schema_migrations` was denied by the permission classifier, so it was not retried. Migrations `0001` to `0006` are on `main` and the pipeline runs pending ones before images in the recorded runs, but the table was not read. Run `scripts/migrate-aurora.sh` (plan only) and record the result.
+- **Applied database migrations.** A read-only `SELECT` of `schema_migrations` was denied by the permission classifier, so it was not retried. Migrations `0001` to `0006` are on `main` and the pipeline runs pending ones before images in the recorded runs, but the table was not read. `0007` exists only on the PROPOSED task branch (`8c44266`) and has not been planned or applied against Aurora. Run `scripts/migrate-aurora.sh` (plan only) and record the result.
 - The cause of the `dlq-doc-q` message, the outcome of the one `mime-q` message from before 04:30 UTC, CloudWatch log contents, Cognito users and sign-ins, SES delivery, inbound email beyond the operator-reported cases, browser document uploads and audio uploads, AI draft quality after PR #38, the SPA release beyond the `index.html` timestamp, and the Terraform state.
 - Load, failover, restore and cost acceptance.
 
@@ -106,7 +106,7 @@ Slices and merges checked at `main` `2228558` (PR #27) from merge history, `depl
 | `ai` | PR #16, `ccd27eb` | `AI` live in the publisher and the `ai-q` mapping on, but **drafts fail**: the deployed model needs an AWS Marketplace subscription, which the project rules forbid. Nova Pro is chosen and not deployed yet. Phase 2 quality run not recorded | Live checks below, [slice README](slices/ai/README.md) |
 | `textract` | PR #19, `952f5a8` | `TEXTRACT_INTAKE_ENABLED=1` and `DOCUMENT` live in the publisher. End-to-end upload not recorded, and one DLQ reading needs checking (below) | Live checks below, [slice README](slices/textract/README.md) |
 
-Migrations `0001` to `0006` are on `main`, and the pipeline runs pending migrations before images.
+Migrations `0001` to `0006` are on `main`, and the pipeline runs pending migrations before images. `0007` exists only on the PROPOSED task branch (`8c44266`).
 
 **Live checks, 6 November (run by the user and pasted or reported).**
 
