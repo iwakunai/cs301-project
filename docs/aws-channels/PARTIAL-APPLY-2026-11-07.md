@@ -1,5 +1,7 @@
 # Shared email partial apply and SES deployment permission - 7 November 2026
 
+Operator Console readback,7November approximately12:04Asia/Singapore: project receipt set Active; rule Disabled; TLS Required; spam/virus scanning Enabled; one S3 delivery action. Recipient and bucket/prefix values were not included in the reply. Those values, direct Lambda trigger state and current queue/DLQ counts remain pending. No setting changed during this readback; do not enable receipt or publication yet.
+
 ## Recovery checkpoint - recorded7November approximately11:59Asia/Singapore
 
 The user supplied a subsequent recovery plan showing only foundation3SESadditions/0changes/0deletions and workloads0/1/0mail pause, then proceeded with the reviewed manual apply. The new excerpt starts inside foundation outputs and ends `deploy apply finished`. It reports `stack.inbound_email.provisioned=true`, `accepting=false` and the shared address; no pending migrations; unchanged backend image reused under `backend-82b1ffc8ea9ceb4406df91145c103375d5dc72d2`; and **workloads Apply complete:0added/1changed/0destroyed**, with the mime-q mapping disable completed. Workload `email_intake.available=false`, address empty. No SPA release is shown/needed for this IaC recovery. Fetched main remains04224fc.

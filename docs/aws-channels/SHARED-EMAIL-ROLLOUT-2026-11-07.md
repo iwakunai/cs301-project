@@ -1,5 +1,7 @@
 # Shared client email intake — 7 November 2026 (PROPOSED)
 
+> Operator Console readback,7November approximately12:04Asia/Singapore: project receipt set Active; rule Disabled; TLS Required; spam/virus scanning Enabled; one S3 delivery action. Recipient and bucket/prefix values were not included in the reply. Those values, direct Lambda trigger state and current queue/DLQ counts remain pending. No setting changed during this readback; do not enable receipt or publication yet.
+
 > **Recovery checkpoint,7November recorded11:59Singapore:** supplied workflow finished and the mail consumer pause completed0/1/0, with availabilityfalse and configured foundation acceptingfalse. Exact foundation completion lines were omitted; Console SES verification is pending before controlled activation. [Receipt and remaining gates](PARTIAL-APPLY-2026-11-07.md). Live receiving remains untested.
 
 > **Partial apply,7November recorded11:43Singapore:** PR37 merged04224fc; foundation completed MX/S3/SQS/key-policy changes then failed deployment-role `ses:CreateReceiptRuleSet`. Workloads mail pause has not applied. [Recovery and exact permission scope](PARTIAL-APPLY-2026-11-07.md). Preserve completed resources; review a fresh plan after the role correction. No successful receiving activation is claimed.
