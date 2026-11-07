@@ -9,8 +9,8 @@ Written 2026-11-03. Status: **PLAN ONLY**. Nothing in this file has been run aga
 | Checkout | `~/Projects/cs301-project/project-2026-27T1-g4-t1` |
 | Branch inspected | `main` at `8955fad` (merge of PR #2). `main` is 1 commit ahead / 0 behind `origin/keane-and-srikar`, so the application code is the `keane-and-srikar` delivery (`724f4b2`). |
 | Unmerged infra | `origin/infra/opentofu-aws-2026-10-29` at `096951e` (15 commits, not in main). It adopts **OpenTofu** as the IaC owner and defines the full manifest: foundation stack (KMS, VPC, Aurora Serverless v2 + Data API, Cognito, 11 buckets, 29 queues, ECR, Route 53/ACM/SES, Textract SNS, EventBridge, CloudTrail, alarms, budget) and workloads stack (21 Lambdas + roles, SQS triggers, 10 schedules, 2 APIs, CloudFront/OAC/WAF). Offline tests only; never planned/applied. |
-| Docs read | `AGENTS.md`, `README.md`, `docs/TEAM-DEVELOPMENT.md`, `docs/AWS-MIGRATION.md`, `docs/AWS-ADAPTERS.md`, `architecture/Fixed-Resource-Manifest.md`, `docs/OPENTOFU.md` (infra branch). |
-| Not read | Original course Word/Excel brief (not in repo); `docs/superpowers/plans/2026-10-29-opentofu-aws-integration.md` on the infra branch (skim it on Day 0). |
+| Docs read | `AGENTS.md`, `README.md`, `docs/project/TEAM-DEVELOPMENT.md`, `docs/aws/AWS-MIGRATION.md`, `docs/aws/AWS-ADAPTERS.md`, `architecture/Fixed-Resource-Manifest.md`, `docs/aws/OPENTOFU.md` (infra branch). |
+| Not read | Original course Word/Excel brief (not in repo); `docs/archive/plans/2026-10-29-opentofu-aws-integration.md` on the infra branch (skim it on Day 0). |
 
 Assumption given by the user: the AWS account is fully working and ready. That still leaves account-level items that take **hours to days** (quotas, SES sandbox exit, Bedrock model access). Those are requested in the first hour.
 
@@ -20,7 +20,7 @@ Assumption given by the user: the AWS account is fully working and ready. That s
 - Work happens on a task branch (e.g. `aws/3-day-migration`). Don't push to main, no PR until the user asks for one, and no force pushes.
 - Remove the published local fixture credentials (`LocalOnly!301`, TOTP `JBSWY3DPEHPK3PXP`) from the cloud path. Don't copy local DB rows, sessions, TOTP seeds, `AUTH_KEY_FILE` or model caches to AWS.
 - Keep the `main.py` startup guard until the cloud adapters really exist. Then replace it with a guard that refuses to start if any local adapter is selected.
-- Update `docs/AWS-MIGRATION.md` and `docs/TEST-EVIDENCE.md` in the same change as each slice, and keep them honest.
+- Update `docs/aws/AWS-MIGRATION.md` and `docs/project/TEST-EVIDENCE.md` in the same change as each slice, and keep them honest.
 
 ---
 
@@ -134,7 +134,7 @@ Stream E runs during Day 2: write the k6 scripts against the Day 1 slice, build 
 | 15–16 | Resilience: Aurora failover during L3-lite; worker crash/replay; audit-sink outage; provider failure; SES UNKNOWN |
 | 16–17 | Recovery: Aurora PITR restore to a new cluster + object-version restore; record RPO/RTO measured |
 | 17–18 | Short soak (60 min at 50% target) while docs are written |
-| 18–20 | Write receipts into `docs/TEST-EVIDENCE.md`; update `docs/AWS-MIGRATION.md` and `docs/OPENTOFU.md` (mark deployed slices with commit); repricing input for AWS Calculator from measured usage |
+| 18–20 | Write receipts into `docs/project/TEST-EVIDENCE.md`; update `docs/aws/AWS-MIGRATION.md` and `docs/aws/OPENTOFU.md` (mark deployed slices with commit); repricing input for AWS Calculator from measured usage |
 | 20–21 | Scale down: Aurora max ACU back to 2, schedules to normal rates, stop the EC2 load generator. Decide whether to keep or tear down (§9). Commit, then push the task branch only. |
 
 ---
@@ -155,7 +155,7 @@ Record API latency targets as p50/p95/p99 per endpoint. Use **p95 < 800 ms reads
 
 ### 6.2 Test data and identities
 
-- **Dataset**: a migration-runner seed job (Data API `BatchExecuteStatement`, chunks ≤ 1,000 rows) creates 40,000 synthetic clients, 1,000 staff, ~80,000 accounts, ~400,000 transactions and a few thousand interactions/tasks/KYC reviews. Reuse the generator logic from `scripts/local-load-check.py`. All data is synthetic and tagged `seed=load-2026-11`.
+- **Dataset**: a migration-runner seed job (Data API `BatchExecuteStatement`, chunks ≤ 1,000 rows) creates 40,000 synthetic clients, 1,000 staff, ~80,000 accounts, ~400,000 transactions and a few thousand interactions/tasks/KYC reviews. Reuse the generator logic from `scripts/local/local-load-check.py`. All data is synthetic and tagged `seed=load-2026-11`.
 - **Identities**: 120 Cognito load users (100 Agents, 15 Admins, 5 spare), each with a matching SQL staff row, owning ~400 clients each. Enrol TOTP via `AssociateSoftwareToken`/`VerifySoftwareToken` in a setup script that stores the TOTP secrets **only in a git-ignored local file / SSM SecureString**, never in Git.
 - **Tokens**: a pre-run script logs in each user (SRP + TOTP) and writes access/refresh tokens for k6 to read. k6 refreshes on 401. This avoids measuring Cognito auth rate limits as CRM latency. Run a separate small L8 scenario for login itself.
 - **Teardown of test data**: delete the load users and drop seeded rows by tag after the run (or delete the whole environment).
@@ -237,7 +237,7 @@ Record API latency targets as p50/p95/p99 per endpoint. Use **p95 < 800 ms reads
 ## 9. Cost and teardown
 
 - Expected 3-day spend: mostly Aurora Serverless v2 (2 instances × ACU-hours), CloudFront/WAF, NAT-free Lambda/SQS (cents), Textract/Transcribe/Bedrock for bounded L6 (single-digit to low tens of USD), and the EC2 load generator (a few USD). Plan for **≤ USD 100**. Verify in Cost Explorer on Day 4; don't assume it.
-- After Day 3, either keep the environment at minimum (Aurora min ACU, schedules at low rates, load users deleted) for the demo, or run the `docs/OPENTOFU.md` teardown runbook. Teardown order: disable schedules/triggers → drain queues → empty versioned buckets incl. delete markers (B10 Governance bypass) → `tofu destroy` workloads → foundation → residual inspection (ECR, log groups, snapshots, secrets, KMS, DNS, certs). **Teardown needs its own explicit approval.**
+- After Day 3, either keep the environment at minimum (Aurora min ACU, schedules at low rates, load users deleted) for the demo, or run the `docs/aws/OPENTOFU.md` teardown runbook. Teardown order: disable schedules/triggers → drain queues → empty versioned buckets incl. delete markers (B10 Governance bypass) → `tofu destroy` workloads → foundation → residual inspection (ECR, log groups, snapshots, secrets, KMS, DNS, certs). **Teardown needs its own explicit approval.**
 - Reprice in the AWS Calculator using the measured usage against the USD 400 Weeks 5–12 budget (no Free Tier/credits). The 3-day spend says nothing about whether that budget holds.
 
 ---

@@ -11,7 +11,7 @@ The system runs on AWS in `ap-southeast-1` and is defined with OpenTofu. The sam
 
 ## Features
 
-- **Client 360, accounts and transactions.** Role-aware views of clients, accounts, balances and transactions. Admins cannot read balances or transactions. [Role and tab walkthrough](docs/ROLE-AND-TAB-WALKTHROUGH.md).
+- **Client 360, accounts and transactions.** Role-aware views of clients, accounts, balances and transactions. Admins cannot read balances or transactions. [Role and tab walkthrough](docs/demo/ROLE-AND-TAB-WALKTHROUGH.md).
 - **Interaction capture.** Notes, email, simulated WhatsApp, meeting audio and documents become interaction sources with the original file kept and linked.
 - **AI-assisted review.** Transcription (Amazon Transcribe) and extraction (Amazon Bedrock) propose a summary, facts and dated follow-up tasks. Nothing is applied until an Agent edits and approves it.
 - **Onboarding and KYC.** Document OCR (Amazon Textract) produces candidates with source lineage that a person resolves. Six-factor risk review, client contact and response are recorded separately.
@@ -65,8 +65,9 @@ tofu/               OpenTofu foundation stack (network, Aurora, Cognito, buckets
 tofu/workloads/     OpenTofu workloads stack (Lambdas, triggers, schedules, APIs, CloudFront, WAF)
 deploy/slices.txt   Deployed function slices
 architecture/       Fixed resource manifest and draw.io baseline
-scripts/            deploy.sh, migrate.py, release scripts, seeding, demo and check tools
-docs/               Status, runbooks, migration plan, feature write-ups and test evidence
+scripts/            Release and AWS tools at the root (deploy.sh, migrate.py, release-*.sh, seed-cloud.*);
+                    local/ Compose checks and demo reset, demo/ demo-pack generators, channels/ SES and WhatsApp smoke tests
+docs/               aws/ (plan, status, OpenTofu, slices/), auth/, changes/, demo/, project/, archive/; index in docs/README.md
 Scrooge-CRM-Demo-Pack/   Synthetic demo inputs (documents, voice memos, meeting audio)
 team-instructions/  Team handoff reader
 compose.yaml        Local runtime
@@ -115,11 +116,11 @@ docker compose down      # remove containers, keep data
 **Reset demo data** (clears interactions, proposals, tasks, documents, KYC decisions, jobs, audit history, sessions and Mailpit; keeps source code and model caches):
 
 ```sh
-python scripts/reset-demo-data.py                       # dry check, deletes nothing
-python scripts/reset-demo-data.py --execute-local-reset
+python scripts/local/reset-demo-data.py                 # dry check, deletes nothing
+python scripts/local/reset-demo-data.py --execute-local-reset
 ```
 
-Details: [demo data reset](docs/DEMO-DATA-RESET.md). To walk through the workflows with the supplied inputs, use the [demo runbook](docs/DEMO-RUNBOOK.md), the [15-minute demo plan](docs/PROJECT-DEMO-PLAN-15-MINUTES.md) and the [input and KYC test matrix](docs/INPUTS-AND-KYC-TEST-MATRIX.md). For frontend-only development see [frontend/README.md](frontend/README.md).
+Details: [demo data reset](docs/demo/DEMO-DATA-RESET.md). To walk through the workflows with the supplied inputs, use the [demo runbook](docs/demo/DEMO-RUNBOOK.md), the [15-minute demo plan](docs/demo/PROJECT-DEMO-PLAN-15-MINUTES.md) and the [input and KYC test matrix](docs/demo/INPUTS-AND-KYC-TEST-MATRIX.md). For frontend-only development see [frontend/README.md](frontend/README.md).
 
 ## Deploying to AWS
 
@@ -140,7 +141,7 @@ scripts/deploy.sh apply [--spa]         # plan, typed approval, apply; builds th
 
 `deploy/slices.txt` must list exactly the deployed slices (`core-audit`, `imports`, `channels`, `transcribe`, `reminders-kyc-notify`, `ai`, `textract`); one left out is planned for removal. A change that adds a slice's handlers must add the slice to this file in the same change. Migrations are in `backend/migrations/` and run with `scripts/migrate.py` (plan by default) or `scripts/migrate-aurora.sh`.
 
-Some resources are created by hand and never touched by the stacks: the remote state bucket, the IAM deploy role, the Route 53 zone `itsag1t7.com` and its registration, and the SES domain identity. The one-time setup, GitHub environments and variables, and rollback details are in [docs/OPENTOFU.md](docs/OPENTOFU.md) and [docs/AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md](docs/AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md). Teardown is for the end of the project and needs an explicit request: [docs/AWS-APPLY-AND-TEARDOWN.md](docs/AWS-APPLY-AND-TEARDOWN.md).
+Some resources are created by hand and never touched by the stacks: the remote state bucket, the IAM deploy role, the Route 53 zone `itsag1t7.com` and its registration, and the SES domain identity. The one-time setup, GitHub environments and variables, and rollback details are in [docs/aws/OPENTOFU.md](docs/aws/OPENTOFU.md) and [docs/aws/AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md](docs/aws/AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md). Teardown is for the end of the project and needs an explicit request: [docs/aws/AWS-APPLY-AND-TEARDOWN.md](docs/aws/AWS-APPLY-AND-TEARDOWN.md).
 
 ## Configuration
 
@@ -156,7 +157,7 @@ No credentials are committed. `*.tfvars`, `backend.hcl`, state files and `.env` 
 | Providers | `BEDROCK_MODEL_ARN`, `SES_FROM_ADDRESS`, `SOURCE_API_URL` |
 | SPA build | `VITE_COGNITO_DOMAIN`, `VITE_COGNITO_USER_POOL_ID`, `VITE_COGNITO_CLIENT_ID` |
 
-OpenTofu generates the cloud values and sets them on each Lambda. In `APP_ENV=aws` the application refuses to start while any local adapter or published fixture credential is selected. Read [docs/AWS-ADAPTERS.md](docs/AWS-ADAPTERS.md) before changing a provider adapter.
+OpenTofu generates the cloud values and sets them on each Lambda. In `APP_ENV=aws` the application refuses to start while any local adapter or published fixture credential is selected. Read [docs/aws/AWS-ADAPTERS.md](docs/aws/AWS-ADAPTERS.md) before changing a provider adapter.
 
 ## Testing
 
@@ -168,11 +169,11 @@ cd frontend && npm ci && npm run lint && npm run build && npm run test:uploads  
 scripts/deploy.sh check                          # OpenTofu, no AWS credentials needed
 ```
 
-CI (`.github/workflows/crm-checks.yml`) runs the safety scan, backend tests with native OCR, the frontend build and contract tests, browser regressions and Compose validation. Tests use isolated synthetic stores and never point at a shared database. They make no live AWS calls. Do not use `apply` for validation. Evidence and its limits: [docs/TEST-EVIDENCE.md](docs/TEST-EVIDENCE.md).
+CI (`.github/workflows/crm-checks.yml`) runs the safety scan, backend tests with native OCR, the frontend build and contract tests, browser regressions and Compose validation. Tests use isolated synthetic stores and never point at a shared database. They make no live AWS calls. Do not use `apply` for validation. Evidence and its limits: [docs/project/TEST-EVIDENCE.md](docs/project/TEST-EVIDENCE.md).
 
 ## Status and limitations
 
-At 7 November 2026 on `main` `68bbeae`: 21 `g4t1-crm-prod-*` Lambda functions exist in account `426909276917`, `https://api.itsag1t7.com/health` reports `environment: aws` on the Aurora Data API, and the SPA at https://itsag1t7.com responds. These were read-only checks. A selected function is not necessarily taking work, so per-slice activation is in [docs/AWS-STATUS-AND-NEXT-STEPS.md](docs/AWS-STATUS-AND-NEXT-STEPS.md).
+At 7 November 2026 on `main` `68bbeae`: 21 `g4t1-crm-prod-*` Lambda functions exist in account `426909276917`, `https://api.itsag1t7.com/health` reports `environment: aws` on the Aurora Data API, and the SPA at https://itsag1t7.com responds. These were read-only checks. A selected function is not necessarily taking work, so per-slice activation is in [docs/aws/AWS-STATUS-AND-NEXT-STEPS.md](docs/aws/AWS-STATUS-AND-NEXT-STEPS.md).
 
 Known open items:
 
@@ -182,25 +183,26 @@ Known open items:
 - Real WhatsApp is not integrated; the channel is a signed test webhook.
 - Local OCR, Whisper and Ollama results do not establish Textract, Transcribe or Bedrock behaviour.
 
-Earlier dated status notes are kept in [docs/STATUS-LOG.md](docs/STATUS-LOG.md).
+Earlier dated status notes are kept in [docs/archive/STATUS-LOG.md](docs/archive/STATUS-LOG.md).
 
 ## Documentation
 
 | Topic | Document |
 |---|---|
-| Working rules for contributors and coding assistants | [AGENTS.md](AGENTS.md), [docs/TEAM-DEVELOPMENT.md](docs/TEAM-DEVELOPMENT.md) |
-| Local-to-AWS mapping and maintained plan | [docs/AWS-MIGRATION.md](docs/AWS-MIGRATION.md) |
-| Current deployment state | [docs/AWS-STATUS-AND-NEXT-STEPS.md](docs/AWS-STATUS-AND-NEXT-STEPS.md) |
-| Infrastructure, pipeline, rollback | [docs/OPENTOFU.md](docs/OPENTOFU.md) |
-| Slice runbooks | [core-audit](docs/aws-core-audit/README.md), [imports](docs/aws-imports/README.md), [channels](docs/aws-channels/README.md), [transcribe](docs/aws-transcribe/IMPLEMENTATION.md), [textract](docs/aws-textract/README.md), [ai](docs/aws-ai/README.md), [reminders, KYC, notify](docs/aws-reminders-kyc-notify/README.md) |
-| Authentication | [custom sign-in](docs/custom-sign-in/README.md), [staff 2FA](docs/auth-2fa/IMPLEMENTATION.md), [account security](docs/cloud-security/README.md) |
-| Feature write-ups | [AI quality](docs/ai-quality/IMPLEMENTATION.md), [interaction review](docs/interaction-review/README.md), [upload experience](docs/upload-experience/README.md), [task filters](docs/task-filters/README.md), [dated follow-ups](docs/f4-dated-followups/README.md), [UI/UX cleanup](docs/uiux-cleanup/IMPLEMENTATION.md) |
-| Plans, reviews, evidence | [implementation plan](docs/IMPLEMENTATION-PLAN.md), [review register](docs/REVIEW-REGISTER.md), [test evidence](docs/TEST-EVIDENCE.md) |
+| Full documentation and script indexes | [docs/README.md](docs/README.md), [scripts/README.md](scripts/README.md) |
+| Working rules for contributors and coding assistants | [AGENTS.md](AGENTS.md), [docs/project/TEAM-DEVELOPMENT.md](docs/project/TEAM-DEVELOPMENT.md) |
+| Local-to-AWS mapping and maintained plan | [docs/aws/AWS-MIGRATION.md](docs/aws/AWS-MIGRATION.md) |
+| Current deployment state | [docs/aws/AWS-STATUS-AND-NEXT-STEPS.md](docs/aws/AWS-STATUS-AND-NEXT-STEPS.md) |
+| Infrastructure, pipeline, rollback | [docs/aws/OPENTOFU.md](docs/aws/OPENTOFU.md) |
+| Slice runbooks | [core-audit](docs/aws/slices/core-audit/README.md), [imports](docs/aws/slices/imports/README.md), [channels](docs/aws/slices/channels/README.md), [transcribe](docs/aws/slices/transcribe/IMPLEMENTATION.md), [textract](docs/aws/slices/textract/README.md), [ai](docs/aws/slices/ai/README.md), [reminders, KYC, notify](docs/aws/slices/reminders-kyc-notify/README.md) |
+| Authentication | [custom sign-in](docs/auth/custom-sign-in/README.md), [staff 2FA](docs/auth/auth-2fa/IMPLEMENTATION.md), [account security](docs/auth/cloud-security/README.md) |
+| Change records | [AI quality](docs/changes/ai-quality/IMPLEMENTATION.md), [interaction review](docs/changes/interaction-review/README.md), [upload experience](docs/changes/upload-experience/README.md), [task filters](docs/changes/task-filters/README.md), [dated follow-ups](docs/changes/f4-dated-followups/README.md), [UI/UX cleanup](docs/changes/uiux-cleanup/IMPLEMENTATION.md) |
+| Plans, reviews, evidence | [implementation plan](docs/project/IMPLEMENTATION-PLAN.md), [review register](docs/project/REVIEW-REGISTER.md), [test evidence](docs/project/TEST-EVIDENCE.md) |
 | Team handoff | [team-instructions/00-START-HERE.md](team-instructions/00-START-HERE.md) |
 
 ## Contributing
 
-Work on a task branch off `main`; do not push to `main` or open a pull request unless asked. Keep documentation, tests and [docs/AWS-MIGRATION.md](docs/AWS-MIGRATION.md) current with any change to an endpoint, table, worker kind, provider, schedule, permission or resource. Preserve the original Git history: integrate with normal merges, never squash or rebase over authors or dates. Remember that merging a deploy-path change to `main` deploys it to AWS.
+Work on a task branch off `main`; do not push to `main` or open a pull request unless asked. Keep documentation, tests and [docs/aws/AWS-MIGRATION.md](docs/aws/AWS-MIGRATION.md) current with any change to an endpoint, table, worker kind, provider, schedule, permission or resource. Preserve the original Git history: integrate with normal merges, never squash or rebase over authors or dates. Remember that merging a deploy-path change to `main` deploys it to AWS.
 
 Contributor history is in `git log`.
 

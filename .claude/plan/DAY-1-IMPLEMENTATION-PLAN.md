@@ -88,7 +88,7 @@ cd ../frontend && npm ci && npm run lint && npm run build
 Record the pass/fail counts as the Day 1 baseline in the commit message.
 
 Notes:
-- `docs/TEAM-DEVELOPMENT.md` names `keane-and-srikar` as the delivery baseline. Branching from `main` is equivalent: `main` @ `8955fad` is the merge of `keane-and-srikar` @ `724f4b2`, and the two trees are identical (empty `git diff`). State this in the commit message.
+- `docs/project/TEAM-DEVELOPMENT.md` names `keane-and-srikar` as the delivery baseline. Branching from `main` is equivalent: `main` @ `8955fad` is the merge of `keane-and-srikar` @ `724f4b2`, and the two trees are identical (empty `git diff`). State this in the commit message.
 - The infra branch descends from `8955fad`, so the merge should have **no conflicts**. If any appear, someone has pushed to one of the branches since this plan was written: stop and re-inspect before resolving.
 
 ---
@@ -437,16 +437,16 @@ Run in order. Record each result in `docs/aws-day1/Gate1-Receipt.json`: check ID
 
 ## 9. Documentation and commit (21:00–21:30)
 
-- `docs/AWS-MIGRATION.md`: dated entry "Day 1 core-audit slice — PROPOSED at <sha>". It records:
+- `docs/aws/AWS-MIGRATION.md`: dated entry "Day 1 core-audit slice — PROPOSED at <sha>". It records:
   - new tables and env vars (`ENABLED_JOB_KINDS`, `VITE_AUTH_MODE`, …);
   - cloud auth route behaviour, including which stretch routes (session list/revoke) are still 404;
   - the in-process capture deviation (all outcomes on Day 1; async capture deferred to Day 2);
   - the dev-only Vite proxy with `Origin` rewrite;
   - unbounded queries found;
   - what is and isn't proven.
-- `docs/OPENTOFU.md`: mark M1–M4, M9, M11–M13 done with owner and date. Record the actual applied resource counts (`tofu state list | wc -l` per type).
-- `docs/AWS-ADAPTERS.md`: `VerifiedIdentity` fields, the `DuplicateKey` mapping, and `CognitoStaffAdmin`. (The `AuditCaptureDispatch` action field is Day 2.)
-- `docs/TEST-EVIDENCE.md`: the Gate 1 receipt with honest limits. **Not proven:** load, failover, cost, uploads/providers, SES, login audit via CloudTrail (if the stretch was missed).
+- `docs/aws/OPENTOFU.md`: mark M1–M4, M9, M11–M13 done with owner and date. Record the actual applied resource counts (`tofu state list | wc -l` per type).
+- `docs/aws/AWS-ADAPTERS.md`: `VerifiedIdentity` fields, the `DuplicateKey` mapping, and `CognitoStaffAdmin`. (The `AuditCaptureDispatch` action field is Day 2.)
+- `docs/project/TEST-EVIDENCE.md`: the Gate 1 receipt with honest limits. **Not proven:** load, failover, cost, uploads/providers, SES, login audit via CloudTrail (if the stretch was missed).
 - Stage only intended files. Check `git status` for `*.tfvars`, `backend.hcl`, `images.auto.tfvars` and `.local/` (all ignored). Run `python scripts/check-repository.py`. Commit, then `git push -u origin aws/day1-core-audit`. **No PR.**
 - Scale down overnight: Aurora min ACU stays at 0.5 (keep it, since the Day 2 slices need it). Schedules stay enabled because they're cheap. Remove `http://localhost:3000/auth/callback` from `local_dev_callback_urls` and re-apply the foundation, unless Day 2 still needs local PKCE testing (record the decision).
 

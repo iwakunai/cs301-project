@@ -35,4 +35,4 @@ After an intentional source update, `docker compose up --build -d` rebuilds affe
 - `docker compose down` removes containers/networks while retaining volumes.
 - Do not casually add `--volumes`: that removes persistent data/model caches.
 
-[Reset guide](../docs/DEMO-DATA-RESET.md): preview with `python scripts/reset-demo-data.py`. Only after an explicit reset decision, run `python scripts/reset-demo-data.py --execute-local-reset`. It clears uploaded originals, interactions/proposals/tasks, decisions/jobs/audit/sessions/mail and restores the seed; code/demo assets/models remain. New scheduled imports may appear afterward. Old receipts do not certify reset live state.
+[Reset guide](../docs/demo/DEMO-DATA-RESET.md): preview with `python scripts/local/reset-demo-data.py`. Only after an explicit reset decision, run `python scripts/local/reset-demo-data.py --execute-local-reset`. It clears uploaded originals, interactions/proposals/tasks, decisions/jobs/audit/sessions/mail and restores the seed; code/demo assets/models remain. New scheduled imports may appear afterward. Old receipts do not certify reset live state.

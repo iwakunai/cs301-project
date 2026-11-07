@@ -20,7 +20,7 @@ The application's reset procedure seeds four matching clients. Sarah Jenkins own
 
 The pack is authored for 8 October 2026, with example deadlines 12–14 October 2026. Update dates before a later demo. Two-voice recordings use local Piper neural speech: Ryan for the Agent and LJ Speech for the Client; there is no speaker identification feature, and text transcripts are the reference rather than guaranteed recognizer outputs. No real identity data, bank logos, external email delivery or WhatsApp accounts are required. NRIC is not introduced as a project-required field.
 
-`client-profiles.json` gives exact names, addresses, owner and declarations. `asset-inventory.json` records filenames, sizes and SHA-256 checksums. Regenerate with `scripts/generate-demo-assets.py` using the documented local backend Docker image; it does not reset the CRM database or overwrite user runtime data.
+`client-profiles.json` gives exact names, addresses, owner and declarations. `asset-inventory.json` records filenames, sizes and SHA-256 checksums. Regenerate with `scripts/demo/generate-demo-assets.py` using the documented local backend Docker image; it does not reset the CRM database or overwrite user runtime data.
 
 ## Document format update
 
@@ -32,7 +32,7 @@ See `DOCUMENT-REQUIREMENTS.md` for which evidence is required by the prototype's
 
 The two meetings and three memos now use **Piper 1.8.0 neural speech**, locally on CPU, with two distinct voices and pauses between turns. WAV and WebM are actual synthesized audio; the adjacent transcripts are ground truth. No paid speech API, real-person voice cloning or recording upload was used.
 
-Regenerate using `scripts/generate-neural-demo-audio.py` in its isolated temporary container, separate from the CRM workers. Models are cached in `scrooge-demo-piper-models`; model weights are not included in this pack. The older bootstrap generator preserves these newer recordings.
+Regenerate using `scripts/demo/generate-neural-demo-audio.py` in its isolated temporary container, separate from the CRM workers. Models are cached in `scrooge-demo-piper-models`; model weights are not included in this pack. The older bootstrap generator preserves these newer recordings.
 
 [Piper](https://github.com/OHF-Voice/piper1-gpl) uses GPL-3.0. LJ Speech medium's model card identifies a public-domain training dataset. Ryan medium's card identifies CC BY-NC-SA 4.0 and a Lessac fine-tuning origin. These recordings are for the noncommercial student demo; this is not commercial bank voice clearance. Actual cards are in `06-audio-provenance`; model URLs, hashes and sizes are recorded in `neural-audio-receipt.json`.
 
@@ -40,7 +40,7 @@ Cached Whisper transcribed the conversational audio; see `neural-audio-transcrip
 
 ## Supporting document formats
 
-Supporting documents use actual document layouts: account statements with summaries and transactions, payslips with earnings and deductions, utility bills, wealth declarations, and corporate registry specimens. Each has an editable HTML original, a real A4 PDF, and PNG/JPEG exports. Regenerate these with `scripts/generate-demo-documents.cjs` using Node and Playwright. This script preserves the passport assets. Do not run the older Python document renderer over the newer document layouts; its current role is the synthetic audio/text generator.
+Supporting documents use actual document layouts: account statements with summaries and transactions, payslips with earnings and deductions, utility bills, wealth declarations, and corporate registry specimens. Each has an editable HTML original, a real A4 PDF, and PNG/JPEG exports. Regenerate these with `scripts/demo/generate-demo-documents.cjs` using Node and Playwright. This script preserves the passport assets. Do not run the older Python document renderer over the newer document layouts; its current role is the synthetic audio/text generator.
 
 Amelia's statement is SGD 25,000 and Daniel's SGD 42,000, matching their synthetic source balances. Priya/Lucas statements are document-only evidence until onboarding creates eligible live accounts. The wealth declaration estimates total assets across holdings, not the single checking-account balance.
 

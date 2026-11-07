@@ -1,6 +1,6 @@
 # Integrate AWS one slice at a time
 
-[AWS-MIGRATION.md](../docs/AWS-MIGRATION.md) is the maintained implementation plan. [AWS-ADAPTERS.md](../docs/AWS-ADAPTERS.md) lists actual APIs/protections/gaps. Update migration notes in the same change as affected endpoints, SQL, workers, uploads, providers, schedules, permissions or resource counts.
+[AWS-MIGRATION.md](../docs/aws/AWS-MIGRATION.md) is the maintained implementation plan. [AWS-ADAPTERS.md](../docs/aws/AWS-ADAPTERS.md) lists actual APIs/protections/gaps. Update migration notes in the same change as affected endpoints, SQL, workers, uploads, providers, schedules, permissions or resource counts.
 
 | Local boundary | AWS target | Remaining integration |
 |---|---|---|
@@ -14,7 +14,7 @@
 | Local audit files | Independent capture/outbox/protected S3 | Stable IDs, sink receipts, repair, permissions and chosen retention |
 | Nginx frontend | SPA S3/CloudFront OAC | Compiled assets, API/auth config, security/cache policy and release pipeline |
 
-Classes under `backend/app/aws` are SDK boundaries, not extra Lambda deployments. Local Compose uses local adapters; the cloud Lambda handlers use these classes. Current deployment state is in [AWS status](../docs/AWS-STATUS-AND-NEXT-STEPS.md); the sequence below is how the work was ordered and still applies to later changes. Do not remove the cloud-startup guard merely to make deployment start.
+Classes under `backend/app/aws` are SDK boundaries, not extra Lambda deployments. Local Compose uses local adapters; the cloud Lambda handlers use these classes. Current deployment state is in [AWS status](../docs/aws/AWS-STATUS-AND-NEXT-STEPS.md); the sequence below is how the work was ordered and still applies to later changes. Do not remove the cloud-startup guard merely to make deployment start.
 
 ## Build sequence
 
