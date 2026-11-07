@@ -1,5 +1,7 @@
 # Shared email intake - 7 November 2026 (PROPOSED)
 
+> **Controlled-test activation,7November recorded12:32Singapore:** supplied workflow finished; mime-q false->true completed0/1/0, foundation outputs acceptingtrue, CRM availabilityfalse. Foundation completion lines/run SHA omitted. Prior paused destination/backlog readback passed; no real email acceptance yet. [Receipt and remaining tests](aws-channels/EMAIL-CONTROLLED-TEST-2026-11-07.md). Earlier paused checkpoints retain their dates.
+
 > Operator Console readback,7November approximately12:04Asia/Singapore: project receipt set Active; rule Disabled; TLS Required; spam/virus scanning Enabled; one S3 delivery action. Recipient and bucket/prefix values were not included in the reply. Those values, direct Lambda trigger state and current queue/DLQ counts remain pending. No setting changed during this readback; do not enable receipt or publication yet.
 
 **Recovery checkpoint,7November approximately11:59Singapore:** supplied workflow finished; workload0/1/0mail mapping disable completed, availabilityfalse. Foundation outputs show provisionedtrue/acceptingfalse; exact foundation completion lines were omitted, so read-only SES configuration verification is pending. No migrations pending; existing backend image reused; no live mail acceptance. [Recovery receipt and limits](aws-channels/PARTIAL-APPLY-2026-11-07.md). Prior partial failure remains dated history.
