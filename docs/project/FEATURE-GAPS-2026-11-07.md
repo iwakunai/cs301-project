@@ -5,7 +5,7 @@ Which features, limits and acceptance items are **not** in place, checked agains
 ## Basis and scope
 
 - **Scope.** The course brief is not in this repository. This uses the project's own scope, set out in [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md): features **F1** staff lifecycle, **F2** clients and accounts, **F3** transactions import, **F4** interactions and AI, **F5** evidence and onboarding, **F6** risk and KYC, plus the shared **audit**.
-- **Code.** Read at branch `docs/update-readme-organise-docs` after merging `origin/main` `79d0860` (PR #38). `backend/` is identical to `origin/main`, so this describes `main`. Code locations are given as `file:line` and will drift.
+- **Code.** Items 1 and 4 to 22 were read at branch `docs/update-readme-organise-docs` after merging `origin/main` `79d0860` (PR #38); that code is what `main` `04d5350` holds. This branch differs from `main` only by items 2 and 3 (`8c44266`), so `main` still has them as described in section 1. Code locations are given as `file:line` and will drift.
 - **Live.** Read on 7 November 2026 at 06:40 UTC with read-only AWS CLI calls (the `itsa` profile); nothing was changed. Operator-reported tests are labelled **reported** and were not independently checked.
 - **Not used.** The 8 October [issue register](IMPLEMENTATION-ISSUE-REGISTER.md) is too old for a current list: most of its "open" items were cloud gates that were closed afterwards.
 
@@ -24,7 +24,7 @@ All six features and the audit are **implemented and deployed** (items 2 and 3 b
 
 ## 1a. Built on a task branch, not deployed
 
-Items 2 and 3 were built on `feat/audit-async-capture-and-source-ip` (base `141d10e`, **PROPOSED**: implementation commit `3bff7d0`, not merged, not deployed). The live account still behaves as described in the original rows until the rollout in the 7 November entry of [AWS-MIGRATION.md](../aws/AWS-MIGRATION.md) is approved and run.
+Items 2 and 3 were built on `feat/audit-async-capture-and-source-ip` (base main `04d5350`, **PROPOSED**: implementation commit `8c44266`, not merged, not deployed). The live account still behaves as described in the original rows until the rollout in the 7 November entry of [AWS-MIGRATION.md](../aws/AWS-MIGRATION.md) is approved and run.
 
 | # | Was | Now (on the branch) | Evidence |
 |---|---|---|---|

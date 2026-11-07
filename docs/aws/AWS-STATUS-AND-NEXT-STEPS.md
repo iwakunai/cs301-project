@@ -265,7 +265,7 @@ Run `scripts/deploy.sh apply --slices core-audit`. Then run checks 8 and 9, whic
 
 ### 2.6 Known gaps inside core-audit (recorded, not fixed)
 
-Decided 5 November 2026: these are recorded rather than fixed for now. On 7 November 2026 the first and third rows below were **built but not deployed** (PROPOSED on `feat/audit-async-capture-and-source-ip`, based on `141d10e`, implementation commit `3bff7d0`; not deployed); the live account is unchanged until the rollout in the 7 November entry of [AWS-MIGRATION.md](AWS-MIGRATION.md) is approved and run. Fix designs, checked against the diagram, manifest and code, and what each fix must not break: [aws-core-audit/KNOWN-GAPS.md](slices/core-audit/KNOWN-GAPS.md).
+Decided 5 November 2026: these are recorded rather than fixed for now. On 7 November 2026 the first and third rows below were **built but not deployed** (PROPOSED on `feat/audit-async-capture-and-source-ip`, based on main `04d5350`, implementation commit `8c44266`; not deployed); the live account is unchanged until the rollout in the 7 November entry of [AWS-MIGRATION.md](AWS-MIGRATION.md) is approved and run. Fix designs, checked against the diagram, manifest and code, and what each fix must not break: [aws-core-audit/KNOWN-GAPS.md](slices/core-audit/KNOWN-GAPS.md).
 
 | Gap | Where |
 |---|---|
