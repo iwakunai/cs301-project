@@ -1,0 +1,75 @@
+# Feature gaps: what is not implemented - 7 November 2026
+
+Which features, limits and acceptance items are **not** in place, checked against the code and the live AWS account. For deployment and activation state see [AWS status](../aws/AWS-STATUS-AND-NEXT-STEPS.md).
+
+## Basis and scope
+
+- **Scope.** The course brief is not in this repository. This uses the project's own scope, set out in [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md): features **F1** staff lifecycle, **F2** clients and accounts, **F3** transactions import, **F4** interactions and AI, **F5** evidence and onboarding, **F6** risk and KYC, plus the shared **audit**.
+- **Code.** Read at branch `docs/update-readme-organise-docs` (`2aaecab`). `backend/` is identical to `origin/main` `04224fc` (PR #37), so this describes `main`. Code locations are given as `file:line` and will drift.
+- **Live.** One schedule state was read on 7 November 2026 with read-only AWS CLI calls (the `itsa` profile). Nothing was changed.
+- **Not used.** The 8 October [issue register](IMPLEMENTATION-ISSUE-REGISTER.md) is too old for a current list: most of its "open" items were cloud gates that were closed afterwards.
+
+## Result
+
+All six features and the audit are **implemented and deployed**: every cloud Lambda handler is real (none still raises `slice not enabled`, `backend/app/lambda_handlers/_disabled.py:6`), and the frontend has a section for each area (`accounts`, `audit`, `clients`, `dashboard`, `interactions`, `kyc`, `onboarding`, `transactions`, `users`) with no placeholder or "coming soon" text. What remains is below.
+
+## 1. Not built
+
+| # | Gap | Feature | Evidence |
+|---|---|---|---|
+| 1 | **Failed sign-ins are not audited on cloud.** `auth-worker` only acknowledges and logs; no event source feeds `auth-q`. The only login audit is one `LOGIN_COMPLETE` when a session row is first created | F1, audit | `backend/app/lambda_handlers/auth_worker.py:1-6` |
+| 2 | **Asynchronous audit capture** (`REVISION` and `AUTH_CHECKPOINT` invoke path) is not built. Core captures in-process after each business transaction; the `capture` Lambda only repairs revisions whose in-process capture failed | audit | `backend/app/lambda_handlers/capture.py:3-6` |
+| 3 | **Client IP is recorded as `NOT_CAPTURED` on cloud.** Behind CloudFront the source address is the edge; a trusted viewer-address source has not been chosen | audit | [KNOWN-GAPS](../aws/slices/core-audit/KNOWN-GAPS.md) gap 3. Not re-tested live |
+| 4 | **Root or Admin cannot reset another staff member's password.** `AdminResetUserPassword` does not exist in the code. Staff use "Forgot your password?". Changing your own password does exist | F1 | `backend/app/cloud_security.py:84` (own account only); no admin reset in `backend/app/aws/cognito_admin.py` |
+| 5 | **Imports over 1,000 records are rejected.** One transaction handles at most 1,000 rows, with no saved offset or multi-batch checkpoint. The demo data is far below this | F3 | `backend/app/imports.py:162` |
+| 6 | **Real WhatsApp** is not integrated. The channel is a signed test webhook (decision D-CH3); no Meta Business integration exists | F4 | [channels decisions](../aws/slices/channels/DECISIONS.md) |
+
+## 2. Built, but limited on cloud
+
+| # | Limit | Feature | Evidence |
+|---|---|---|---|
+| 7 | **AI drafts refuse input longer than one chunk** (422 `AI_INPUT_LIMIT`), so long meeting transcripts get no cloud draft | F4 | `backend/app/features.py:623`, `backend/app/aws/providers.py:136` |
+| 8 | **AI summary retry is unavailable** (422 `AI_SUMMARY_RETRY_UNAVAILABLE`). Staff write the summary in the draft instead | F4 | `backend/app/features.py:677`, `backend/app/lambda_handlers/ai_worker.py:57` |
+| 9 | **Viewing an S3 original works only for audio and document evidence.** Other S3-backed originals return 409 `ORIGINAL_VIEW_UNAVAILABLE` | F5 | `backend/app/storage.py:167`, `:183` |
+| 10 | **A staff-requested import run waits for the daily pull** (02:00 Singapore) instead of running at once; the local build still imports immediately | F3 | `backend/app/imports.py:73-74` |
+| 11 | **The local sign-in, password and authenticator routes do not exist on cloud.** They answer 404 `MANAGED_BY_IDENTITY_PROVIDER` and the message sends staff to the Cognito staff sign-in page. This is by design, not a defect, but it means those flows cannot be driven through the CRM API | F1 | `backend/app/main.py:99-102` |
+
+Items 7 and 8 are recorded as deferred after v1: [AI slice README](../aws/slices/ai/README.md).
+
+## 3. Built, but switched off
+
+| # | Switch | Evidence |
+|---|---|---|
+| 12 | **Agent-facing email intake** is off. `EMAIL_INTAKE_AVAILABLE=0` and `EMAIL_INTAKE_ADDRESS` is empty on Core (read 04:46 UTC; the `mime-q` consumer itself has been enabled since 04:30 UTC) | [AWS status](../aws/AWS-STATUS-AND-NEXT-STEPS.md) |
+| 13 | **`lifecycle-repair` schedule is DISABLED.** It is the scheduled repair for staff departures and reassignment (F1). Meant to stay off until the staff-disable check passes in the account | live read, 7 November |
+
+## 4. Not accepted or not tested
+
+These are not missing code. They are missing proof.
+
+| # | Item | Notes |
+|---|---|---|
+| 14 | **Load.** 1,000 monthly Agents, 100 concurrent users, 30,000 to 40,000 clients, five-second response | Only a local 40,000-client read test exists |
+| 15 | **Aurora failover and restore**, original-object recovery, worker crash and replay | None run in the account |
+| 16 | **AI draft quality.** Drafts run on Nova Pro, but the quality run over the 120 synthetic records is not recorded | |
+| 17 | **Email end to end.** No inbound message has been checked. Outbound delivery and the reminder and KYC email paths are not recorded | |
+| 18 | **Document and audio uploads** on cloud: no end-to-end check recorded | |
+| 19 | **Applied database migrations.** A read-only `SELECT` of `schema_migrations` was denied by the permission classifier and was not retried | Run `scripts/migrate-aurora.sh` in plan mode to confirm |
+| 20 | **Core-audit acceptance checks.** 2 of the 12 are recorded; PR #7 proposes the 5 November record and is unmerged | |
+| 21 | **Grading-account sign-in** (assessment accounts) | `ASSESSMENT_ACCESS_ENABLED=1` on Core, acceptance unrecorded |
+| 22 | **Cost** against the USD 400 ceiling has not been priced | The team's USD 300 project budget is an early-warning threshold under it |
+
+One open defect: a document job sits in `dlq-doc-q` (alarm firing since 6 November 06:16 UTC, cause unknown). See [The `dlq-doc-q` message](../aws/AWS-STATUS-AND-NEXT-STEPS.md#the-dlq-doc-q-message).
+
+## 5. Not in scope by design
+
+- The **banking source is a mock**. It stands in for the real bank feed, which sits outside this system.
+- **No money moves.** The CRM records and reads; monetary changes are the external source's responsibility.
+- The **local build's** demo tools (client chat simulator, Ollama, Whisper, Tesseract, Mailpit, demo reset) are not on AWS.
+- **Clients do not sign in** to this CRM.
+
+## What this does not cover
+
+- No check of the UI beyond the section list and a search for placeholder text.
+- No re-test of items 1 to 3 beyond reading the code and the recorded gap documents.
+- No requirement text from the original course brief, so a requirement that is not in the project's own feature list would not appear here.
