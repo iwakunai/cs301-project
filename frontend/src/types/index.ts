@@ -223,6 +223,8 @@ export type InteractionChannel = 'IN_PERSON' | 'PHONE_AUDIO' | 'EMAIL' | 'WHATSA
 
 
 export interface InteractionSource {
+  captureOrigin?: 'RECEIVED_EMAIL' | 'STAFF_ENTERED';
+  attachmentRefusals?: Array<{ fileName: string; code: string }>;
   transcriptionNotice?: string | null;
   attachmentIds?: string[];
   attachmentNotice?: string;

@@ -1,5 +1,7 @@
 # channels cloud slice (diagram F4.1) — 5 November 2026
 
+> **Proposed shared-email release, 7 November 2026:** use [the current rollout and acceptance guide](SHARED-EMAIL-ROLLOUT-2026-11-07.md). It supersedes this dated document's single activation switch, whole-subdomain recipient, KMS grant, sender-selected document type, S3 original-access limitation, transaction shape and refusal-acknowledgement guidance. The implementation adds staged receiving, Agent guidance/origin/refusal UI and KYC-only shared Reply-To. It is not yet deployed or live-tested. The remaining text is historical evidence, not a current operator checklist.
+
 > **Status update, 6 November 2026 (checked at `main` `53750d6`):** merged through PR #6 at `f42603e`, and `channels` is in `deploy/slices.txt`. The text below keeps its original date and scope. Current deployment status: [AWS status](../AWS-STATUS-AND-NEXT-STEPS.md).
 
 

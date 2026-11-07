@@ -113,8 +113,9 @@ class SESNotifications:
             raise ValueError("Expected a configured email address.")
         return address
 
-    def send(self, *, to_address, subject, text, attempt_id):
+    def send(self, *, to_address, subject, text, attempt_id, reply_to_address=None):
         self.email(to_address)
+        reply_to = self.email(reply_to_address) if reply_to_address is not None else None
         if not isinstance(subject, str) or not 1 <= len(subject) <= 200 or "\n" in subject or "\r" in subject:
             raise ValueError("Expected a bounded notification subject.")
         if not isinstance(text, str) or not 1 <= len(text.encode("utf-8")) <= 64000:
@@ -122,13 +123,14 @@ class SESNotifications:
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", attempt_id):
             raise ValueError("Expected a stable SES attempt tag.")
         try:
+            reply_headers = {"ReplyToAddresses": [reply_to]} if reply_to else {}
             result = self.client.send_email(
                 FromEmailAddress=self.from_address,
                 Destination={"ToAddresses": [to_address]},
                 Content={"Simple": {"Subject": {"Data": subject, "Charset": "UTF-8"},
                                     "Body": {"Text": {"Data": text, "Charset": "UTF-8"}}}},
                 EmailTags=[{"Name": "attemptId", "Value": attempt_id}],
-                ConfigurationSetName=self.configuration_set)
+                ConfigurationSetName=self.configuration_set, **reply_headers)
         except ClientError as error:
             status = error.response.get("ResponseMetadata", {}).get("HTTPStatusCode", 500)
             return {"attemptId": attempt_id, "status": "UNKNOWN" if status >= 500 else "FAILED", "provider": "SES"}

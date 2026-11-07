@@ -339,6 +339,24 @@ def source_view(source):
               "durationSeconds", "aiProposalId", "aiStatus", "transcriptionStatus", "version", "createdAt",
               "attachmentIds", "attachmentNotice", "transcriptionNotice"}
     result = {key: value for key, value in source.items() if key in fields}
+    # The public origin is derived from a trusted server transport, never channel alone.
+    # Legacy/manual EMAIL sources must not be presented as actual received mail.
+    if source.get("intakeAdapter") == "SES_EMAIL_ADAPTER":
+        result["captureOrigin"] = "RECEIVED_EMAIL"
+    elif source.get("intakeAdapter") == "STAFF_ENTERED":
+        result["captureOrigin"] = "STAFF_ENTERED"
+    if isinstance(source.get("attachmentRefusals"), list) and source["attachmentRefusals"]:
+        # Per-file outcomes belong to the authorized client's review. Raw headers,
+        # object references and arbitrary diagnostics remain private.
+        result["attachmentRefusals"] = []
+        for item in source["attachmentRefusals"][:channels.MAX_ATTACHMENTS]:
+            if not isinstance(item, dict):
+                continue
+            name = re.split(r"[\\/]", str(item.get("fileName", "attachment")))[-1]
+            name = "".join(char for char in name if char.isprintable()).strip()[:200] or "attachment"
+            code = item.get("code")
+            result["attachmentRefusals"].append({"fileName": name,
+                "code": code if isinstance(code, str) and code in channels.ATTACHMENT_REFUSALS else "ATTACHMENT_REFUSED"})
     result["sourceMetadata"] = {key: value for key, value in source.get("sourceMetadata", {}).items()
                                 if key in {"timestamp", "audioFileName", "audioDurationSeconds"}}
     if source.get("transcriptSegments") is not None:

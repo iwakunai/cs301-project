@@ -7,7 +7,7 @@ export interface AuthSession {
   absoluteExpiresAt?: number;
   serverTime?: number;
   authenticatedAt?: number;
-  capabilities?: { demoTools?: boolean };
+  capabilities?: { demoTools?: boolean; emailIntake?: { enabled: boolean; address?: string } };
   environment?: { syntheticDataOnly?: boolean };
 }
 export interface LoginChallenge {

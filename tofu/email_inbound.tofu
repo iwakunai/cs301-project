@@ -3,8 +3,8 @@
 # email-adapter. Everything here exists only while inbound_email_enabled is true.
 #
 # - The MX for inbox.<domain_name> points at the Singapore SES inbound endpoint. The apex keeps no MX.
-# - The rule set is this stack's own and is made active. SES allows one active set per region; the
-#   account had none on 5 November 2026. destroy removes the active setting, the rule and the set.
+# - The rule set is this stack's own and is made active, even when its rule is paused. SES allows
+#   one active set per region: inspect the current account before provisioning; old observations expire.
 # - The S3 action leaves KmsKeyArn unset (manifest B05): the bucket's default SSE-KMS encrypts the
 #   object, so SES needs the key-policy grant in kms.tofu, scoped to this rule.
 # - Scanning is always on: the email-adapter trusts only the topmost SES verdict headers and refuses
@@ -16,8 +16,14 @@
 # verdict headers in the stored MIME, and the S3 event shape on mime-q.
 
 locals {
-  inbound_enabled       = var.inbound_email_enabled ? 1 : 0
-  inbound_domain        = "${var.inbound_email_subdomain}.${var.domain_name}"
+  inbound_enabled = var.inbound_email_enabled ? 1 : 0
+  inbound_domain  = "${var.inbound_email_subdomain}.${var.domain_name}"
+  inbound_address = "${var.inbound_email_local_part}@${local.inbound_domain}"
+  inbound_email = {
+    provisioned = var.inbound_email_enabled
+    accepting   = var.inbound_email_enabled && var.inbound_email_accepting
+    address     = var.inbound_email_enabled ? local.inbound_address : null
+  }
   receipt_rule_set_name = "${var.project}-${var.environment}-inbound"
   receipt_rule_name     = "inbox-to-raw-mime"
   receipt_rule_arn      = "arn:aws:ses:${local.region}:${var.allowed_account_id}:receipt-rule-set/${local.receipt_rule_set_name}:receipt-rule/${local.receipt_rule_name}"
@@ -45,8 +51,8 @@ resource "aws_ses_receipt_rule" "inbox" {
 
   name          = local.receipt_rule_name
   rule_set_name = aws_ses_receipt_rule_set.inbound[0].rule_set_name
-  recipients    = [local.inbound_domain]
-  enabled       = true
+  recipients    = [local.inbound_address]
+  enabled       = var.inbound_email_accepting
   scan_enabled  = true
   tls_policy    = "Require"
 
@@ -85,4 +91,9 @@ resource "aws_s3_bucket_notification" "mime" {
 
 output "inbound_email_domain" {
   value = var.inbound_email_enabled ? local.inbound_domain : null
+}
+
+output "inbound_email_address" {
+  description = "Provisioned shared recipient, not proof of live receipt or acceptance."
+  value       = local.inbound_email.address
 }
