@@ -1,3 +1,7 @@
+# Email task source spans - 7 November 2026 (PROPOSED)
+
+Fresh-main04224fc follow-up preserves wrapped mail action spans/exact quote lineage, rejects interior fragments, preserves validated model fields and logs bounded rejection reasons. Prior PR32 is merged and observed running; the live log shows0accepted/2rejected model tasks, not their reasons. No API/schema/IAM/model/resource/settings change. Normal reviewed backend release required; stored proposals remain unchanged, fresh draft/live quality check pending. [Diagnosis and contract](../changes/ai-task-drafts/EMAIL-WRAPPING-2026-11-07.md).
+
 # Shared email intake - 7 November 2026 (PROPOSED)
 
 **Queue-input correction,7November (PROPOSED):** the active Transcribe profile replaced the private `event_source_state_overrides` map and hid the mail pause in the supplied plan. Profiles now use a validated audio-only map merged with operator queue controls; mappings and email availability share the effective map. No application/provider/schema/allocation or schedule change. Keep the earlier plan unapplied and review the fresh PR plan; with prepared receiving variables, merging this IaC path triggers paused provisioning. [Diagnosis, contract and rollout](slices/channels/QUEUE-ROLLOUT-PRECEDENCE-2026-11-07.md).
