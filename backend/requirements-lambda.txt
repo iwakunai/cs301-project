@@ -8,5 +8,5 @@ httpx==0.28.1
 mangum==0.22.0
 -r requirements-aws.txt
 
-Pillow==12.3.0
+Pillow==13.0.0
 pypdfium2==5.14.0
