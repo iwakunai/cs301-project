@@ -129,6 +129,10 @@ jobs:
             tofu init -backend=false -input=false
             tofu validate
             tofu test
+            # The deploy script loads these profiles after private settings. Exercise
+            # their real inputs as well as the ordinary isolated workload defaults.
+            tofu test -filter=tests/email_intake.tftest.hcl -var-file=transcribe-active.tfvars.example
+            tofu test -filter=tests/email_intake.tftest.hcl -var-file=transcribe-staged.tfvars.example
           fi
       - name: Module validate and test
         run: |

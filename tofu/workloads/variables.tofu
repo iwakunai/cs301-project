@@ -84,6 +84,16 @@ variable "event_source_state_overrides" {
   }
 }
 
+variable "transcribe_event_source_state_overrides" {
+  description = "Audio-only settings supplied by the shipped Transcribe rollout profiles. Merged with event_source_state_overrides so the profile cannot erase mail or other queue controls."
+  type        = map(bool)
+  default     = {}
+  validation {
+    condition     = alltrue([for k in keys(var.transcribe_event_source_state_overrides) : contains(["audio-q", "audio-result-q"], k)])
+    error_message = "Transcribe rollout profiles may override only audio-q and audio-result-q."
+  }
+}
+
 variable "transcribe_language_code" {
   type    = string
   default = "en-GB"

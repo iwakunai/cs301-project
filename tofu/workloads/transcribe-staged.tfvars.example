@@ -3,7 +3,8 @@
 event_sources_enabled          = true
 schedules_enabled              = true
 transcribe_publication_enabled = false
-event_source_state_overrides = {
+# Audio-only input: retain operator controls for mime-q and every other non-audio queue.
+transcribe_event_source_state_overrides = {
   audio-q        = false
   audio-result-q = false
 }
