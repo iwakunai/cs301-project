@@ -220,6 +220,7 @@ def test_worker_persists_model_task_fields_with_existing_owner_and_approval_guar
     assert suggestion["title"] == "Review address proof"
     assert suggestion["description"] == "Review the supplied address proof with the client."
     assert suggestion["sourceQuote"] == note and suggestion["suggestedDueDate"] is None
+    assert suggestion["draftMethod"] == "MODEL" and proposal["taskDraftStatus"] == "READY"
     assert proposal["status"] == "DRAFT" and proposal["proposedFollowUpTasks"] == []
     assert "aiDiagnostics" not in proposal
     assert env.http.get(url, headers=env.headers("agentB")).status_code in {403, 404}

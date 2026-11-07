@@ -1,3 +1,7 @@
+# Agent task-origin labels - 7 November 2026 (PROPOSED)
+
+Branch feat/task-draft-labels-2026-11-07 from refreshed main04d5350. Focused backend117passed; full isolated backend1473passed/51skipped. Normal/Cognito TypeScript/Vite builds, Cognito bundle exclusion and8review-model contracts passed.16browser cases passed (12new status/origin cases plus4existing editors,1440/390px); fallback desktop and mixed mobile screenshots inspected. Projection tests cover private-diagnostic exclusion, bounded outcomes, legacy metadata, no stored mutation and summary independence; existing cloud tests retain owner/approval guards. Repository guard/4negative tests and whitespace passed. No live AWS/Nova/account mutation or independent teammate review. [Contract](../changes/ai-task-drafts/TASK-ORIGIN-LABELS-2026-11-07.md).
+
 # Email task source spans - 7 November 2026 (PROPOSED)
 
 Branch fix/email-task-extraction-2026-11-07 from freshly fetched main04224fc. Full isolated backend suite1451passed/51skipped. After the final CRLF paragraph guard and additional MIME cases, focused387passed against the final runtime files. Frontend TypeScript/Vite build and4existing desktop/mobile task-editor browser cases passed. Repository guard/4negative cases and whitespace passed. New provider tests are synthetic MIME and stubbed Converse only; no live inference/AWS change or actual semantic-quality acceptance. [Contract and live diagnostic limits](../changes/ai-task-drafts/EMAIL-WRAPPING-2026-11-07.md).

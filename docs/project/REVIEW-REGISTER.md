@@ -1,3 +1,7 @@
+# Agent task-origin labels - 7 November 2026 (PROPOSED)
+
+Author implementation/isolated verification from refreshed main04d5350; PR38 extraction code is already merged, deployment unverified here. This separate follow-up adds bounded public outcome/origin projection and brief Agent notices, with neutral legacy behavior and private diagnostics retained. [Contract and remaining release review](../changes/ai-task-drafts/TASK-ORIGIN-LABELS-2026-11-07.md). No independent teammate approval, merge, deployment or live UI acceptance claimed.
+
 # Email task source spans - 7 November 2026 (PROPOSED)
 
 Focused correction from fresh main04224fc; prior PR32 merged and observed running. Wrapped-source/quote-validation defects reproduced; no captured per-rejection reason for live objects. [Contract and actual checks](../changes/ai-task-drafts/EMAIL-WRAPPING-2026-11-07.md). Author implementation/regressions only; no independent teammate approval or new live Nova acceptance. Standard reviewed backend release, fresh unapproved draft and new safe diagnostic line remain required. No AWS IAM/model setting change.
