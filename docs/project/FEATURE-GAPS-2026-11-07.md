@@ -11,18 +11,27 @@ Which features, limits and acceptance items are **not** in place, checked agains
 
 ## Result
 
-All six features and the audit are **implemented and deployed**: every cloud Lambda handler is real (none still raises `slice not enabled`, `backend/app/lambda_handlers/_disabled.py:6`), and the frontend has a section for each area (`accounts`, `audit`, `clients`, `dashboard`, `interactions`, `kyc`, `onboarding`, `transactions`, `users`) with no placeholder or "coming soon" text. What remains is below.
+All six features and the audit are **implemented and deployed** (items 2 and 3 below have since been built on a task branch but not deployed): every cloud Lambda handler is real (none still raises `slice not enabled`, `backend/app/lambda_handlers/_disabled.py:6`), and the frontend has a section for each area (`accounts`, `audit`, `clients`, `dashboard`, `interactions`, `kyc`, `onboarding`, `transactions`, `users`) with no placeholder or "coming soon" text. What remains is below.
 
 ## 1. Not built
 
 | # | Gap | Feature | Evidence |
 |---|---|---|---|
 | 1 | **Failed sign-ins are not audited on cloud.** `auth-worker` only acknowledges and logs; no event source feeds `auth-q`. The only login audit is one `LOGIN_COMPLETE` when a session row is first created | F1, audit | `backend/app/lambda_handlers/auth_worker.py:1-6` |
-| 2 | **Asynchronous audit capture** (`REVISION` and `AUTH_CHECKPOINT` invoke path) is not built. Core captures in-process after each business transaction; the `capture` Lambda only repairs revisions whose in-process capture failed | audit | `backend/app/lambda_handlers/capture.py:3-6` |
-| 3 | **Client IP is recorded as `NOT_CAPTURED` on cloud.** Behind CloudFront the source address is the edge; a trusted viewer-address source has not been chosen | audit | [KNOWN-GAPS](../aws/slices/core-audit/KNOWN-GAPS.md) gap 3. Not re-tested live |
 | 4 | **Root or Admin cannot reset another staff member's password.** `AdminResetUserPassword` does not exist in the code. Staff use "Forgot your password?". Changing your own password does exist | F1 | `backend/app/cloud_security.py:84` (own account only); no admin reset in `backend/app/aws/cognito_admin.py` |
 | 5 | **Imports over 1,000 records are rejected.** One transaction handles at most 1,000 rows, with no saved offset or multi-batch checkpoint. The demo data is far below this | F3 | `backend/app/imports.py:162` |
 | 6 | **Real WhatsApp** is not integrated. The channel is a signed test webhook (decision D-CH3); no Meta Business integration exists | F4 | [channels decisions](../aws/slices/channels/DECISIONS.md) |
+
+## 1a. Built on a task branch, not deployed
+
+Items 2 and 3 were built on `feat/audit-async-capture-and-source-ip` (base `141d10e`, **PROPOSED**: working tree not yet committed, not merged, not deployed). The live account still behaves as described in the original rows until the rollout in the 7 November entry of [AWS-MIGRATION.md](../aws/AWS-MIGRATION.md) is approved and run.
+
+| # | Was | Now (on the branch) | Evidence |
+|---|---|---|---|
+| 2 | **Asynchronous audit capture** was not built: Core captured in-process and the `capture` Lambda only repaired. | After a successful, revision-backed request Core saves the action, request ID and source IP on the revision's retained context (migration `0007`), then invokes `capture` once per revision with a references-only `REVISION` payload. `capture` writes the audit event, idempotent on the revision ID, and raises on failure so Lambda retries and then `capture-failure`. If the context save or the invoke is not accepted, Core captures in-process under the same event ID. Reads, denials, failures and conflicts stay in-process. `AUTH_CHECKPOINT` is still not built (it belongs to gap 1), and `capture` refuses it. | `backend/app/audit.py` (`dispatch_revisions`, `capture_revision`), `backend/app/lambda_handlers/capture.py`, `backend/migrations/0007_revision_audit_context.sql`, `backend/tests/test_async_audit_capture.py` |
+| 3 | **Client IP** was `NOT_CAPTURED` on cloud. | Core records the viewer address (`ipSource` `EDGE`) only when the request carries the CloudFront-added `X-CRM-Edge-Key` that matches `EDGE_ORIGIN_KEY`; otherwise API Gateway's address (`API_GATEWAY`); never `X-Forwarded-For`. With no key configured it stays `NOT_CAPTURED`, which is also the rollback. | `backend/app/client_ip.py`, `tofu/workloads/edge.tofu`, `backend/tests/test_client_ip.py` |
+
+Remaining limits: audit rows for successful changes become eventual (usually under a second) once deployed; `REPAIR` waits 5 minutes before touching a revision; direct calls to the API hostname still bypass CloudFront and WAF, so their IP is API Gateway's; the shared key is a weak secret by design (see [KNOWN-GAPS](../aws/slices/core-audit/KNOWN-GAPS.md) gap 3). Neither item has had any Lambda, IAM, CloudFront or Aurora acceptance, and the core-audit acceptance checks recorded against the current image digest need re-running on the new image.
 
 ## 2. Built, but limited on cloud
 
@@ -71,5 +80,5 @@ One open defect: a document job sits in `dlq-doc-q` (alarm firing since 6 Novemb
 ## What this does not cover
 
 - No check of the UI beyond the section list and a search for placeholder text.
-- No re-test of items 1 to 3 beyond reading the code and the recorded gap documents.
+- No re-test of item 1 beyond reading the code and the recorded gap documents. Items 2 and 3 are covered only by offline tests on the task branch.
 - No requirement text from the original course brief, so a requirement that is not in the project's own feature list would not appear here.

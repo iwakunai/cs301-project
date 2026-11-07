@@ -43,6 +43,10 @@ locals {
       fn == "publisher" ? { ENABLED_JOB_KINDS = join(",", local.publisher_job_kinds) } : {},
       fn == "core" ? { TRANSCRIBE_INTAKE_ENABLED = var.transcribe_intake_enabled ? "1" : "0", TEXTRACT_INTAKE_ENABLED = var.textract_intake_enabled ? "1" : "0" } : {},
       fn == "core" ? { EMAIL_INTAKE_AVAILABLE = var.email_intake_available ? "1" : "0", EMAIL_INTAKE_ADDRESS = local.email_intake_address } : {},
+      # Core hands each saved revision to Capture after its response; the grant is the manifest's invokes = ["capture"].
+      fn == "core" && contains(keys(local.deployed), "capture") ? { AUDIT_CAPTURE_FUNCTION_ARN = module.manifest.function_arns["capture"] } : {},
+      # The same key CloudFront sends; Core trusts the viewer address only when a request carries it.
+      fn == "core" && local.edge_key_enabled ? { EDGE_ORIGIN_KEY = var.edge_origin_key } : {},
       contains(["doc-start", "doc-result"], fn) ? { TEXTRACT_MAX_INFLIGHT = tostring(var.textract_max_inflight), AWS_BUCKET_EVIDENCE = module.manifest.bucket_names["evidence"], AWS_KMS_KEY_ARN = local.stack.kms_key_arn } : {},
       fn == "core" && try(local.assessment_identity.pool_id, "") != "" ? {
         ASSESSMENT_ACCESS_ENABLED = local.assessment_active ? "1" : "0"

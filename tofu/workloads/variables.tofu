@@ -219,6 +219,18 @@ variable "bedrock_model_arn" {
   }
 }
 
+variable "edge_origin_key" {
+  description = "Shared secret CloudFront sends to the API origin as X-CRM-Edge-Key. With it, Core trusts CloudFront-Viewer-Address for the audit source IP; a direct caller of the API hostname cannot fake one. Empty turns this off: the managed origin request policy stays and audit rows show NOT_CAPTURED. Supply it as TF_VAR_edge_origin_key from a secret, not in the tfvars file."
+  type        = string
+  default     = ""
+  sensitive   = true
+
+  validation {
+    condition     = var.edge_origin_key == "" || can(regex("^[A-Za-z0-9._~+/=-]{32,128}$", var.edge_origin_key))
+    error_message = "Use 32 to 128 characters from A-Z a-z 0-9 . _ ~ + / = - (a header-safe random string), or leave it empty."
+  }
+}
+
 variable "lambda_architecture" {
   description = "Must match the architecture the images were built for."
   type        = string

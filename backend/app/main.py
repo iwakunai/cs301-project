@@ -13,7 +13,7 @@ from . import runtime
 # Fails closed before any adapter is selected: local-only, or cloud-only (app/runtime.py).
 runtime.assert_runtime("core")
 
-from . import auth,auth_security,audit,core,db,imports,jobs,records,seed,storage
+from . import auth,auth_security,audit,client_ip,core,db,imports,jobs,records,seed,storage
 
 
 @asynccontextmanager
@@ -87,7 +87,7 @@ async def data_api_error(request,exc):
 
 @app.middleware("http")
 async def request_boundary(request:Request,call_next):
-    context={"actor":None,"revisions":[],"noop":False}
+    context={"actor":None,"revisions":[],"noop":False,"ip":client_ip.resolve(request)}
     context_token=records.request_context.set(context)
     origin=request.headers.get("Origin")
     allowed=set(os.getenv("AUTH_ALLOWED_ORIGINS","http://localhost:3000,http://127.0.0.1:3000,http://localhost:8000,http://127.0.0.1:8000").split(","))
@@ -135,7 +135,7 @@ async def request_boundary(request:Request,call_next):
         outcome="SUCCESS" if response.status_code<400 else "DENIED" if response.status_code in {401,403} else "CONFLICT" if response.status_code==409 else "FAILED"
         try:
             if outcome=="SUCCESS" and context["revisions"]:
-                await run_in_threadpool(audit.capture_revisions,context["revisions"],action)
+                await run_in_threadpool(audit.dispatch_revisions,context["revisions"],action,request_id,context["ip"])
             else:
                 if path[3]=="auth":
                     await run_in_threadpool(audit.capture,actor,action,entity,entity_id,outcome,client_id,correlation_id=request_id)

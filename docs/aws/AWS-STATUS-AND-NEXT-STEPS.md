@@ -265,13 +265,13 @@ Run `scripts/deploy.sh apply --slices core-audit`. Then run checks 8 and 9, whic
 
 ### 2.6 Known gaps inside core-audit (recorded, not fixed)
 
-Decided 5 November 2026: these are recorded rather than fixed for now. Fix designs, checked against the diagram, manifest and code, and what each fix must not break: [aws-core-audit/KNOWN-GAPS.md](slices/core-audit/KNOWN-GAPS.md).
+Decided 5 November 2026: these are recorded rather than fixed for now. On 7 November 2026 the first and third rows below were **built but not deployed** (PROPOSED on `feat/audit-async-capture-and-source-ip`, based on `141d10e`, working tree not yet committed; not deployed); the live account is unchanged until the rollout in the 7 November entry of [AWS-MIGRATION.md](AWS-MIGRATION.md) is approved and run. Fix designs, checked against the diagram, manifest and code, and what each fix must not break: [aws-core-audit/KNOWN-GAPS.md](slices/core-audit/KNOWN-GAPS.md).
 
 | Gap | Where |
 |---|---|
-| The asynchronous `REVISION` / `AUTH_CHECKPOINT` capture invoke path is not built. Capture runs in-process in Core, and the `capture` Lambda only does scheduled repair. | `main.py`, `AUDIT_CAPTURE_FUNCTION_ARN` |
+| The asynchronous `REVISION` capture invoke path is built on the task branch (not deployed); on the live account Capture still runs in-process in Core and the `capture` Lambda only does scheduled repair. `AUTH_CHECKPOINT` is not built. | `main.py`, `audit.py`, `AUDIT_CAPTURE_FUNCTION_ARN` |
 | Failed sign-ins are not audited. Nothing feeds `auth-q`, and `auth-worker` only acknowledges. | `lambda_handlers/auth_worker.py` |
-| Client IP is `NOT_CAPTURED`, because through CloudFront the source IP is the edge. A trusted viewer-address source has to be chosen. | audit events |
+| Client IP is `NOT_CAPTURED` on the live account, because through CloudFront the source IP is the edge. The edge-key fix is built on the task branch (not deployed). | `client_ip.py`, `tofu/workloads/edge.tofu` |
 | Root/Admin-initiated password reset (`AdminResetUserPassword`) is not implemented. Staff use "Forgot your password?". | `aws/cognito_admin.py` |
 | Unbounded reads: staff list, the provisioning duplicate check, client list in departure, `GET /clients?riskBand=`. Fine at demo scale. Use the `dataApiCalls` metric before adding keyset pagination. | `records.py`, `core.py` |
 
