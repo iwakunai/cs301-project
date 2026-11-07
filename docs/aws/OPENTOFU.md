@@ -133,7 +133,7 @@ One-time setup, by hand (M1-M3 first):
 
 5. Merge gate. In the Main ruleset, add `plan-gate`, `checks`, `opentofu` and `cognito-bundle` (the last three come from `crm-checks.yml`) under required status checks. Do this only after steps 1-4 work: until `AWS_PLAN_ROLE_ARN` is set the plan and apply jobs are skipped and `plan-gate` fails, so requiring it earlier blocks every merge. Consider also requiring at least one approving review: merging now deploys, and the ruleset currently requires none.
 
-The workflow has not run against the account.
+The workflow has run against the account: it has planned and applied through its OIDC roles on each merge to `main` since PR #8 on 5 November, and has been used manually for plan, apply and the assessment modes. Most merge applies succeeded; #8 and #11 failed, #21 and #32 were cancelled, and since PR #25 two failed and were recovered: PR #31 (6 November) on an S3 state-lock conflict, and PR #37 on a missing `ses:CreateReceiptRuleSet` permission for the deploy role. Job names in the run history do not show the mode used, so whether a rollback has ever run is not recorded. See [AWS status](AWS-STATUS-AND-NEXT-STEPS.md) for the run history.
 
 ## Checks
 

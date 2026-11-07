@@ -173,13 +173,15 @@ CI (`.github/workflows/crm-checks.yml`) runs the safety scan, backend tests with
 
 ## Status and limitations
 
-At 7 November 2026 on `main` `68bbeae`: 21 `g4t1-crm-prod-*` Lambda functions exist in account `426909276917`, `https://api.itsag1t7.com/health` reports `environment: aws` on the Aurora Data API, and the SPA at https://itsag1t7.com responds. These were read-only checks. A selected function is not necessarily taking work, so per-slice activation is in [docs/aws/AWS-STATUS-AND-NEXT-STEPS.md](docs/aws/AWS-STATUS-AND-NEXT-STEPS.md).
+At 7 November 2026 on `origin/main` `04224fc`: 21 `g4t1-crm-prod-*` Lambda functions exist in account `426909276917`, all 13 queue consumers are enabled, `https://api.itsag1t7.com/health` reports `environment: aws` on the Aurora Data API, and the SPA at https://itsag1t7.com responds. These were read-only checks at 04:38 UTC. A deployed function is not necessarily taking useful work, so per-slice activation, the Deploy history and what was not verified are in [docs/aws/AWS-STATUS-AND-NEXT-STEPS.md](docs/aws/AWS-STATUS-AND-NEXT-STEPS.md).
 
 Known open items:
 
-- AI drafting needs a Bedrock model that does not require an AWS Marketplace subscription; draft quality is not accepted.
-- SES is in sandbox mode. Real inbound and outbound email acceptance is not recorded.
-- Mixed load (1,000 monthly Agents, 100 concurrent users), Aurora failover and restore, and pricing against the USD 400 budget are not tested.
+- **Document dead-letter queue:** `dlq-doc-q` holds one message and its alarm is firing; the cause is not known.
+- **Aurora:** four instances exist where two are expected, which probably adds standing cost. This needs an operator decision.
+- **Email:** SES has production access and inbound receiving is set up, with the email consumer switched on at 04:30 UTC. Agent-facing availability is still off, and no inbound message has been checked end to end.
+- **AI drafting** uses Amazon Nova Pro; draft quality is not accepted.
+- **Not verified:** the applied database migrations were not read, and mixed load (1,000 monthly Agents, 100 concurrent users), Aurora failover and restore, and pricing against the budget (USD 300 live, USD 400 in the code default) are not tested.
 - Real WhatsApp is not integrated; the channel is a signed test webhook.
 - Local OCR, Whisper and Ollama results do not establish Textract, Transcribe or Bedrock behaviour.
 

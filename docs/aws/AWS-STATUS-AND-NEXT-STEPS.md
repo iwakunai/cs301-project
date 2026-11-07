@@ -1,6 +1,80 @@
 # AWS status, next steps and remaining slices
 
-## Current status, 6 November 2026
+## Current status, 7 November 2026
+
+**Basis.** `origin/main` is `04224fc` (PR #37, merged 03:34 UTC). Merge and Deploy history come from GitHub (`gh`). Live state was **read by Claude on 7 November 2026 at 04:38 UTC (12:38 SGT)** with read-only AWS CLI calls on the user's `itsa` profile (IAM user `ryan`, account `426909276917`) plus public requests to the SPA and API. Nothing was created, changed or deleted, and no application data or logs were read. Values change within hours; a deploy was still running while this was gathered. One read was blocked and is listed under "Not verified". This section supersedes the 6 November one below wherever they differ.
+
+### Merged and deployed since 6 November
+
+Every row is a push-to-`main` Deploy run unless noted. Backend and SPA changes through PR #36 should therefore be live: all 21 Lambdas were last updated at 02:59 UTC and the SPA `index.html` at 03:01 UTC on 7 November, after the PR #36 merge at 02:51 (timestamps, not a check of the deployed code). PR #37 changed only `tofu/`, CI and docs, so it rolled no function.
+
+| PR | Merge | What it changed | Deploy on merge |
+|---|---|---|---|
+| #28 | `8a8b18e` | Live review fixes, AI source recovery, document intake message, AI drafts switched to Amazon Nova Pro | success |
+| #29 | `29aaa43` | No blocking discard dialog on modal error and KYC completion (SPA) | success |
+| #30 | `8062f55` | Task drafts from written notes follow Nova's request and commitment picks ([record](../changes/f4-dated-followups/README.md#written-notes---6-november-2026-proposed)) | success |
+| #32 | `dfa15aa` | Structured, source-cited AI task drafts ([record](../changes/ai-task-drafts/README.md)) | cancelled; carried by the later applies |
+| #33 | `91ebaf2` | OpenTofu Aurora instance names `-0` and `-1`, matching production | success (see the Aurora finding below) |
+| #35 | `d99fa1d` | Staff notes need eight words ([record](../changes/upload-experience/README.md)) | success |
+| #31 | `761beb8` | Upload, payslip extraction and review-history corrections ([record](../changes/document-review-fixes/README.md)) | **failure**: S3 state lock `PreconditionFailed`, a second run held the lock; the #34 apply that followed succeeded |
+| #34 | `760bc98` | Per-day source exports in B02, new vs unchanged import counts ([record](slices/imports/README.md)) | success |
+| #36 | `68bbeae` | Shared email intake, staged ([rollout](slices/channels/SHARED-EMAIL-ROLLOUT-2026-11-07.md)) | success |
+| #37 | `04224fc` | Keeps the mail queue pause when the Transcribe rollout profile loads ([record](slices/channels/QUEUE-ROLLOUT-PRECEDENCE-2026-11-07.md)) | **failure**: the deploy role `g4t1-crm-gha-deploy` had no `ses:CreateReceiptRuleSet` (403). Three of the six planned foundation additions and both changes had applied before it stopped (inferred from the retry plan) |
+
+Open: PR #7 (record of the 5 November core-audit acceptance run), unmerged.
+
+**Recovery after the PR #37 failure** (manual `workflow_dispatch` runs on `04224fc`; job names do not show the inputs used):
+
+| Run | UTC | Job | Result |
+|---|---|---|---|
+| 42335505046 | 03:46 | `plan` | success |
+| 42335967684 | 03:52 | `apply` | success: foundation created the SES receipt rule set, its activation and rule `inbox`; workloads changed the `mime-q` mapping in place |
+| 42337251292 | 04:10 | `plan` | failure, `exit code 3`; the cause was not read |
+| 42337591855 | 04:14 | `plan` | success, workloads 0 to add, 1 to change, 0 to destroy |
+| 42338300633 | 04:24 | `apply` | success, finished 04:30: one in-place change to the `mime-q` event source mapping |
+
+The deploy role's SES permission was evidently granted between the failed push run and 03:52, but **who changed it and when is not recorded**. Record it in [AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md](AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md), because the policy is outside OpenTofu.
+
+### Live state by slice (read 04:38 UTC)
+
+The footprint is as planned: 21 Lambda functions, 11 buckets, 29 queues, 2 APIs (REST `crm`, HTTP `source`), 10 schedules, two Cognito pools (staff and assessment), one CloudFront distribution. 13 queue consumers exist and all 13 are enabled. 9 of 10 schedules are enabled. 15 of 16 alarms are OK.
+
+| Slice | State read |
+|---|---|
+| `core-audit` | `audit-q` and `auth-q` consumers enabled; `outbox-publish` (1 minute) and `audit-repair` (15 minutes) on; **`lifecycle-repair` still DISABLED**. Publisher job kinds: AUDIT, IMPORT, AI, REMINDER, KYC_REVIEW, NOTIFICATION, AUDIO, DOCUMENT |
+| `imports` | `ingestion` consumer enabled; `import-fetch` on, daily 02:00 Singapore |
+| `channels` | SES inbound exists: receipt rule set `g4t1-crm-prod-inbound` active, rule `inbox-to-raw-mime` enabled, MX for `inbox.itsag1t7.com` points at SES. **The `mime-q` consumer (`email-adapter`) was enabled at 04:30:21 UTC** by the 04:24 apply, and `mime-q` held 0 messages afterwards (one message had been waiting while it was paused; its outcome was not read). Core has `EMAIL_INTAKE_AVAILABLE=0` and an empty `EMAIL_INTAKE_ADDRESS`, so Agent-facing availability is **off**. No end-to-end inbound message is recorded |
+| `transcribe` | `audio-q` and `audio-result-q` consumers and both audio repair schedules enabled; `TRANSCRIBE_INTAKE_ENABLED=1` on Core. The SPA's CSP `connect-src` lists the regional and global S3 hostnames for the evidence and audio buckets, so the 5 November missing-alias drift is **resolved**. Fresh-page upload not re-tested |
+| `reminders-kyc-notify` | `reminder-q`, `kyc-q`, `notify-q`, `feedback-q` consumers enabled; `reminder-due` and `kyc-due` on, daily at 00:00 Singapore time (16:00 UTC). **SES has production access** (review granted, 50,000 messages/day, 8 sent in the last 24 hours), sender `no-reply@itsag1t7.com`. Reminder and email behaviour not checked |
+| `ai` | `ai-q` consumer enabled, batch size 1. `ai-worker` uses the Amazon Nova Pro inference profile `apac.amazon.nova-pro-v1:0` in `ap-southeast-1`, chosen to avoid an AWS Marketplace subscription. End-to-end draft success and quality not recorded |
+| `textract` | `doc-q` and `doc-result-q` consumers and both document repair schedules enabled; `TEXTRACT_INTAKE_ENABLED=1`. **`dlq-doc-q` holds 1 message and its alarm `dlq-doc-q-not-empty` is in ALARM** (the one open alarm). It was already suspected on 6 November. Cause unknown |
+
+Other readings:
+
+- **`/health` shows `enabledJobKinds: []`.** That field reports Core's own `ENABLED_JOB_KINDS`, which Core does not set; the publisher carries all eight kinds. It is not evidence that job kinds are off.
+- **Assessment accounts:** Core has `ASSESSMENT_ACCESS_ENABLED=1`. Grading-account sign-in acceptance is still unrecorded.
+- **Aurora:** 16.15 available, Data API on, deletion protection on, Multi-AZ, scaling 1.0 to 8.0 ACU (the code defaults are 0.5 to 4, so the private variable file overrides them).
+- **Budgets:** the project budget `g4t1-crm-prod-monthly` has a limit of **USD 300**, not the USD 400 in the code default and in older text on this page. A second budget named "ITSA Budget" with a USD 350 limit also exists. This read does not establish spend.
+
+### Needs an operator's decision
+
+1. **Aurora has four instances, not two.** `g4t1-crm-prod-0` (current writer) and `-1` date from 4 November. `-writer` and `-reader` were created on 6 November at 14:29 to 14:30 UTC, before PR #33 renamed OpenTofu's instances to `-0` and `-1`. All four are cluster members. Each Serverless v2 instance holds at least its minimum capacity while running, so this is probably extra standing cost, and the state-versus-AWS match is unclear. Nothing was changed. Check `tofu state list` and decide before removing anything; deletion needs the reviewed plan that AGENTS.md requires.
+2. **Find out why a document job is in `dlq-doc-q`** and either replay or clear it, then confirm the alarm resets.
+3. **Record the SES IAM change** made after the PR #37 failure (above).
+4. **Reconcile the budget** (USD 300 live, 400 in code and docs) and price the running stack, including the extra Aurora instances.
+5. Decide whether to **turn on Agent-facing email availability** (`EMAIL_INTAKE_AVAILABLE`, recipient address), after an inbound test message is checked.
+
+### Not verified
+
+- **Applied database migrations.** A read-only `SELECT` of `schema_migrations` was denied by the permission classifier, so it was not retried. Migrations `0001` to `0006` are on `main` and the pipeline runs pending ones before images in the recorded runs, but the table was not read. Run `scripts/migrate-aurora.sh` (plan only) and record the result.
+- The cause of the `dlq-doc-q` message, the outcome of the one `mime-q` message, CloudWatch log contents, Cognito users and sign-ins, SES delivery, inbound email end to end, document and audio uploads, AI draft quality, the SPA release beyond the `index.html` timestamp, and the Terraform state.
+- Load, failover, restore and cost acceptance.
+
+**Still open:** the core-audit acceptance checks (PR #7 unmerged), in-account acceptance for the later slices, the items above, load, failover and recovery tests, and pricing the running stack against its budget.
+
+## Status of 6 November 2026 (superseded where it differs)
+
+*Superseded on 7 November: PR #28 and the Nova Pro change are merged and deployed; the `dlq-doc-q` message is confirmed; SES has production access; the CSP aliases are present; and Deploy results now run through PR #37 (above). The text below keeps its original wording.*
 
 Slices and merges checked at `main` `2228558` (PR #27) from merge history, `deploy/slices.txt` and the code. Activation state comes from the user's live checks below, which the author of this page did not run or observe: this session has no AWS or public-site access. Everything else on this page keeps its original date.
 
@@ -77,7 +151,7 @@ Region `ap-southeast-1` (CloudFront, WAF and its certificate in `us-east-1`). Ac
 - Remote state bucket `g4t1-crm-tfstate-426909276917-ap-southeast-1-an` (M3)
 - IAM deployer group `g4t1-crm-deployers`, and role `g4t1-crm-tofu-deploy` (M2)
 - Route 53 hosted zone `itsag1t7.com` and the domain registration (M4)
-- SES domain identity `itsag1t7.com` with its DKIM records (M5). The SES sandbox is still on.
+- SES domain identity `itsag1t7.com` with its DKIM records (M5). The SES sandbox is still on. *(Superseded 7 Nov: production access is granted.)*
 - The SPA build in B01 and the CloudFront invalidation (`scripts/deploy.sh --spa`)
 - Aurora schema from `backend/migrations/` (`0001_baseline.sql`, `0002_cloud_identity.sql`), first applied by `scripts/migrate-aurora.sh`; later migrations run through the Deploy pipeline before images
 - The Root administrator: a Cognito user, its TOTP enrolment, and, per the runbook, the matching Root staff record from `scripts/seed-cloud.sh --bootstrap-root` (M9). Reported done; see the verification table.
@@ -87,7 +161,7 @@ Region `ap-southeast-1` (CloudFront, WAF and its certificate in `us-east-1`). Ac
 | Area | Resources |
 |---|---|
 | Network | VPC `10.20.0.0/16`, two private subnets (`ap-southeast-1a/b`), private route table, database security group |
-| Database | Aurora PostgreSQL 16.15 Serverless v2 cluster (Data API on), a writer and a reader instance, DB subnet group. 0.5 to 4 ACU. Deletion protection on. |
+| Database | Aurora PostgreSQL 16.15 Serverless v2 cluster (Data API on), a writer and a reader instance, DB subnet group. 0.5 to 4 ACU. Deletion protection on. *(Superseded 7 Nov: four instances and 1.0 to 8.0 ACU were read live, see Current status.)* |
 | Identity | Cognito user pool, SPA app client, hosted-UI domain `g4t1-crm-prod-426909276917` |
 | Encryption | KMS key and alias for the buckets |
 | Storage | 11 buckets: `spa` B01, `source-s3` B02, `raw` B03, `quarantine` B04, `mime` B05, `audio` B06, `transcript` B07, `evidence` B08, `trail-s3` B09, `audit-s3` B10 (Object Lock, Governance), `artifacts` B11 |
@@ -95,7 +169,7 @@ Region `ap-southeast-1` (CloudFront, WAF and its certificate in `us-east-1`). Ac
 | Edge | CloudFront distribution with OAC, response-headers policy and `spa_routing` function; WAF web ACL; ACM certificates (CloudFront and API) with their Route 53 validation records |
 | DNS | Records in the existing zone for the SPA (A and AAAA) and `api.` |
 | Containers | ECR repository `g4t1-crm-prod` with a lifecycle policy |
-| Observability | SNS alerts topic with the email subscription, queue-depth alarms on the DLQs and failure queues, CloudTrail trail, USD 400 monthly budget alert |
+| Observability | SNS alerts topic with the email subscription, queue-depth alarms on the DLQs and failure queues, CloudTrail trail, USD 400 monthly budget alert *(Superseded 7 Nov: the project budget reads USD 300.)* |
 | Email and OCR plumbing | SES configuration set with event destination; Textract SNS topic and its queue subscription |
 
 ### Workloads stack (`tofu/workloads/`), as recorded on 5 November with slices `core-audit` and `imports` (superseded by Current status)
@@ -170,7 +244,7 @@ Run `scripts/deploy.sh apply --slices core-audit`. Then run checks 8 and 9, whic
 - ~~Run `.github/workflows/deploy.yml` once as plan-only~~ Done: Deploy has planned and applied through its OIDC roles since 5 November (see the run history in Actions).
 - ~~Fix the two foundation `tofu test` failures~~ Resolved: on 5 November the foundation `tofu test` gave 39 passed, 0 failed, including `every_work_queue_redrives_to_its_own_dlq` and `audio_processing_prefix_is_write_protected` (checked on `feat/imports-slice`, whose foundation files equal `main`'s).
 - ~~Update `docs/aws/AWS-MIGRATION.md` and `docs/aws/slices/core-audit/README.md` from "nothing applied" to the real state~~ Done; acceptance results remain to be recorded.
-- Price the running stack against the USD 400 budget. Aurora (two Serverless v2 instances, 0.5 ACU minimum), WAF, CloudFront and the KMS key are standing costs that have not been priced.
+- Price the running stack against the USD 400 budget. Aurora (two Serverless v2 instances, 0.5 ACU minimum; four instances at 1.0 ACU minimum were read on 7 Nov), WAF, CloudFront and the KMS key are standing costs that have not been priced.
 - Teardown (`docs/aws/AWS-APPLY-AND-TEARDOWN.md` section 4) is for the end of the project and needs an explicit request and the approval in M14.
 
 ### 2.6 Known gaps inside core-audit (recorded, not fixed)
