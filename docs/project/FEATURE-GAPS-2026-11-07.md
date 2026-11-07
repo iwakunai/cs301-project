@@ -5,8 +5,8 @@ Which features, limits and acceptance items are **not** in place, checked agains
 ## Basis and scope
 
 - **Scope.** The course brief is not in this repository. This uses the project's own scope, set out in [IMPLEMENTATION-PLAN.md](IMPLEMENTATION-PLAN.md): features **F1** staff lifecycle, **F2** clients and accounts, **F3** transactions import, **F4** interactions and AI, **F5** evidence and onboarding, **F6** risk and KYC, plus the shared **audit**.
-- **Code.** Read at branch `docs/update-readme-organise-docs` (`2aaecab`). `backend/` is identical to `origin/main` `04224fc` (PR #37), so this describes `main`. Code locations are given as `file:line` and will drift.
-- **Live.** One schedule state was read on 7 November 2026 with read-only AWS CLI calls (the `itsa` profile). Nothing was changed.
+- **Code.** Read at branch `docs/update-readme-organise-docs` after merging `origin/main` `79d0860` (PR #38). `backend/` is identical to `origin/main`, so this describes `main`. Code locations are given as `file:line` and will drift.
+- **Live.** Read on 7 November 2026 at 06:40 UTC with read-only AWS CLI calls (the `itsa` profile); nothing was changed. Operator-reported tests are labelled **reported** and were not independently checked.
 - **Not used.** The 8 October [issue register](IMPLEMENTATION-ISSUE-REGISTER.md) is too old for a current list: most of its "open" items were cloud gates that were closed afterwards.
 
 ## Result
@@ -40,7 +40,7 @@ Items 7 and 8 are recorded as deferred after v1: [AI slice README](../aws/slices
 
 | # | Switch | Evidence |
 |---|---|---|
-| 12 | **Agent-facing email intake** is off. `EMAIL_INTAKE_AVAILABLE=0` and `EMAIL_INTAKE_ADDRESS` is empty on Core (read 04:46 UTC; the `mime-q` consumer itself has been enabled since 04:30 UTC) | [AWS status](../aws/AWS-STATUS-AND-NEXT-STEPS.md) |
+| 12 | **Agent-facing email intake was off and is now on.** `EMAIL_INTAKE_AVAILABLE` was `0` with an empty address at 04:46 UTC; the 06:07 UTC manual apply set it to `1` with the shared intake address, and the `mime-q` consumer has been enabled since 04:30 UTC. Kept here only so the earlier reading is not lost; the remaining email acceptance gates are item 17 | [AWS status](../aws/AWS-STATUS-AND-NEXT-STEPS.md) |
 | 13 | **`lifecycle-repair` schedule is DISABLED.** It is the scheduled repair for staff departures and reassignment (F1). Meant to stay off until the staff-disable check passes in the account | live read, 7 November |
 
 ## 4. Not accepted or not tested
@@ -51,9 +51,9 @@ These are not missing code. They are missing proof.
 |---|---|---|
 | 14 | **Load.** 1,000 monthly Agents, 100 concurrent users, 30,000 to 40,000 clients, five-second response | Only a local 40,000-client read test exists |
 | 15 | **Aurora failover and restore**, original-object recovery, worker crash and replay | None run in the account |
-| 16 | **AI draft quality.** Drafts run on Nova Pro, but the quality run over the 120 synthetic records is not recorded | |
-| 17 | **Email end to end.** No inbound message has been checked. Outbound delivery and the reminder and KYC email paths are not recorded | |
-| 18 | **Document and audio uploads** on cloud: no end-to-end check recorded | |
+| 16 | **AI draft quality.** Drafts run on Nova Pro, but the quality run over the 120 synthetic records is not recorded. **Reported:** the draft on a test email returned no model tasks (`model_task_drafts 0`, summary unavailable); PR #38 (deployed 06:24 UTC) is the correction and has not been re-tested | [live email checks](../aws/slices/channels/LIVE-EMAIL-CHECKS-2026-11-07.md) |
+| 17 | **Email end to end, partly reported.** A plain-text email and an email with a PDF were reported received, viewable, classified and processed. Not accepted: duplicate and refusal handling, authentication-negative messages, other roles, audio attachments, and the KYC-only reply-to (now live on `notify-worker`). Outbound delivery and the reminder and KYC email paths are not recorded | [live email checks](../aws/slices/channels/LIVE-EMAIL-CHECKS-2026-11-07.md) |
+| 18 | **Browser document uploads and audio uploads** on cloud: no end-to-end check recorded. An emailed PDF was reported processed to candidates | |
 | 19 | **Applied database migrations.** A read-only `SELECT` of `schema_migrations` was denied by the permission classifier and was not retried | Run `scripts/migrate-aurora.sh` in plan mode to confirm |
 | 20 | **Core-audit acceptance checks.** 2 of the 12 are recorded; PR #7 proposes the 5 November record and is unmerged | |
 | 21 | **Grading-account sign-in** (assessment accounts) | `ASSESSMENT_ACCESS_ENABLED=1` on Core, acceptance unrecorded |

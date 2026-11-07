@@ -2,11 +2,11 @@
 
 ## Current status, 7 November 2026
 
-**Basis.** `origin/main` is `04224fc` (PR #37, merged 03:34 UTC). Merge and Deploy history come from GitHub (`gh`). Live state was **read by Claude on 7 November 2026 at 04:38 UTC (12:38 SGT)** with read-only AWS CLI calls on the user's `itsa` profile (IAM user `ryan`, account `426909276917`) plus public requests to the SPA and API. Nothing was created, changed or deleted, and no application data or logs were read. Core's email settings and the `dlq-doc-q` details were re-read at 04:46 UTC and are marked below. Values change within hours; a deploy was still running while this was gathered. One read was blocked and is listed under "Not verified". This section supersedes the 6 November one below wherever they differ.
+**Basis.** `origin/main` is `79d0860` (PR #38, merged 06:16 UTC). Merge and Deploy history come from GitHub (`gh`). Live state was **first read by Claude on 7 November 2026 at 04:38 UTC and re-read in full at 06:40 UTC (14:40 SGT)**, after PR #38 deployed, with read-only AWS CLI calls on the user's `itsa` profile (IAM user `ryan`, account `426909276917`) plus public requests to the SPA and API. Nothing was created, changed or deleted, and no application data or logs were read. Unless a row says otherwise, figures are the 06:40 UTC reading; where an earlier reading differed, both are given because the change is itself a finding. Values change within hours. One read was blocked and is listed under "Not verified". Operator-reported tests are labelled **reported** and were not independently checked. This section supersedes the 6 November one below wherever they differ.
 
 ### Merged and deployed since 6 November
 
-Every row is a push-to-`main` Deploy run unless noted. Backend and SPA changes through PR #36 should therefore be live: all 21 Lambdas were last updated at 02:59 UTC and the SPA `index.html` at 03:01 UTC on 7 November, after the PR #36 merge at 02:51 (timestamps, not a check of the deployed code). PR #37 changed only `tofu/`, CI and docs, so it rolled no function.
+Every row is a push-to-`main` Deploy run unless noted. Backend changes through PR #38 should therefore be live: all 21 Lambdas were last updated between 06:24:25 and 06:24:58 UTC on 7 November, by the PR #38 deploy (they had been rolled at 02:59 UTC by PR #36), and the SPA `index.html` was last uploaded at 03:01 UTC by PR #36; #38 changed no frontend (timestamps, not a check of the deployed code). PR #37 changed only `tofu/`, CI and docs, so it rolled no function.
 
 | PR | Merge | What it changed | Deploy on merge |
 |---|---|---|---|
@@ -20,10 +20,11 @@ Every row is a push-to-`main` Deploy run unless noted. Backend and SPA changes t
 | #34 | `760bc98` | Per-day source exports in B02, new vs unchanged import counts ([record](slices/imports/README.md)) | success |
 | #36 | `68bbeae` | Shared email intake, staged ([rollout](slices/channels/SHARED-EMAIL-ROLLOUT-2026-11-07.md)) | success |
 | #37 | `04224fc` | Keeps the mail queue pause when the Transcribe rollout profile loads ([record](slices/channels/QUEUE-ROLLOUT-PRECEDENCE-2026-11-07.md)) | **failure**: the deploy role `g4t1-crm-gha-deploy` had no `ses:CreateReceiptRuleSet` (403). Three of the six planned foundation additions and both changes had applied before it stopped (inferred from the retry plan) |
+| #38 | `79d0860` | Wrapped email actions stay complete and task drafts are preserved (backend AI; [record](../changes/ai-task-drafts/EMAIL-WRAPPING-2026-11-07.md)) | success (run 42346263083, 06:16 UTC) |
 
 Open: PR #7 (record of the 5 November core-audit acceptance run), unmerged.
 
-**Recovery after the PR #37 failure** (manual `workflow_dispatch` runs on `04224fc`; job names do not show the inputs used):
+**Recovery after the PR #37 failure and the rollout that followed** (manual `workflow_dispatch` runs on `04224fc`; job names do not show the inputs used):
 
 | Run | UTC | Job | Result |
 |---|---|---|---|
@@ -32,10 +33,14 @@ Open: PR #7 (record of the 5 November core-audit acceptance run), unmerged.
 | 42337251292 | 04:10 | `plan` | failure, `exit code 3`; the cause was not read |
 | 42337591855 | 04:14 | `plan` | success, workloads 0 to add, 1 to change, 0 to destroy |
 | 42338300633 | 04:24 | `apply` | success, finished 04:30: one in-place change to the `mime-q` event source mapping |
+| 42344687727 | 05:54 | `plan` | success; planned in-place changes to `core` and `notify-worker` |
+| 42345605275 | 06:07 | `apply` | success, 0 added, 2 changed, 0 destroyed: `core` and `notify-worker` set to `EMAIL_INTAKE_AVAILABLE` 0 to 1, `EMAIL_INTAKE_ADDRESS` to the shared intake address, and `SES_REPLY_TO_ADDRESS` (KYC reply-to) to the same address |
 
-The deploy role's SES permission was evidently granted between the failed push run and 03:52, but **who changed it and when is not recorded**. Record it in [AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md](AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md), because the policy is outside OpenTofu.
+Pull-request plan runs on 7 November, all success: 05:01 (PR #38's head `12dcee7`) and 05:45 (this PR's head `141d10e`, with `plan-gate`).
 
-### Live state by slice (read 04:38 UTC)
+The deploy role's SES permission was evidently granted between the failed push run and 03:52, but **who changed it and when is not recorded**. Record it in [AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md](AWS-STATE-BUCKET-AND-DEPLOY-ROLE.md), because the policy is outside OpenTofu. The apply at 06:07 shows the inputs are set in the private workloads variable file (`email_intake_available`); who changed it is not recorded either.
+
+### Live state by slice (read 06:40 UTC)
 
 The footprint is as planned: 21 Lambda functions, 11 buckets, 29 queues, 2 APIs (REST `crm`, HTTP `source`), 10 schedules, two Cognito pools (staff and assessment), one CloudFront distribution. 13 queue consumers exist and all 13 are enabled. 9 of 10 schedules are enabled. 15 of 16 alarms are OK.
 
@@ -43,11 +48,11 @@ The footprint is as planned: 21 Lambda functions, 11 buckets, 29 queues, 2 APIs 
 |---|---|
 | `core-audit` | `audit-q` and `auth-q` consumers enabled; `outbox-publish` (1 minute) and `audit-repair` (15 minutes) on; **`lifecycle-repair` still DISABLED**. Publisher job kinds: AUDIT, IMPORT, AI, REMINDER, KYC_REVIEW, NOTIFICATION, AUDIO, DOCUMENT |
 | `imports` | `ingestion` consumer enabled; `import-fetch` on, daily 02:00 Singapore |
-| `channels` | SES inbound exists: receipt rule set `g4t1-crm-prod-inbound` active, rule `inbox-to-raw-mime` enabled, MX for `inbox.itsag1t7.com` points at SES. **The `mime-q` consumer (`email-adapter`) was enabled at 04:30:21 UTC** by the 04:24 apply, and `mime-q` held 0 messages afterwards (one message had been waiting while it was paused; its outcome was not read). Re-read at 04:46 UTC, Core has `EMAIL_INTAKE_AVAILABLE=0` and an empty `EMAIL_INTAKE_ADDRESS`, so Agent-facing availability is **off**. Core was last modified at 02:59 UTC, so neither the 03:52 nor the 04:24 apply changed it. OpenTofu sets both from the workloads variable `email_intake_available` in the private variable file, and refuses `true` unless foundation receiving is ready and the `mime-q` consumer is not paused (it is now enabled, so that guard no longer blocks). No end-to-end inbound message is recorded |
+| `channels` | SES inbound exists: receipt rule set `g4t1-crm-prod-inbound` active, rule `inbox-to-raw-mime` enabled, MX for `inbox.itsag1t7.com` points at SES. The `mime-q` consumer (`email-adapter`) has been enabled since 04:30:21 UTC; `mime-q` holds 0 messages. **Agent-facing availability is now on:** Core has `EMAIL_INTAKE_AVAILABLE=1` and `EMAIL_INTAKE_ADDRESS=crm@inbox.itsag1t7.com`, set by the 06:07 UTC manual apply (read as `0` and empty at 04:46 UTC). `notify-worker` now carries the same address as its KYC reply-to. **Reported, not verified by Claude** ([record](slices/channels/LIVE-EMAIL-CHECKS-2026-11-07.md)): by 04:40 UTC (the time of the AI log in the `ai` row below), which is before availability was switched on, a plain-text email appeared as a source awaiting review; a second email with a PDF arrived, the original was viewable, the operator classified it, processing finished and candidates appeared; no evidence decision or approval was submitted. Duplicate, refusal, authentication-negative, other-role and audio cases, and the KYC-only reply-to, remain unaccepted |
 | `transcribe` | `audio-q` and `audio-result-q` consumers and both audio repair schedules enabled; `TRANSCRIBE_INTAKE_ENABLED=1` on Core. The SPA's CSP `connect-src` lists the regional and global S3 hostnames for the evidence and audio buckets, so the 5 November missing-alias drift is **resolved**. Fresh-page upload not re-tested |
-| `reminders-kyc-notify` | `reminder-q`, `kyc-q`, `notify-q`, `feedback-q` consumers enabled; `reminder-due` and `kyc-due` on, daily at 00:00 Singapore time (16:00 UTC). **SES has production access** (review granted, 50,000 messages/day, 8 sent in the last 24 hours), sender `no-reply@itsag1t7.com`. Reminder and email behaviour not checked |
-| `ai` | `ai-q` consumer enabled, batch size 1. `ai-worker` uses the Amazon Nova Pro inference profile `apac.amazon.nova-pro-v1:0` in `ap-southeast-1`, chosen to avoid an AWS Marketplace subscription. End-to-end draft success and quality not recorded |
-| `textract` | `doc-q` and `doc-result-q` consumers and both document repair schedules enabled; `TEXTRACT_INTAKE_ENABLED=1`. **`dlq-doc-q` holds 1 message and its alarm `dlq-doc-q-not-empty` is in ALARM** (the one open alarm); see "The `dlq-doc-q` message" below |
+| `reminders-kyc-notify` | `reminder-q`, `kyc-q`, `notify-q`, `feedback-q` consumers enabled; `reminder-due` and `kyc-due` on, daily at 00:00 Singapore time (16:00 UTC). **SES has production access** (review granted, 50,000 messages/day, 12 sent in the last 24 hours), sender `no-reply@itsag1t7.com`. Reminder and email behaviour not checked |
+| `ai` | `ai-q` consumer enabled, batch size 1. `ai-worker` uses the Amazon Nova Pro inference profile `apac.amazon.nova-pro-v1:0` in `ap-southeast-1`, chosen to avoid an AWS Marketplace subscription. **Reported:** the AI draft on the test email (counts-only log, 04:40:37 UTC) returned no model task drafts (`model_task_drafts 0`, summary unavailable) and showed copied line fragments; PR #38, deployed at 06:24 UTC, is the correction. Draft quality after #38 has not been re-tested and is not accepted |
+| `textract` | `doc-q` and `doc-result-q` consumers and both document repair schedules enabled; `TEXTRACT_INTAKE_ENABLED=1`. **`dlq-doc-q` still holds 1 message and its alarm `dlq-doc-q-not-empty` is in ALARM** (the one open alarm; unchanged since 04:46 UTC); an emailed PDF was reported processed (see `channels`); see "The `dlq-doc-q` message" below |
 
 Other readings:
 
@@ -62,30 +67,30 @@ Other readings:
 2. **Find out why a document job is in `dlq-doc-q`** (details below), then replay or clear it and confirm the alarm resets.
 3. **Record the SES IAM change** made after the PR #37 failure (above).
 4. **Price the running stack** against the USD 400 ceiling, including the extra Aurora instances while they exist.
-5. Decide whether to **turn on Agent-facing email availability** (the `email_intake_available` variable and the recipient address), after an inbound test message is checked. It is off at 04:46 UTC.
+5. **Email availability is on** (since the 06:07 UTC apply) while the remaining email acceptance cases are still open: duplicate and refusal handling, authentication-negative messages, other roles, audio, and the KYC-only reply-to. Decide whether to keep it on or pause it with the reviewed controls described in the [rollout record](slices/channels/SHARED-EMAIL-ROLLOUT-2026-11-07.md).
 
 ### The `dlq-doc-q` message
 
-Read at 04:46 UTC (12:46 SGT), metrics and queue attributes only; the message body and application logs were not read.
+First read at 04:46 UTC and re-read at 06:40 UTC (14:40 SGT); metrics and queue attributes only. The message body and application logs were not read. **Unchanged between the two reads.**
 
-- **Status:** 1 message, none in flight or delayed. The alarm `dlq-doc-q-not-empty` has been in ALARM since 2026-11-06 06:16:34 UTC (14:16 SGT), when the 06:10 UTC datapoint reached 1; it was OK before that, since 4 November. The oldest-message age was about 81,000 seconds (22.5 hours), so the message reached the queue at about 06:10 UTC on 6 November and has not changed since.
+- **Status:** 1 message, none in flight or delayed. The alarm `dlq-doc-q-not-empty` has been in ALARM since 2026-11-06 06:16:34 UTC (14:16 SGT), when the 06:10 UTC datapoint reached 1; it was OK before that, since 4 November. The oldest-message age was about 81,000 seconds (22.5 hours) at 04:41 UTC and 87,941 seconds (24.4 hours) at 06:35 UTC, so the message reached the queue at about 06:10 UTC on 6 November and has not changed since.
 - **Which path:** it is the dead-letter queue of `doc-q`, consumed by `doc-start`, which moves a message here after 5 failed receives.
 - **What the metrics show:** the Lambda `Errors` metric for `doc-start` and `doc-result` is zero for the whole of 6 and 7 November, but `doc-start` had 22 invocations in the hour from 14:00 SGT on 6 November against a baseline of 4 (the 15-minute repair schedule). That is consistent with the message being retried and reported as a failed item without the function raising an error. This is an inference, not a confirmed cause.
-- **Age of the code:** it arrived before the PR #27 deploy (07:00 UTC) and every later one, so the code that handled it was the PR #26 build or earlier (the Lambda image history was not read). The document corrections in PR #31 came after it, so a replay would exercise the current code.
+- **Age of the code:** it arrived before the PR #27 deploy (07:00 UTC) and every later one, so the code that handled it was the PR #26 build or earlier (the Lambda image history was not read). The document corrections in PR #31 and the whole-image roll by PR #38 (06:24 UTC) came after it, so a replay would exercise the current code.
 - **Retention:** 14 days. If nothing is done, the message expires on its own around 20 November and the alarm will clear without the cause being known.
 - **Next step:** a person with log access can filter `doc-start` logs for 06:00 to 06:20 UTC on 6 November for the error code (counts and status, not document text). Then replay with `aws sqs start-message-move-task` or purge, once the team agrees. Neither was done.
 
 ### Not verified
 
 - **Applied database migrations.** A read-only `SELECT` of `schema_migrations` was denied by the permission classifier, so it was not retried. Migrations `0001` to `0006` are on `main` and the pipeline runs pending ones before images in the recorded runs, but the table was not read. Run `scripts/migrate-aurora.sh` (plan only) and record the result.
-- The cause of the `dlq-doc-q` message, the outcome of the one `mime-q` message, CloudWatch log contents, Cognito users and sign-ins, SES delivery, inbound email end to end, document and audio uploads, AI draft quality, the SPA release beyond the `index.html` timestamp, and the Terraform state.
+- The cause of the `dlq-doc-q` message, the outcome of the one `mime-q` message from before 04:30 UTC, CloudWatch log contents, Cognito users and sign-ins, SES delivery, inbound email beyond the operator-reported cases, browser document uploads and audio uploads, AI draft quality after PR #38, the SPA release beyond the `index.html` timestamp, and the Terraform state.
 - Load, failover, restore and cost acceptance.
 
 **Still open:** the core-audit acceptance checks (PR #7 unmerged), in-account acceptance for the later slices, the items above, load, failover and recovery tests, and pricing the running stack against its budget.
 
 ## Status of 6 November 2026 (superseded where it differs)
 
-*Superseded on 7 November: PR #28 and the Nova Pro change are merged and deployed; the `dlq-doc-q` message is confirmed; SES has production access; the CSP aliases are present; and Deploy results now run through PR #37 (above). The text below keeps its original wording.*
+*Superseded on 7 November: PR #28 and the Nova Pro change are merged and deployed; the `dlq-doc-q` message is confirmed; SES has production access; the CSP aliases are present; and Deploy results now run through PR #38 (above). The text below keeps its original wording.*
 
 Slices and merges checked at `main` `2228558` (PR #27) from merge history, `deploy/slices.txt` and the code. Activation state comes from the user's live checks below, which the author of this page did not run or observe: this session has no AWS or public-site access. Everything else on this page keeps its original date.
 

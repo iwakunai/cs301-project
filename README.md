@@ -173,14 +173,14 @@ CI (`.github/workflows/crm-checks.yml`) runs the safety scan, backend tests with
 
 ## Status and limitations
 
-At 7 November 2026 on `origin/main` `04224fc`: 21 `g4t1-crm-prod-*` Lambda functions exist in account `426909276917`, all 13 queue consumers are enabled, `https://api.itsag1t7.com/health` reports `environment: aws` on the Aurora Data API, and the SPA at https://itsag1t7.com responds. These were read-only checks at 04:38 UTC. A deployed function is not necessarily taking useful work, so per-slice activation, the Deploy history and what was not verified are in [docs/aws/AWS-STATUS-AND-NEXT-STEPS.md](docs/aws/AWS-STATUS-AND-NEXT-STEPS.md).
+At 7 November 2026 on `origin/main` `79d0860`: 21 `g4t1-crm-prod-*` Lambda functions exist in account `426909276917`, all 13 queue consumers are enabled, `https://api.itsag1t7.com/health` reports `environment: aws` on the Aurora Data API, and the SPA at https://itsag1t7.com responds. These were read-only checks at 06:40 UTC. A deployed function is not necessarily taking useful work, so per-slice activation, the Deploy history and what was not verified are in [docs/aws/AWS-STATUS-AND-NEXT-STEPS.md](docs/aws/AWS-STATUS-AND-NEXT-STEPS.md).
 
 Known open items:
 
 - **Document dead-letter queue:** `dlq-doc-q` holds one message from about 06:10 UTC on 6 November and its alarm is firing; the cause is not known. It expires on its own around 20 November if nothing is done.
 - **Aurora:** four instances exist where two are expected, which probably adds standing cost. The team intends to remove the two extra ones, pending a team decision.
-- **Email:** SES has production access and inbound receiving is set up, with the email consumer switched on at 04:30 UTC. Agent-facing availability (`EMAIL_INTAKE_AVAILABLE`) is still off, re-checked at 04:46 UTC, and no inbound message has been checked end to end.
-- **AI drafting** uses Amazon Nova Pro; draft quality is not accepted.
+- **Email:** SES has production access, inbound receiving is set up, the email consumer was switched on at 04:30 UTC and Agent-facing availability (`EMAIL_INTAKE_AVAILABLE`) at 06:07 UTC. An operator reported a plain-text email and an email with a PDF being received and processed; duplicate, refusal, authentication-negative, other-role and audio cases and the KYC-only reply-to are not accepted.
+- **AI drafting** uses Amazon Nova Pro; draft quality is not accepted. A test email's draft returned no model tasks before PR #38, which has since been deployed and not re-tested.
 - **Not verified:** the applied database migrations were not read, and mixed load (1,000 monthly Agents, 100 concurrent users), Aurora failover and restore, and pricing against the USD 400 ceiling (the project alert budget is USD 300, set under it) are not tested.
 - Real WhatsApp is not integrated; the channel is a signed test webhook.
 - Local OCR, Whisper and Ollama results do not establish Textract, Transcribe or Bedrock behaviour.
