@@ -79,7 +79,7 @@ output "email_intake" {
     error_message = "Publish email intake only after foundation shared email resources are provisioned and accepting."
   }
   precondition {
-    condition     = !var.email_intake_available || (contains(keys(local.deployed), "email-adapter") && lookup(var.event_source_state_overrides, "mime-q", var.event_sources_enabled))
+    condition     = !var.email_intake_available || (contains(keys(local.deployed), "email-adapter") && lookup(local.event_source_states, "mime-q", var.event_sources_enabled))
     error_message = "Publish email intake only with the channels email-adapter deployed and mime-q enabled."
   }
 }

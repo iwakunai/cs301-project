@@ -2,6 +2,10 @@
 # for slices whose handlers exist (backend/app/lambda_handlers: audit-q is consumed; auth-q is only acknowledged).
 
 locals {
+  # The deploy script loads the Transcribe profile after private settings. Keep its
+  # audio controls in a separate input so they cannot replace the entire operator map.
+  event_source_states = merge(var.event_source_state_overrides, var.transcribe_event_source_state_overrides)
+
   # Bounded batches. Heavy or order-sensitive consumers take fewer messages per invocation.
   batch_sizes = {
     ingestion      = 5
@@ -22,7 +26,7 @@ resource "aws_lambda_event_source_mapping" "this" {
 
   event_source_arn                   = module.manifest.queue_arns[each.key]
   function_name                      = module.manifest.function_names[each.value.consumer]
-  enabled                            = contains(["doc-q", "doc-result-q"], each.key) ? var.textract_processing_enabled : lookup(var.event_source_state_overrides, each.key, var.event_sources_enabled)
+  enabled                            = contains(["doc-q", "doc-result-q"], each.key) ? var.textract_processing_enabled : lookup(local.event_source_states, each.key, var.event_sources_enabled)
   batch_size                         = lookup(local.batch_sizes, each.key, 10)
   maximum_batching_window_in_seconds = 0
 
