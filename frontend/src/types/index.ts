@@ -447,6 +447,7 @@ export interface EvidenceObject {
 
 
 export interface OcrCandidateExtraction {
+  reviewReasons?: ('LOW_OCR_CONFIDENCE' | 'LAYOUT_REVIEW' | 'REPEATED_FIELD' | 'CONFLICTING_VALUES' | 'PARSE_ISSUE')[];
   decisionReason?: string;
   reviewedAt?: string;
   valueType?: 'TEXT' | 'DATE' | 'MONEY' | 'PERCENT';

@@ -11,6 +11,13 @@ import { WealthSourceDeclaration, OnboardingReview, EvidenceDocumentType, OcrCan
 import { StatusBadge, Modal, Alert, PageHeader, SectionHeader, EmptyState, Skeleton } from '../../components/UI';
 import { FileText, Upload, CheckCircle2, AlertTriangle, ExternalLink, Loader2, RefreshCw, Eye, Shield, FileCheck } from 'lucide-react';
 
+const candidateReviewLabels = {
+  LOW_OCR_CONFIDENCE: 'Low OCR confidence',
+  LAYOUT_REVIEW: 'Check field mapping',
+  REPEATED_FIELD: 'Repeated field',
+  CONFLICTING_VALUES: 'Conflicting values',
+} as const;
+
 interface EvidenceReviewTabProps {
 
   clientId: string;
@@ -359,16 +366,20 @@ export const EvidenceReviewTab: React.FC<EvidenceReviewTabProps> = ({ clientId, 
           const renderCandidate = (ext: OcrCandidateExtraction, index: number) => {
             const candidateId = ext.candidateId;
             const draft = candidateId ? candidateDecisions[candidateId] : undefined;
+            // Old records mixed layout/duplicate warnings into one boolean and
+            // sometimes capped the score. Do not relabel it as raw OCR confidence.
+            const warnings = ext.reviewReasons === undefined ? (ext.isLowConfidence ? ['Review required'] : [])
+              : ext.reviewReasons.flatMap(reason => reason in candidateReviewLabels ? [candidateReviewLabels[reason as keyof typeof candidateReviewLabels]] : []);
             const updateDraft = (patch: Partial<NonNullable<typeof draft>>) => { if (!candidateId) return; setCandidateDecisions(previous => ({ ...previous, [candidateId]: { candidateId, disposition: 'APPROVED', reason: '', ...previous[candidateId], ...patch } })); };
             return <article key={candidateId || index} className="review-candidate">
               <div className="review-candidate-main">
-                <div className="flex flex-wrap justify-between items-start gap-3"><div><h4>{ext.fieldLabel}</h4><p className="review-help">Page {ext.pageNumber}</p><details className="review-help"><summary>Source location</summary><p>{ext.boundingBoxLabel}</p></details></div><div className="flex flex-wrap items-center gap-2"><StatusBadge status={ext.disposition} variant={ext.disposition === 'APPROVED' ? 'success' : ext.disposition === 'REJECTED' ? 'danger' : ext.disposition === 'PENDING_REVIEW' ? 'warning' : 'info'} /><span className="review-confidence">{Math.round(ext.confidencePercent)}% confidence</span></div></div>
+                <div className="flex flex-wrap justify-between items-start gap-3"><div><h4>{ext.fieldLabel}</h4><p className="review-help">Page {ext.pageNumber}</p><details className="review-help"><summary>Source location</summary><p>{ext.boundingBoxLabel}</p></details></div><div className="flex flex-wrap items-center gap-2"><StatusBadge status={ext.disposition} variant={ext.disposition === 'APPROVED' ? 'success' : ext.disposition === 'REJECTED' ? 'danger' : ext.disposition === 'PENDING_REVIEW' ? 'warning' : 'info'} /><span className="review-confidence">{Math.round(ext.confidencePercent)}% {ext.reviewReasons === undefined ? 'recorded confidence' : 'OCR confidence'}</span></div></div>
                 <div className="review-value-comparison">
                   <div><span>Extracted candidate</span><p>{ext.extractedValue || 'No value extracted'}</p>{ext.valueType && <small>{ext.valueType} · {ext.normalizedValue || 'Needs correction'} {ext.currency || ''} {ext.incomePeriod || ''}</small>}</div>
                   <div><span>Current approved profile</span><p>{ext.currentApprovedValue || 'No approved value'}</p></div>
                 </div>
                 {ext.disposition === 'OVERRIDDEN' && ext.overrideValue && <p className="review-help mt-3"><strong>Saved corrected value:</strong> {ext.overrideValue}</p>}
-                {(ext.isLowConfidence || ext.isMismatch || ext.parseIssue) ? <div className="review-findings">{ext.isLowConfidence && <span><AlertTriangle className="w-3.5 h-3.5" />Low confidence</span>}{ext.isMismatch && <span><AlertTriangle className="w-3.5 h-3.5" />Profile mismatch</span>}{ext.parseIssue && <p>{ext.parseIssue}</p>}</div> : <p className="review-help mt-3">No confidence or profile mismatch flag. Human review is still required.</p>}
+                {(warnings.length > 0 || ext.isMismatch || ext.parseIssue) ? <div className="review-findings">{warnings.map(label => <span key={label}><AlertTriangle className="w-3.5 h-3.5" />{label}</span>)}{ext.isMismatch && <span><AlertTriangle className="w-3.5 h-3.5" />Profile mismatch</span>}{ext.parseIssue && <p>{ext.parseIssue}</p>}</div> : <p className="review-help mt-3">No confidence or profile mismatch flag. Human review is still required.</p>}
                 {ext.decisionReason && <p className="review-help mt-3">Saved decision reason: {ext.decisionReason}</p>}
                 {ext.sourceQuote && <blockquote className="review-source-quote">“{ext.sourceQuote}”</blockquote>}
               </div>

@@ -108,6 +108,10 @@ def evaluate(client, review):
                               "fieldKey": field, "candidateIds": [candidate["candidateId"]]})
             if candidate.get("parseIssue"):
                 flags.append({"code": "UNPARSED_VALUE", "fieldKey": field, "candidateIds": [candidate["candidateId"]], "message": candidate["parseIssue"]})
+            for reason, message in (("LAYOUT_REVIEW", "Check the field mapping against the original."),
+                                    ("REPEATED_FIELD", "This field appears more than once; inspect each occurrence.")):
+                if reason in candidate.get("reviewReasons", []):
+                    flags.append({"code": reason, "fieldKey": field, "candidateIds": [candidate["candidateId"]], "message": message})
         # Compare only explicit labelled source text. Absence is not invented
         # evidence and OCR text is not a verified financial/legal fact.
         for key, label in (("sourceOfFunds", "source of funds"), ("sourceOfWealth", "source of wealth")):

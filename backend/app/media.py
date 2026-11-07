@@ -7,6 +7,7 @@ import csv
 import hashlib
 import io
 import json
+import math
 import os
 import re
 from pathlib import Path
@@ -186,13 +187,34 @@ def payslip_earnings_lines(page):
                        "sourceQuote": "\n".join(r["text"] for r in context),
                        "sourceBlockIds": [identity for r in context for identity in r.get("sourceBlockIds", [])],
                        "boundingBox": {"left": left, "top": top, "width": right-left, "height": bottom-top},
-                       "confidencePercent": min(80, *(r["confidencePercent"] for r in context))})
+                       "confidencePercent": min(r["confidencePercent"] for r in context)})
     return mapped
+
+
+def nearby_value(label, value):
+    """A next LINE is usable only immediately below in the same column."""
+    a, b = label.get("boundingBox", {}), value.get("boundingBox", {})
+    if any(type(box.get(key)) not in (int, float) or not math.isfinite(box[key])
+           for box in (a, b) for key in ("left", "top", "width", "height")):
+        return False
+    if min(a["width"], b["width"], a["height"], b["height"]) <= 0:
+        return False
+    height = max(a["height"], b["height"])
+    gap = b["top"] - (a["top"] + a["height"])
+    overlap = min(a["left"] + a["width"], b["left"] + b["width"]) - max(a["left"], b["left"])
+    return (0 <= gap <= 2 * height and abs(a["left"] - b["left"]) <= height
+            and overlap >= .5 * min(a["width"], b["width"])
+            and .5 <= b["height"] / a["height"] <= 1.75)
+
+
+def source_blocks(line):
+    return line.get("sourceBlockIds", [line["blockId"]] if line.get("blockId") else [])
 
 
 def mapped_candidates(result, client, evidence):
     from . import reconciliation
     candidates = []
+    forms = []
     for page in result["pages"]:
         currencies = set(re.findall(r"\b(?:SGD|USD|EUR|GBP|AUD)\b", page.get("text", "")))
         page_currency = next(iter(currencies)) if len(currencies) == 1 else None
@@ -216,14 +238,21 @@ def mapped_candidates(result, client, evidence):
                 quote = line.get("sourceQuote", line["text"])
                 confidence = line["confidencePercent"]
                 box = line["boundingBox"]
+                blocks = source_blocks(line)
+                reasons = ["LAYOUT_REVIEW"] if line in table_lines else []
                 # A layout may put an explicit field label above its value.
                 # Never derive that value from the approved profile.
-                if not value and (field in reconciliation.DATE_FIELDS or (len(matches) == 1 and line["text"].strip(" :").lower() == label.lower())) and index + 1 < len(source_lines):
+                # Do not pair across form/LINE/table boundaries or borrow a value
+                # for one of several labels on a multi-column source line.
+                if (not value and len(matches) == 1 and line["text"].strip(" :").lower() == label.lower()
+                        and len(page.get("formLines", [])) <= index < len(page.get("formLines", [])) + len(page["lines"]) - 1):
                     following = source_lines[index + 1]
-                    if not LABEL_PATTERN.search(following["text"]):
+                    if not LABEL_PATTERN.search(following["text"]) and nearby_value(line, following):
                         value = following["text"].strip()
                         quote += "\n" + following["text"]
                         confidence = min(confidence, following["confidencePercent"])
+                        blocks = list(dict.fromkeys(blocks + source_blocks(following)))
+                        reasons.append("LAYOUT_REVIEW")
                         other = following["boundingBox"]
                         left, top = min(box["left"], other["left"]), min(box["top"], other["top"])
                         right = max(box["left"] + box["width"], other["left"] + other["width"])
@@ -231,10 +260,9 @@ def mapped_candidates(result, client, evidence):
                         box = {"left": left, "top": top, "width": right-left, "height": bottom-top}
                 if not value:
                     continue
-                # Colon-free document layouts are less certain than labelled
-                # form lines; surface them for review rather than hiding this.
+                # Colon-free layouts need mapping review, independently of OCR.
                 if not line["text"][match.end():].lstrip().startswith(":"):
-                    confidence = min(confidence, 80)
+                    reasons.append("LAYOUT_REVIEW")
                 value = value[:400]
                 value_type, canonical, currency, parse_issue = reconciliation.typed_value(field, value, page_currency)
                 if parse_issue and field not in reconciliation.DATE_FIELDS and not line["text"][match.end():].lstrip().startswith(":"):
@@ -252,11 +280,13 @@ def mapped_candidates(result, client, evidence):
                 "documentType": evidence.get("documentType"),
                 "incomePeriod": income_period,
                 "pageNumber": page["pageNumber"], "boundingBox": box,
-                "sourceBlockIds": line.get("sourceBlockIds", [line["blockId"]] if line.get("blockId") else []),
+                "sourceBlockIds": blocks, "reviewReasons": reasons,
                 "boundingBoxLabel": "OCR source-line pixels: " + str(box), "sourceQuote": quote,
                 "isMismatch": bool(current) and reconciliation.comparable(field, value, currency) != reconciliation.comparable(field, current, currency),
-                "isLowConfidence": confidence < 85 or bool(parse_issue), "disposition": "PENDING_REVIEW",
+                "isLowConfidence": confidence < 85, "disposition": "PENDING_REVIEW",
                 "sourceSha256": evidence["sha256"], "sourceVersion": evidence["acceptedVersion"], "fixtureOnly": False})
+                if index < len(page.get("formLines", [])):
+                    forms.append(candidates[-1])
         # Bounded cap-table row: select the explicitly printed current applicant,
         # not another shareholder or the total. Shares are not wealth value.
         if evidence.get("documentType") == "BUSINESS_OWNERSHIP_DOC":
@@ -268,9 +298,9 @@ def mapped_candidates(result, client, evidence):
                         "extractedValue": match[1] + "%", "currentApprovedValue": "", "valueType": "PERCENT",
                         "normalizedValue": match[1], "currency": None, "parseIssue": None,
                         "documentType": evidence["documentType"], "subjectName": applicant,
-                        "confidencePercent": min(80, line["confidencePercent"]), "pageNumber": page["pageNumber"],
+                        "confidencePercent": line["confidencePercent"], "reviewReasons": ["LAYOUT_REVIEW"], "pageNumber": page["pageNumber"],
                         "boundingBox": line["boundingBox"], "sourceQuote": line["text"], "isMismatch": False,
-                        "isLowConfidence": True, "disposition": "PENDING_REVIEW",
+                        "isLowConfidence": line["confidencePercent"] < 85, "disposition": "PENDING_REVIEW",
                         "sourceSha256": evidence["sha256"], "sourceVersion": evidence["acceptedVersion"], "fixtureOnly": False})
                     owner = {**candidates[-1], "fieldKey": "ownerName", "fieldLabel": "Applicant shareholder",
                              "extractedValue": line["text"][:len(applicant)], "normalizedValue": line["text"][:len(applicant)], "valueType": "TEXT"}
@@ -289,21 +319,42 @@ def mapped_candidates(result, client, evidence):
                     kind, canonical, unit, issue = reconciliation.typed_value(field, value)
                     candidates.append({"fieldKey": field, "fieldLabel": field, "extractedValue": value,
                         "currentApprovedValue": "", "valueType": kind, "normalizedValue": canonical, "currency": unit,
-                        "parseIssue": issue, "documentType": evidence["documentType"], "confidencePercent": min(75, line["confidencePercent"]),
+                        "parseIssue": issue, "documentType": evidence["documentType"], "confidencePercent": line["confidencePercent"], "reviewReasons": ["LAYOUT_REVIEW"],
                         "pageNumber": page["pageNumber"], "boundingBox": line["boundingBox"], "sourceQuote": line["text"],
-                        "isMismatch": False, "isLowConfidence": True, "disposition": "PENDING_REVIEW",
+                        "isMismatch": False, "isLowConfidence": line["confidencePercent"] < 85, "disposition": "PENDING_REVIEW",
                         "sourceSha256": evidence["sha256"], "sourceVersion": evidence["acceptedVersion"], "fixtureOnly": False})
     # A Textract form pair and its LINE blocks describe the same printed value.
     # Prefer the form's explicit relationship; retain genuinely repeated fields.
-    form_keys = {(c["fieldKey"], " ".join(c["extractedValue"].split()).casefold(), c["pageNumber"])
-                 for c in candidates if len(c.get("sourceBlockIds", [])) > 1}
-    candidates = [c for c in candidates if len(c.get("sourceBlockIds", [])) > 1 or
-                  (c["fieldKey"], " ".join(c["extractedValue"].split()).casefold(), c["pageNumber"]) not in form_keys]
-    # Duplicate labelled values are ambiguous. Require explicit staff disposition.
+    def same_occurrence(candidate, form):
+        if (candidate["fieldKey"], reconciliation.normalized(candidate["extractedValue"]), candidate["pageNumber"]) != (
+                form["fieldKey"], reconciliation.normalized(form["extractedValue"]), form["pageNumber"]):
+            return False
+        a, b = candidate["boundingBox"], form["boundingBox"]
+        area = min(a["width"] * a["height"], b["width"] * b["height"])
+        overlap = (max(0, min(a["left"] + a["width"], b["left"] + b["width"]) - max(a["left"], b["left"]))
+                   * max(0, min(a["top"] + a["height"], b["top"] + b["height"]) - max(a["top"], b["top"])))
+        return area > 0 and overlap / area >= .8
+    candidates = [c for c in candidates if any(c is form for form in forms) or
+                  not any(same_occurrence(c, form) for form in forms)]
+    # OCR confidence, layout ambiguity and repeated/conflicting values are
+    # separate findings. Matching the profile never raises provider confidence.
+    groups = {}
+    for candidate in candidates:
+        groups.setdefault((candidate["fieldKey"], candidate.get("incomePeriod")), []).append(candidate)
     for candidate in candidates:
         candidate.setdefault("boundingBoxLabel", "OCR source-line pixels: " + str(candidate["boundingBox"]))
-        if sum(c["fieldKey"] == candidate["fieldKey"] for c in candidates) > 1:
-            candidate["isLowConfidence"] = True
+        reasons = list(candidate["reviewReasons"])
+        candidate["isLowConfidence"] = candidate["confidencePercent"] < 85
+        if candidate["isLowConfidence"]:
+            reasons.append("LOW_OCR_CONFIDENCE")
+        if candidate.get("parseIssue"):
+            reasons.append("PARSE_ISSUE")
+        group = groups[(candidate["fieldKey"], candidate.get("incomePeriod"))]
+        if len(group) > 1:
+            values = {reconciliation.comparable(c["fieldKey"], c["extractedValue"], c.get("currency"))
+                      or ("UNPARSED", reconciliation.normalized(c["extractedValue"]), c.get("currency")) for c in group}
+            reasons.append("CONFLICTING_VALUES" if len(values) > 1 else "REPEATED_FIELD")
+        candidate["reviewReasons"] = list(dict.fromkeys(reasons))
     return candidates
 
 
