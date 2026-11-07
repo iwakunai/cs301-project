@@ -1,3 +1,9 @@
+# Document queue recovery - 7 November 2026 (PROPOSED)
+
+On `fix/document-processing-latency` from main `04e23ca`, a synthetic test reproduced a published job staying pending when capacity freed because start repair scanned only existing provider bindings. The fixed test verifies that repair starts the same saved job, the later queue delivery reuses its Textract binding, and fresh, unpublished, unaccepted and old jobs stay out of the new recovery scan.
+
+The focused backend suite passed 100 tests with four skips. The skipped cases require an isolated PostgreSQL database, native Tesseract or a handler parameter set unavailable in this run. All 72 mocked OpenTofu workload tests and the frontend build passed. The 24-minute live incident and post-release processing time remain unverified. See [the deployment notes](../aws/AWS-MIGRATION.md#document-queue-recovery---7-november-2026-proposed).
+
 # Cloud AI complete source and summary-only retry - 7 November 2026 (PROPOSED)
 
 Based on main1afd740. Full isolated backend1,570passed/51skipped (206.71s), live tests excluded; final new regression file29passed (7.78s) includes the later legacy missing-facts default. Earlier focused combined AI/provider selection188passed. Thirty-six synthetic browser cases passed, including source markup escaping and retry preserving selected tasks; normal/Cognito release builds and Cognito exclusion passed, repository guard/four regression cases passed. Full-source inclusion at60/61/100/240passages, limits, masking, before/after-call version fences, one-call retry and invalid output are tested with provider/SQL doubles. No live Nova, AWS permission, model-quality, load, latency/cost, logging/retention or deployment acceptance claimed. [Detailed receipt](../changes/ai-task-drafts/CLOUD-SOURCE-SUMMARY-2026-11-07.md).

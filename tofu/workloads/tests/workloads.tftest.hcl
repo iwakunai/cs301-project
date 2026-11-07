@@ -1378,6 +1378,13 @@ run "textract_activation_preserves_transcribe_ai_and_notifications" {
     condition     = module.function["doc-start"].environment_variables.AWS_BUCKET_EVIDENCE == module.manifest.bucket_names["evidence"] && module.function["doc-result"].environment_variables.TEXTRACT_SNS_TOPIC_ARN != "" && aws_lambda_event_source_mapping.this["doc-q"].batch_size == 1 && one(aws_lambda_event_source_mapping.this["doc-q"].scaling_config).maximum_concurrency == 2
     error_message = "Workers receive their exact binding configuration and bounded queue admission."
   }
+  assert {
+    condition = alltrue([
+      for name in ["doc-start-repair", "doc-result-repair"] :
+      aws_scheduler_schedule.this[name].state == "ENABLED" && aws_scheduler_schedule.this[name].schedule_expression == "rate(2 minutes)"
+    ])
+    error_message = "Both active document repair schedules must check for stalled work every two minutes."
+  }
 }
 run "textract_publication_requires_document_workers" {
   command = plan

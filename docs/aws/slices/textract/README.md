@@ -62,6 +62,8 @@ Recheck current active Agent ownership, accepted original, evidence version, cla
 
 `doc-start-repair` and `doc-result-repair` use the existing functions and fixed scheduled modes to recover expired leases/missed completion messages. SQS failures return individual delivery IDs; existing DLQs and alarms remain. Domain failures become safe failed job states; retryable provider/transport failures retain private metadata. Outcome revisions support the existing audit repair path. The existing audit architecture's documented limitations are not solved or hidden here.
 
+The proposed DOC-08 recovery change also picks up recently published DOCUMENT jobs waiting for their first provider claim. It lets ordinary delivery run first for one minute and checks for a free slot before scanning for waiting jobs. The 20-minute publication window limits automatic recovery of historical backlog. The same claim and provider token protect against duplicate starts if queue delivery overlaps repair. The workload plans both document recovery schedules every two minutes.
+
 ## Channel compatibility and privacy
 
 Browser and classified email evidence converge on B08 `originals/<UUID>`, exact `acceptedVersion`, checksum and `uploads.accepted_path`. UNCLASSIFIED email attachments remain held until the existing Agent classification endpoint releases the same job. Enabling DOCUMENT can release an old backlog: inspect its count/age before activation, and recheck owner/cycle at execution. WhatsApp media remains outside this slice's supported transport.

@@ -284,6 +284,42 @@ def test_missing_notification_is_repaired_from_durable_provider_binding(document
     assert cloud.sql("SELECT status FROM jobs WHERE id=?", (reg["jobId"],))[0]["status"] == "COMPLETED"
 
 
+def test_start_repair_recovers_published_job_after_admission_deferral(documents, monkeypatch):
+    from datetime import datetime, timedelta, timezone
+    from app import db, document_provider_jobs, document_textract, records
+
+    cloud, _, ocr, _, run = documents
+    first, second, waiting, fresh, unpublished, old = [register(documents)[0] for _ in range(6)]
+    held, _ = register(documents, accept=False)
+    assert run(first["jobId"]) == run(second["jobId"]) == "WAITING_PROVIDER"
+    with pytest.raises(document_provider_jobs.ClaimHeld, match="admission is full"):
+        run(waiting["jobId"])
+
+    published_at = (datetime.now(timezone.utc) - timedelta(seconds=90)).isoformat()
+    with db.tx() as c:
+        c.execute("UPDATE outbox SET status='PUBLISHED',published_at=? WHERE job_id=?",
+                  (published_at, waiting["jobId"]))
+        c.execute("UPDATE outbox SET status='PUBLISHED',published_at=? WHERE job_id=?",
+                  (records.now(), fresh["jobId"]))
+        c.execute("UPDATE outbox SET status='PUBLISHED',published_at=? WHERE job_id=?",
+                  ((datetime.now(timezone.utc) - timedelta(hours=24)).isoformat(), old["jobId"]))
+
+    monkeypatch.setattr(document_textract, "process", run)
+    context = type("Context", (), {"get_remaining_time_in_millis": lambda self: 60000})()
+    assert document_textract.repair(context) == {"processed": 0}
+    assert len(ocr.requests) == 2
+
+    succeed(ocr)
+    assert run(first["jobId"], result=True) == "COMPLETED"
+    assert document_textract.repair(context) == {"processed": 1}
+    assert run(waiting["jobId"]) == "WAITING_PROVIDER"  # A later SQS delivery reuses the binding.
+    assert len(ocr.requests) == len(ocr.jobs) == 3
+    assert run(second["jobId"], result=True) == "COMPLETED"
+    assert document_textract.repair(context) == {"processed": 0}
+    for registration, status in [(fresh, "PENDING"), (unpublished, "PENDING"), (old, "PENDING"), (held, "WAITING_UPLOAD")]:
+        assert cloud.sql("SELECT status FROM jobs WHERE id=?", (registration["jobId"],))[0]["status"] == status
+
+
 def test_unclassified_channel_style_evidence_is_held_until_agent_classifies(documents):
     cloud, objects, ocr, store, run = documents
     from app import db, records
