@@ -1,5 +1,15 @@
 # Shared email partial apply and SES deployment permission - 7 November 2026
 
+## Recovery checkpoint - recorded7November approximately11:59Asia/Singapore
+
+The user supplied a subsequent recovery plan showing only foundation3SESadditions/0changes/0deletions and workloads0/1/0mail pause, then proceeded with the reviewed manual apply. The new excerpt starts inside foundation outputs and ends `deploy apply finished`. It reports `stack.inbound_email.provisioned=true`, `accepting=false` and the shared address; no pending migrations; unchanged backend image reused under `backend-82b1ffc8ea9ceb4406df91145c103375d5dc72d2`; and **workloads Apply complete:0added/1changed/0destroyed**, with the mime-q mapping disable completed. Workload `email_intake.available=false`, address empty. No SPA release is shown/needed for this IaC recovery. Fetched main remains04224fc.
+
+The exact foundation creation/completion lines and run ID/timestamps are absent from this excerpt. Workflow continuation reports that stage did not stop the run, but an exact foundation applied-resource count is not independently asserted. Read-only Console confirmation of the active project set, disabled exact-recipient receipt rule/TLS/scan/S3raw destination is pending. Direct IAM/state/Lambda reads remain unavailable through the connector; the saved inline-policy contents were not independently read back. Prior failure below remains historical, superseded for the now-completed workload pause only. No live receiving/provider acceptance is claimed.
+
+Before changing acceptance or queue controls, verify the paused SES configuration and mapping, inspect current queue/DLQ counts and choose an operator-controlled fictional-client canary. Retain receipt acceptance=false, email availability=false and mime-q=false until the next reviewed controlled-test plan. Existing rules/policies/objects remain; no purge or duplicate recreation. Ordinary receiving/DNS/storage/test-event costs can apply; no capacity/image/allocation change is evidenced in this recovery. The role-only permission correction is part of the operator-directed recovery, not an assistant cloud write.
+
+---
+
 Recorded approximately **11:43 Asia/Singapore (03:43 UTC)**; exact operation/run timestamps and GitHub run ID were not supplied. This is a curated receipt and recovery procedure, not a raw plan/state/log export.
 
 ## Source, authorization and observed outcome
