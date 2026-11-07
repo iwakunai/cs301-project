@@ -1,3 +1,7 @@
+# Email task source spans - 7 November 2026 (PROPOSED)
+
+Focused correction from fresh main04224fc; prior PR32 merged and observed running. Wrapped-source/quote-validation defects reproduced; no captured per-rejection reason for live objects. [Contract and actual checks](ai-task-drafts/EMAIL-WRAPPING-2026-11-07.md). Author implementation/regressions only; no independent teammate approval or new live Nova acceptance. Standard reviewed backend release, fresh unapproved draft and new safe diagnostic line remain required. No AWS IAM/model setting change.
+
 **Status note, 6 November 2026:** dated entries below keep their original scope, and PROPOSED or local-only wording may predate a later merge. Current deployment state: [AWS status](AWS-STATUS-AND-NEXT-STEPS.md).
 
 ## Shared email intake - 7 November 2026 (PROPOSED)

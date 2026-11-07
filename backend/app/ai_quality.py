@@ -93,6 +93,11 @@ def token_estimate(text):
 
 
 def task_title(quote):
+    meeting = re.search(r"\b(arrange|schedule|book)\s+(?:(?:a|an|the|my|our|your|next|new|client|follow[ -]up|short|another)\s+){0,5}"
+                        r"(meeting|appointment)\b", quote, re.I)
+    if meeting:
+        follow_up = "follow-up " if re.search(r"\bfollow[ -]up\b", meeting.group(), re.I) else ""
+        return meeting.group(1).capitalize() + " " + follow_up + meeting.group(2).lower()
     objects = set(re.findall(r"\b(bill|statement|report|document|payslip)s?\b", quote, re.I))
     action = re.search(r"\b(send|submit|upload|provide|review|check|collect|download|resend)\b", quote, re.I)
     if len(objects) == 1 and action:
