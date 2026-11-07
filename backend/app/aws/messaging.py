@@ -146,7 +146,8 @@ class SESNotifications:
 class AuditCaptureDispatch:
     """Submit genuine retained references AFTER business outcome; not delivery.
 
-    Capture/reconciliation handler and SQL audit-outbox wiring remain separate.
+    Core sends one REVISION reference per saved revision (audit.dispatch_revisions) and the capture
+    Lambda writes the event (audit.capture_revision). AUTH_CHECKPOINT and JOB_OUTCOME have no consumer yet.
     No retained reference means this helper cannot reconstruct a lost read/auth.
     """
 

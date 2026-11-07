@@ -29,11 +29,11 @@ The slice puts the synchronous CRM in the cloud. Staff sign in through Cognito (
 
 ## Design choices to review
 
-- **Audit capture runs in-process in Core** for every outcome (`main.py`, after the business transaction). The manifest's separate Capture Lambda is used only for scheduled repair; the asynchronous `REVISION`/`AUTH_CHECKPOINT` invoke path (and `AUDIT_CAPTURE_FUNCTION_ARN`) is not built.
+- **Audit capture runs in-process in Core** for every outcome on the deployed image (`main.py`, after the business transaction), and the Capture Lambda only does scheduled repair. The asynchronous `REVISION` path (Core sets `AUDIT_CAPTURE_FUNCTION_ARN`; `capture` writes the event from the retained revision) is PROPOSED on `feat/audit-async-capture-and-source-ip`, based on main `04d5350`, implementation commit `8c44266`; not deployed: see the 7 November entry in [AWS-MIGRATION.md](../../AWS-MIGRATION.md). `AUTH_CHECKPOINT` is not built.
 - **B10 key is `audit/<yyyy>/<mm>/<eventId>`** without `.json`: `S3PrivateObjects` binds keys to canonical UUIDs. The content type is `application/json`.
 - **Session list/revoke routes are 404 on cloud.** The Cognito-mode security page shows the sign-in time and a re-sign-in button only.
 - **Cognito has no signed-in "change password" page.** The security page tells staff to use "Forgot your password?" on the managed login. `AdminResetUserPassword` for Root/Admin-initiated recovery is not implemented.
-- **Audit `ipAddress` is `NOT_CAPTURED` on cloud.** Through CloudFront, `requestContext.identity.sourceIp` is the edge, not the client. A trusted viewer-address source still has to be chosen.
+- **Audit `ipAddress` is `NOT_CAPTURED` on the deployed cloud image.** Through CloudFront the API Gateway source address is the edge. The fix (`CloudFront-Viewer-Address`, trusted only with the `X-CRM-Edge-Key` secret; `ipSource` `EDGE`/`API_GATEWAY`) is PROPOSED on `feat/audit-async-capture-and-source-ip`, based on main `04d5350`, implementation commit `8c44266`; not deployed.
 - **Login audit comes from Core**, on the first request of each sign-in. No CloudTrail/EventBridge rule feeds `auth-q`, so failed sign-ins are not audited on cloud yet.
 
 ## Offline evidence (3 November 2026, this machine)

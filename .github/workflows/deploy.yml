@@ -121,6 +121,10 @@ jobs:
           printf '%s\n' "$WORKLOADS_BACKEND" > tofu/workloads/backend.hcl
           printf '%s\n' "$WORKLOADS_TFVARS" > tofu/workloads/prod.tfvars
       - name: Plan
+        env:
+          # A real secret, unlike the identifiers in the tfvars variables: the CloudFront-to-Core edge key
+          # (docs/aws/OPENTOFU.md). Unset or empty turns the audit source IP off; the plan then shows the key removed.
+          TF_VAR_edge_origin_key: ${{ secrets.EDGE_ORIGIN_KEY }}
         run: |
           args=()
           if [ -n "$SLICES_OVERRIDE" ]; then args+=(--slices "$SLICES_OVERRIDE"); fi
@@ -277,6 +281,7 @@ jobs:
           printf '%s\n' "$WORKLOADS_TFVARS" > tofu/workloads/prod.tfvars
       - name: Apply
         env:
+          TF_VAR_edge_origin_key: ${{ secrets.EDGE_ORIGIN_KEY }}
           MODE: ${{ inputs.mode }}
           RELEASE_SPA: ${{ steps.spa.outputs.release }}
           ALLOW_DESTROY: ${{ inputs.allow_destroy }}

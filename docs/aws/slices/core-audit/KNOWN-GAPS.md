@@ -1,5 +1,7 @@
 # core-audit known gaps — recorded 5 November 2026
 
+**Update, 7 November 2026:** gaps 1 and 3 are built and PROPOSED on `feat/audit-async-capture-and-source-ip`, based on main `04d5350`, implementation commit `8c44266`; not deployed (see the 7 November entry in [AWS-MIGRATION.md](../../AWS-MIGRATION.md)); their sections below are kept as the design record. Differences from the design: the migration is `0007` (`0003` already exists), Core falls back to in-process capture when the context save or invoke is not accepted, `REPAIR` waits 5 minutes before touching a revision, and `ipSource` is recorded with the address. Gaps 2, 4 and 5 are unchanged.
+
 These are the known shortcomings of the deployed core-audit slice (AWS-STATUS-AND-NEXT-STEPS.md §2.6). On 5 November the team chose to **record them, not fix them now**. Nothing here is implemented. Each entry gives the current behaviour, its impact, a fix design checked against the architecture diagram (`architecture/option2-fixed-resource-baseline.drawio`), the fixed manifest and the code, and what that fix must not break.
 
 Recommended order if they are picked up later: 3 → 1 → 2 (2 needs 1's Capture event path; 3's IP needs 1's retained columns if both are done). All three change the deployed core-audit image, so acceptance checks recorded against the current image digest would need re-running.

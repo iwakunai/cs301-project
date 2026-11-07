@@ -91,6 +91,21 @@ def initialize():
         action = "(data::jsonb->>'action')" if c.postgres else "(json_extract(data,'$.action'))"
         c.execute(f"CREATE INDEX IF NOT EXISTS audit_events_action_actor ON audit_events({action}, actor_id, timestamp)")
         migrate_auth(c)
+        migrate_revision_context(c)
+
+
+def _columns(c, table):
+    if c.postgres:
+        return {r["column_name"] for r in c.execute("SELECT column_name FROM information_schema.columns WHERE table_schema=current_schema() AND table_name=?", (table,)).fetchall()}
+    return {r["name"] for r in c.execute(f"PRAGMA table_info({table})").fetchall()}
+
+
+def migrate_revision_context(c):
+    """Existing local volumes: the audit context columns that cloud migration 0007 adds."""
+    present = _columns(c, "revision_context")
+    for name in ("action", "request_id", "ip_address", "ip_source"):
+        if name not in present:
+            c.execute(f"ALTER TABLE revision_context ADD COLUMN {name} TEXT")
 
 
 def migrate_auth(c):
@@ -136,7 +151,7 @@ SCHEMA = [
     """CREATE TABLE IF NOT EXISTS revisions (
         id TEXT PRIMARY KEY, kind TEXT NOT NULL, entity_id TEXT NOT NULL,
         actor_id TEXT, created_at TEXT NOT NULL, before_data TEXT, after_data TEXT NOT NULL)""",
-    "CREATE TABLE IF NOT EXISTS revision_context (id TEXT PRIMARY KEY, actor_data TEXT NOT NULL)",
+    "CREATE TABLE IF NOT EXISTS revision_context (id TEXT PRIMARY KEY, actor_data TEXT NOT NULL, action TEXT, request_id TEXT, ip_address TEXT, ip_source TEXT)",
     "CREATE TABLE IF NOT EXISTS execution_results (id TEXT PRIMARY KEY, result TEXT NOT NULL)",
     """CREATE TABLE IF NOT EXISTS credentials (
         user_id TEXT PRIMARY KEY, email TEXT NOT NULL UNIQUE,

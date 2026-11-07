@@ -61,7 +61,7 @@ locals {
   # PROPOSED rows (no code yet at commit 724f4b2): derived from the manifest text, to be confirmed
   # against handlers: the exact six publisher destinations, channel attachment writes (C11) and
   # Transcribe/Textract caller-credential S3 access. The imports rows (manifest, fetch, processor)
-  # match their handlers on feat/imports-slice; processor's capture invoke is unused (in-process audit).
+  # match their handlers on feat/imports-slice; workers capture in-process, so processor's capture invoke is unused (only Core invokes Capture).
   # The channels rows (email-adapter, wa-adapter) match their handlers on feat/channels-slice.
   function_defaults = {
     rds           = false
@@ -130,7 +130,7 @@ locals {
     })
     # Channels rows match their handlers on feat/channels-slice (D-CH1, D-CH5). email-adapter reads one
     # exact B05 raw/ version and writes formal attachments once to B08 originals/ or B06 audio/ (never
-    # processing/). Both may invoke Capture as the diagram shows; audit is in-process until that path exists.
+    # processing/). Both may invoke Capture as the diagram shows; Core uses that path for revisions, these adapters still capture in-process.
     email-adapter = merge(local.function_defaults, {
       slice = "channels", timeout_seconds = 60, memory_mb = 512
       rds   = true

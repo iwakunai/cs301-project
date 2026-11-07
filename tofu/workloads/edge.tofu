@@ -40,6 +40,41 @@ locals {
   origin_request_api    = "b689b0a8-53d0-40ab-baf2-68738e2966ac"
 
   cloudfront_hosted_zone_id = "Z2FDTNDATAQYW2"
+
+  # Only whether a key is set is needed for the plan shape; the value stays sensitive.
+  edge_key_enabled = nonsensitive(var.edge_origin_key != "")
+
+  # Every request header the SPA sends or Core reads (backend/app), plus the viewer address. The managed
+  # AllViewerExceptHostHeader forwards none of the CloudFront-* headers, and the managed policies that do forward
+  # Host, which API Gateway rejects for the CloudFront alias. CloudFront allows 10 headers per policy.
+  api_origin_request_headers = [
+    "Accept", "Authorization", "CloudFront-Viewer-Address", "Content-Type", "Idempotency-Key", "Origin",
+    "X-Channel-Signature", "X-Channel-Timestamp", "X-CSRF-Token", "X-User-Activity",
+  ]
+}
+
+# Custom policy only while the edge key is set; unsetting edge_origin_key returns the API path to the managed policy.
+resource "aws_cloudfront_origin_request_policy" "api" {
+  count = local.edge_key_enabled ? 1 : 0
+
+  name    = "${var.project}-${var.environment}-api-origin"
+  comment = "Bearer-token API: the headers Core reads plus the viewer address for the audit source IP, never Host."
+
+  cookies_config {
+    cookie_behavior = "none"
+  }
+
+  headers_config {
+    header_behavior = "whitelist"
+
+    headers {
+      items = local.api_origin_request_headers
+    }
+  }
+
+  query_strings_config {
+    query_string_behavior = "all"
+  }
 }
 
 resource "aws_cloudfront_origin_access_control" "spa" {
@@ -217,6 +252,16 @@ resource "aws_cloudfront_distribution" "this" {
         origin_protocol_policy = "https-only"
         origin_ssl_protocols   = ["TLSv1.2"]
       }
+
+      # Proves to Core that the request came through this distribution (see the origin request policy above).
+      dynamic "custom_header" {
+        for_each = local.edge_key_enabled ? [1] : []
+
+        content {
+          name  = "X-CRM-Edge-Key"
+          value = var.edge_origin_key
+        }
+      }
     }
   }
 
@@ -245,7 +290,7 @@ resource "aws_cloudfront_distribution" "this" {
       allowed_methods            = ["DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT"]
       cached_methods             = ["GET", "HEAD"]
       cache_policy_id            = local.cache_policy_disabled
-      origin_request_policy_id   = local.origin_request_api
+      origin_request_policy_id   = local.edge_key_enabled ? aws_cloudfront_origin_request_policy.api[0].id : local.origin_request_api
       response_headers_policy_id = aws_cloudfront_response_headers_policy.spa.id
     }
   }

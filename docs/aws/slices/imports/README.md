@@ -71,7 +71,7 @@ A browser request never reaches the source or Fetch: Core can only register a PE
 | Frontend `ImportRunsView.tsx` | Cognito build: explains the scheduled pull; polls every 10 s only while a run is RUNNING. Local build unchanged. |
 | OpenTofu `tofu/workloads` | `enabled_job_kinds` accepts `IMPORT`, and only together with the `imports` slice. No resource, permission or schedule change. |
 
-Audit: Fetch records `IMPORT_FETCH_QUEUED` / `IMPORT_FETCH_FAILED`, the processor `IMPORT_COMPLETED` / `IMPORT_FAILED` (in-process `audit.capture`, as Core does), plus revision-retained events for every run state change. The B10 copy follows through the existing audit queue.
+Audit: Fetch records `IMPORT_FETCH_QUEUED` / `IMPORT_FETCH_FAILED`, the processor `IMPORT_COMPLETED` / `IMPORT_FAILED` (in-process `audit.capture`, as Core still does for reads, denials and failures; Core's successful revisions go through Capture once the 7 November change is deployed), plus revision-retained events for every run state change. The B10 copy follows through the existing audit queue.
 
 ## Offline evidence (5 November 2026, `feat/imports-slice` at `a8e5061`)
 
@@ -143,4 +143,4 @@ Acceptance checks against that record:
 - A source outage holds a run PENDING for up to 3 daily pulls before it fails.
 - The fixture is fixed: every day's export carries the same two transactions with that day's balance snapshot. Updating it needs a deliberate replacement; the upload script never overwrites.
 - `records.list_records(c, "import")` in Fetch reads all runs to find PENDING ones; fine at demo scale (see the unbounded-read note in aws-core-audit/README.md).
-- The `capture` invoke permission the manifest gives the processor is unused: audit capture is in-process, as in Core.
+- The `capture` invoke permission the manifest gives the processor is unused: audit capture is in-process (Core's successful revisions go through Capture only once the 7 November change is deployed).

@@ -638,6 +638,89 @@ run "api_errors_are_not_rewritten_to_the_spa" {
   }
 }
 
+run "edge_key_is_off_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(aws_cloudfront_origin_request_policy.api) == 0 && alltrue([for b in aws_cloudfront_distribution.this.ordered_cache_behavior : b.origin_request_policy_id == "b689b0a8-53d0-40ab-baf2-68738e2966ac"])
+    error_message = "Without an edge key the API path keeps the managed AllViewerExceptHostHeader policy."
+  }
+
+  assert {
+    condition     = alltrue([for o in aws_cloudfront_distribution.this.origin : length(o.custom_header) == 0])
+    error_message = "No origin sends a custom header without an edge key."
+  }
+
+  assert {
+    condition     = !anytrue([for fn in keys(module.function) : contains(keys(nonsensitive(module.function[fn].environment_variables)), "EDGE_ORIGIN_KEY")])
+    error_message = "No function receives an edge key that is not set."
+  }
+}
+
+run "edge_key_adds_the_header_the_policy_and_core_configuration" {
+  command = plan
+
+  variables {
+    edge_origin_key = "0123456789abcdefghijklmnopqrstuvwxyzABCD"
+  }
+
+  assert {
+    condition     = length(aws_cloudfront_origin_request_policy.api) == 1 && one(aws_cloudfront_origin_request_policy.api[0].headers_config).header_behavior == "whitelist"
+    error_message = "A custom policy replaces the managed one while the key is set."
+  }
+
+  assert {
+    condition     = contains(one(one(aws_cloudfront_origin_request_policy.api[0].headers_config).headers).items, "CloudFront-Viewer-Address") && !contains([for h in one(one(aws_cloudfront_origin_request_policy.api[0].headers_config).headers).items : lower(h)], "host")
+    error_message = "The policy forwards the viewer address and never Host (API Gateway rejects Host for the alias)."
+  }
+
+  assert {
+    condition = alltrue([for h in ["Authorization", "Content-Type", "Origin", "X-CSRF-Token", "X-User-Activity", "Idempotency-Key"] :
+      contains(one(one(aws_cloudfront_origin_request_policy.api[0].headers_config).headers).items, h)
+    ]) && length(one(one(aws_cloudfront_origin_request_policy.api[0].headers_config).headers).items) <= 10
+    error_message = "The policy keeps every header the SPA sends and Core reads, within CloudFront's 10 headers per policy."
+  }
+
+  assert {
+    condition     = [for o in aws_cloudfront_distribution.this.origin : [for h in o.custom_header : h.name] if o.origin_id == "api"] == [["X-CRM-Edge-Key"]] && alltrue([for o in aws_cloudfront_distribution.this.origin : length(o.custom_header) == 0 if o.origin_id == "spa"])
+    error_message = "Only the API origin sends the edge key header."
+  }
+
+  assert {
+    condition     = alltrue([for b in aws_cloudfront_distribution.this.ordered_cache_behavior : b.origin_request_policy_id != "b689b0a8-53d0-40ab-baf2-68738e2966ac"])
+    error_message = "The API path uses the custom policy."
+  }
+
+  assert {
+    condition     = nonsensitive(module.function["core"].environment_variables.EDGE_ORIGIN_KEY == var.edge_origin_key) && !anytrue([for fn in keys(module.function) : contains(keys(nonsensitive(module.function[fn].environment_variables)), "EDGE_ORIGIN_KEY") if fn != "core"])
+    error_message = "Only Core receives the key CloudFront sends."
+  }
+}
+
+run "edge_key_must_be_header_safe" {
+  command = plan
+
+  variables {
+    edge_origin_key = "too-short"
+  }
+
+  expect_failures = [var.edge_origin_key]
+}
+
+run "core_gets_the_capture_function_and_nobody_else" {
+  command = plan
+
+  assert {
+    condition     = module.function["core"].environment_variables.AUDIT_CAPTURE_FUNCTION_ARN == "arn:aws:lambda:ap-southeast-1:123456789012:function:g4t1-crm-prod-capture"
+    error_message = "Core invokes Audit Capture by its ARN; the manifest grant allows only this function."
+  }
+
+  assert {
+    condition     = !anytrue([for fn in keys(module.function) : contains(keys(module.function[fn].environment_variables), "AUDIT_CAPTURE_FUNCTION_ARN") if fn != "core"])
+    error_message = "Only Core dispatches revisions to Capture."
+  }
+}
+
 run "origins_are_the_spa_bucket_and_the_api_only" {
   command = plan
 
