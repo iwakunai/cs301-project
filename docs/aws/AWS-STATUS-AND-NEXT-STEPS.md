@@ -2,7 +2,7 @@
 
 ## Current status, 7 November 2026
 
-**Basis.** `origin/main` is `04224fc` (PR #37, merged 03:34 UTC). Merge and Deploy history come from GitHub (`gh`). Live state was **read by Claude on 7 November 2026 at 04:38 UTC (12:38 SGT)** with read-only AWS CLI calls on the user's `itsa` profile (IAM user `ryan`, account `426909276917`) plus public requests to the SPA and API. Nothing was created, changed or deleted, and no application data or logs were read. Values change within hours; a deploy was still running while this was gathered. One read was blocked and is listed under "Not verified". This section supersedes the 6 November one below wherever they differ.
+**Basis.** `origin/main` is `04224fc` (PR #37, merged 03:34 UTC). Merge and Deploy history come from GitHub (`gh`). Live state was **read by Claude on 7 November 2026 at 04:38 UTC (12:38 SGT)** with read-only AWS CLI calls on the user's `itsa` profile (IAM user `ryan`, account `426909276917`) plus public requests to the SPA and API. Nothing was created, changed or deleted, and no application data or logs were read. Core's email settings and the `dlq-doc-q` details were re-read at 04:46 UTC and are marked below. Values change within hours; a deploy was still running while this was gathered. One read was blocked and is listed under "Not verified". This section supersedes the 6 November one below wherever they differ.
 
 ### Merged and deployed since 6 November
 
@@ -43,26 +43,37 @@ The footprint is as planned: 21 Lambda functions, 11 buckets, 29 queues, 2 APIs 
 |---|---|
 | `core-audit` | `audit-q` and `auth-q` consumers enabled; `outbox-publish` (1 minute) and `audit-repair` (15 minutes) on; **`lifecycle-repair` still DISABLED**. Publisher job kinds: AUDIT, IMPORT, AI, REMINDER, KYC_REVIEW, NOTIFICATION, AUDIO, DOCUMENT |
 | `imports` | `ingestion` consumer enabled; `import-fetch` on, daily 02:00 Singapore |
-| `channels` | SES inbound exists: receipt rule set `g4t1-crm-prod-inbound` active, rule `inbox-to-raw-mime` enabled, MX for `inbox.itsag1t7.com` points at SES. **The `mime-q` consumer (`email-adapter`) was enabled at 04:30:21 UTC** by the 04:24 apply, and `mime-q` held 0 messages afterwards (one message had been waiting while it was paused; its outcome was not read). Core has `EMAIL_INTAKE_AVAILABLE=0` and an empty `EMAIL_INTAKE_ADDRESS`, so Agent-facing availability is **off**. No end-to-end inbound message is recorded |
+| `channels` | SES inbound exists: receipt rule set `g4t1-crm-prod-inbound` active, rule `inbox-to-raw-mime` enabled, MX for `inbox.itsag1t7.com` points at SES. **The `mime-q` consumer (`email-adapter`) was enabled at 04:30:21 UTC** by the 04:24 apply, and `mime-q` held 0 messages afterwards (one message had been waiting while it was paused; its outcome was not read). Re-read at 04:46 UTC, Core has `EMAIL_INTAKE_AVAILABLE=0` and an empty `EMAIL_INTAKE_ADDRESS`, so Agent-facing availability is **off**. Core was last modified at 02:59 UTC, so neither the 03:52 nor the 04:24 apply changed it. OpenTofu sets both from the workloads variable `email_intake_available` in the private variable file, and refuses `true` unless foundation receiving is ready and the `mime-q` consumer is not paused (it is now enabled, so that guard no longer blocks). No end-to-end inbound message is recorded |
 | `transcribe` | `audio-q` and `audio-result-q` consumers and both audio repair schedules enabled; `TRANSCRIBE_INTAKE_ENABLED=1` on Core. The SPA's CSP `connect-src` lists the regional and global S3 hostnames for the evidence and audio buckets, so the 5 November missing-alias drift is **resolved**. Fresh-page upload not re-tested |
 | `reminders-kyc-notify` | `reminder-q`, `kyc-q`, `notify-q`, `feedback-q` consumers enabled; `reminder-due` and `kyc-due` on, daily at 00:00 Singapore time (16:00 UTC). **SES has production access** (review granted, 50,000 messages/day, 8 sent in the last 24 hours), sender `no-reply@itsag1t7.com`. Reminder and email behaviour not checked |
 | `ai` | `ai-q` consumer enabled, batch size 1. `ai-worker` uses the Amazon Nova Pro inference profile `apac.amazon.nova-pro-v1:0` in `ap-southeast-1`, chosen to avoid an AWS Marketplace subscription. End-to-end draft success and quality not recorded |
-| `textract` | `doc-q` and `doc-result-q` consumers and both document repair schedules enabled; `TEXTRACT_INTAKE_ENABLED=1`. **`dlq-doc-q` holds 1 message and its alarm `dlq-doc-q-not-empty` is in ALARM** (the one open alarm). It was already suspected on 6 November. Cause unknown |
+| `textract` | `doc-q` and `doc-result-q` consumers and both document repair schedules enabled; `TEXTRACT_INTAKE_ENABLED=1`. **`dlq-doc-q` holds 1 message and its alarm `dlq-doc-q-not-empty` is in ALARM** (the one open alarm); see "The `dlq-doc-q` message" below |
 
 Other readings:
 
 - **`/health` shows `enabledJobKinds: []`.** That field reports Core's own `ENABLED_JOB_KINDS`, which Core does not set; the publisher carries all eight kinds. It is not evidence that job kinds are off.
 - **Assessment accounts:** Core has `ASSESSMENT_ACCESS_ENABLED=1`. Grading-account sign-in acceptance is still unrecorded.
 - **Aurora:** 16.15 available, Data API on, deletion protection on, Multi-AZ, scaling 1.0 to 8.0 ACU (the code defaults are 0.5 to 4, so the private variable file overrides them).
-- **Budgets:** the project budget `g4t1-crm-prod-monthly` has a limit of **USD 300**, not the USD 400 in the code default and in older text on this page. A second budget named "ITSA Budget" with a USD 350 limit also exists. This read does not establish spend.
+- **Budgets:** the project budget `g4t1-crm-prod-monthly` has a limit of **USD 300**. The team set it below the USD 400 project ceiling on purpose, so that the ceiling is not exceeded (team statement, 7 November). The code default `budget_usd` and older text on this page say 400, which is the ceiling, not this alert threshold. A budget alerts and does not stop spending. A second budget named "ITSA Budget" with a USD 350 limit also exists. This read does not establish spend.
 
 ### Needs an operator's decision
 
-1. **Aurora has four instances, not two.** `g4t1-crm-prod-0` (current writer) and `-1` date from 4 November. `-writer` and `-reader` were created on 6 November at 14:29 to 14:30 UTC, before PR #33 renamed OpenTofu's instances to `-0` and `-1`. All four are cluster members. Each Serverless v2 instance holds at least its minimum capacity while running, so this is probably extra standing cost, and the state-versus-AWS match is unclear. Nothing was changed. Check `tofu state list` and decide before removing anything; deletion needs the reviewed plan that AGENTS.md requires.
-2. **Find out why a document job is in `dlq-doc-q`** and either replay or clear it, then confirm the alarm resets.
+1. **Aurora has four instances, not two.** `g4t1-crm-prod-0` (current writer) and `-1` date from 4 November. `-writer` and `-reader` were created on 6 November at 14:29 to 14:30 UTC, before PR #33 renamed OpenTofu's instances to `-0` and `-1`. All four are cluster members. Each Serverless v2 instance holds at least its minimum capacity while running, so this is probably extra standing cost, and the state-versus-AWS match is unclear. **The team intends to remove the two extra instances, pending a team decision** (team statement, 7 November); until then they keep running and nothing was changed. The two extra instances are the ones created on 6 November, `-writer` and `-reader`, which OpenTofu no longer names; the current writer is `-0`. Before removing anything, check `tofu state list` so the state and AWS agree, and use the reviewed plan that AGENTS.md requires (an unattended apply refuses to destroy).
+2. **Find out why a document job is in `dlq-doc-q`** (details below), then replay or clear it and confirm the alarm resets.
 3. **Record the SES IAM change** made after the PR #37 failure (above).
-4. **Reconcile the budget** (USD 300 live, 400 in code and docs) and price the running stack, including the extra Aurora instances.
-5. Decide whether to **turn on Agent-facing email availability** (`EMAIL_INTAKE_AVAILABLE`, recipient address), after an inbound test message is checked.
+4. **Price the running stack** against the USD 400 ceiling, including the extra Aurora instances while they exist.
+5. Decide whether to **turn on Agent-facing email availability** (the `email_intake_available` variable and the recipient address), after an inbound test message is checked. It is off at 04:46 UTC.
+
+### The `dlq-doc-q` message
+
+Read at 04:46 UTC (12:46 SGT), metrics and queue attributes only; the message body and application logs were not read.
+
+- **Status:** 1 message, none in flight or delayed. The alarm `dlq-doc-q-not-empty` has been in ALARM since 2026-11-06 06:16:34 UTC (14:16 SGT), when the 06:10 UTC datapoint reached 1; it was OK before that, since 4 November. The oldest-message age was about 81,000 seconds (22.5 hours), so the message reached the queue at about 06:10 UTC on 6 November and has not changed since.
+- **Which path:** it is the dead-letter queue of `doc-q`, consumed by `doc-start`, which moves a message here after 5 failed receives.
+- **What the metrics show:** the Lambda `Errors` metric for `doc-start` and `doc-result` is zero for the whole of 6 and 7 November, but `doc-start` had 22 invocations in the hour from 14:00 SGT on 6 November against a baseline of 4 (the 15-minute repair schedule). That is consistent with the message being retried and reported as a failed item without the function raising an error. This is an inference, not a confirmed cause.
+- **Age of the code:** it arrived before the PR #27 deploy (07:00 UTC) and every later one, so the code that handled it was the PR #26 build or earlier (the Lambda image history was not read). The document corrections in PR #31 came after it, so a replay would exercise the current code.
+- **Retention:** 14 days. If nothing is done, the message expires on its own around 20 November and the alarm will clear without the cause being known.
+- **Next step:** a person with log access can filter `doc-start` logs for 06:00 to 06:20 UTC on 6 November for the error code (counts and status, not document text). Then replay with `aws sqs start-message-move-task` or purge, once the team agrees. Neither was done.
 
 ### Not verified
 
@@ -169,7 +180,7 @@ Region `ap-southeast-1` (CloudFront, WAF and its certificate in `us-east-1`). Ac
 | Edge | CloudFront distribution with OAC, response-headers policy and `spa_routing` function; WAF web ACL; ACM certificates (CloudFront and API) with their Route 53 validation records |
 | DNS | Records in the existing zone for the SPA (A and AAAA) and `api.` |
 | Containers | ECR repository `g4t1-crm-prod` with a lifecycle policy |
-| Observability | SNS alerts topic with the email subscription, queue-depth alarms on the DLQs and failure queues, CloudTrail trail, USD 400 monthly budget alert *(Superseded 7 Nov: the project budget reads USD 300.)* |
+| Observability | SNS alerts topic with the email subscription, queue-depth alarms on the DLQs and failure queues, CloudTrail trail, USD 400 monthly budget alert *(Superseded 7 Nov: the project's alert budget is USD 300, set under the USD 400 ceiling.)* |
 | Email and OCR plumbing | SES configuration set with event destination; Textract SNS topic and its queue subscription |
 
 ### Workloads stack (`tofu/workloads/`), as recorded on 5 November with slices `core-audit` and `imports` (superseded by Current status)

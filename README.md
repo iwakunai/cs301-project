@@ -177,11 +177,11 @@ At 7 November 2026 on `origin/main` `04224fc`: 21 `g4t1-crm-prod-*` Lambda funct
 
 Known open items:
 
-- **Document dead-letter queue:** `dlq-doc-q` holds one message and its alarm is firing; the cause is not known.
-- **Aurora:** four instances exist where two are expected, which probably adds standing cost. This needs an operator decision.
-- **Email:** SES has production access and inbound receiving is set up, with the email consumer switched on at 04:30 UTC. Agent-facing availability is still off, and no inbound message has been checked end to end.
+- **Document dead-letter queue:** `dlq-doc-q` holds one message from about 06:10 UTC on 6 November and its alarm is firing; the cause is not known. It expires on its own around 20 November if nothing is done.
+- **Aurora:** four instances exist where two are expected, which probably adds standing cost. The team intends to remove the two extra ones, pending a team decision.
+- **Email:** SES has production access and inbound receiving is set up, with the email consumer switched on at 04:30 UTC. Agent-facing availability (`EMAIL_INTAKE_AVAILABLE`) is still off, re-checked at 04:46 UTC, and no inbound message has been checked end to end.
 - **AI drafting** uses Amazon Nova Pro; draft quality is not accepted.
-- **Not verified:** the applied database migrations were not read, and mixed load (1,000 monthly Agents, 100 concurrent users), Aurora failover and restore, and pricing against the budget (USD 300 live, USD 400 in the code default) are not tested.
+- **Not verified:** the applied database migrations were not read, and mixed load (1,000 monthly Agents, 100 concurrent users), Aurora failover and restore, and pricing against the USD 400 ceiling (the project alert budget is USD 300, set under it) are not tested.
 - Real WhatsApp is not integrated; the channel is a signed test webhook.
 - Local OCR, Whisper and Ollama results do not establish Textract, Transcribe or Bedrock behaviour.
 
