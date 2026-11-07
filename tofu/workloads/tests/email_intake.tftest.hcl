@@ -134,10 +134,14 @@ override_data {
 }
 
 variables {
-  environment        = "prod"
-  owner              = "team-g4-t1"
-  allowed_account_id = "123456789012"
-  domain_name        = "crm.example.test"
+  # Isolate unrelated audio intake/publication in this mail suite, including when
+  # loading a real profile file to verify its queue-map composition.
+  transcribe_intake_enabled      = false
+  transcribe_publication_enabled = null
+  environment                    = "prod"
+  owner                          = "team-g4-t1"
+  allowed_account_id             = "123456789012"
+  domain_name                    = "crm.example.test"
   foundation_state = {
     bucket = "example-state-bucket"
     key    = "g4t1-crm/foundation/terraform.tfstate"
@@ -179,6 +183,59 @@ run "email_capability_stays_off_until_operator_publication" {
     condition     = local.function_env["core"]["EMAIL_INTAKE_AVAILABLE"] == "0" && local.function_env["core"]["EMAIL_INTAKE_ADDRESS"] == "" && local.function_env["notify-worker"]["SES_REPLY_TO_ADDRESS"] == ""
     error_message = "Provisioned mail does not silently publish an address or change notification replies."
   }
+}
+
+run "active_audio_profile_preserves_mail_and_other_queue_pauses" {
+  command = plan
+  variables {
+    event_sources_enabled                   = true
+    event_source_state_overrides            = { "mime-q" = false, "auth-q" = false, "audio-q" = false }
+    transcribe_event_source_state_overrides = { "audio-q" = true, "audio-result-q" = true }
+  }
+  assert {
+    condition     = !aws_lambda_event_source_mapping.this["mime-q"].enabled && !aws_lambda_event_source_mapping.this["auth-q"].enabled && aws_lambda_event_source_mapping.this["ingestion"].enabled && aws_lambda_event_source_mapping.this["audio-q"].enabled && aws_lambda_event_source_mapping.this["audio-result-q"].enabled
+    error_message = "Active audio keeps its two queues on while preserving the operator's mail/other pauses and master fallback."
+  }
+  assert {
+    condition     = var.transcribe_event_source_state_overrides["audio-q"] && strcontains(file("transcribe-active.tfvars.example"), "\ntranscribe_event_source_state_overrides = {") && !strcontains(file("transcribe-active.tfvars.example"), "\nevent_source_state_overrides = {")
+    error_message = "The actual active profile must use the audio-only input, not replace the operator map."
+  }
+}
+
+run "staged_audio_profile_preserves_mail_pause_and_other_queue_settings" {
+  command = plan
+  variables {
+    event_sources_enabled                   = true
+    event_source_state_overrides            = { "mime-q" = false, "audio-q" = true }
+    transcribe_event_source_state_overrides = { "audio-q" = false, "audio-result-q" = false }
+  }
+  assert {
+    condition     = !aws_lambda_event_source_mapping.this["mime-q"].enabled && !aws_lambda_event_source_mapping.this["audio-q"].enabled && !aws_lambda_event_source_mapping.this["audio-result-q"].enabled && aws_lambda_event_source_mapping.this["ingestion"].enabled
+    error_message = "Staged audio pauses its two queues, retaining the mail pause and unrelated master fallback."
+  }
+  assert {
+    condition     = !var.transcribe_event_source_state_overrides["audio-q"] && strcontains(file("transcribe-staged.tfvars.example"), "\ntranscribe_event_source_state_overrides = {") && !strcontains(file("transcribe-staged.tfvars.example"), "\nevent_source_state_overrides = {")
+    error_message = "The actual staged profile must use the audio-only input, not replace the operator map."
+  }
+}
+
+run "audio_profile_cannot_publish_a_paused_mail_consumer" {
+  command = plan
+  variables {
+    email_intake_available                  = true
+    event_sources_enabled                   = true
+    event_source_state_overrides            = { "mime-q" = false }
+    transcribe_event_source_state_overrides = { "audio-q" = true, "audio-result-q" = true }
+  }
+  expect_failures = [output.email_intake]
+}
+
+run "audio_profile_cannot_override_other_consumers" {
+  command = plan
+  variables {
+    transcribe_event_source_state_overrides = { "mime-q" = true }
+  }
+  expect_failures = [var.transcribe_event_source_state_overrides]
 }
 
 run "email_publication_uses_only_foundation_shared_address" {

@@ -1229,13 +1229,13 @@ run "ai_deploys_without_traffic_under_the_staged_transcribe_overlay" {
   command = plan
 
   variables {
-    enabled_slices               = ["core-audit", "imports", "channels", "transcribe", "reminders-kyc-notify", "ai"]
-    event_sources_enabled        = true
-    schedules_enabled            = true
-    enabled_job_kinds            = ["AUDIT", "IMPORT"]
-    event_source_state_overrides = { audio-q = false, audio-result-q = false }
-    schedule_state_overrides     = { lifecycle-repair = false, audio-start-repair = false, audio-result-repair = false }
-    transcribe_intake_enabled    = false
+    enabled_slices                          = ["core-audit", "imports", "channels", "transcribe", "reminders-kyc-notify", "ai"]
+    event_sources_enabled                   = true
+    schedules_enabled                       = true
+    enabled_job_kinds                       = ["AUDIT", "IMPORT"]
+    transcribe_event_source_state_overrides = { audio-q = false, audio-result-q = false }
+    schedule_state_overrides                = { lifecycle-repair = false, audio-start-repair = false, audio-result-repair = false }
+    transcribe_intake_enabled               = false
   }
 
   assert {

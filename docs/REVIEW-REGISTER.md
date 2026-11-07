@@ -2,6 +2,8 @@
 
 ## Shared email intake - 7 November 2026 (PROPOSED)
 
+Follow-up: operator's foundation plan6/2/0 matched paused receiving, but workloads no-change exposed profile/base-map precedence. Proposed audio-only profile inputs preserve the mail pause and other queue controls. Review both active/staged behavior and the new actual plan before merge/automatic apply. [Scope and acceptance](aws-channels/QUEUE-ROLLOUT-PRECEDENCE-2026-11-07.md). No cloud apply occurred for this correction.
+
 The user's shared-email request is implemented on `feat/shared-email-intake-2026-11-07`, based on course main `760bc98`. Review focuses on sender/current-owner binding across object staging, immutable retry recovery, independent refusal durability, cloud-only UNCLASSIFIED documents, safe source projection, configured Agent availability and KYC-only Reply-To. All new receiving/publication switches default off. [Contracts and staged AWS acceptance](aws-channels/SHARED-EMAIL-ROLLOUT-2026-11-07.md). Author and delegated implementation checks do not constitute independent teammate approval. No deployment, live mail or live provider acceptance is claimed.
 
 ## DOC-01 through DOC-08 - 6 November 2026 (PROPOSED)
